@@ -2,9 +2,15 @@
  * Chamadas autenticadas das reservas do cliente. As telas acessam estas funções pelos hooks do TanStack Query.
  */
 import { api } from './client';
-import type { DadosCriacaoReserva, FiltroReservas, ReservaCriada, RespostaReservas } from '@/types/reservas';
+import type { DadosCriacaoReserva, DetalheReservaCliente, FiltroReservas, ReservaCriada, RespostaReservas } from '@/types/reservas';
 
 const CAMINHO_RESERVAS = '/api/reservas';
+
+/** Busca a reserva do titular autenticado. Ausência ou reserva de outra conta retorna 404. */
+export async function obterReserva(idReserva: number, signal?: AbortSignal): Promise<DetalheReservaCliente> {
+  const resposta = await api.get<DetalheReservaCliente>(`${CAMINHO_RESERVAS}/${idReserva}`, { signal });
+  return resposta.data;
+}
 
 /** Cria uma reserva sem cobrança e devolve os dados oficiais do 201. */
 export async function criarReserva({ idVeiculo, dataRetirada, dataDevolucao }: DadosCriacaoReserva): Promise<ReservaCriada> {

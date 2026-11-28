@@ -1,8 +1,6 @@
 import { MENSAGENS_DETALHE_VEICULO } from './mensagensDetalheVeiculo';
 import {
-  MENSAGEM_RESERVAS_CODIGO_ROTULO,
   MENSAGEM_RESERVAS_TITULO_PAGINA,
-  MENSAGEM_RESERVAS_VALOR_ESTIMADO,
   mensagemReservasDiarias,
 } from './mensagensReservas';
 
@@ -18,12 +16,6 @@ export const MENSAGENS_CHECKOUT_RESERVA = {
   confirmar: 'Confirmar reserva',
   enviando: 'Confirmando reserva…',
   verificarAntesDeRepetir: 'Confira em Minhas reservas se o pedido foi registrado antes de tentar novamente.',
-  criada: 'Reserva criada',
-  codigo: MENSAGEM_RESERVAS_CODIGO_ROTULO,
-  status: 'Status',
-  statusReserva: { ATIVA: 'Ativa' },
-  valorEstimado: MENSAGEM_RESERVAS_VALOR_ESTIMADO,
-  semEstimativa: 'Estimativa indisponível',
   minhasReservas: MENSAGEM_RESERVAS_TITULO_PAGINA,
   numeroDiarias: mensagemReservasDiarias,
 } as const;

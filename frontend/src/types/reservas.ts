@@ -49,6 +49,11 @@ export interface ReservaCliente {
   erroFotoCapa?: string | null;
 }
 
+/** Dados consumidos na confirmação, com a duração informada pelo servidor. */
+export interface DetalheReservaCliente extends ReservaCliente {
+  diarias: number;
+}
+
 /** Parâmetros da listagem. `busca` só sai quando há termo depois de aparar. */
 export interface FiltroReservas {
   pagina: number;

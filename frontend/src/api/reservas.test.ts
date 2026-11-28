@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '@/api/client';
-import { cancelarReserva, criarReserva, listarReservas, montarParametrosListagemReservas } from '@/api/reservas';
+import { cancelarReserva, criarReserva, listarReservas, montarParametrosListagemReservas, obterReserva } from '@/api/reservas';
+import { RESERVA_ATIVA } from '@/features/area-cliente/reservas/fixturasReservas';
 import { ErroApi } from '@/types/api';
 import type { FiltroReservas, ReservaCriada } from '@/types/reservas';
 
@@ -12,6 +13,25 @@ const getMock = vi.mocked(api.get);
 const deleteMock = vi.mocked(api.delete);
 
 const FILTRO_BASE: FiltroReservas = { pagina: 2, tamanhoPagina: 10, situacao: 'HISTORICO' };
+
+describe('obterReserva', () => {
+  beforeEach(() => getMock.mockReset());
+
+  it('busca a reserva pelo ID, permite cancelar a consulta e devolve o código oficial', async () => {
+    const reserva = { ...RESERVA_ATIVA, diarias: 4 };
+    const { signal } = new AbortController();
+    getMock.mockResolvedValueOnce({ data: reserva });
+
+    await expect(obterReserva(reserva.idReserva, signal)).resolves.toEqual(reserva);
+    expect(getMock).toHaveBeenCalledExactlyOnceWith('/api/reservas/42', { signal });
+  });
+
+  it('mantém o 404 do servidor para reserva ausente', async () => {
+    const erro = new ErroApi({ status: 404, mensagem: 'Reserva não encontrada.' });
+    getMock.mockRejectedValueOnce(erro);
+    await expect(obterReserva(42)).rejects.toBe(erro);
+  });
+});
 
 describe('montarParametrosListagemReservas', () => {
   it('envia pagina, tamanhoPagina e situacao, e omite a busca quando ausente', () => {

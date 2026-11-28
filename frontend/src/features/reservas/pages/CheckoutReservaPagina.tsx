@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { generatePath, useParams, useSearchParams, type To } from 'react-router-dom';
+import { useRef, useState, type ReactNode } from 'react';
+import { generatePath, Navigate, useParams, useSearchParams, type To } from 'react-router-dom';
 import { Botao, BotaoLink, Esqueleto, EstadoErro, Icone } from '@/components/ui';
 import { useAoFalharFotoCapa } from '@/features/area-cliente/hooks/useAoFalharFotoCapa';
 import { AvisoFotosReservas } from '@/features/area-cliente/reservas/componentes/AvisoFotosReservas';
@@ -11,7 +11,6 @@ import { MENSAGENS_CHECKOUT_RESERVA as texto } from '@/lib/mensagensCheckoutRese
 import { useAutenticacao } from '@/routes/autenticacao/useAutenticacao';
 import { CAMINHOS } from '@/routes/caminhos';
 import { ErroApi } from '@/types/api';
-import type { ReservaCriada } from '@/types/reservas';
 import type { PeriodoLocacaoVeiculo, VeiculoLocacao } from '@/types/veiculos';
 import { avaliarPeriodo, hojeLocal } from '../busca/parametrosBusca';
 import { formatarTotalLocacao } from '../formatarTotalLocacao';
@@ -117,7 +116,10 @@ function CheckoutVeiculo({ idVeiculo, datas }: CheckoutVeiculoProps) {
     revalidando.current = false;
   }
 
-  if (criacao.data) return <ReservaRecebida reserva={criacao.data} />;
+  if (criacao.data) {
+    const destino = generatePath(CAMINHOS.confirmacaoReserva, { reservaId: String(criacao.data.idReserva) });
+    return <Navigate to={destino} replace />;
+  }
 
   const naoEncontrado = consulta.error instanceof ErroApi && consulta.error.status === 404;
   if (naoEncontrado && !criacao.isError) return <EstadoErro titulo={texto.ausente} mensagem={texto.dicaAusente} />;
@@ -283,28 +285,5 @@ function LinhaExtrato({ rotulo, children, className = '' }: { rotulo: string; ch
       <dt className="text-texto-apoio">{rotulo}</dt>
       <dd className="break-words text-right font-semibold text-navy">{children}</dd>
     </div>
-  );
-}
-
-function ReservaRecebida({ reserva }: { reserva: ReservaCriada }) {
-  const titulo = useRef<HTMLHeadingElement>(null);
-  useEffect(() => titulo.current?.focus(), []);
-
-  return (
-    <section aria-labelledby="titulo-reserva-criada" className={`${CARTAO} max-w-2xl space-y-4 p-4 sm:p-6`}>
-      <h2 ref={titulo} tabIndex={-1} id="titulo-reserva-criada" className="flex items-center gap-2 text-marca text-navy">
-        <Icone nome="check_circle" className="text-status-sucesso" />
-        {texto.criada}
-      </h2>
-      <dl className="space-y-2 rounded-md bg-steel-fundo p-4 text-corpo-denso">
-        <LinhaExtrato rotulo={texto.codigo}>{reserva.codigo}</LinhaExtrato>
-        <LinhaExtrato rotulo={texto.status}>{texto.statusReserva[reserva.status]}</LinhaExtrato>
-        <LinhaExtrato rotulo={texto.retirada}><time dateTime={reserva.dataRetirada}>{reserva.dataRetiradaStr}</time></LinhaExtrato>
-        <LinhaExtrato rotulo={texto.devolucao}><time dateTime={reserva.dataDevolucao}>{reserva.dataDevolucaoStr}</time></LinhaExtrato>
-        <LinhaExtrato rotulo={texto.periodo}>{texto.numeroDiarias(reserva.diarias)}</LinhaExtrato>
-        <LinhaExtrato rotulo={texto.valorEstimado}>{reserva.valorEstimadoStr || texto.semEstimativa}</LinhaExtrato>
-      </dl>
-      <BotaoLink to={CAMINHOS.minhasReservas} variante="secundario" iconeDireita="arrow_forward">{texto.minhasReservas}</BotaoLink>
-    </section>
   );
 }

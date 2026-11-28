@@ -10,7 +10,18 @@ import { useCriarReserva } from '../hooks/useCriarReserva';
 import { useDetalheVeiculo } from '../hooks/useDetalheVeiculo';
 import CheckoutReservaPagina from './CheckoutReservaPagina';
 
-const { observarBotao } = vi.hoisted(() => ({ observarBotao: vi.fn<(props: BotaoProps) => void>() }));
+const { observarBotao, observarNavegacao } = vi.hoisted(() => ({
+  observarBotao: vi.fn<(props: BotaoProps) => void>(),
+  observarNavegacao: vi.fn(),
+}));
+
+vi.mock('react-router-dom', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('react-router-dom')>()),
+  Navigate: (props: unknown) => {
+    observarNavegacao(props);
+    return null;
+  },
+}));
 
 vi.mock('@/components/ui', async (importOriginal) => {
   const original = await importOriginal<typeof import('@/components/ui')>();
@@ -215,14 +226,12 @@ describe('CheckoutReservaPagina', () => {
     expect(useDetalheVeiculo).toHaveBeenCalledWith(7, DATAS);
   });
 
-  it('exibe os dados oficiais do 201 e oferece Minhas reservas sem a ação de confirmar', () => {
-    simularCriacao({ data: RESERVA, isSuccess: true });
+  it('substitui o checkout pela confirmação após o 201, usando apenas o ID da reserva na navegação', () => {
+    const mutateAsync = vi.fn();
+    simularCriacao({ data: RESERVA, isSuccess: true, mutateAsync });
     const html = renderizar();
-    expect(html).toContain('Reserva criada');
-    expect(html).toContain('AV-00042');
-    expect(html).toContain('Ativa');
-    expect(html).toContain('R$ 950,00');
-    expect(html).toContain('href="/minhas-reservas"');
+    expect(observarNavegacao).toHaveBeenCalledExactlyOnceWith({ to: '/reservas/42/confirmacao', replace: true });
+    expect(mutateAsync).not.toHaveBeenCalled();
     expect(html).not.toContain('Confirmar reserva');
   });
 });
