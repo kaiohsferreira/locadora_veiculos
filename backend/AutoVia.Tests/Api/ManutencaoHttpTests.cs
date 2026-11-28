@@ -290,6 +290,23 @@ namespace AutoVia.Tests.Api
         }
 
         [Fact]
+        public async Task Encerrar_OrdemDeOutraLocadora_Devolve404()
+        {
+            Veiculo alheio = SemearVeiculo(StatusVeiculo.MANUTENCAO, IdEmpresaAlheia);
+            Manutencao ordem = SemearOrdem(alheio, DateOnly.FromDateTime(MomentoFixo).AddDays(-3));
+
+            HttpResponseMessage resposta = await _cliente.SendAsync(Requisicao(HttpMethod.Patch, $"{RotaManutencoes}/{ordem.IdManutencao}/encerrar", TokenDeFuncionario(), new EncerrarManutencaoVO { KmAtual = 5000 }));
+
+            Assert.Equal(HttpStatusCode.NotFound, resposta.StatusCode);
+            Assert.Equal(MediaProblema, resposta.Content.Headers.ContentType?.MediaType);
+            JsonElement corpo = await LerJsonAsync(resposta);
+            Assert.Equal(ConstantsMessage.ErroManutencaoNaoEncontrada, corpo.GetProperty("detail").GetString());
+            Assert.Null(ordem.DataSaida);
+            Assert.Equal(StatusVeiculo.MANUTENCAO, alheio.Status);
+            Assert.Equal(KmDoVeiculo, alheio.KmAtual);
+        }
+
+        [Fact]
         public async Task Alertas_Devolve200ComTotalEItens()
         {
             _fabrica.Manutencoes.ItensAlertas.Add(new VeiculoRevisaoRegistro(1, PlacaDoTeste, "Fiat", "Toro", "SUV", 14600, 4500));
@@ -616,9 +633,10 @@ namespace AutoVia.Tests.Api
     }
 
     /// <summary>
-    /// Servidor de teste da RF-37 (A3b): a abertura de ordem e a busca publica de disponiveis leem o mesmo veiculo. Os dois
-    /// repositorios sao fakes separados; a ordem aberta leva o status MANUTENCAO para a vitrine de disponiveis, como a
-    /// transacao do banco faz para o mesmo veiculo. Nao acessa o PostgreSQL.
+    /// Servidor de teste da RF-37 e da RF-38 (A3b e B2a): a abertura de ordem, o encerramento e a busca publica de disponiveis
+    /// leem o mesmo veiculo. Os dois repositorios sao fakes separados; a ordem aberta leva o status MANUTENCAO para a vitrine
+    /// de disponiveis, e o encerramento devolve DISPONIVEL, como a transacao do banco faz para o mesmo veiculo. Nao acessa o
+    /// PostgreSQL.
     /// </summary>
     public class ManutencaoDisponibilidadeWebFactory : ManutencaoWebFactory
     {
@@ -645,7 +663,8 @@ namespace AutoVia.Tests.Api
 
         /// <summary>
         /// Repositorio de manutencao do teste: a ordem sai pelo FakeManutencaoRepository (regras do real) e, aberta a ordem,
-        /// o veiculo vai para MANUTENCAO tambem na vitrine. Os demais metodos so repassam ao fake.
+        /// o veiculo vai para MANUTENCAO tambem na vitrine. No encerramento, o veiculo da vitrine volta a DISPONIVEL so se
+        /// estava em MANUTENCAO (a mesma regra do encerramento do banco). Os demais metodos so repassam ao fake.
         /// </summary>
         private sealed class ManutencaoComVitrine : IManutencaoRepository
         {
@@ -666,9 +685,17 @@ namespace AutoVia.Tests.Api
                 return gravada;
             }
 
-            public Task<Manutencao> EncerrarAtomicamenteAsync(int idManutencao, DateOnly dataSaida, int kmAtual, decimal? custo)
+            public async Task<Manutencao> EncerrarAtomicamenteAsync(int idManutencao, DateOnly dataSaida, int kmAtual, decimal? custo)
             {
-                return _manutencoes.EncerrarAtomicamenteAsync(idManutencao, dataSaida, kmAtual, custo);
+                Manutencao encerrada = await _manutencoes.EncerrarAtomicamenteAsync(idManutencao, dataSaida, kmAtual, custo);
+                Veiculo? veiculoDaVitrine = _vitrine.Veiculos.FirstOrDefault(x => x.IdVeiculo == encerrada.IdVeiculo);
+
+                if (veiculoDaVitrine != null && veiculoDaVitrine.Status == StatusVeiculo.MANUTENCAO)
+                {
+                    veiculoDaVitrine.Status = StatusVeiculo.DISPONIVEL;
+                }
+
+                return encerrada;
             }
 
             public Task<(List<VeiculoRevisaoRegistro> Itens, int Total)> ListarAlertasRevisaoAsync()
@@ -701,7 +728,8 @@ namespace AutoVia.Tests.Api
     /// <summary>
     /// Teste HTTP da RF-37 (A3b): com a ordem de manutencao aberta por POST /api/manutencoes, o veiculo deixa de aparecer na
     /// busca publica de disponiveis do mesmo periodo. Antes da abertura o mesmo veiculo aparece (controle), para o teste nao
-    /// passar por engano.
+    /// passar por engano. Teste HTTP da RF-38 (B2a): com o encerramento (PATCH .../encerrar), o veiculo volta a busca com
+    /// status DISPONIVEL.
     /// </summary>
     public class ManutencaoDisponibilidadeHttpTests : IDisposable
     {
@@ -759,6 +787,27 @@ namespace AutoVia.Tests.Api
             JsonElement depois = await LerDisponiveisAsync();
             Assert.DoesNotContain(veiculo.IdVeiculo, IdsDosDisponiveis(depois));
             Assert.Equal(StatusVeiculo.MANUTENCAO, _fabrica.Vitrine.Veiculos.Single(x => x.IdVeiculo == veiculo.IdVeiculo).Status);
+        }
+
+        [Fact]
+        public async Task EncerrarOrdem_VeiculoVoltaABuscaDeDisponiveisComStatusDisponivel()
+        {
+            Veiculo veiculo = SemearVeiculo();
+            string token = GerarTokenDeGestor();
+
+            HttpResponseMessage abertura = await _cliente.SendAsync(Requisicao(HttpMethod.Post, RotaManutencoes, token, new AbrirManutencaoVO { IdVeiculo = veiculo.IdVeiculo, Tipo = TipoCorretiva }));
+            Assert.Equal(HttpStatusCode.Created, abertura.StatusCode);
+
+            JsonElement comOrdemAberta = await LerDisponiveisAsync();
+            Assert.DoesNotContain(veiculo.IdVeiculo, IdsDosDisponiveis(comOrdemAberta));
+
+            Manutencao ordem = Assert.Single(_fabrica.Manutencoes.Manutencoes);
+            HttpResponseMessage encerramento = await _cliente.SendAsync(Requisicao(HttpMethod.Patch, $"{RotaManutencoes}/{ordem.IdManutencao}/encerrar", token, new EncerrarManutencaoVO { KmAtual = KmDoVeiculo + 500 }));
+            Assert.Equal(HttpStatusCode.OK, encerramento.StatusCode);
+
+            JsonElement aposEncerramento = await LerDisponiveisAsync();
+            Assert.Contains(veiculo.IdVeiculo, IdsDosDisponiveis(aposEncerramento));
+            Assert.Equal(StatusVeiculo.DISPONIVEL, _fabrica.Vitrine.Veiculos.Single(x => x.IdVeiculo == veiculo.IdVeiculo).Status);
         }
 
         private Veiculo SemearVeiculo()

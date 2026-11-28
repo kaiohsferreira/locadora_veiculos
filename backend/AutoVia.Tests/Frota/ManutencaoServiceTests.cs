@@ -18,8 +18,9 @@ namespace AutoVia.Tests.Frota
     /// Testes do ManutencaoService com o repositorio em memoria (que aplica as mesmas regras do real). Confere: abertura
     /// (veiculo em MANUTENCAO, reserva, locacao, ordem aberta, veiculo inexistente, baixado, km registrado, data de entrada
     /// padrao e futura, tipo pelo nome), encerramento (certo, ja encerrada, data anterior, data futura, km menor, veiculo
-    /// fora de MANUTENCAO, km do veiculo atualizado), alertas (lista, total, ordem, base, intervalo e capa por item) e o log
-    /// informativo so do certo. Tambem a lista (filtros, busca, ordem, pagina, capa e falha da capa) e o resumo (custo do mes
+    /// fora de MANUTENCAO, km do veiculo atualizado), alertas (lista, total, ordem, base, intervalo e capa por item) e o log:
+    /// informativo so do certo, e uma linha de erro nos 400 que nascem no servico (sem linha nos que vem do
+    /// repositorio). Tambem a lista (filtros, busca, ordem, pagina, capa e falha da capa) e o resumo (custo do mes
     /// pela data de saida, ordens abertas sem periodo, bordas do periodo).
     /// </summary>
     public class ManutencaoServiceTests
@@ -34,7 +35,6 @@ namespace AutoVia.Tests.Frota
         private const string TipoCorretiva = "CORRETIVA";
         private const string OficinaDoTeste = "  Oficina Centro  ";
         private const int KmAtualDoVeiculo = 4500;
-        private const int IdVeiculoAusente = 77;
         private const string PlacaOutroVeiculo = "XYZ9K88";
         private const string MarcaOutroVeiculo = "Honda";
         private const string ModeloOutroVeiculo = "Civic";
@@ -325,11 +325,13 @@ namespace AutoVia.Tests.Frota
             FakeManutencaoRepository repositorio = new FakeManutencaoRepository { IdEmpresaDoContexto = IdEmpresaDoContexto };
             Veiculo veiculo = SemearVeiculo(repositorio, StatusVeiculo.MANUTENCAO);
             Manutencao ordem = SemearOrdem(repositorio, veiculo, HojeDoTeste.AddDays(-5), null);
-            ManutencaoService servico = CriarServico(repositorio, new FakeLogService(), HojeDoTeste);
+            FakeLogService log = new FakeLogService();
+            ManutencaoService servico = CriarServico(repositorio, log, HojeDoTeste);
 
             ValidationException excecao = await Assert.ThrowsAsync<ValidationException>(() => servico.EncerrarAsync(ordem.IdManutencao, new EncerrarManutencaoVO { KmAtual = 5000, DataSaida = HojeDoTeste.AddDays(-6) }));
 
             Assert.Equal(ConstantsMessage.ErroManutencaoDataSaidaAnterior, excecao.Errors.First().ErrorMessage);
+            Assert.Empty(log.Snapshot());
             Assert.Null(ordem.DataSaida);
             Assert.Equal(StatusVeiculo.MANUTENCAO, veiculo.Status);
         }
@@ -340,11 +342,33 @@ namespace AutoVia.Tests.Frota
             FakeManutencaoRepository repositorio = new FakeManutencaoRepository { IdEmpresaDoContexto = IdEmpresaDoContexto };
             Veiculo veiculo = SemearVeiculo(repositorio, StatusVeiculo.MANUTENCAO);
             Manutencao ordem = SemearOrdem(repositorio, veiculo, HojeDoTeste.AddDays(-5), null);
-            ManutencaoService servico = CriarServico(repositorio, new FakeLogService(), HojeDoTeste);
+            FakeLogService log = new FakeLogService();
+            ManutencaoService servico = CriarServico(repositorio, log, HojeDoTeste);
 
             ValidationException excecao = await Assert.ThrowsAsync<ValidationException>(() => servico.EncerrarAsync(ordem.IdManutencao, new EncerrarManutencaoVO { KmAtual = 5000, DataSaida = HojeDoTeste.AddDays(1) }));
 
             Assert.Equal(ConstantsMessage.ErroManutencaoDataSaidaFutura, excecao.Errors.First().ErrorMessage);
+            string linhaDeLog = Assert.Single(log.Snapshot());
+            Assert.StartsWith(ConstantsMessage.ErroEncerrarManutencao, linhaDeLog, StringComparison.Ordinal);
+            Assert.Contains(ConstantsMessage.ErroManutencaoDataSaidaFutura, linhaDeLog, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public async Task Encerrar_SemKm_Recusa400ComUmaLinhaDeLog()
+        {
+            FakeManutencaoRepository repositorio = new FakeManutencaoRepository { IdEmpresaDoContexto = IdEmpresaDoContexto };
+            Veiculo veiculo = SemearVeiculo(repositorio, StatusVeiculo.MANUTENCAO);
+            Manutencao ordem = SemearOrdem(repositorio, veiculo, HojeDoTeste.AddDays(-5), null);
+            FakeLogService log = new FakeLogService();
+            ManutencaoService servico = CriarServico(repositorio, log, HojeDoTeste);
+
+            ValidationException excecao = await Assert.ThrowsAsync<ValidationException>(() => servico.EncerrarAsync(ordem.IdManutencao, new EncerrarManutencaoVO { KmAtual = null }));
+
+            Assert.Equal(ConstantsMessage.ErroManutencaoKmObrigatorio, excecao.Errors.First().ErrorMessage);
+            Assert.Null(ordem.DataSaida);
+            string linhaDeLog = Assert.Single(log.Snapshot());
+            Assert.StartsWith(ConstantsMessage.ErroEncerrarManutencao, linhaDeLog, StringComparison.Ordinal);
+            Assert.Contains(ConstantsMessage.ErroManutencaoKmObrigatorio, linhaDeLog, StringComparison.Ordinal);
         }
 
         [Fact]
@@ -353,11 +377,13 @@ namespace AutoVia.Tests.Frota
             FakeManutencaoRepository repositorio = new FakeManutencaoRepository { IdEmpresaDoContexto = IdEmpresaDoContexto };
             Veiculo veiculo = SemearVeiculo(repositorio, StatusVeiculo.MANUTENCAO, km: 6000);
             Manutencao ordem = SemearOrdem(repositorio, veiculo, HojeDoTeste.AddDays(-5), null);
-            ManutencaoService servico = CriarServico(repositorio, new FakeLogService(), HojeDoTeste);
+            FakeLogService log = new FakeLogService();
+            ManutencaoService servico = CriarServico(repositorio, log, HojeDoTeste);
 
             ValidationException excecao = await Assert.ThrowsAsync<ValidationException>(() => servico.EncerrarAsync(ordem.IdManutencao, new EncerrarManutencaoVO { KmAtual = 5999 }));
 
             Assert.Equal(string.Format(ConstantsMessage.ErroManutencaoKmMenor, 6000), excecao.Errors.First().ErrorMessage);
+            Assert.Empty(log.Snapshot());
             Assert.Equal(6000, veiculo.KmAtual);
         }
 
@@ -430,11 +456,12 @@ namespace AutoVia.Tests.Frota
         }
 
         [Fact]
-        public async Task Encerrar_VeiculoDaOrdemAusente_Relanca404DoVeiculoSemLog()
+        public async Task Encerrar_VeiculoDaOrdemDesativado_Relanca404DoVeiculoSemLog()
         {
             FakeManutencaoRepository repositorio = new FakeManutencaoRepository { IdEmpresaDoContexto = IdEmpresaDoContexto };
-            Veiculo veiculoAusente = new Veiculo { IdVeiculo = IdVeiculoAusente };
-            Manutencao ordem = SemearOrdem(repositorio, veiculoAusente, HojeDoTeste.AddDays(-5), null);
+            Veiculo veiculoDesativado = SemearVeiculo(repositorio, StatusVeiculo.MANUTENCAO);
+            veiculoDesativado.DisabledAt = MomentoDeCriacao;
+            Manutencao ordem = SemearOrdem(repositorio, veiculoDesativado, HojeDoTeste.AddDays(-5), null);
             FakeLogService log = new FakeLogService();
             ManutencaoService servico = CriarServico(repositorio, log, HojeDoTeste);
 

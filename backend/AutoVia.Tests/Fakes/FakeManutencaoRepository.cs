@@ -124,7 +124,12 @@ namespace AutoVia.Tests.Fakes
             return Task.FromResult(manutencao);
         }
 
-        /// <summary>Encerra a ordem com as regras do repositorio real. Lanca NotFound, BusinessException ou ValidationException.</summary>
+        /// <summary>
+        /// Encerra a ordem com as regras do repositorio real. A ordem so e achada quando o veiculo dela e da locadora do
+        /// contexto (espelho do filtro Empresa, EscopoEmpresa.cs); sem ordem, NotFound com ErroManutencaoNaoEncontrada. A trava
+        /// do veiculo olha a desativacao (VeiculoDoContexto), como o SQL da trava: veiculo desativado ou ausente da 404 do veiculo.
+        /// Lanca NotFound, BusinessException ou ValidationException.
+        /// </summary>
         public Task<Manutencao> EncerrarAtomicamenteAsync(int idManutencao, DateOnly dataSaida, int kmAtual, decimal? custo)
         {
             if (ExcecaoAoOperar != null)
@@ -132,7 +137,7 @@ namespace AutoVia.Tests.Fakes
                 throw ExcecaoAoOperar;
             }
 
-            Manutencao? ordem = Manutencoes.FirstOrDefault(x => x.IdManutencao == idManutencao && x.DisabledAt == null);
+            Manutencao? ordem = Manutencoes.FirstOrDefault(x => x.IdManutencao == idManutencao && x.DisabledAt == null && VeiculoDaLocadoraDoContexto(x.IdVeiculo) != null);
 
             if (ordem == null)
             {

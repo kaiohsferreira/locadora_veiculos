@@ -22,6 +22,8 @@ namespace AutoVia.Tests.Persistence
         private const int IdVeiculoDoTeste = 8;
         private const int EmpresaDoTeste = 4242;
         private const int IdFuncionarioDoTeste = 9;
+        private const int IdManutencaoDoTeste = 5;
+        private const string PredicadoDoIdManutencaoNoSql = @"\.id_manutencao = @(\w+)";
         private const string FiltroEmpresa = "ef_filter__IdEmpresaContexto";
         private const string PredicadoDaTravaNoSql = @"id_veiculo = @(\w+) AND id_empresa = @(\w+) AND disabled_at IS NULL FOR UPDATE";
         private const string PredicadoDoIdVeiculoNoSql = @"\.id_veiculo = @(\w+)";
@@ -348,6 +350,19 @@ namespace AutoVia.Tests.Persistence
 
             Assert.Contains(FiltroDataSaidaNula, sql);
             Assert.Contains(FiltroDisabledAtNulo, sql);
+            Assert.Equal(EmpresaDoTeste.ToString(), ValorDoParametro(sql, FiltroEmpresa));
+        }
+
+        [Fact]
+        public void OrdemAtiva_FiltraEmpresaDisabledAtEIdDaOrdemPorParametro()
+        {
+            string sql = CriarRepositorioDeManutencao().ConsultaManutencaoAtiva(IdManutencaoDoTeste).ToQueryString();
+            Match idDaOrdem = Regex.Match(sql, PredicadoDoIdManutencaoNoSql);
+
+            Assert.True(idDaOrdem.Success, sql);
+            Assert.Equal(IdManutencaoDoTeste.ToString(), ValorDoParametro(sql, idDaOrdem.Groups[1].Value));
+            Assert.Contains(FiltroDisabledAtNulo, sql);
+            Assert.Contains(FiltroEmpresa, sql);
             Assert.Equal(EmpresaDoTeste.ToString(), ValorDoParametro(sql, FiltroEmpresa));
         }
 

@@ -23,7 +23,8 @@ namespace AutoVia.Infrastructure.Services
     /// relogio do servidor, a data de entrada e a de saida (nao podem ser futuras), converte o tipo pelo nome, normaliza os
     /// textos e deixa a transacao, a trava e as recusas de data e de km para o repositorio. Calcula os alertas de revisao pela
     /// RegrasRevisao e a capa dos alertas e da lista pelo IFotoCapaVeiculoService. Registra no log uma linha informativa por
-    /// ordem aberta e por ordem encerrada (ids e funcionario, sem placa, chassi ou renavam).
+    /// ordem aberta e por ordem encerrada (ids e funcionario, sem placa, chassi ou renavam). Os 400 do encerramento que
+    /// nascem aqui (km ausente e data de saida futura) gravam uma linha de erro no log.
     /// </summary>
     public class ManutencaoService : IManutencaoService
     {
@@ -107,7 +108,8 @@ namespace AutoVia.Infrastructure.Services
 
         /// <summary>
         /// Encerra a ordem: quilometragem obrigatoria; data de saida ausente vale hoje e data futura e recusada (400). A
-        /// comparacao com a entrada, o km do veiculo e a ordem ja encerrada ficam no repositorio, na transacao.
+        /// comparacao com a entrada, o km do veiculo e a ordem ja encerrada ficam no repositorio, na transacao. Os 400 que
+        /// nascem aqui gravam uma linha de log (RecusarCampoComLog); os que nascem no repositorio ja foram registrados la.
         /// </summary>
         public async Task<ReturnManutencaoVO> EncerrarAsync(int idManutencao, EncerrarManutencaoVO encerrarManutencaoVO)
         {
@@ -115,7 +117,7 @@ namespace AutoVia.Infrastructure.Services
             {
                 if (!encerrarManutencaoVO.KmAtual.HasValue)
                 {
-                    throw CriarRecusaDeCampo(nameof(EncerrarManutencaoVO.KmAtual), ConstantsMessage.ErroManutencaoKmObrigatorio);
+                    throw RecusarCampoComLog(nameof(EncerrarManutencaoVO.KmAtual), ConstantsMessage.ErroManutencaoKmObrigatorio);
                 }
 
                 DateOnly hoje = DateOnly.FromDateTime(_relogio.Agora);
@@ -123,7 +125,7 @@ namespace AutoVia.Infrastructure.Services
 
                 if (dataSaida > hoje)
                 {
-                    throw CriarRecusaDeCampo(nameof(EncerrarManutencaoVO.DataSaida), ConstantsMessage.ErroManutencaoDataSaidaFutura);
+                    throw RecusarCampoComLog(nameof(EncerrarManutencaoVO.DataSaida), ConstantsMessage.ErroManutencaoDataSaidaFutura);
                 }
 
                 Manutencao encerrada = await _manutencaoRepository.EncerrarAtomicamenteAsync(idManutencao, dataSaida, encerrarManutencaoVO.KmAtual.Value, encerrarManutencaoVO.Custo);
@@ -144,6 +146,8 @@ namespace AutoVia.Infrastructure.Services
             }
             catch (ValidationException)
             {
+                // Sem log aqui: os 400 do repositorio (data de saida anterior e km menor) ja foram registrados no catch de
+                // EncerrarAtomicamenteAsync, e os 400 do servico ja foram registrados por RecusarCampoComLog antes do throw.
                 throw;
             }
             catch (Exception ex)
@@ -415,6 +419,16 @@ namespace AutoVia.Infrastructure.Services
             List<ValidationFailure> falhas = new List<ValidationFailure> { new ValidationFailure(campo, mensagem) };
 
             return new ValidationException(mensagem, falhas);
+        }
+
+        /// <summary>Monta a recusa de campo (400) do encerramento que nasce no servico, grava uma linha no log e devolve a excecao para o throw.</summary>
+        private ValidationException RecusarCampoComLog(string campo, string mensagem)
+        {
+            ValidationException excecao = CriarRecusaDeCampo(campo, mensagem);
+
+            _logService.Write(excecao, ConstantsMessage.ErroEncerrarManutencao, GetType().ToString());
+
+            return excecao;
         }
     }
 }
