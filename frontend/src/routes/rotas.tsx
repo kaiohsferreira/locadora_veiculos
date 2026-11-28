@@ -183,11 +183,14 @@ export const rotas: RouteObject[] = [
           },
 
           // Manutenção: abrir e encerrar ordem só GESTOR_FROTA e ADMINISTRADOR (P13). O servidor confere de novo.
+          // A tela 10 (custos e resultado, esqueleto, cortada na P12) segue os mesmos cargos.
           {
             element: <RotaPorCargo cargosPermitidos={CARGOS_OPERAR_MANUTENCAO} />,
-            children: [{ path: CAMINHOS.manutencao, element: <ManutencaoFrotaPagina /> }],
+            children: [
+              { path: CAMINHOS.manutencao, element: <ManutencaoFrotaPagina /> },
+              { path: CAMINHOS.custoResultadoFrota, element: <CustoResultadoFrotaPagina /> },
+            ],
           },
-          { path: CAMINHOS.custoResultadoFrota, element: <CustoResultadoFrotaPagina /> },
 
           // Seguros
           { path: CAMINHOS.seguros, element: <GestaoSegurosPagina /> },

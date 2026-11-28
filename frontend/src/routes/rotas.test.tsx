@@ -77,3 +77,19 @@ describe('retirada: página de entrada e menu Locações (locacao v3, pagina_de_
     expect(isValidElement(elemento) ? elemento.type : null).toBe(PainelReservasPagina);
   });
 });
+
+describe('rotas das telas 10 e 14 (manutenção) em rotas.tsx', () => {
+  it('a tela 10 (custos e resultado, esqueleto) é só de GESTOR_FROTA e ADMINISTRADOR', () => {
+    const cargos = cargosDaRota(CAMINHOS.custoResultadoFrota, rotas);
+
+    expect(cargos).toBeDefined();
+    expect([...(cargos ?? [])].sort()).toEqual(['ADMINISTRADOR', 'GESTOR_FROTA']);
+  });
+
+  it('a tela 14 (manutenção da frota) também é só de GESTOR_FROTA e ADMINISTRADOR', () => {
+    const cargos = cargosDaRota(CAMINHOS.manutencao, rotas);
+
+    expect(cargos).toBeDefined();
+    expect([...(cargos ?? [])].sort()).toEqual(['ADMINISTRADOR', 'GESTOR_FROTA']);
+  });
+});
