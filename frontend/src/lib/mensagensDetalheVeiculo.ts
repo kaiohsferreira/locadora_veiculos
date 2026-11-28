@@ -37,4 +37,5 @@ export const MENSAGENS_DETALHE_VEICULO = {
   numeroDiarias: MENSAGENS_BUSCA.numeroDiarias,
   total: 'Total estimado',
   continuar: 'Continuar para a reserva',
+  limiteDiarias: (limite: number) => `A reserva permite até ${limite} diárias. Ajuste as datas para continuar.`,
 } as const;

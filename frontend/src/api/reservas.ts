@@ -1,11 +1,17 @@
 /**
- * Chamadas das reservas do cliente (contrato reserva: GET /api/reservas e DELETE /api/reservas/{id}). A tela só usa
- * estas duas rotas; GET por id e POST não são usados aqui. As telas acessam estas funções pelos hooks do TanStack Query.
+ * Chamadas autenticadas das reservas do cliente. As telas acessam estas funções pelos hooks do TanStack Query.
  */
 import { api } from './client';
-import type { FiltroReservas, RespostaReservas } from '@/types/reservas';
+import type { DadosCriacaoReserva, FiltroReservas, ReservaCriada, RespostaReservas } from '@/types/reservas';
 
 const CAMINHO_RESERVAS = '/api/reservas';
+
+/** Cria uma reserva sem cobrança e devolve os dados oficiais do 201. */
+export async function criarReserva({ idVeiculo, dataRetirada, dataDevolucao }: DadosCriacaoReserva): Promise<ReservaCriada> {
+  const corpo: DadosCriacaoReserva = { idVeiculo, dataRetirada, dataDevolucao };
+  const resposta = await api.post<ReservaCriada>(CAMINHO_RESERVAS, corpo);
+  return resposta.data;
+}
 
 /** Parâmetros da query de GET /api/reservas. */
 export type ParametrosListagemReservas = Record<string, string | number>;

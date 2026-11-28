@@ -132,6 +132,17 @@ describe('DetalheVeiculoPagina', () => {
     expect(html).not.toContain('/reservas/checkout');
   });
 
+  it('permite seguir com exatamente 90 diárias e orienta ajustar 91 dias mantendo o extrato', () => {
+    const comNoventa = renderizar('dataRetirada=2099-06-10&dataDevolucao=2099-09-08');
+    expect(comNoventa).toContain('href="/reservas/checkout/7?');
+    const comNoventaEUm = renderizar('dataRetirada=2099-06-10&dataDevolucao=2099-09-09');
+    expect(useDetalheVeiculo).toHaveBeenCalledWith(7, { dataRetirada: '2099-06-10', dataDevolucao: '2099-09-09' });
+    expect(comNoventaEUm).not.toContain('href="/reservas/checkout/');
+    expect(comNoventaEUm).toContain('91 diárias');
+    expect(comNoventaEUm).toMatch(/R\$\s20\.839,00/);
+    expect(comNoventaEUm).toContain('A reserva permite até 90 diárias. Ajuste as datas para continuar.');
+  });
+
   it('preserva os centavos quando o total excede o limite inteiro seguro de Number', () => {
     simularConsulta({ data: { ...VEICULO, valorDiaria: 99_999_999.99, valorDiariaStr: 'R$ 99.999.999,99' } });
     const html = renderizar('dataRetirada=2099-06-10&dataDevolucao=9999-12-31');

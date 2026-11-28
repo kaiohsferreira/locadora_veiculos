@@ -4,6 +4,8 @@ import { Botao, BotaoLink, Campo } from '@/components/ui';
 import { MENSAGENS_DETALHE_VEICULO as texto } from '@/lib/mensagensDetalheVeiculo';
 import type { PeriodoLocacaoVeiculo, VeiculoLocacao } from '@/types/veiculos';
 import { avaliarPeriodo } from '../busca/parametrosBusca';
+import { formatarTotalLocacao } from '../formatarTotalLocacao';
+import { LIMITE_DIARIAS_RESERVA } from '../limitesReserva';
 
 interface ResumoLocacaoVeiculoProps {
   datas: PeriodoLocacaoVeiculo;
@@ -25,18 +27,6 @@ interface EdicaoPeriodo {
 
 function mesmasDatas(a: PeriodoLocacaoVeiculo, b: PeriodoLocacaoVeiculo): boolean {
   return a.dataRetirada === b.dataRetirada && a.dataDevolucao === b.dataDevolucao;
-}
-
-const FORMATADOR_TOTAL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
-
-function formatarTotalLocacao(valorDiaria: number, diarias: number): string {
-  // A diária cabe em Number (decimal de precisão 10 e escala 2); o total do período pode exceder esse limite.
-  const centavosDaDiaria = BigInt(Math.round(valorDiaria * 100));
-  const totalEmCentavos = centavosDaDiaria * BigInt(diarias);
-  const centavos = (totalEmCentavos % 100n).toString().padStart(2, '0');
-  return FORMATADOR_TOTAL.formatToParts(totalEmCentavos / 100n)
-    .map((parte) => parte.type === 'fraction' ? centavos : parte.value)
-    .join('');
 }
 
 export function ResumoLocacaoVeiculo({
@@ -153,11 +143,15 @@ export function ResumoLocacaoVeiculo({
             )}
           </dl>
         )}
-        {disponivel && (
+        {disponivel && (diarias > LIMITE_DIARIAS_RESERVA ? (
+          <p className="rounded-cartao bg-status-pendente-fundo px-3 py-2 text-corpo-denso text-status-pendente">
+            {texto.limiteDiarias(LIMITE_DIARIAS_RESERVA)}
+          </p>
+        ) : (
           <BotaoLink to={destinoCheckout} larguraTotal iconeDireita="arrow_forward" className="!text-navy">
             {texto.continuar}
           </BotaoLink>
-        )}
+        ))}
       </div>
     </section>
   );
