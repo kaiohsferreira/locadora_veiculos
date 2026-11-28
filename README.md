@@ -70,7 +70,7 @@ As demais chaves são opcionais, exceto quando a coluna diz o contrário:
 | `Armazenamento:UrlPublicaApi` | Endereço da API usado nos links das fotos | Não quando a API é acessada em localhost. Em outro endereço, sim | `https://api.exemplo.com` |
 | `Cors:Origens:0` (variável `Cors__Origens__0`) | Endereço do front liberado pela API | Não. Padrão `http://localhost:5173` | `https://site.exemplo.com`, sem barra no fim |
 | `Rede:CabecalhoIpCliente` | Cabeçalho com o IP real do cliente, usado nos limites de requisição atrás de proxy | Não. Padrão `X-Real-IP`; vazio desliga a leitura | `X-Real-IP` |
-| `FORWARDEDHEADERS_ENABLED` | Não pode ser `true`: com esse valor a API não sobe | Não. Deixe ausente ou `false` | `false` |
+| `FORWARDEDHEADERS_ENABLED` (variável `ASPNETCORE_FORWARDEDHEADERS_ENABLED`) | Não pode ser `true`: com esse valor a API não sobe | Não. Deixe ausente ou `false` | `false` |
 | `Autenticacao:Recuperacao:UrlPublicaFront` | Endereço do front no link do e-mail de redefinição (`/redefinir-senha#token=...`) | Não. Padrão `http://localhost:5173`. Fora de Development precisa ser `https` e não pode ser localhost | `https://site.exemplo.com` |
 | `Autenticacao:Recuperacao:ValidadeMinutos`, `LimitePorHora`, `TempoMinimoRespostaMs` | Validade do link (30 min), pedidos por hora (3) e tempo mínimo de resposta (400 ms) | Não (padrões) | padrões do `appsettings.json` |
 | `Autenticacao:LimitePublicoPorMinuto`, `Clientes:*`, `Veiculos:*`, `Armazenamento:LimiteLeituraPorMinuto` | Limites de requisição das rotas públicas | Não (padrões no `appsettings.json`) | padrões do `appsettings.json` |
@@ -98,7 +98,17 @@ dotnet tool restore
 dotnet dotnet-ef database update --project AutoVia.Infrastructure --startup-project AutoVia.Api
 ```
 
-`dotnet tool restore` instala o `dotnet-ef` local (versão fixada em `backend/dotnet-tools.json`). São 21 migrations, na pasta `backend/AutoVia.Infrastructure/Migrations`. Elas criam as tabelas, inserem as integrações (seed), criam a empresa operadora inicial e deixam o armazenamento no provedor de pasta (`DISCO_LOCAL`). Migration já aplicada não é editada; uma correção vira migration nova.
+`dotnet tool restore` instala o `dotnet-ef` local (versão fixada em `backend/dotnet-tools.json`). São 24 migrations, na pasta `backend/AutoVia.Infrastructure/Migrations`. Elas criam as tabelas, inserem as integrações (seed), criam a empresa operadora inicial e deixam o armazenamento no provedor de pasta (`DISCO_LOCAL`). Migration já aplicada não é editada; uma correção vira migration nova.
+
+Depois das migrations, rode no mesmo banco o script de dado `backend/docs/sql/24_ConfigurarExpiracaoPix900.sql`. Com o banco `autovia` do passo 2:
+
+```bash
+psql -U postgres -d autovia -f backend/docs/sql/24_ConfigurarExpiracaoPix900.sql
+```
+
+- A migration das integrações (`AjustarIntegracoesProvedores`) grava a validade do PIX em 3600 segundos.
+- O script troca para 900 segundos (15 minutos), o valor decidido para o projeto.
+- O script não é migration: não entra no histórico do EF e só muda essa chave.
 
 ### 5. Subir a API
 

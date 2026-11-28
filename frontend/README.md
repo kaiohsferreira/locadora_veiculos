@@ -1,10 +1,10 @@
 # AutoVia: frontend
 
 Fundação do frontend da AutoVia (locadora que aluga e vende veículos da própria frota):
-design system, componentes de base, layouts e rotas. As telas ainda são
-**esqueletos**: cada rota mostra o título, o código da tarefa e o protótipo de
-referência. As telas reais entram módulo a módulo, a partir dos protótipos e dos
-contratos do backend.
+design system, componentes de base, layouts e rotas. As telas são feitas a partir
+dos protótipos e dos contratos do backend, módulo a módulo. As rotas que ainda não
+têm tela mostram a página-esqueleto (`PaginaEsqueleto`), com o título, o código da
+tarefa e o protótipo de referência.
 
 ## Stack
 
@@ -171,15 +171,16 @@ Versões mobile usam a **mesma rota** da versão desktop (layout responsivo).
 | `/back-office/clientes`                         | redireciona para `/back-office/clientes/verificacao` | – | funcionário |
 | `/back-office/clientes/verificacao`             | VerificacaoCadastrosPagina    | P2-FE-04              | ATENDENTE ou ADMINISTRADOR |
 | `/back-office/reservas`                         | PainelReservasPagina          | P3-FE-06              | funcionário |
-| `/back-office/locacoes`                         | PainelReservasPagina          | P3-FE-06              | funcionário |
+| `/back-office/locacoes`                         | redireciona para `/back-office/locacoes/retirada` | –             | funcionário |
+| `/back-office/locacoes/retirada`                | EntradaRetiradaPagina         | –                     | funcionário |
 | `/back-office/locacoes/retirada/:reservaId`     | RetiradaVeiculoPagina         | P4-FE-01              | funcionário |
 | `/back-office/locacoes/:locacaoId/vistoria`     | VistoriaAvariasPagina         | P4-FE-02              | funcionário |
-| `/back-office/locacoes/:locacaoId/contrato`     | ContratoDigitalPagina         | P4-FE-03              | funcionário |
+| `/back-office/locacoes/:locacaoId/contrato`     | ContratoDigitalPagina         | P4-FE-03              | ATENDENTE ou ADMINISTRADOR |
 | `/back-office/locacoes/:locacaoId/devolucao`    | CheckoutDevolucaoPagina       | P5-FE-01              | funcionário |
 | `/back-office/vendas`                           | GestaoVendasPagina            | P6-FE-03              | funcionário |
-| `/back-office/financeiro`                       | PainelFinanceiroPagina        | P7-FE-01              | funcionário |
-| `/back-office/manutencao`                       | ManutencaoFrotaPagina         | P8-FE-01              | funcionário |
-| `/back-office/manutencao/custos-e-resultado`    | CustoResultadoFrotaPagina     | P8-FE-02              | funcionário |
+| `/back-office/financeiro`                       | PainelFinanceiroPagina        | P7-FE-01              | FINANCEIRO ou ADMINISTRADOR |
+| `/back-office/manutencao`                       | ManutencaoFrotaPagina         | P8-FE-01              | GESTOR_FROTA ou ADMINISTRADOR |
+| `/back-office/manutencao/custos-e-resultado`    | CustoResultadoFrotaPagina     | P8-FE-02              | GESTOR_FROTA ou ADMINISTRADOR |
 | `/back-office/seguros`                          | GestaoSegurosPagina           | P9-FE-01              | funcionário |
 | `/back-office/seguros/sinistros/:sinistroId`    | DetalheSinistroPagina         | P9-FE-02              | funcionário |
 | `/back-office/equipe`                           | EquipePagina                  | P10-FE-03             | ADMINISTRADOR |

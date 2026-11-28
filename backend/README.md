@@ -2,7 +2,7 @@
 
 API REST em **ASP.NET Core (.NET 10 LTS)**, **EF Core 10 + Npgsql (PostgreSQL)**, AutoMapper, FluentValidation, RestSharp, Swashbuckle e xUnit.
 
-Fundação gerada a partir do Prompt 1 do guia da equipe (tarefa **T-BE-01**). Os controllers de negócio chegam com o Prompt 3 de cada módulo.
+Fundação gerada a partir do Prompt 1 do guia da equipe (tarefa **T-BE-01**). Os controllers de negócio já estão em `AutoVia.Api/Controllers`.
 
 > **Mudança de stack:** o Prompt 1 pedia .NET 8. O suporte do .NET 8 termina em 10/11/2026, antes da entrega (30/11), por isso a solução usa o **.NET 10 (LTS, com suporte até novembro de 2028)**. Todos precisam do **SDK do .NET 10** instalado (`dotnet --list-sdks`). O `global.json` fixa a versão 10.
 
@@ -55,6 +55,8 @@ dotnet dotnet-ef migrations add NomeDaMudanca --project AutoVia.Infrastructure -
 # exportar o SQL para conferência
 dotnet dotnet-ef migrations script 0 Inicial --project AutoVia.Infrastructure --startup-project AutoVia.Api -o docs/sql/01_Inicial.sql
 ```
+
+Depois do `database update`, rode também o script de dado `docs/sql/24_ConfigurarExpiracaoPix900.sql` (ele não é migration). Veja o passo 4 do [README da raiz](../README.md#4-criar-as-tabelas-migrations).
 
 Regras:
 - Migration já aplicada **nunca** é editada. Uma correção vira migration nova.
@@ -155,9 +157,9 @@ URL, timeout e credenciais **nunca** vêm de appsettings, de variável de ambien
 
 P7-INT-01 (integração PAGAMENTO): entregue pelo RF-20, com PIX e pré-autorização de caução. Boleto pertence ao RF-32 (P7-BE-02) e webhook ao RF-33 (P7-BE-03, opcional). O registro da caução em pagamento é feito pela P4-BE-04.
 
-A P4-BE-04 foi feita pela equipe. Ao iniciar a locação (`POST /api/locacoes`), o servidor pré-autoriza a caução no cartão do cliente e grava a linha `CAUCAO` em `pagamento` junto com a locação, na mesma gravação: `id_locacao` preenchido, `id_venda` nulo, forma `CARTAO`, status `PENDENTE` e o identificador do provedor em `id_transacao`. Só há caução com `Pagamentos:ValorCaucao` maior que 0, escrito com ponto (por exemplo `1200.00`); com `0`, que é o padrão, a retirada fica como antes. Capturar ou cancelar a caução na devolução fica com a P5-BE-04 (ainda não feita), que vai chamar o gateway com o `id_transacao` gravado; um teste automático prova que esse identificador permite as duas operações. Limite: a prova é só com o provedor de simulação (`FAKE`); o cartão real do Mercado Pago (formulário de cartão, SDK e conta de teste) não foi feito nem medido.
+A P4-BE-04 foi feita pela equipe. Ao iniciar a locação (`POST /api/locacoes`), o servidor pré-autoriza a caução no cartão do cliente e grava a linha `CAUCAO` em `pagamento` junto com a locação, na mesma gravação: `id_locacao` preenchido, `id_venda` nulo, forma `CARTAO`, status `PENDENTE` e o identificador do provedor em `id_transacao`. Só há caução com `Pagamentos:ValorCaucao` maior que 0, escrito com ponto (por exemplo `1200.00`); com `0`, que é o padrão, a retirada fica como antes. Capturar ou cancelar a caução na devolução é feito pela P5-BE-04: o `CaucaoDevolucaoService`, no encerramento da locação, captura ou cancela no provedor usando o `id_transacao` gravado. Limite: a prova é só com o provedor de simulação (`FAKE`); o cartão real do Mercado Pago (formulário de cartão, SDK e conta de teste) não foi feito nem medido.
 
 ## Observações
 
 - **AutoMapper 16:** a partir da versão 15, o AutoMapper exige uma chave de licença; sem ela, só registra um aviso no log e continua funcionando. A licença *Community* é gratuita para uso educacional (luckypennysoftware.com). Ficamos na 16 porque a 14, a última gratuita sem chave, tem uma vulnerabilidade alta (GHSA-rvv3-g6hj-g44x) sem correção.
-- **Autenticação** (JWT, perfis de cliente e de funcionário) entra na **P2-BE-01**. O `Program.cs` já tem o lugar marcado.
+- **Autenticação** (JWT, perfis de cliente e de funcionário) foi feita na **P2-BE-01** e fica em `AutoVia.Api/Extensions/AddAuthenticationStartup.cs`, registrada no `Program.cs` por `AddAuthenticationJwt`.
