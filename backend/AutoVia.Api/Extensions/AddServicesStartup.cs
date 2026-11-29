@@ -95,6 +95,9 @@ namespace AutoVia.Api.Extensions
             // --- Seguros (P9-BE-01) ---
             services.AddScoped<ISeguroService, SeguroService>();
 
+            // --- Sinistros (P9-BE-02 e P9-BE-03) ---
+            services.AddScoped<ISinistroService, SinistroService>();
+
             // --- Manutencao (P8-BE-01, P8-BE-02 e P8-BE-03) ---
             services.AddScoped<IManutencaoService, ManutencaoService>();
 
