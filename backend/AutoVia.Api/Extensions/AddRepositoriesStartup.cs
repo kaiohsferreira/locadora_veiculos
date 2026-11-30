@@ -67,6 +67,9 @@ namespace AutoVia.Api.Extensions
             // --- Sinistros (P9-BE-02 e P9-BE-03) ---
             services.AddScoped<ISinistroRepository, SinistroRepository>();
 
+            // --- Venda de seminovo (P6-BE-03 e P6-BE-04) ---
+            services.AddScoped<IVendaRepository, VendaRepository>();
+
             // --- Manutencao (P8-BE-01, P8-BE-02 e P8-BE-03) ---
             services.AddScoped<IManutencaoRepository, ManutencaoRepository>();
 

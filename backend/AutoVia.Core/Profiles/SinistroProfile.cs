@@ -16,6 +16,9 @@ namespace AutoVia.Core.Profiles
         {
             CreateMap<Sinistro, ReturnSinistroVO>()
                 .ForMember(dest => dest.PlacaVeiculo, opt => opt.MapFrom(src => src.Veiculo != null ? src.Veiculo.Placa : string.Empty))
+                .ForMember(dest => dest.MarcaVeiculo, opt => opt.MapFrom(src => src.Veiculo != null ? src.Veiculo.Marca : string.Empty))
+                .ForMember(dest => dest.ModeloVeiculo, opt => opt.MapFrom(src => src.Veiculo != null ? src.Veiculo.Modelo : string.Empty))
+                .ForMember(dest => dest.NomeClienteLocacao, opt => opt.MapFrom(src => src.Locacao != null && src.Locacao.Cliente != null ? src.Locacao.Cliente.Nome : null))
                 .ForMember(dest => dest.NumeroApolice, opt => opt.MapFrom(src => src.Seguro != null ? src.Seguro.NumeroApolice : null))
                 .ForMember(dest => dest.Seguradora, opt => opt.MapFrom(src => src.Seguro != null ? src.Seguro.Seguradora : null))
                 .ForMember(dest => dest.DataOcorrenciaStr, opt => opt.MapFrom(src => StaticMethods.FormateDateToPTBR(src.DataOcorrencia)))

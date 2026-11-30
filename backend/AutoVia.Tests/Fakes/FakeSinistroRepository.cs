@@ -192,6 +192,7 @@ namespace AutoVia.Tests.Fakes
             }
 
             copia.Seguro = guardado.IdSeguro.HasValue && _seguros.TryGetValue(guardado.IdSeguro.Value, out Seguro? seguro) ? seguro : null;
+            copia.Locacao = guardado.IdLocacao.HasValue ? _locacoes.FirstOrDefault(x => x.IdLocacao == guardado.IdLocacao.Value) : null;
 
             return copia;
         }

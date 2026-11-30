@@ -14,6 +14,14 @@ namespace AutoVia.Communication.ViewObjects.Seguros
 
         public string PlacaVeiculo { get; set; } = string.Empty;
 
+        /// <summary>Marca e modelo do veículo (detalhe do sinistro, tela 07).</summary>
+        public string MarcaVeiculo { get; set; } = string.Empty;
+
+        public string ModeloVeiculo { get; set; } = string.Empty;
+
+        /// <summary>Cliente da locação vinculada; nulo sem locação ou quando a consulta não trouxe a locação.</summary>
+        public string? NomeClienteLocacao { get; set; }
+
         public int? IdSeguro { get; set; }
 
         /// <summary>Número da apólice vinculada; nulo sem apólice.</summary>

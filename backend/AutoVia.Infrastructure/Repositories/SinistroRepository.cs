@@ -248,7 +248,10 @@ namespace AutoVia.Infrastructure.Repositories
             }
         }
 
-        /// <summary>Consulta nomeada do detalhe: sinistro ativo pelo id, com veículo e apólice (filtro "Empresa" ligado).</summary>
+        /// <summary>
+        /// Consulta nomeada do detalhe: sinistro ativo pelo id, com veículo, apólice e a locação com o cliente (tela 07, filtro
+        /// "Empresa" ligado).
+        /// </summary>
         public IQueryable<Sinistro> ConsultaSinistroPorId(int idSinistro)
         {
             try
@@ -257,6 +260,8 @@ namespace AutoVia.Infrastructure.Repositories
                     .AsNoTracking()
                     .Include(x => x.Veiculo)
                     .Include(x => x.Seguro)
+                    .Include(x => x.Locacao!)
+                        .ThenInclude(x => x.Cliente)
                     .Where(x => x.IdSinistro == idSinistro && x.DisabledAt == null);
 
                 return consulta;
