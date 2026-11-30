@@ -8,6 +8,12 @@ export const CATALOGO_ROTULO_ITENS = 'seminovos disponíveis';
 export const CATALOGO_ORDENADO_POR = 'Ordenado por:';
 export const CATALOGO_ORDEM_MENOR_PRECO = 'Menor Preço';
 export const CATALOGO_ROTULO_LISTA = 'Seminovos à venda';
+/** Celular (desenho 23): título da lista, busca rápida por marca e botão dos filtros. */
+export const CATALOGO_TITULO_LISTA_CELULAR = 'Veículos disponíveis';
+export const CATALOGO_BUSCA_MARCA = 'Buscar por marca';
+export const CATALOGO_BUSCA_MARCA_EXEMPLO = 'Buscar por marca (ex.: Jeep)';
+export const CATALOGO_BOTAO_BUSCAR = 'Buscar';
+export const CATALOGO_ABRIR_FILTROS = 'Abrir os filtros';
 
 export const CATALOGO_TITULO_FILTROS = 'Filtros';
 export const CATALOGO_ROTULO_MARCA = 'Marca';
@@ -39,6 +45,7 @@ export const CATALOGO_REMOVER_FILTRO = 'Remover filtro';
 
 export const CATALOGO_BOTAO_CARTAO = 'Simular e fazer proposta';
 export const CATALOGO_ROTULO_PRECO = 'Preço à vista';
+export const CATALOGO_ROTULO_PRECO_CELULAR = 'À vista';
 export const CATALOGO_ROTULO_COR = 'Cor';
 export const CATALOGO_VAZIO_FILTRADO_TITULO = 'Nenhum seminovo encontrado com esses filtros';
 export const CATALOGO_VAZIO_FILTRADO_TEXTO = 'Tente ampliar a faixa de preço, o ano ou a quilometragem.';

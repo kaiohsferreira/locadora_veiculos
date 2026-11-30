@@ -3,7 +3,12 @@ import { Icone } from '@/components/ui';
 import { FotoCapaVeiculoVenda } from '@/features/vendas/componentes/FotoCapaVeiculoVenda';
 import { textoAnos } from '@/features/vendas/proposta/textosProposta';
 import { formatarQuilometragem } from '@/lib/formatters';
-import { CATALOGO_BOTAO_CARTAO, CATALOGO_ROTULO_COR, CATALOGO_ROTULO_PRECO } from '@/lib/mensagensCatalogo';
+import {
+  CATALOGO_BOTAO_CARTAO,
+  CATALOGO_ROTULO_COR,
+  CATALOGO_ROTULO_PRECO,
+  CATALOGO_ROTULO_PRECO_CELULAR,
+} from '@/lib/mensagensCatalogo';
 import type { VeiculoAVenda } from '@/types/vendas';
 import { caminhoProposta } from './enderecoCatalogo';
 
@@ -17,7 +22,7 @@ export interface CartaoSeminovoProps {
  * Cartão de um seminovo no catálogo (desenho 24): capa, marca em caixa alta acima do modelo, ano sempre como
  * fabricação/modelo, km, cor, "Preço à vista" sobre o preço (texto do servidor) e o botão laranja. O cartão inteiro é um
  * link para a proposta de compra; o "botão" de baixo é só a aparência do link (um único destino por cartão, para teclado
- * e leitor de tela).
+ * e leitor de tela). No celular (desenho 23), marca e modelo ficam numa linha só e o preço vai num bloco "À vista".
  *
  * Fora do desenho por não existirem no sistema: placa mascarada, selos da foto ("Único Dono", "Laudo 100% Dekra"),
  * câmbio, combustível, opcionais, parcelas no cartão e os botões "Ver Detalhes" e "Test-Drive".
@@ -32,15 +37,18 @@ export function CartaoSeminovo({ veiculo, aoFalharFoto }: CartaoSeminovoProps) {
         aria-label={`${nome}, ${veiculo.valorVendaStr}. ${CATALOGO_BOTAO_CARTAO}`}
         className="group flex h-full flex-col overflow-hidden rounded-cartao bg-branco shadow-cartao transition-shadow hover:shadow-elevado focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange"
       >
-        <FotoCapaVeiculoVenda veiculo={veiculo} className="h-56 w-full" tamanhoIcone={56} aoFalhar={aoFalharFoto} />
-        <div className="flex flex-1 flex-col justify-between p-6">
+        <FotoCapaVeiculoVenda veiculo={veiculo} className="h-48 w-full md:h-56" tamanhoIcone={56} aoFalhar={aoFalharFoto} />
+        <div className="flex flex-1 flex-col justify-between p-4 md:p-6">
           <div>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <span className="block text-legenda font-semibold uppercase text-contorno" data-testid="marca-cartao">
+                <span className="hidden text-legenda font-semibold uppercase text-contorno md:block" data-testid="marca-cartao">
                   {veiculo.marca}
                 </span>
-                <h2 className="text-secao font-bold tracking-tight text-texto">{veiculo.modelo}</h2>
+                <h2 className="text-corpo font-bold tracking-tight text-texto md:text-secao">
+                  <span className="md:hidden">{veiculo.marca} </span>
+                  {veiculo.modelo}
+                </h2>
               </div>
               <span className="shrink-0 rounded bg-steel-suave px-2 py-1 text-corpo-denso font-bold text-texto-suave tabular-nums">
                 {textoAnos(veiculo.anoFabricacao, veiculo.anoModelo)}
@@ -64,9 +72,14 @@ export function CartaoSeminovo({ veiculo, aoFalharFoto }: CartaoSeminovoProps) {
             )}
           </div>
 
-          <div className="mt-4 pt-4">
-            <span className="block text-legenda uppercase text-contorno">{CATALOGO_ROTULO_PRECO}</span>
-            <p className="text-titulo font-bold text-navy tabular-nums">{veiculo.valorVendaStr}</p>
+          <div className="mt-4 md:pt-4">
+            <div className="flex items-center justify-between gap-2 rounded-lg bg-steel-fundo p-3 md:block md:rounded-none md:bg-transparent md:p-0">
+              <span className="block text-legenda uppercase text-contorno">
+                <span className="md:hidden">{CATALOGO_ROTULO_PRECO_CELULAR}</span>
+                <span className="hidden md:inline">{CATALOGO_ROTULO_PRECO}</span>
+              </span>
+              <p className="text-secao font-bold text-navy tabular-nums md:text-titulo">{veiculo.valorVendaStr}</p>
+            </div>
             <span className="mt-4 flex h-10 items-center justify-center gap-1 rounded-lg bg-orange px-3 text-corpo-denso font-semibold text-branco group-hover:bg-orange-escuro">
               {CATALOGO_BOTAO_CARTAO}
               <Icone nome="arrow_forward" tamanho={18} />

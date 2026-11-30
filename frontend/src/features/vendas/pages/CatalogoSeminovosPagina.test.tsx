@@ -93,7 +93,7 @@ describe('CatalogoSeminovosPagina (P6-FE-01)', () => {
     const html = renderizar(consulta({ data: pagina([veiculo(4)], 1) }));
 
     expect(html).toMatch(/aria-expanded="false"[^>]*>.*Filtros Avançados/s);
-    expect(html).toContain('id="catalogo-filtros-avancados" hidden=""');
+    expect(html).toContain('id="catalogo-filtros-avancados" class="hidden"');
     for (const rotulo of ['Marca', 'Faixa de preço (R$)', 'Ano do modelo', 'Quilometragem máxima (km)']) {
       expect(html).toContain(rotulo);
     }
@@ -104,11 +104,11 @@ describe('CatalogoSeminovosPagina (P6-FE-01)', () => {
       consulta({ data: pagina([veiculo(4, { anoFabricacao: 2023, anoModelo: 2023, valorVendaStr: 'R$ 78.900,00' })], 1) }),
     );
 
-    expect(html).toMatch(/data-testid="marca-cartao"[^>]*>Jeep<\/span><h2[^>]*>Renegade 4<\/h2>/);
+    expect(html).toMatch(/data-testid="marca-cartao"[^>]*>Jeep<\/span><h2[^>]*><span class="md:hidden">Jeep <\/span>Renegade 4<\/h2>/);
     expect(html).toContain('uppercase');
     expect(html).toContain('2023/2023');
     expect(html).toContain('Cor Preto');
-    expect(html).toMatch(/Preço à vista<\/span><p[^>]*>R\$ 78\.900,00<\/p>/);
+    expect(html).toMatch(/Preço à vista<\/span><\/span><p[^>]*>R\$ 78\.900,00<\/p>/);
     expect(html).toContain('30.000 km');
   });
 
@@ -186,5 +186,49 @@ describe('CatalogoSeminovosPagina (P6-FE-01)', () => {
 
     expect(html).toContain('Sem conexão.');
     expect(html).toContain('Tentar novamente');
+  });
+  describe('no celular (P6-FE-04, desenho 23)', () => {
+    it('tem a busca rápida por marca e o botão que abre os filtros numa janela', () => {
+      const html = renderizar(consulta({ data: pagina([veiculo(4)], 1) }));
+
+      expect(html).toMatch(/<form class="flex items-center gap-2 md:hidden" aria-label="Buscar por marca"/);
+      expect(html).toContain('id="catalogo-busca-marca"');
+      expect(html).toContain('placeholder="Buscar por marca (ex.: Jeep)"');
+      expect(html).toMatch(/aria-haspopup="dialog" aria-label="Abrir os filtros"/);
+    });
+
+    it('a busca mostra a marca do endereço e o botão conta os filtros ativos', () => {
+      const html = renderizar(consulta({ data: pagina([veiculo(4)], 1) }), '/seminovos?marca=jeep&kmMaximo=50000');
+
+      expect(html).toMatch(/id="catalogo-busca-marca"[^>]*value="jeep"/);
+      expect(html).toContain('aria-label="Abrir os filtros (2 ativos)"');
+    });
+
+    it('a lista tem o título "Veículos disponíveis" só no celular', () => {
+      const html = renderizar(consulta({ data: pagina([veiculo(4)], 1) }));
+
+      expect(html).toMatch(/<h2 class="[^"]*md:hidden">Veículos disponíveis<\/h2>/);
+    });
+
+    it('o cartão traz marca e modelo numa linha e o bloco "À vista" com o preço do servidor', () => {
+      const html = renderizar(consulta({ data: pagina([veiculo(4, { valorVendaStr: 'R$ 104.500,00' })], 1) }));
+
+      expect(html).toContain('<span class="md:hidden">Jeep </span>Renegade 4');
+      expect(html).toMatch(/<span class="md:hidden">À vista<\/span>/);
+      expect(html).toContain('R$ 104.500,00');
+    });
+
+    it('a grade é de uma coluna até a tela média e nada tem largura fixa maior que 375px', () => {
+      const html = renderizar(consulta({ data: pagina([veiculo(4), veiculo(5)], 2) }));
+
+      expect(html).toContain('grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3');
+      expect(html).not.toMatch(/\b(?:w|min-w)-\[(?:3[8-9]\d|[4-9]\d\d|\d{4,})px\]/);
+    });
+
+    it('o painel em linha dos filtros só aparece no computador', () => {
+      const html = renderizar(consulta({ data: pagina([veiculo(4)], 1) }));
+
+      expect(html).toMatch(/<div class="hidden items-center justify-end gap-4 md:flex">/);
+    });
   });
 });
