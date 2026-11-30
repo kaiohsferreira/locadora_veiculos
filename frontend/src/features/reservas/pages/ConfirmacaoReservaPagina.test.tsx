@@ -45,9 +45,10 @@ function simularConsulta(parcial: Partial<ReturnType<typeof useReserva>>) {
   } as ReturnType<typeof useReserva>);
 }
 
-function renderizar(id = '42') {
+/** Renderiza a rota; `estado` simula o state da navegação vindo do checkout. */
+function renderizar(id = '42', estado?: unknown) {
   return renderToStaticMarkup(
-    <StaticRouter location={'/reservas/' + id + '/confirmacao'}>
+    <StaticRouter location={{ pathname: '/reservas/' + id + '/confirmacao', state: estado }}>
       <Routes>
         <Route path={CAMINHOS.confirmacaoReserva} element={<ConfirmacaoReservaPagina />} />
       </Routes>
@@ -56,7 +57,10 @@ function renderizar(id = '42') {
 }
 
 function simularSessao(autenticado: boolean) {
-  vi.mocked(useAutenticacao).mockReturnValue({ autenticado } as ReturnType<typeof useAutenticacao>);
+  vi.mocked(useAutenticacao).mockReturnValue({
+    autenticado,
+    usuario: autenticado ? { nome: 'Cliente de teste', perfil: 'cliente' } : null,
+  } as ReturnType<typeof useAutenticacao>);
 }
 
 beforeEach(() => {
@@ -85,6 +89,40 @@ describe('ConfirmacaoReservaPagina', () => {
     expect(html).toContain('Imprimir ou salvar em PDF');
   });
 
+  it('mostra o nome da sessão como condutor principal no voucher', () => {
+    simularConsulta({});
+    const html = renderizar();
+    expect(html).toContain('Condutor principal');
+    expect(html).toContain('Cliente de teste');
+  });
+
+  it('oferece Adicionar à agenda só para a reserva ativa', () => {
+    simularConsulta({});
+    expect(renderizar()).toContain('Adicionar à agenda');
+    simularConsulta({ data: { ...RESERVA, status: 'CANCELADA' } });
+    expect(renderizar()).not.toContain('Adicionar à agenda');
+  });
+
+  it('não oferece Adicionar à agenda quando o arquivo não pode ser montado (datas impossíveis)', () => {
+    simularConsulta({ data: { ...RESERVA, dataDevolucao: '2026-02-31' } });
+    const html = renderizar();
+    expect(html).toContain('Voucher de reserva');
+    expect(html).not.toContain('Adicionar à agenda');
+  });
+
+  it('usa "Retirada agendada" para a reserva ativa e rótulos neutros para a cancelada e a concluída', () => {
+    simularConsulta({});
+    expect(renderizar()).toContain('Retirada agendada');
+    for (const status of ['CANCELADA', 'CONCLUIDA'] as const) {
+      simularConsulta({ data: { ...RESERVA, status } });
+      const html = renderizar();
+      expect(html).not.toContain('Retirada agendada');
+      expect(html).not.toContain('Devolução estimada');
+      expect(html).toMatch(/<dt[^>]*>Retirada<\/dt>/);
+      expect(html).toMatch(/<dt[^>]*>Devolução<\/dt>/);
+    }
+  });
+
   it('envia o voucher de uma reserva confirmada ao diálogo de impressão', () => {
     simularConsulta({ data: { ...RESERVA, status: 'CONFIRMADA' } });
     const imprimir = vi.fn();
@@ -97,6 +135,25 @@ describe('ConfirmacaoReservaPagina', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it('marca o voucher para a impressão: só o papel fica visível e os blocos de tela saem', () => {
+    simularConsulta({});
+    const html = renderizar();
+    expect(html).toContain('id="voucher-reserva"');
+    expect(html).toContain('@media print');
+    expect(html).toContain('#voucher-reserva, #voucher-reserva *');
+    expect(html).toContain('print:absolute');
+    expect(html).toContain('print:hidden');
+    expect(html).toContain('print:block');
+    expect(html).toContain('print:[&amp;_*]:!bg-transparent');
+  });
+
+  it('não grava o CSS de impressão do voucher quando a reserva não é mais ativa', () => {
+    simularConsulta({ data: { ...RESERVA, status: 'CANCELADA' } });
+    const html = renderizar();
+    expect(html).not.toContain('@media print');
+    expect(html).not.toContain('id="voucher-reserva"');
   });
 
   it.each([
@@ -149,5 +206,21 @@ describe('ConfirmacaoReservaPagina', () => {
     expect(html).not.toContain(RESERVA.codigo);
     observarErro.mock.lastCall?.[0].aoTentarNovamente?.();
     expect(refetch).toHaveBeenCalledOnce();
+  });
+
+  it('mostra o código recebido do checkout junto da falha, com Tentar novamente e Minhas reservas', () => {
+    simularConsulta({ isSuccess: false, isError: true, error: new Error(), refetch: vi.fn(), fetchStatus: 'idle' });
+    const html = renderizar('42', { codigo: 'AV-00042' });
+    expect(html).toContain('Não foi possível consultar a reserva.');
+    expect(html).toContain('Código da reserva');
+    expect(html).toContain('AV-00042');
+    expect(html).toContain('Tentar novamente');
+    expect(html).toContain('href="/minhas-reservas"');
+  });
+
+  it('não mostra código quando o estado da navegação não traz um código válido', () => {
+    simularConsulta({ isSuccess: false, isError: true, error: new Error(), refetch: vi.fn(), fetchStatus: 'idle' });
+    expect(renderizar('42', { codigo: '<b>x</b>' })).not.toContain('<b>x</b>');
+    expect(renderizar('42')).not.toContain('Código da reserva');
   });
 });

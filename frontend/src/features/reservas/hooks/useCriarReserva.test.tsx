@@ -4,9 +4,32 @@ import { describe, expect, it, vi } from 'vitest';
 import { criarReserva } from '@/api/reservas';
 import { CHAVE_RESERVAS } from '@/features/area-cliente/hooks/useMinhasReservas';
 import { ErroApi } from '@/types/api';
-import { useCriarReserva } from './useCriarReserva';
+import { ehCadastroEmAnalise, useCriarReserva } from './useCriarReserva';
 
 vi.mock('@/api/reservas', () => ({ criarReserva: vi.fn(), listarReservas: vi.fn() }));
+
+describe('ehCadastroEmAnalise', () => {
+  it('reconhece o 409 de cadastro em análise, com o texto do contrato (com o nome da locadora)', () => {
+    expect(ehCadastroEmAnalise(new ErroApi({
+      status: 409,
+      mensagem: 'Seu cadastro está em análise pela locadora Locadora Paulista. Seus dados de cadastro foram compartilhados com ela para a verificação. A reserva fica disponível após a aprovação.',
+    }))).toBe(true);
+  });
+
+  it.each([
+    [409, 'Este veículo já foi reservado neste período.'],
+    [400, 'Seu cadastro está em análise pela locadora X.'],
+    [404, 'Seu cadastro está em análise pela locadora X.'],
+    [500, 'Seu cadastro está em análise pela locadora X.'],
+  ])('não trata como cadastro em análise o erro %i com a mensagem "%s"', (status, mensagem) => {
+    expect(ehCadastroEmAnalise(new ErroApi({ status, mensagem }))).toBe(false);
+  });
+
+  it('não reconhece erros que não são ErroApi', () => {
+    expect(ehCadastroEmAnalise(new Error('Seu cadastro está em análise pela locadora X.'))).toBe(false);
+    expect(ehCadastroEmAnalise(null)).toBe(false);
+  });
+});
 
 describe('useCriarReserva', () => {
   it.each([

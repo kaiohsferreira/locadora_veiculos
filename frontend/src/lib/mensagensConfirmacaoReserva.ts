@@ -22,6 +22,13 @@ export const MENSAGENS_CONFIRMACAO_RESERVA = {
   codigo: MENSAGEM_RESERVAS_CODIGO_ROTULO,
   retirada: MENSAGEM_RESERVAS_RETIRADA,
   devolucao: MENSAGEM_RESERVAS_DEVOLUCAO,
+  /** Rótulos de data para reserva cancelada ou concluída (sem "agendada" nem "estimada"). */
+  retiradaNeutra: 'Retirada',
+  devolucaoNeutra: 'Devolução',
+  condutor: 'Condutor principal',
+  adicionarAgenda: 'Adicionar à agenda',
+  /** Título do evento no calendário: "AutoVia: retirada do Jeep Renegade (reserva AV-00042)". */
+  agendaTitulo: (veiculo: string, codigo: string) => `AutoVia: retirada do ${veiculo} (reserva ${codigo})`,
   locadora: MENSAGEM_RESERVAS_LOCADORA,
   periodo: 'Período',
   diarias: mensagemReservasDiarias,

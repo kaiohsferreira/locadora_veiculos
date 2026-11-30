@@ -9,6 +9,10 @@ export const MENSAGENS_CHECKOUT_RESERVA = {
   titulo: 'Checkout da reserva',
   voltarDetalhe: 'Voltar ao veículo',
   selecionado: 'Veículo selecionado',
+  condutor: 'Condutor principal',
+  nomeCompleto: 'Nome completo',
+  /** Quando a sessão não traz nome do cliente. */
+  semNome: '—',
   extrato: 'Extrato da locação',
   pagamento: 'Pagamento',
   semCobranca: 'A confirmação da reserva não gera cobrança.',

@@ -178,15 +178,70 @@ describe('CheckoutReservaPagina', () => {
   });
 
   it.each([
-    [409, 'Seu cadastro está em análise nesta locadora.'],
+    [409, 'Este veículo já foi reservado neste período.'],
     [400, 'A data de retirada não pode ser anterior à data atual.'],
-  ])('exibe o erro %i do servidor e preserva o contexto', (status, mensagem) => {
+  ])('exibe o erro %i do servidor como falha e preserva o contexto', (status, mensagem) => {
     simularCriacao({ isError: true, error: new ErroApi({ status, mensagem }) });
     const html = renderizar();
     expect(html).toContain(mensagem);
     expect(html).toContain('role="alert"');
+    expect(html).toContain('bg-status-perigo-fundo');
     expect(html).toContain('Jeep Renegade');
     expect(html).toContain('10/06/2099');
+    expect(observarBotao.mock.lastCall?.[0].disabled).toBe(false);
+  });
+
+  it('mostra o 409 de cadastro em análise como aviso, sem role de falha, e não oferece repetir o envio', () => {
+    const mensagem = 'Seu cadastro está em análise pela locadora Locadora Paulista. Seus dados de cadastro foram compartilhados com ela para a verificação. A reserva fica disponível após a aprovação.';
+    simularCriacao({ isError: true, error: new ErroApi({ status: 409, mensagem }) });
+    const html = renderizar();
+    expect(html).toContain(mensagem);
+    expect(html).toContain('bg-status-pendente-fundo');
+    expect(html).not.toContain('role="alert"');
+    expect(html).not.toContain('bg-status-perigo-fundo');
+    expect(html).toContain('Jeep Renegade');
+    expect(observarBotao.mock.lastCall?.[0].disabled).toBe(true);
+  });
+
+  it('não envia de novo quando o botão é acionado depois do aviso de cadastro em análise', () => {
+    const mutateAsync = vi.fn();
+    simularCriacao({ mutateAsync, isError: true, error: new ErroApi({ status: 409, mensagem: 'Seu cadastro está em análise pela locadora X.' }) });
+    renderizar();
+    const confirmar = observarBotao.mock.lastCall?.[0].onClick;
+    confirmar?.({} as Parameters<NonNullable<BotaoProps['onClick']>>[0]);
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it('mostra uma mensagem só quando o envio responde 404 (veículo desativado): a de ausência, sem o erro do envio', () => {
+    simularCriacao({ isError: true, error: new ErroApi({ status: 404, mensagem: 'Veículo não encontrado para esta reserva.' }) });
+    const html = renderizar();
+    expect(html).toContain('Veículo indisponível para locação');
+    expect(html).toContain('Volte à busca para consultar outros veículos.');
+    expect(html).not.toContain('Veículo não encontrado para esta reserva.');
+    expect(html).not.toContain('Tentar novamente');
+    expect(html.match(/role="alert"/g)).toHaveLength(1);
+    expect(html).not.toContain('Jeep Renegade');
+  });
+
+  it('mostra o nome da sessão no bloco do condutor principal', () => {
+    const html = renderizar();
+    expect(html).toContain('Condutor principal');
+    expect(html).toContain('Nome completo');
+    expect(html).toContain('Cliente de teste');
+  });
+
+  it('mantém a região do aviso montada e sem caixa colorida quando não há aviso', () => {
+    const html = renderizar();
+    expect(html).toMatch(/<output class=""><\/output>/);
+    expect(html).not.toContain('bg-status-pendente-fundo');
+  });
+
+  it('o voltar leva a consulta inteira do endereço (filtros da busca), não só as datas', () => {
+    const consulta = new URLSearchParams({
+      cidade: 'Santos', uf: 'SP', categoria: 'SUV', faixa: 'ate-300', ...DATAS,
+    }).toString();
+    const html = renderizar(consulta);
+    expect(html).toContain(`href="/veiculos/7?${consulta.replaceAll('&', '&amp;')}"`);
   });
 
   it.each([0, 500])('orienta consultar Minhas reservas antes de repetir um envio com resposta incerta (%i)', (status) => {
@@ -226,11 +281,13 @@ describe('CheckoutReservaPagina', () => {
     expect(useDetalheVeiculo).toHaveBeenCalledWith(7, DATAS);
   });
 
-  it('substitui o checkout pela confirmação após o 201, usando apenas o ID da reserva na navegação', () => {
+  it('substitui o checkout pela confirmação após o 201, levando o ID na rota e o código no estado da navegação', () => {
     const mutateAsync = vi.fn();
     simularCriacao({ data: RESERVA, isSuccess: true, mutateAsync });
     const html = renderizar();
-    expect(observarNavegacao).toHaveBeenCalledExactlyOnceWith({ to: '/reservas/42/confirmacao', replace: true });
+    expect(observarNavegacao).toHaveBeenCalledExactlyOnceWith({
+      to: '/reservas/42/confirmacao', replace: true, state: { codigo: 'AV-00042' },
+    });
     expect(mutateAsync).not.toHaveBeenCalled();
     expect(html).not.toContain('Confirmar reserva');
   });

@@ -13,8 +13,9 @@ import { CAMINHOS } from '@/routes/caminhos';
 import { ErroApi } from '@/types/api';
 import type { PeriodoLocacaoVeiculo, VeiculoLocacao } from '@/types/veiculos';
 import { avaliarPeriodo, hojeLocal } from '../busca/parametrosBusca';
+import type { EstadoConfirmacaoReserva } from '../confirmacao/regrasConfirmacao';
 import { formatarTotalLocacao } from '../formatarTotalLocacao';
-import { ehResultadoIncertoDaReserva, useCriarReserva } from '../hooks/useCriarReserva';
+import { ehCadastroEmAnalise, ehResultadoIncertoDaReserva, useCriarReserva } from '../hooks/useCriarReserva';
 import { useDetalheVeiculo } from '../hooks/useDetalheVeiculo';
 import { LIMITE_DIARIAS_RESERVA } from '../limitesReserva';
 
@@ -51,7 +52,12 @@ export default function CheckoutReservaPagina() {
 
   return (
     <EstruturaCheckout voltar={voltar} rotuloVoltar={texto.voltarDetalhe}>
-      <CheckoutVeiculo key={JSON.stringify([geracao, idVeiculo, datas.dataRetirada, datas.dataDevolucao])} idVeiculo={idVeiculo} datas={datas} />
+      <CheckoutVeiculo
+        key={JSON.stringify([geracao, idVeiculo, datas.dataRetirada, datas.dataDevolucao])}
+        idVeiculo={idVeiculo}
+        datas={datas}
+        nomeCondutor={usuario?.nome.trim() ?? ''}
+      />
     </EstruturaCheckout>
   );
 }
@@ -77,9 +83,11 @@ function EstruturaCheckout({ voltar, rotuloVoltar, children }: EstruturaCheckout
 interface CheckoutVeiculoProps {
   idVeiculo: number;
   datas: PeriodoLocacaoVeiculo;
+  /** Nome do cliente logado (sessão), mostrado como condutor principal. */
+  nomeCondutor: string;
 }
 
-function CheckoutVeiculo({ idVeiculo, datas }: CheckoutVeiculoProps) {
+function CheckoutVeiculo({ idVeiculo, datas, nomeCondutor }: CheckoutVeiculoProps) {
   const { diarias, erros } = avaliarPeriodo(datas, hojeLocal());
   const periodoValido = diarias >= 1 && diarias <= LIMITE_DIARIAS_RESERVA;
   const consulta = useDetalheVeiculo(idVeiculo, periodoValido ? datas : undefined);
@@ -90,15 +98,19 @@ function CheckoutVeiculo({ idVeiculo, datas }: CheckoutVeiculoProps) {
   const atualizarFotos = useAoFalharFotoCapa(refazerConsulta);
   const veiculo = consulta.data;
   const respostaIncerta = ehResultadoIncertoDaReserva(criacao.error);
+  // Aviso, não falha: a pessoa espera a aprovação do cadastro, então o envio não é oferecido de novo nesta visita.
+  const cadastroEmAnalise = ehCadastroEmAnalise(criacao.error);
   const disponivel = periodoValido && consulta.fetchStatus === 'idle'
     && consulta.isSuccess && consulta.isFetchedAfterMount && veiculo?.disponivelNoPeriodo === true;
 
   function confirmar() {
-    if (!disponivel || respostaIncerta || envioBloqueado.current || avaliarPeriodo(datas, hojeLocal()).diarias === 0) return;
+    if (!disponivel || respostaIncerta || cadastroEmAnalise || envioBloqueado.current || avaliarPeriodo(datas, hojeLocal()).diarias === 0) return;
 
     envioBloqueado.current = true;
     void criacao.mutateAsync({ idVeiculo, ...datas }).catch((erro: unknown) => {
       if (ehResultadoIncertoDaReserva(erro)) return;
+      // Fica bloqueado: o aviso de cadastro em análise não convida a repetir o envio.
+      if (ehCadastroEmAnalise(erro)) return;
       if (erro instanceof ErroApi && (erro.status === 409 || erro.status === 404)) refazerConsulta();
       envioBloqueado.current = false;
     });
@@ -118,11 +130,15 @@ function CheckoutVeiculo({ idVeiculo, datas }: CheckoutVeiculoProps) {
 
   if (criacao.data) {
     const destino = generatePath(CAMINHOS.confirmacaoReserva, { reservaId: String(criacao.data.idReserva) });
-    return <Navigate to={destino} replace />;
+    const estado: EstadoConfirmacaoReserva = { codigo: criacao.data.codigo };
+    return <Navigate to={destino} replace state={estado} />;
   }
 
+  // 404 no envio (veículo inexistente, desativado ou de locadora inativa) ou na consulta: uma mensagem só, a de ausência.
+  // Sem ela, o erro do envio e a consulta refeita contariam coisas diferentes.
   const naoEncontrado = consulta.error instanceof ErroApi && consulta.error.status === 404;
-  if (naoEncontrado && !criacao.isError) return <EstadoErro titulo={texto.ausente} mensagem={texto.dicaAusente} />;
+  const veiculoNaoEncontradoNoEnvio = criacao.error instanceof ErroApi && criacao.error.status === 404;
+  if (naoEncontrado || veiculoNaoEncontradoNoEnvio) return <EstadoErro titulo={texto.ausente} mensagem={texto.dicaAusente} />;
 
   if (!veiculo) {
     return consulta.isError
@@ -154,6 +170,17 @@ function CheckoutVeiculo({ idVeiculo, datas }: CheckoutVeiculoProps) {
             if (consulta.fetchStatus === 'idle') atualizarFotos();
           }}
         />
+        <section aria-labelledby="titulo-condutor-checkout" className={`${CARTAO} space-y-3 p-4 sm:p-6`}>
+          <h2 id="titulo-condutor-checkout" className="flex items-center gap-2 text-marca text-navy">
+            <Icone nome="badge" className="text-orange-escuro" />
+            {texto.condutor}
+          </h2>
+          {/* Só o nome da sessão: CPF e CNH pediriam dados que o checkout não tem (decisão do Kaio). */}
+          <dl className="rounded-md bg-steel-fundo p-3 text-corpo-denso">
+            <dt className="text-texto-apoio">{texto.nomeCompleto}</dt>
+            <dd className="break-words font-semibold text-navy">{nomeCondutor || texto.semNome}</dd>
+          </dl>
+        </section>
         <section aria-labelledby="titulo-pagamento-checkout" className={`${CARTAO} space-y-2 p-4 sm:p-6`}>
           <h2 id="titulo-pagamento-checkout" className="flex items-center gap-2 text-marca text-navy">
             <Icone nome="payments" className="text-orange-escuro" />
@@ -185,7 +212,20 @@ function CheckoutVeiculo({ idVeiculo, datas }: CheckoutVeiculoProps) {
             {texto.tentarNovamente}
           </Botao>
         )}
-        {criacao.isError && (
+        {/* Região sempre montada: o leitor de tela anuncia o texto inserido nela. Sem aviso, fica vazia e sem caixa. */}
+        <output
+          className={cadastroEmAnalise
+            ? 'flex items-center gap-2 rounded-md bg-status-pendente-fundo px-3 py-2 text-corpo-denso text-status-pendente'
+            : ''}
+        >
+          {cadastroEmAnalise && (
+            <>
+              <Icone nome="schedule" tamanho={18} />
+              <span>{obterMensagemErro(criacao.error)}</span>
+            </>
+          )}
+        </output>
+        {criacao.isError && !cadastroEmAnalise && (
           <div className="space-y-2 rounded-md bg-status-perigo-fundo px-3 py-2 text-corpo-denso text-status-perigo">
             <div role="alert">
               <p>{obterMensagemErro(criacao.error)}</p>
@@ -214,7 +254,7 @@ function CheckoutVeiculo({ idVeiculo, datas }: CheckoutVeiculoProps) {
           larguraTotal
           icone="check_circle"
           className="!text-navy"
-          disabled={!disponivel || respostaIncerta}
+          disabled={!disponivel || respostaIncerta || cadastroEmAnalise}
           carregando={criacao.isPending}
           onClick={confirmar}
         >
