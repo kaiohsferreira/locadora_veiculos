@@ -173,7 +173,7 @@ Os trechos marcados como HISTORICO abaixo são de datas anteriores. Não foram a
 | `sql/25_AdicionarAnguloPosicaoAvaria.sql` | SQL da migration `AdicionarAnguloPosicaoAvaria`, gerado pelo `dotnet ef migrations script` (sem banco) |
 | `sql/26_AdicionarContratoLocacao.sql` | SQL da migration `AdicionarContratoLocacao`, gerado pelo `dotnet ef migrations script` (sem banco) |
 | `sql/27_AdicionarPropostaCompra.sql` | SQL da migration `AdicionarPropostaCompra` (Maria), gerado pelo `dotnet ef migrations script` (sem banco) |
-| `sql/28_AdicionarIdentidadeMultasLocacao.sql` | SQL da migration `AdicionarIdentidadeMultasLocacao` (Eduardo), gerado pelo `dotnet ef migrations script` (sem banco); só gerado, não aplicado |
+| `sql/28_AdicionarIdentidadeMultasLocacao.sql` | SQL da migration `AdicionarIdentidadeMultasLocacao` (Eduardo), gerado pelo `dotnet ef migrations script` (sem banco) |
 | `especificacao/desvios_aprovados.json` | Desvios aprovados pelo dono; cada bloco que muda o esquema tem `migration` e `cobre` |
 | `../tools/compare_schema.py` | Script que compara a especificação com o SQL gerado |
 
@@ -508,7 +508,7 @@ Medido em 27/11/2026: no modo com decisões, `Diferencas registradas: 96`, `Dife
 
 Aprovado pelo Kaio em 30/11/2026 (frase dele: "Aprovo as 11"; decisão 2 da conferência da semana 3 do Eduardo, "Esquema novo, 5 colunas em `cobranca_extra`"; bloco `multas_locacao_identidade` em `especificacao/desvios_aprovados.json`). A consulta de multas da locação precisa saber quais infrações já foram lançadas, para não lançar a mesma duas vezes. A especificação não tem essas colunas.
 - Colunas novas em `cobranca_extra`, todas anuláveis, sem valor padrão, sem índice e sem CHECK: `identificador_provedor` VARCHAR(100), `provedor_multa` VARCHAR(50), `ambiente_multa` VARCHAR(20), `data_hora_infracao` TIMESTAMP sem fuso e `codigo_infracao` VARCHAR(50).
-- Migration `20261129192255_AdicionarIdentidadeMultasLocacao`: só gerada. Não foi aplicada em banco nenhum; quem aplica é o Kaio. Nada rodou em PostgreSQL. O `Up` só acrescenta as cinco colunas e o `Down` só as remove. Script `sql/28_AdicionarIdentidadeMultasLocacao.sql`, gerado sem banco com `dotnet ef migrations script 20261126225459_AdicionarContratoLocacao 20261129192255_AdicionarIdentidadeMultasLocacao`.
+- Migration `20261129192255_AdicionarIdentidadeMultasLocacao`: só gerada na data da geração; quem aplica é o Kaio. O `Up` só acrescenta as cinco colunas e o `Down` só as remove. Script `sql/28_AdicionarIdentidadeMultasLocacao.sql`, gerado sem banco com `dotnet ef migrations script 20261126225459_AdicionarContratoLocacao 20261129192255_AdicionarIdentidadeMultasLocacao`.
 - A identidade de uma multa é o provedor, o ambiente e o identificador que o provedor devolveu. Infração já lançada não entra de novo. A mesma identidade com valor, descrição, código ou data e hora diferentes recusa com 409. Multa da locação sem identificador, provedor, ambiente ou data e hora também recusa a consulta com 409. Por isso, se houver multa antiga sem essa identidade na locação, a consulta recusa com 409.
 - As cobranças que já existiam ficam com as cinco colunas nulas. Nenhuma linha muda.
 
