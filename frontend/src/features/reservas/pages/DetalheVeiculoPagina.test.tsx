@@ -48,6 +48,15 @@ function renderizar(consulta = CONSULTA, id = '7') {
   );
 }
 
+/** Trecho do HTML entre dois marcadores: ícones precisam estar DENTRO do bloco, não só em qualquer lugar da página. */
+function trechoEntre(html: string, inicio: string, fim: string): string {
+  const posicaoInicio = html.indexOf(inicio);
+  expect(posicaoInicio).toBeGreaterThan(-1);
+  const posicaoFim = html.indexOf(fim, posicaoInicio);
+  expect(posicaoFim).toBeGreaterThan(posicaoInicio);
+  return html.slice(posicaoInicio, posicaoFim);
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   simularConsulta({ data: VEICULO });
@@ -67,10 +76,60 @@ describe('DetalheVeiculoPagina', () => {
     expect(html).toContain('src="https://fotos.example/lateral"');
     expect(html).toContain('aria-label="Exibir foto 2" aria-pressed="false"');
     expect(html).toContain('Disponível no período selecionado.');
-    expect(html).toContain('4 diárias');
+    expect(html).toContain('Diária (4x R$ 229,00)');
     expect(html).toMatch(/R\$\s916,00/);
-    expect(html).toContain('href="/reservas/checkout/7?dataRetirada=2099-06-10&amp;dataDevolucao=2099-06-14"');
+    expect(html).toContain(`href="/reservas/checkout/7?${CONSULTA.replaceAll('&', '&amp;')}"`);
     expect(html).toContain(`href="/veiculos?${CONSULTA.replaceAll('&', '&amp;')}"`);
+  });
+
+  it('monta os itens do desenho: trilha, selos, passo, quadro de retirada e devolução e o ícone da ficha', () => {
+    const html = renderizar();
+    expect(html).toContain('aria-label="Trilha de navegação"');
+    expect(html).toContain('Aluguel de Carros');
+    expect(html).toContain('aria-current="page"');
+    expect(trechoEntre(html, 'aria-label="Trilha de navegação"', '</nav>')).toContain('car_rental');
+    expect(html).toContain('Frota 2024');
+    expect(html).toContain('verified');
+    expect(html).toContain('Grupo <strong');
+    expect(trechoEntre(html, 'Passo 1 de 3', 'Retirada')).toContain('calendar_today');
+    expect(html).toContain('Retirada');
+    expect(html).toContain('Devolução (4 diárias)');
+    expect(html).toContain('São Paulo – SP');
+    expect(html).toContain('value="2099-06-10"');
+    expect(html).toContain('value="2099-06-14"');
+    expect(trechoEntre(html, 'aria-labelledby="titulo-ficha"', '</section>')).toContain('place');
+    expect(trechoEntre(html, 'aria-labelledby="titulo-ficha"', '</section>')).toContain('calendar_today');
+    expect(html).toContain('lg:sticky lg:top-20');
+    expect(html).not.toContain('Voltar à busca');
+  });
+
+  it('usa os tokens do desenho na ficha e na trilha, e tira a borda do cabeçalho do resumo', () => {
+    const html = renderizar();
+    expect(html).toContain('hover:bg-steel-suave');
+    expect(html).not.toContain('hover:bg-steel-alto');
+    expect(html).toContain('text-contorno-suave');
+    expect(html).not.toContain('border-b border-borda');
+    expect(html).toContain('min-h-11');
+  });
+
+  it('torna a categoria um link para a lista da categoria deste veículo, com a consulta sem página', () => {
+    const html = renderizar('cidade=Santos&uf=SP&idCategoria=4&valorDiariaMin=100&pagina=3&dataRetirada=2099-06-10&dataDevolucao=2099-06-14');
+    const trilha = trechoEntre(html, 'aria-label="Trilha de navegação"', '</nav>');
+    expect(trilha).toContain(
+      'href="/veiculos?cidade=Santos&amp;uf=SP&amp;dataRetirada=2099-06-10&amp;dataDevolucao=2099-06-14&amp;idCategoria=3&amp;valorDiariaMin=100"',
+    );
+    // O primeiro item (voltar à busca) segue com a consulta inteira, página incluída; só o link da categoria perde a página.
+    expect(trilha).toContain('href="/veiculos?cidade=Santos&amp;uf=SP&amp;idCategoria=4&amp;valorDiariaMin=100&amp;pagina=3');
+    expect(trilha).toContain('aria-current="page"');
+    expect(trilha).toContain('SUVs');
+  });
+
+  it('mostra a diária com o subtotal de 4 diárias de R$ 249,90 e o total em destaque', () => {
+    simularConsulta({ data: { ...VEICULO, valorDiaria: 249.9, valorDiariaStr: 'R$ 249,90' } });
+    const html = renderizar('dataRetirada=2099-06-10&dataDevolucao=2099-06-14');
+    expect(html).toContain('Diária (4x R$ 249,90)');
+    expect(html).toMatch(/R\$\s999,60/);
+    expect(html).toContain('Total estimado');
   });
 
   it('diferencia períodos da URL e calcula o total usando a diária numérica em centavos', () => {
@@ -95,11 +154,12 @@ describe('DetalheVeiculoPagina', () => {
     'dataRetirada=2099-06-14&dataDevolucao=2099-06-10',
     'dataRetirada=2099-06-31&dataDevolucao=2099-07-05',
     'dataRetirada=2000-06-10&dataDevolucao=2000-06-14',
-  ])('ignora datas inválidas na consulta e exibe erro de campo (%s)', (consulta) => {
+  ])('ignora datas inválidas na consulta, exibe erro de campo e mantém a diária (%s)', (consulta) => {
     simularConsulta({ data: { ...VEICULO, disponivelNoPeriodo: null } });
     const html = renderizar(consulta);
     expect(useDetalheVeiculo).toHaveBeenCalledWith(7, undefined);
     expect(html).toContain('aria-invalid="true"');
+    expect(html).toContain('R$ 229,00');
     expect(html).not.toContain('/reservas/checkout');
   });
 
@@ -112,13 +172,14 @@ describe('DetalheVeiculoPagina', () => {
     expect(html).not.toContain('/reservas/checkout');
   });
 
-  it('mantém ficha e galeria em reconsulta, sem exibir preço ou disponibilidade enquanto busca', () => {
+  it('mantém ficha, galeria e diária em reconsulta, sem exibir total ou disponibilidade enquanto busca', () => {
     simularConsulta({ data: VEICULO, isFetching: true, fetchStatus: 'fetching' });
     const html = renderizar();
     expect(html).toContain('Ficha do veículo');
     expect(html).toContain('https://fotos.example/principal');
     expect(html).toContain('Consultando disponibilidade');
-    expect(html).not.toContain('R$ 229,00');
+    expect(html).toContain('R$ 229,00');
+    expect(html).not.toContain('Total estimado');
     expect(html).not.toContain('/reservas/checkout');
   });
 
@@ -132,13 +193,20 @@ describe('DetalheVeiculoPagina', () => {
     expect(html).not.toContain('/reservas/checkout');
   });
 
+  it('leva ao checkout a consulta inteira do endereço, com filtros, faixa de preço e página', () => {
+    const consulta = 'cidade=Santos&uf=SP&idCategoria=4&valorDiariaMin=100&valorDiariaMax=300&pagina=3&dataRetirada=2099-06-10&dataDevolucao=2099-06-14';
+    const html = renderizar(consulta);
+    expect(html).toContain(`href="/reservas/checkout/7?${consulta.replaceAll('&', '&amp;')}"`);
+    expect(html).toContain(`href="/veiculos?${consulta.replaceAll('&', '&amp;')}"`);
+  });
+
   it('permite seguir com exatamente 90 diárias e orienta ajustar 91 dias mantendo o extrato', () => {
     const comNoventa = renderizar('dataRetirada=2099-06-10&dataDevolucao=2099-09-08');
     expect(comNoventa).toContain('href="/reservas/checkout/7?');
     const comNoventaEUm = renderizar('dataRetirada=2099-06-10&dataDevolucao=2099-09-09');
     expect(useDetalheVeiculo).toHaveBeenCalledWith(7, { dataRetirada: '2099-06-10', dataDevolucao: '2099-09-09' });
     expect(comNoventaEUm).not.toContain('href="/reservas/checkout/');
-    expect(comNoventaEUm).toContain('91 diárias');
+    expect(comNoventaEUm).toContain('Diária (91x R$ 229,00)');
     expect(comNoventaEUm).toMatch(/R\$\s20\.839,00/);
     expect(comNoventaEUm).toContain('A reserva permite até 90 diárias. Ajuste as datas para continuar.');
   });

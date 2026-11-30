@@ -9,9 +9,14 @@ interface GaleriaVeiculoProps {
   fotos: FotoCapaVeiculo[];
   titulo: string;
   erroFotos: string | null;
+  /** Chamado na falha de qualquer foto. A tela decide se renova as URLs (uma vez por visita). */
   aoFalharFoto: () => void;
 }
 
+/**
+ * Galeria da ficha. Uma foto que falha mostra o ícone de carro e o aviso dela. A falha também avisa a tela, que refaz a
+ * consulta para buscar endereços novos das fotos assinadas; a tela mantém o total visível durante essa renovação.
+ */
 export function GaleriaVeiculo({ fotos, titulo, erroFotos, aoFalharFoto }: GaleriaVeiculoProps) {
   const [escolhida, escolher] = useState(0);
   const [urlComFalha, marcarFalha] = useState<string>();
