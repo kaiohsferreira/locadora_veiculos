@@ -59,9 +59,12 @@ export function ConteudoDevolucao({ contexto, atualizando }: ConteudoDevolucaoPr
     : desfechoCaucaoPrevisto(valorCaucaoPrevista(locacao.valorCaucao, contexto.caucao.situacao), contexto.totalExtras);
   const saida = comparacao?.saida ?? null;
 
+  // Um só bloco de multas por tela: no meio, depois das colunas, quando elas são desenhadas; senão, como último elemento.
+  const desenhaColunas = Boolean((fase === 'ABERTA' || fase === 'FINALIZADA') && entrada && saida && comparacao);
+  const blocoMultas = <BlocoMultasLocacao contexto={contexto} atualizando={atualizando} />;
+
   return (
     <div aria-busy={atualizando} className="flex flex-col gap-6">
-      <BlocoMultasLocacao contexto={contexto} atualizando={atualizando} />
       {fase === 'SEM_ENTRADA' && (
         <Cartao titulo={M.entradaNecessariaTitulo}>
           <p className="mb-4">{M.semEntrada}</p>
@@ -76,7 +79,7 @@ export function ConteudoDevolucao({ contexto, atualizando }: ConteudoDevolucaoPr
           <FormularioSaida key={locacao.idLocacao} contexto={contexto} atualizando={atualizando} />
         </>
       )}
-      {(fase === 'ABERTA' || fase === 'FINALIZADA') && entrada && saida && comparacao && (
+      {desenhaColunas && entrada && saida && comparacao && (
         <>
           <div className="grid gap-6 lg:grid-cols-2">
             <ColunaRetirada entrada={entrada} avarias={contexto.avariasEntrada} franquia={franquia} />
@@ -92,6 +95,7 @@ export function ConteudoDevolucao({ contexto, atualizando }: ConteudoDevolucaoPr
               divergencia={memoria ? divergenciaDe(memoria) : null}
             />
           </div>
+          {blocoMultas}
           {fase === 'ABERTA' && podeEncerrar && (
             <div className="grid gap-6 lg:grid-cols-12">
               <div className="min-w-0 lg:col-span-5 lg:col-start-8">
@@ -107,6 +111,7 @@ export function ConteudoDevolucao({ contexto, atualizando }: ConteudoDevolucaoPr
           {fase === 'FINALIZADA' && <EstadoFinalizada contexto={contexto} resultado={encerramento.data ?? null} />}
         </>
       )}
+      {!desenhaColunas && blocoMultas}
     </div>
   );
 }

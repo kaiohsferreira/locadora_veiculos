@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import type { ComponentProps } from 'react';
 import { usePermissoes } from '@/routes/autenticacao/usePermissoes';
 import { MENSAGENS_MULTAS_LOCACAO as M } from '@/lib/mensagensMultasLocacao';
+import { MENSAGEM_LISTA_VAZIA } from '@/lib/mensagens';
 import { formatarMoeda } from '@/lib/formatters';
 import { ErroApi } from '@/types/api';
 import type { ContextoDevolucao } from '@/types/devolucao';
@@ -12,6 +14,20 @@ import { BlocoMultasLocacao } from './BlocoMultasLocacao';
 
 vi.mock('@/routes/autenticacao/usePermissoes', () => ({ usePermissoes: vi.fn() }));
 vi.mock('../hooks/useMultasLocacao', () => ({ useMultasLocacao: vi.fn() }));
+// Espião do Botao: guarda as props de cada botão renderizado (para capturar o onClick) e segue renderizando o Botao real.
+const botoesRenderizados = vi.hoisted(() => [] as Array<{ children?: unknown; onClick?: unknown }>);
+function ehFuncao(valor: unknown): valor is () => void {
+  return typeof valor === 'function';
+}
+vi.mock('@/components/ui', async importOriginal => {
+  const real = await importOriginal<typeof import('@/components/ui')>();
+  const { createElement, forwardRef } = await import('react');
+  const Botao = forwardRef<HTMLButtonElement, ComponentProps<typeof real.Botao>>(function BotaoEspiao(props, ref) {
+    botoesRenderizados.push(props);
+    return createElement(real.Botao, { ...props, ref });
+  });
+  return { ...real, Botao };
+});
 const multa: MultaLocacao = {
   idCobranca: 1, idLocacao: 42, tipo: 'MULTA_TRANSITO', identificadorProvedor: 'FAKE-1', provedor: 'FAKE', ambiente: 'SANDBOX', simulacao: true,
   codigoInfracao: 'FAKE-001', dataHoraInfracaoStr: '21/11/2026 10:00:00', descricao: 'Excesso de velocidade', valor: 195.23, valorStr: 'R$ 195,23', dataLancamentoStr: '23/11/2026',
@@ -119,5 +135,56 @@ describe('bloco de multas no checkout', () => {
     expect(html).toContain(M.atualizar);
     expect(html).not.toContain(M.vazio);
     expect(html).not.toContain(M.subtotal);
+  });
+
+  it('o clique em "Consultar multas" só abre a confirmação: não chama consultar (quem chama é a confirmação)', () => {
+    botoesRenderizados.length = 0;
+    renderizar({ itens: [multa], total: 1 });
+    const botaoConsultar = botoesRenderizados.filter(props => props.children === M.consultar).at(-1);
+    if (botaoConsultar === undefined) throw new Error('Botão "Consultar multas" não foi renderizado.');
+    const { onClick } = botaoConsultar;
+    if (!ehFuncao(onClick)) throw new Error('O botão "Consultar multas" não tem onClick.');
+    onClick();
+    const consultar = vi.mocked(useMultasLocacao).mock.results.at(-1)?.value.consultar;
+    expect(consultar).not.toHaveBeenCalled();
+  });
+
+  it('a caixa de confirmação não vem aberta: a consulta só lança depois de confirmar', () => {
+    const html = renderizar({ itens: [multa], total: 1 });
+    expect(html).toContain(M.consultar);
+    expect(html).not.toContain(M.confirmarTitulo);
+    expect(html).not.toContain('id="caixa-consulta-multas"');
+  });
+
+  it('sem multa nenhuma (total 0): só o aviso de vazio, sem a paginação nem a frase "0 de 0"', () => {
+    const html = renderizar({ itens: [], total: 0 });
+    expect(html).toContain(M.vazio);
+    expect(html).not.toContain('aria-label="Paginação"');
+    expect(html).not.toContain(MENSAGEM_LISTA_VAZIA);
+  });
+
+  it('com multas em outra página (total maior que zero e página vazia), a paginação continua para voltar', () => {
+    const html = renderizar({ itens: [], total: 21 });
+    expect(html).toContain('aria-label="Paginação"');
+    expect(html).toContain('Próxima página');
+  });
+
+  it('total 0 mostra só a frase de histórico vazio, e a página vazia com total maior que zero mostra só a frase de página', () => {
+    const semMulta = renderizar({ itens: [], total: 0 });
+    expect(semMulta).toContain(M.vazio);
+    expect(semMulta).not.toContain(M.paginaVazia);
+    const paginaVazia = renderizar({ itens: [], total: 21 });
+    expect(paginaVazia).toContain(M.paginaVazia);
+    expect(paginaVazia).not.toContain(M.vazio);
+  });
+
+  it('a frase de página vazia é a da mensagem aprovada', () => {
+    expect(M.paginaVazia).toBe('Nenhuma multa nesta página.');
+  });
+
+  it('o resumo da paginação usa a palavra "multas" vinda das mensagens', () => {
+    const html = renderizar({ itens: [multa], total: 21, resultado });
+    expect(html).toContain('</span> multas');
+    expect(html).toContain(M.rotuloItens);
   });
 });

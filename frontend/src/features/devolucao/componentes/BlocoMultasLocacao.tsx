@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Botao, Cartao, Etiqueta, Paginacao, Tabela, type ColunaTabela } from '@/components/ui';
 import { formatarMoeda, VALOR_AUSENTE } from '@/lib/formatters';
 import { obterMensagemErro } from '@/lib/erros';
@@ -7,6 +7,16 @@ import { usePermissoes } from '@/routes/autenticacao/usePermissoes';
 import type { ContextoDevolucao } from '@/types/devolucao';
 import type { MultaLocacao } from '@/types/multasLocacao';
 import { useMultasLocacao } from '../hooks/useMultasLocacao';
+import {
+  caixaConfirmacaoMultasVisivel,
+  confirmarConsultaMultas,
+  podeCancelarConfirmacaoMultas,
+  podeConfirmarConsultaMultas,
+  proximoEstadoCaixaMultas,
+  type EstadoCaixaMultas,
+  type TravaConfirmacaoMultas,
+} from '../regras/regrasMultasLocacao';
+import { CaixaConfirmacaoMultas } from './CaixaConfirmacaoMultas';
 
 export interface BlocoMultasLocacaoProps {
   contexto: ContextoDevolucao;
@@ -37,6 +47,12 @@ export function BlocoMultasLocacao(props: BlocoMultasLocacaoProps) {
 
 function ConteudoMultas({ contexto, atualizando }: BlocoMultasLocacaoProps) {
   const [pagina, definirPagina] = useState(1);
+  // A caixa fica aberta durante a consulta e fecha quando ela termina (com sucesso ou erro).
+  const [caixa, definirCaixa] = useState<EstadoCaixaMultas>('fechada');
+  const botaoConsultarRef = useRef<HTMLButtonElement>(null);
+  const travaConfirmacao = useRef<TravaConfirmacaoMultas>({ emCurso: false });
+  // Ao fechar a caixa (cancelar ou fim da consulta), o foco volta ao botão de consultar: senão o teclado cai no início da página.
+  const voltarFocoRef = useRef(false);
   const aberta = contexto.locacao.status === 'EM_ANDAMENTO' || contexto.locacao.status === 'ATRASADA';
   const temSaida = contexto.comparacao?.saida.tipo === 'SAIDA';
   const habilitada = aberta && temSaida;
@@ -44,15 +60,57 @@ function ConteudoMultas({ contexto, atualizando }: BlocoMultasLocacaoProps) {
   const resultado = consulta.data;
   const dados = historico.data;
   const ocupada = consulta.isPending || atualizando;
+  const caixaVisivel = caixaConfirmacaoMultasVisivel({ aberta: caixa !== 'fechada', habilitada });
+  const consultandoCaixa = caixa === 'consultando';
+  const podeConfirmar = podeConfirmarConsultaMultas({ habilitada, ocupada });
+  const podeCancelar = podeCancelarConfirmacaoMultas({ consultando: consultandoCaixa });
+  const contextoCaixa = { habilitada, ocupada };
+
+  // O foco só volta quando o botão de consultar pode receber foco (desabilitado, a marca espera ele ficar habilitado).
+  useEffect(() => {
+    if (caixa === 'fechada' && !ocupada && voltarFocoRef.current) {
+      voltarFocoRef.current = false;
+      botaoConsultarRef.current?.focus();
+    }
+  }, [caixa, ocupada]);
+
+  function abrirConfirmacao() {
+    definirCaixa(estado => proximoEstadoCaixaMultas(estado, 'abrir', contextoCaixa));
+  }
+
+  function cancelarConfirmacao() {
+    const proximo = proximoEstadoCaixaMultas(caixa, 'cancelar', contextoCaixa);
+    if (proximo === caixa) return;
+    voltarFocoRef.current = true;
+    definirCaixa(proximo);
+  }
+
+  // A trava fica numa ref: dois cliques antes do próximo render passam pela mesma trava, e só o primeiro inicia a consulta.
+  function confirmarConsulta() {
+    if (!podeConfirmar) return;
+    void confirmarConsultaMultas(travaConfirmacao.current, {
+      consultar,
+      aoIniciar: () => definirCaixa(estado => proximoEstadoCaixaMultas(estado, 'confirmar', contextoCaixa)),
+      aoTerminar: () => {
+        voltarFocoRef.current = true;
+        definirCaixa(estado => proximoEstadoCaixaMultas(estado, 'consultaTerminou', contextoCaixa));
+      },
+    });
+  }
 
   return (
     <Cartao titulo={M.titulo} descricao={M.descricao}>
       <div className="space-y-4" aria-busy={consulta.isPending || historico.isFetching}>
         <p className="text-corpo-denso text-texto-suave">{M.periodo}</p>
         {habilitada ? (
-          <Botao variante="contorno" carregando={consulta.isPending} disabled={ocupada} onClick={() => { void consultar(); }}>
-            {consulta.isPending ? M.consultando : M.consultar}
-          </Botao>
+          <>
+            <Botao ref={botaoConsultarRef} variante="contorno" carregando={consulta.isPending} disabled={ocupada} onClick={abrirConfirmacao}>
+              {consulta.isPending ? M.consultando : M.consultar}
+            </Botao>
+            {caixaVisivel && (
+              <CaixaConfirmacaoMultas podeConfirmar={podeConfirmar} podeCancelar={podeCancelar} consultando={consultandoCaixa} aoConfirmar={confirmarConsulta} aoCancelar={cancelarConfirmacao} />
+            )}
+          </>
         ) : <p className="text-corpo-denso">{aberta ? M.semSaida : M.somenteHistorico}</p>}
         {consulta.isError && <p role="alert" className="text-corpo-denso text-status-perigo">{M.falhaConsulta} {obterMensagemErro(consulta.error)}</p>}
         {resultado && (
@@ -72,14 +130,17 @@ function ConteudoMultas({ contexto, atualizando }: BlocoMultasLocacaoProps) {
         )}
         {dados && !historico.isError && (
           <>
-            {dados.itens.length === 0 ? <output className="block">{M.vazio}</output> : (
+            {dados.itens.length === 0 ? <output className="block">{dados.total === 0 ? M.vazio : M.paginaVazia}</output> : (
               <>
                 <Tabela colunas={colunas} dados={dados.itens} obterChave={multa => multa.idCobranca} legenda={M.titulo} />
                 <p className="font-semibold text-navy">{M.subtotal}: {formatarMoeda(dados.itens.reduce((total, multa) => total + multa.valor, 0))}</p>
                 <p className="text-corpo-denso text-texto-suave">{M.notaSubtotal}</p>
               </>
             )}
-            <Paginacao pagina={dados.pagina} tamanhoPagina={dados.tamanhoPagina} total={dados.total} aoMudarPagina={definirPagina} desabilitada={ocupada || historico.isFetching} rotuloItens="multas" />
+            {/* Sem multa nenhuma, o aviso de vazio basta; com multas em outra página, a paginação segue para a pessoa voltar. */}
+            {dados.total > 0 && (
+              <Paginacao pagina={dados.pagina} tamanhoPagina={dados.tamanhoPagina} total={dados.total} aoMudarPagina={definirPagina} desabilitada={ocupada || historico.isFetching} rotuloItens={M.rotuloItens} />
+            )}
           </>
         )}
       </div>
