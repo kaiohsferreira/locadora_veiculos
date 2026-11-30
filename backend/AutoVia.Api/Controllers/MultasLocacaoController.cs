@@ -7,6 +7,7 @@ using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
@@ -27,12 +28,14 @@ public sealed class MultasLocacaoController : ControllerBase
 
     /// <summary>Consulta as infracoes no periodo fixo da locacao e registra somente multas novas; nao realiza pagamento.</summary>
     [HttpPost("consulta")]
+    [EnableRateLimiting(ConstantsValues.PoliticaLimiteConsultaMultas)]
     [ProducesResponseType(typeof(ReturnConsultaMultasLocacaoVO), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status502BadGateway)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> Consultar(int idLocacao, [FromBody] JsonElement corpo, CancellationToken cancellationToken)

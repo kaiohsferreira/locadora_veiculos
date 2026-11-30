@@ -12,8 +12,10 @@ using AutoVia.Integrations.Interfaces;
 using AutoVia.Integrations.Services;
 using AutoVia.Integrations.Services.Multas;
 using AutoVia.Tests.Fakes;
+using AutoVia.Tests.Integrations.Google;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace AutoVia.Tests.Integrations.Multas
 {
@@ -169,6 +171,7 @@ namespace AutoVia.Tests.Integrations.Multas
             ServiceCollection services = new ServiceCollection();
             services.AddMemoryCache();
             services.AddSingleton<ILogService>(log);
+            services.AddSingleton<IHostEnvironment>(new GoogleProvaDeTeste.AmbienteFalso(Environments.Development));
             services.AddSingleton<IIntegrationRepository>(repositorio);
             services.AddScoped<IIntegrationResolver, IntegrationResolver>();
             services.AddMultasIntegration();
@@ -191,6 +194,46 @@ namespace AutoVia.Tests.Integrations.Multas
             Assert.Equal(nameof(AmbienteIntegracao.SANDBOX), resultado.Ambiente);
             Assert.True(resultado.Simulacao);
         }
+        [Fact]
+        public async Task AddMultasIntegration_HospedagemProductionComSandbox_FalhaAntesDeQualquerInfracao()
+        {
+            Integration integracao = new Integration
+            {
+                IdIntegration = 1,
+                Codigo = ConstantsIntegration.Multas,
+                Nome = "Consulta de multas",
+                Ambiente = AmbienteIntegracao.SANDBOX,
+                BaseUrl = "https://sandbox.multas.exemplo.com.br",
+                TimeoutMs = ConstantsIntegration.TimeoutPadraoMs,
+                Ativo = true
+            };
+            integracao.Settings.Add(new IntegrationSetting
+            {
+                Chave = ConstantsMultas.ChaveProvedor,
+                Valor = ConstantsMultas.ProvedorFake,
+                Protegido = false
+            });
+
+            FakeIntegrationRepository repositorio = new FakeIntegrationRepository();
+            repositorio.Add(integracao);
+            FakeLogService log = new FakeLogService();
+            ServiceCollection services = new ServiceCollection();
+            services.AddMemoryCache();
+            services.AddSingleton<ILogService>(log);
+            services.AddSingleton<IHostEnvironment>(new GoogleProvaDeTeste.AmbienteFalso(Environments.Production));
+            services.AddSingleton<IIntegrationRepository>(repositorio);
+            services.AddScoped<IIntegrationResolver, IntegrationResolver>();
+            services.AddMultasIntegration();
+
+            using ServiceProvider provider = services.BuildServiceProvider();
+            IMultasGateway gateway = provider.GetRequiredService<IMultasGateway>();
+
+            IntegrationException erro = await Assert.ThrowsAsync<IntegrationException>(() => gateway.ConsultarInfracoesAsync(SolicitacaoValida()));
+            Assert.Equal(ConstantsMessage.ErroMultasConsulta, erro.Message);
+            Assert.Equal(ConstantsIntegration.Multas, erro.CodigoIntegracao);
+            Assert.Null(erro.InnerException);
+        }
+
         [Fact]
         public async Task Consultar_ExcecaoExternaNaoExibeTokenPlacaOuUrlNoErroNemNoLog()
         {

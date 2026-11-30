@@ -244,6 +244,25 @@ namespace AutoVia.Tests.Api
         }
 
         [Fact]
+        public void MultasLocacao_ConsultaTemOLimiteDoIpENaoEAnonima()
+        {
+            MethodInfo acao = typeof(MultasLocacaoController).GetMethod(nameof(MultasLocacaoController.Consultar))!;
+            EnableRateLimitingAttribute? limiteIp = acao.GetCustomAttribute<EnableRateLimitingAttribute>();
+
+            Assert.False(Attribute.IsDefined(acao, typeof(AllowAnonymousAttribute), true));
+            Assert.NotNull(limiteIp);
+            Assert.Equal(ConstantsValues.PoliticaLimiteConsultaMultas, limiteIp!.PolicyName);
+        }
+
+        [Fact]
+        public void MultasLocacao_ListarNaoTemLimiteDeRequisicoes()
+        {
+            MethodInfo acao = typeof(MultasLocacaoController).GetMethod(nameof(MultasLocacaoController.Listar))!;
+
+            Assert.Null(acao.GetCustomAttribute<EnableRateLimitingAttribute>());
+        }
+
+        [Fact]
         public void PainelFinanceiro_ExigePoliticaFinanceiroNaClasseENenhumaAcaoEAnonima()
         {
             AuthorizeAttribute? autorizacao = typeof(PainelFinanceiroController).GetCustomAttribute<AuthorizeAttribute>();

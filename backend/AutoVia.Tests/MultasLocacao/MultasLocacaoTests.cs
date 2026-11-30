@@ -13,7 +13,9 @@ using AutoVia.Integrations.Helpers.Multas;
 using AutoVia.Integrations.Interfaces;
 using AutoVia.Integrations.Services.Multas;
 using AutoVia.Tests.Fakes;
+using AutoVia.Tests.Integrations.Google;
 using FluentValidation;
+using Microsoft.Extensions.Hosting;
 using System.Text.Json;
 
 namespace AutoVia.Tests.MultasLocacao;
@@ -44,7 +46,7 @@ public sealed class MultasLocacaoTests
     {
         _repository.Locacao.Veiculo.Placa = placa;
         MultasGateway gateway = new MultasGateway(new Resolver(AmbienteIntegracao.SANDBOX),
-            new IMultasProvider[] { new FakeMultasProvider(_log) }, _log);
+            new IMultasProvider[] { new FakeMultasProvider(new GoogleProvaDeTeste.AmbienteFalso(Environments.Development), _log) }, _log);
         MultasLocacaoService service = new MultasLocacaoService(_repository, _locacoes, gateway, _contexto,
             new FakeRelogio(new DateTime(2026, 11, 29, 10, 0, 0)), _log);
         ReturnConsultaMultasLocacaoVO primeira = await service.ConsultarAsync(10);
@@ -73,11 +75,26 @@ public sealed class MultasLocacaoTests
     public async Task GatewayRealFAKE_Producao502SemTravaOuPersistencia()
     {
         MultasGateway gateway = new MultasGateway(new Resolver(AmbienteIntegracao.PRODUCAO),
-            new IMultasProvider[] { new FakeMultasProvider(_log) }, _log);
+            new IMultasProvider[] { new FakeMultasProvider(new GoogleProvaDeTeste.AmbienteFalso(Environments.Development), _log) }, _log);
         MultasLocacaoService service = new MultasLocacaoService(_repository, _locacoes, gateway, _contexto,
             new FakeRelogio(DateTime.Now), _log);
         await Assert.ThrowsAsync<IntegrationException>(() => service.ConsultarAsync(10));
         Assert.Equal(0, _repository.Travas);
+        Assert.Empty(_repository.Cobrancas);
+    }
+
+    [Fact]
+    public async Task GatewayRealFAKE_SandboxComHospedagemNaoDevelopment_FalhaSemCobrancaNemTrava()
+    {
+        MultasGateway gateway = new MultasGateway(new Resolver(AmbienteIntegracao.SANDBOX),
+            new IMultasProvider[] { new FakeMultasProvider(new GoogleProvaDeTeste.AmbienteFalso(Environments.Production), _log) }, _log);
+        MultasLocacaoService service = new MultasLocacaoService(_repository, _locacoes, gateway, _contexto,
+            new FakeRelogio(new DateTime(2026, 11, 29, 10, 0, 0)), _log);
+
+        IntegrationException erro = await Assert.ThrowsAsync<IntegrationException>(() => service.ConsultarAsync(10));
+        Assert.Equal(ConstantsMessage.ErroMultasConsulta, erro.Message);
+        Assert.Equal(0, _repository.Travas);
+        Assert.Equal(0, _repository.Saves);
         Assert.Empty(_repository.Cobrancas);
     }
 

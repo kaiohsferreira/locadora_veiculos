@@ -118,6 +118,23 @@ public sealed class MultasLocacaoHttpTests : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
     }
 
+    [Fact]
+    public async Task Consultar_DecimaPrimeiraChamadaNoMinuto_Devolve429SemChamarOServico()
+    {
+        for (int chamada = 1; chamada <= ConstantsValues.LimiteConsultaMultasPorMinutoPadrao; chamada++)
+        {
+            using HttpResponseMessage ok = await Enviar(HttpMethod.Post, Token(), "{}");
+            Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        }
+
+        using HttpResponseMessage excedido = await Enviar(HttpMethod.Post, Token(), "{}");
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, excedido.StatusCode);
+        using JsonDocument corpo = JsonDocument.Parse(await excedido.Content.ReadAsStringAsync());
+        Assert.Equal(ConstantsMessage.ErroLimiteRequisicoes, corpo.RootElement.GetProperty("detail").GetString());
+        Assert.Equal(ConstantsValues.LimiteConsultaMultasPorMinutoPadrao, _fabrica.Service.Consultas);
+    }
+
     private string Token(CargoFuncionario cargo = CargoFuncionario.ATENDENTE)
     {
         JwtOptions options = new JwtOptions { Emissor = VeiculoWebFactory.Emissor, Audiencia = VeiculoWebFactory.Audiencia,

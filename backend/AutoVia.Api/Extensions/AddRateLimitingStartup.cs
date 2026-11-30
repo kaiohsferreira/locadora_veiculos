@@ -27,7 +27,8 @@ namespace AutoVia.Api.Extensions
     /// Armazenamento:LimiteLeituraPorMinuto, padrao 600; o teto da rota fica em TetoLeituraArquivo, depois deste limite) e
     /// AutoViaGeracaoPix (geracao de PIX de cobranca, nas rotas da locadora e do cliente; um minuto; por IP; numero em
     /// Pagamentos:LimiteGeracaoPixPorMinuto, padrao 10; o teto por cliente, TetoGeracaoPixPorCliente, e chamado pela acao
-    /// depois da autenticacao e vale junto com este). Um valor menor ou igual a
+    /// depois da autenticacao e vale junto com este) e AutoViaConsultaMultas (consulta de multas da locacao, POST; um minuto;
+    /// por IP; numero em Multas:LimiteConsultaPorMinuto, padrao 10). Um valor menor ou igual a
     /// zero cai no padrao. O IP vem do cabecalho configurado em Rede:CabecalhoIpCliente (padrao X-Real-IP,
     /// um salto), lido pelo UseForwardedHeaders montado no Program; vazio desliga a leitura e vale o IP do socket.
     /// Um valor que nao e nome de cabecalho HTTP valido impede a subida da API, e com FORWARDEDHEADERS_ENABLED
@@ -54,6 +55,7 @@ namespace AutoVia.Api.Extensions
                 int limiteListaDocumento = LerLimite(configuration, ConstantsValues.ChaveLimiteListaDocumentoCliente, ConstantsValues.LimiteListaDocumentoClientePorMinutoPadrao);
                 int limiteListaDocumentoEquipe = LerLimite(configuration, ConstantsValues.ChaveLimiteListaDocumentoEquipe, ConstantsValues.LimiteListaDocumentoEquipePorMinutoPadrao);
                 int limiteGeracaoPix = LerLimite(configuration, ConstantsValues.ChaveLimiteGeracaoPix, ConstantsValues.LimiteGeracaoPixPorMinutoPadrao);
+                int limiteConsultaMultas = LerLimite(configuration, ConstantsValues.ChaveLimiteConsultaMultas, ConstantsValues.LimiteConsultaMultasPorMinutoPadrao);
 
                 options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
@@ -67,6 +69,7 @@ namespace AutoVia.Api.Extensions
                 RegistrarPoliticaPorIp(options, ConstantsValues.PoliticaLimiteListaDocumentoCliente, limiteListaDocumento, TimeSpan.FromMinutes(1));
                 RegistrarPoliticaPorIp(options, ConstantsValues.PoliticaLimiteListaDocumentoEquipe, limiteListaDocumentoEquipe, TimeSpan.FromMinutes(1));
                 RegistrarPoliticaPorIp(options, ConstantsValues.PoliticaLimiteGeracaoPix, limiteGeracaoPix, TimeSpan.FromMinutes(1));
+                RegistrarPoliticaPorIp(options, ConstantsValues.PoliticaLimiteConsultaMultas, limiteConsultaMultas, TimeSpan.FromMinutes(1));
 
                 options.OnRejected = async (context, cancellationToken) =>
                 {

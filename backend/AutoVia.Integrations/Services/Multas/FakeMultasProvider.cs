@@ -7,19 +7,27 @@ using AutoVia.Integrations.Communication.Multas;
 using AutoVia.Integrations.Helpers;
 using AutoVia.Integrations.Helpers.Multas;
 using AutoVia.Integrations.Interfaces;
+using Microsoft.Extensions.Hosting;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 
 namespace AutoVia.Integrations.Services.Multas
 {
-    /// <summary>Provedor deterministico de teste, sem rede e permitido apenas em SANDBOX.</summary>
+    /// <summary>
+    /// Provedor deterministico de teste, sem rede.
+    ///
+    /// TRAVA DUPLA (D-12): so responde com o ambiente de hospedagem Development E a integracao em SANDBOX.
+    /// Fora disso recusa com IntegrationException antes de validar a solicitacao e antes de gerar qualquer infracao.
+    /// </summary>
     public class FakeMultasProvider : IMultasProvider
     {
+        private readonly IHostEnvironment _hostEnvironment;
         private readonly ILogService _logService;
 
-        public FakeMultasProvider(ILogService logService)
+        public FakeMultasProvider(IHostEnvironment hostEnvironment, ILogService logService)
         {
+            _hostEnvironment = hostEnvironment;
             _logService = logService;
         }
 
@@ -34,9 +42,9 @@ namespace AutoVia.Integrations.Services.Multas
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
-                if (configuracao.Ambiente != AmbienteIntegracao.SANDBOX)
+                if (!_hostEnvironment.IsDevelopment() || configuracao.Ambiente != AmbienteIntegracao.SANDBOX)
                 {
-                    throw new IntegrationException(configuracao.Codigo, ConstantsMultas.ChaveProvedor, ConstantsMessage.ErroMultasFakeForaDoSandbox);
+                    throw new IntegrationException(configuracao.Codigo, ConstantsMultas.ChaveProvedor, ConstantsMessage.ErroMultasFakeForaDoDesenvolvimento);
                 }
 
                 if (solicitacao == null
