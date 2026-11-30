@@ -468,5 +468,23 @@
     "dados_existentes": "Nenhum backfill (tabela nova)",
     "unicidade": "Nenhuma: o cliente pode mandar mais de uma proposta; nenhum indice unico",
     "nao_muda": "demais tabelas, colunas e CHECKs; venda continua sendo a venda efetivada"
+  },
+  "multas_locacao_identidade": {
+    "aprovado_por": "Kaio Henrique dos Santos Ferreira",
+    "migration": ["20261129192255_AdicionarIdentidadeMultasLocacao"],
+    "cobre": ["coluna:cobranca_extra.identificador_provedor", "coluna:cobranca_extra.provedor_multa", "coluna:cobranca_extra.ambiente_multa", "coluna:cobranca_extra.data_hora_infracao", "coluna:cobranca_extra.codigo_infracao"],
+    "data": "2026-11-30",
+    "tarefa": "P5-BE-03 / RF-24 (multas da locacao, requisito opcional)",
+    "fonte": "Decisao 2 da conferencia da semana 3 do Eduardo (frase do Kaio em 30/11/2026: \"Aprovo as 11\"): \"Esquema novo, 5 colunas em cobranca_extra\"",
+    "motivo": "Para a consulta de multas da locacao nao lancar a mesma infracao duas vezes, cada multa guarda o provedor, o ambiente e o identificador que o provedor devolveu. A especificacao nao tem essas colunas.",
+    "colunas_novas": {
+      "cobranca_extra.identificador_provedor": "VARCHAR(100) NULL (identificador da infracao no provedor de multas)",
+      "cobranca_extra.provedor_multa": "VARCHAR(50) NULL (provedor que devolveu a infracao)",
+      "cobranca_extra.ambiente_multa": "VARCHAR(20) NULL (ambiente do provedor que devolveu a infracao)",
+      "cobranca_extra.data_hora_infracao": "TIMESTAMP WITHOUT TIME ZONE NULL (data e hora da infracao)",
+      "cobranca_extra.codigo_infracao": "VARCHAR(50) NULL (codigo da infracao)"
+    },
+    "regra_no_servico": "a identidade de uma multa e (provedor_multa, ambiente_multa, identificador_provedor); infracao ja lancada nao entra de novo; a mesma identidade com valor, descricao, codigo ou data e hora diferentes recusa com 409; multa da locacao sem identificador, provedor, ambiente ou data e hora recusa a consulta com 409 (ErroMultasLocacaoIdentidade)",
+    "nao_muda": "demais tabelas, colunas e CHECKs; nenhum CHECK, FK ou indice novo; nenhum indice unico; nenhuma linha existente muda; a migration so acrescenta as cinco colunas (o Down so as remove); as cobrancas antigas ficam com as cinco colunas nulas"
   }
 }

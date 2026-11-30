@@ -2,7 +2,7 @@
 
 Data: 04/11/2026 · Responsável: Kaio Henrique dos Santos Ferreira
 
-Atualizado em 27/11/2026 (T-BE-02, RF-44) · Estado: **entregue com ressalva**
+Atualizado em 30/11/2026 (T-BE-02, RF-44) · Estado: **entregue com ressalva**
 
 ## Regra de equivalência e estado (19/11/2026)
 
@@ -24,12 +24,12 @@ Além disso, o casamento é só pelo nome: um item de `cobre` aceita qualquer ti
 
 ## Quadro: Apêndice A -> hoje
 
-Números do modo literal (Apêndice A, sem decisões) e do modelo atual com as decisões, conferidos em 27/11/2026:
+Números do modo literal (Apêndice A, sem decisões) e do modelo atual com as decisões, conferidos em 30/11/2026:
 
 | Item | Apêndice A | Hoje (Apêndice + decisões) |
 |---|---|---|
 | Tabelas | 16 | 26 (+10: `redefinicao_senha`, `empresa`, `cliente_locadora`, `sinistro_historico`, `veiculo_foto`, `cliente_documento`, `configuracao_cobranca_extra`, `apuracao_cobranca_extra`, `contrato_locacao`, `proposta_compra`) |
-| Colunas | 148 | 332 |
+| Colunas | 148 | 337 |
 | CHECK | 32 | 56 |
 | Chaves estrangeiras | 22 | 48 |
 | Índices | 11 | 44 (11 do Apêndice + 15 que eram UNIQUE + 18 novos) |
@@ -57,6 +57,7 @@ Uma linha por decisão registrada (em `desvios_aprovados.json`):
 | `proposta_compra` | 21/11/2026 | `20261121151200_AdicionarPropostaCompra` | tabela `proposta_compra` (12 colunas, 5 CHECK, 2 FKs `fk_proposta_compra_veiculo` e `fk_proposta_compra_cliente`, índices comuns `idx_proposta_compra_veiculo` e `idx_proposta_compra_cliente`; sem índice único). Entrou no projeto em 27/11/2026, pela junção da branch da Maria |
 | `avaria_angulo_posicao` | 26/11/2026 | `20261126222013_AdicionarAnguloPosicaoAvaria` | `avaria.angulo` VARCHAR(20) NULL; `avaria.pos_x` e `avaria.pos_y` NUMERIC(5,2) NULL; CHECKs `ck_avaria_angulo`, `ck_avaria_pos_x` e `ck_avaria_pos_y` (3 colunas e 3 CHECK, sem índice) |
 | `contrato_locacao` | 26/11/2026 | `20261126225459_AdicionarContratoLocacao` | tabela `contrato_locacao` (13 colunas, 2 FKs `fk_contrato_locacao_locacao` e `fk_contrato_locacao_funcionario`, índice comum `idx_contrato_locacao_locacao`; sem CHECK e sem índice único) |
+| `multas_locacao_identidade` | 30/11/2026 | `20261129192255_AdicionarIdentidadeMultasLocacao` | `cobranca_extra`: 5 colunas anuláveis (`identificador_provedor`, `provedor_multa`, `ambiente_multa`, `data_hora_infracao`, `codigo_infracao`); sem CHECK, FK ou índice |
 
 Os três blocos antigos (`colunas_auditoria`, `unique_para_indice` e `colunas_acesso`) não têm o campo `migration` no JSON: o script os aplica pelo código e não precisam de `cobre`.
 
@@ -64,13 +65,13 @@ Os 16 do Apêndice A estão em dois arquivos: 14 tabelas de negócio em `apendic
 
 A especificação diz "dez índices" num ponto e 11 em outro. O Apêndice tem 11, e é esse número que o quadro usa.
 
-Os números 148 colunas e 11 índices são do Apêndice A puro. Os números 193 e 26 da saída do segundo comando são o Apêndice com os desvios: 148 + 43 colunas de auditoria + 2 `senha_hash` = 193, e 11 + 15 UNIQUE convertidos em índice = 26. O quadro mostra o número de hoje (332 colunas e 44 índices).
+Os números 148 colunas e 11 índices são do Apêndice A puro. Os números 193 e 26 da saída do segundo comando são o Apêndice com os desvios: 148 + 43 colunas de auditoria + 2 `senha_hash` = 193, e 11 + 15 UNIQUE convertidos em índice = 26. O quadro mostra o número de hoje (337 colunas e 44 índices).
 
-Números da cadeia de migrations (`dotnet ef migrations script 0`, sem banco), medidos em 20/11/2026: 24 CREATE TABLE além do histórico, 0 DROP TABLE, 56 CREATE INDEX (15 únicos) e 15 DROP INDEX; no fim, 41 índices e nenhum único. O histórico tem 21 registros. (Medição de 19/11/2026, antes das migrations do Eduardo: 22, 52, 37 e 18.) Em 26/11/2026 entraram as migrations `AdicionarAnguloPosicaoAvaria` (só 3 colunas e 3 CHECK) e `AdicionarContratoLocacao` (1 tabela e 1 índice comum): o histórico passa a 23 registros. A cadeia inteira não foi medida de novo nessa data. Em 27/11/2026 entrou, pela junção da branch da Maria, a migration `AdicionarPropostaCompra` (1 tabela, 5 CHECK, 2 FKs e 2 índices comuns): o histórico passa a 24 registros. A cadeia inteira também não foi medida de novo nessa data.
+Números da cadeia de migrations (`dotnet ef migrations script 0`, sem banco), medidos em 20/11/2026: 24 CREATE TABLE além do histórico, 0 DROP TABLE, 56 CREATE INDEX (15 únicos) e 15 DROP INDEX; no fim, 41 índices e nenhum único. O histórico tem 21 registros. (Medição de 19/11/2026, antes das migrations do Eduardo: 22, 52, 37 e 18.) Em 26/11/2026 entraram as migrations `AdicionarAnguloPosicaoAvaria` (só 3 colunas e 3 CHECK) e `AdicionarContratoLocacao` (1 tabela e 1 índice comum): o histórico passa a 23 registros. A cadeia inteira não foi medida de novo nessa data. Em 27/11/2026 entrou, pela junção da branch da Maria, a migration `AdicionarPropostaCompra` (1 tabela, 5 CHECK, 2 FKs e 2 índices comuns): o histórico passa a 24 registros. A cadeia inteira também não foi medida de novo nessa data. Em 30/11/2026 entrou a migration `AdicionarIdentidadeMultasLocacao` (5 colunas, sem CHECK, FK ou índice): a lista passa a 25 migrations. A cadeia inteira não foi medida de novo nessa data.
 
-## Migrations do projeto (24)
+## Migrations do projeto (25)
 
-Lista das 24 migrations, na ordem. "Esquema" muda tabela, coluna, CHECK, FK ou índice; "dados" só mexe em linhas. A coluna "Script" é o arquivo em `docs/sql`.
+Lista das 25 migrations, na ordem. "Esquema" muda tabela, coluna, CHECK, FK ou índice; "dados" só mexe em linhas. A coluna "Script" é o arquivo em `docs/sql`.
 
 | Nº | MigrationId | Esquema ou dados | Script |
 |---|---|---|---|
@@ -98,8 +99,9 @@ Lista das 24 migrations, na ordem. "Esquema" muda tabela, coluna, CHECK, FK ou �
 | 25 | `20261126222013_AdicionarAnguloPosicaoAvaria` | esquema | `25_AdicionarAnguloPosicaoAvaria.sql` |
 | 26 | `20261126225459_AdicionarContratoLocacao` | esquema | `26_AdicionarContratoLocacao.sql` |
 | 27 | `20261121151200_AdicionarPropostaCompra` | esquema | `27_AdicionarPropostaCompra.sql` |
+| 28 | `20261129192255_AdicionarIdentidadeMultasLocacao` | esquema | `28_AdicionarIdentidadeMultasLocacao.sql` |
 
-Os números 09 e 10 não existem (ver "Números 09 e 10 dos scripts"). Os números 21 e 22 são as migrations do Eduardo (ids 20261118163147 e 20261119023757): seguem a ordem de chegada ao projeto, por isso a tabela não está em ordem de id. O número 24 é script de dado do PIX (não é migration), por isso a tabela pula de 23 para 25. O número 27 é a migration da Maria (id 20261121151200, gerada em 21/11/2026): chegou ao projeto em 27/11/2026, depois da 25 e da 26, e por isso também fica fora da ordem de id. O EF aplica pela ordem de id, então num banco sem as três ela roda antes da 25 e da 26.
+Os números 09 e 10 não existem (ver "Números 09 e 10 dos scripts"). Os números 21 e 22 são as migrations do Eduardo (ids 20261118163147 e 20261119023757): seguem a ordem de chegada ao projeto, por isso a tabela não está em ordem de id. O número 24 é script de dado do PIX (não é migration), por isso a tabela pula de 23 para 25. O número 27 é a migration da Maria (id 20261121151200, gerada em 21/11/2026): chegou ao projeto em 27/11/2026, depois da 25 e da 26, e por isso também fica fora da ordem de id. O EF aplica pela ordem de id, então num banco sem as três ela roda antes da 25 e da 26. O número 28 é a migration do Eduardo (id 20261129192255, tarefa P5-BE-03), juntada em 30/11/2026; tem o maior id da lista, então não muda a ordem de aplicação.
 
 ## Como conferir de novo (20/11/2026)
 
@@ -111,7 +113,7 @@ dotnet ef dbcontext script --project AutoVia.Infrastructure --startup-project Au
 python -I tools/compare_schema.py docs/especificacao/apendice_A_tabelas_negocio.sql docs/especificacao/apendice_B_tabelas_integracoes.sql docs/sql/00_ModeloAtual.sql docs/especificacao/desvios_aprovados.json
 ```
 
-Nas linhas `gerado=`, o número vem de um arquivo: `docs/sql/01_Inicial.sql` ou `docs/sql/00_ModeloAtual.sql`. Nenhuma delas lê o banco. O `00_ModeloAtual.sql` é gerado pelo `dotnet ef dbcontext script` (sem banco) e foi ajustado à mão em 16/11/2026, em 19/11/2026, em 20/11/2026, em 26/11/2026 e em 27/11/2026, como dizem os blocos de desvio abaixo. Em 20/11/2026 as adições das duas migrations do Eduardo foram acrescentadas à mão. Houve um movimento de bloco: `cobranca_extra` saiu de entre `locacao` e `pagamento` e foi para depois de `apuracao_cobranca_extra`, porque a FK `fk_cobranca_apuracao` fica dentro do `CREATE TABLE` (o `compare_schema.py` só lê CONSTRAINT dentro dele) e a apuração depende da vistoria. Nenhum outro bloco foi movido. Por isso a ordem das tabelas no arquivo não é a do EF, que reordena por dependência. O Kaio decide se aceita o movimento de `cobranca_extra`. Esta conferência compara arquivo com arquivo. Em 20/11/2026 o modelo foi gerado de novo pela ferramenta, num arquivo à parte, e o script deu a mesma saída para ele e para o `00_ModeloAtual.sql`. Em 26/11/2026 e em 27/11/2026 o mesmo foi feito, com a mesma saída.
+Nas linhas `gerado=`, o número vem de um arquivo: `docs/sql/01_Inicial.sql` ou `docs/sql/00_ModeloAtual.sql`. Nenhuma delas lê o banco. O `00_ModeloAtual.sql` é gerado pelo `dotnet ef dbcontext script` (sem banco) e foi ajustado à mão em 16/11/2026, em 19/11/2026, em 20/11/2026, em 26/11/2026, em 27/11/2026 e em 30/11/2026, como dizem os blocos de desvio abaixo. Em 20/11/2026 as adições das duas migrations do Eduardo foram acrescentadas à mão. Houve um movimento de bloco: `cobranca_extra` saiu de entre `locacao` e `pagamento` e foi para depois de `apuracao_cobranca_extra`, porque a FK `fk_cobranca_apuracao` fica dentro do `CREATE TABLE` (o `compare_schema.py` só lê CONSTRAINT dentro dele) e a apuração depende da vistoria. Nenhum outro bloco foi movido. Por isso a ordem das tabelas no arquivo não é a do EF, que reordena por dependência. O Kaio decide se aceita o movimento de `cobranca_extra`. Esta conferência compara arquivo com arquivo. Em 20/11/2026 o modelo foi gerado de novo pela ferramenta, num arquivo à parte, e o script deu a mesma saída para ele e para o `00_ModeloAtual.sql`. Em 26/11/2026, em 27/11/2026 e em 30/11/2026 o mesmo foi feito, com a mesma saída.
 
 Saída real do primeiro comando (modo literal, 20/11/2026):
 
@@ -125,23 +127,23 @@ Indices:  especificacao=11 gerado=11
 Diferencas: 0
 ```
 
-Resumo real do segundo comando (modo com decisões, 27/11/2026; a lista completa de cada diferença, com o bloco que a cobre, sai no terminal):
+Resumo real do segundo comando (modo com decisões, 30/11/2026; a lista completa de cada diferença, com o bloco que a cobre, sai no terminal):
 
 ```text
 Desvios aprovados aplicados a especificacao: 60
 Tabelas:  especificacao=16 gerado=26
-Colunas:  especificacao=193 gerado=332
+Colunas:  especificacao=193 gerado=337
 CHECK:    especificacao=32 gerado=56
 FK:       especificacao=22 gerado=48
 UNIQUE:   especificacao=0 gerado=0
 Indices:  especificacao=26 gerado=44
-Diferencas registradas: 96
+Diferencas registradas: 101
 Diferencas nao registradas: 0
 Registros sem diferenca: 0
 Blocos sem registro: 0
 ```
 
-Os 96 são as 10 tabelas novas, 17 colunas, 25 CHECK, 26 FKs e 18 índices (as três colunas do PIX, de 20/11/2026, e as três da avaria, de 26/11/2026, estão entre as 17; os três CHECK da avaria e os cinco da proposta estão entre os 25; a tabela `contrato_locacao`, de 26/11/2026, com 2 FKs e 1 índice, e a `proposta_compra`, que entrou em 27/11/2026, com 2 FKs e 2 índices, estão entre as 10). Antes da proposta, em 26/11/2026, eram 86; antes do contrato, eram 82; em 20/11/2026 eram 76: 8 tabelas, 14 colunas, 17 CHECK, 22 FKs e 15 índices. As 8 linhas de "tabela diferente" repetem colunas e não contam em dobro. (Antes das migrations do Eduardo, em 19/11/2026, eram 48: 6 tabelas, 8 colunas, 10 CHECK, 13 FKs e 11 índices.)
+Os 101 são as 10 tabelas novas, 22 colunas, 25 CHECK, 26 FKs e 18 índices (as três colunas do PIX, de 20/11/2026, as três da avaria, de 26/11/2026, e as cinco das multas, de 30/11/2026, estão entre as 22; os três CHECK da avaria e os cinco da proposta estão entre os 25; a tabela `contrato_locacao`, de 26/11/2026, com 2 FKs e 1 índice, e a `proposta_compra`, que entrou em 27/11/2026, com 2 FKs e 2 índices, estão entre as 10). Antes das multas, em 27/11/2026, eram 96; antes da proposta, em 26/11/2026, eram 86; antes do contrato, eram 82; em 20/11/2026 eram 76: 8 tabelas, 14 colunas, 17 CHECK, 22 FKs e 15 índices. As 8 linhas de "tabela diferente" repetem colunas e não contam em dobro. (Antes das migrations do Eduardo, em 19/11/2026, eram 48: 6 tabelas, 8 colunas, 10 CHECK, 13 FKs e 11 índices.)
 
 ## Números 09 e 10 dos scripts
 
@@ -163,7 +165,7 @@ Os trechos marcados como HISTORICO abaixo são de datas anteriores. Não foram a
 | `especificacao/apendice_B_tabelas_integracoes.sql` | Especificação das 2 tabelas da biblioteca de integrações |
 | `sql/01_Inicial.sql` | SQL gerado pela migration `Inicial` |
 | `sql/02_SeedIntegracoes.sql` | SQL gerado pela migration `SeedIntegracoes` |
-| `sql/00_ModeloAtual.sql` | SQL do modelo atual, gerado pelo `dotnet ef dbcontext script` (sem banco) e ajustado à mão em 16/11, 19/11, 20/11, 26/11 e 27/11/2026 |
+| `sql/00_ModeloAtual.sql` | SQL do modelo atual, gerado pelo `dotnet ef dbcontext script` (sem banco) e ajustado à mão em 16/11, 19/11, 20/11, 26/11, 27/11 e 30/11/2026 |
 | `sql/21_VincularAvariasVistoriaSaida.sql` | SQL da migration `VincularAvariasVistoriaSaida` (Eduardo), gerado pelo `dotnet ef migrations script` (sem banco) |
 | `sql/22_CadastrarRegrasEApurarCobrancasExtras.sql` | SQL da migration `CadastrarRegrasEApurarCobrancasExtras` (Eduardo), gerado pelo `dotnet ef migrations script` (sem banco) |
 | `sql/23_AdicionarPixPagamento.sql` | SQL da migration `AdicionarPixPagamento`, gerado pelo `dotnet ef migrations script` (sem banco) |
@@ -171,6 +173,7 @@ Os trechos marcados como HISTORICO abaixo são de datas anteriores. Não foram a
 | `sql/25_AdicionarAnguloPosicaoAvaria.sql` | SQL da migration `AdicionarAnguloPosicaoAvaria`, gerado pelo `dotnet ef migrations script` (sem banco) |
 | `sql/26_AdicionarContratoLocacao.sql` | SQL da migration `AdicionarContratoLocacao`, gerado pelo `dotnet ef migrations script` (sem banco) |
 | `sql/27_AdicionarPropostaCompra.sql` | SQL da migration `AdicionarPropostaCompra` (Maria), gerado pelo `dotnet ef migrations script` (sem banco) |
+| `sql/28_AdicionarIdentidadeMultasLocacao.sql` | SQL da migration `AdicionarIdentidadeMultasLocacao` (Eduardo), gerado pelo `dotnet ef migrations script` (sem banco); só gerado, não aplicado |
 | `especificacao/desvios_aprovados.json` | Desvios aprovados pelo dono; cada bloco que muda o esquema tem `migration` e `cobre` |
 | `../tools/compare_schema.py` | Script que compara a especificação com o SQL gerado |
 
@@ -500,3 +503,26 @@ Indices:  +2 (idx_proposta_compra_veiculo, idx_proposta_compra_cliente); 42 -> 4
 ```
 
 Medido em 27/11/2026: no modo com decisões, `Diferencas registradas: 96`, `Diferencas nao registradas: 0`, `Registros sem diferenca: 0`, `Blocos sem registro: 0`, código 0. O modelo gerado de novo pela ferramenta, num arquivo à parte, deu a mesma saída. Prova contrária numa cópia do JSON sem o item `check:ck_proposta_compra_status`: 1 diferença não registrada e código 1. O modo literal contra `01_Inicial.sql` continua com `Diferencas: 0`.
+
+## Desvio de 30/11/2026: multas da locação (P5-BE-03, RF-24)
+
+Aprovado pelo Kaio em 30/11/2026 (frase dele: "Aprovo as 11"; decisão 2 da conferência da semana 3 do Eduardo, "Esquema novo, 5 colunas em `cobranca_extra`"; bloco `multas_locacao_identidade` em `especificacao/desvios_aprovados.json`). A consulta de multas da locação precisa saber quais infrações já foram lançadas, para não lançar a mesma duas vezes. A especificação não tem essas colunas.
+- Colunas novas em `cobranca_extra`, todas anuláveis, sem valor padrão, sem índice e sem CHECK: `identificador_provedor` VARCHAR(100), `provedor_multa` VARCHAR(50), `ambiente_multa` VARCHAR(20), `data_hora_infracao` TIMESTAMP sem fuso e `codigo_infracao` VARCHAR(50).
+- Migration `20261129192255_AdicionarIdentidadeMultasLocacao`: só gerada. Não foi aplicada em banco nenhum; quem aplica é o Kaio. Nada rodou em PostgreSQL. O `Up` só acrescenta as cinco colunas e o `Down` só as remove. Script `sql/28_AdicionarIdentidadeMultasLocacao.sql`, gerado sem banco com `dotnet ef migrations script 20261126225459_AdicionarContratoLocacao 20261129192255_AdicionarIdentidadeMultasLocacao`.
+- A identidade de uma multa é o provedor, o ambiente e o identificador que o provedor devolveu. Infração já lançada não entra de novo. A mesma identidade com valor, descrição, código ou data e hora diferentes recusa com 409. Multa da locação sem identificador, provedor, ambiente ou data e hora também recusa a consulta com 409. Por isso, se houver multa antiga sem essa identidade na locação, a consulta recusa com 409.
+- As cobranças que já existiam ficam com as cinco colunas nulas. Nenhuma linha muda.
+
+Contagens depois do desvio (`sql/00_ModeloAtual.sql` ajustado à mão em 30/11/2026, com as cinco colunas logo depois de `id_apuracao`, na ordem da saída de `dotnet ef dbcontext script`):
+
+```text
+Tabelas:  inalterado
+Colunas:  +5 (cobranca_extra); 332 -> 337
+CHECK:    inalterado
+FK:       inalterado
+UNIQUE:   0 (inalterado)
+Indices:  inalterado
+```
+
+Antes deste bloco existir, o modelo com as cinco colunas dava 5 diferenças não registradas e código 1 (medido em 30/11/2026).
+
+Medido em 30/11/2026, com `python -I tools/compare_schema.py` no modo com decisões: `Diferencas registradas: 101`, `Diferencas nao registradas: 0`, `Registros sem diferenca: 0`, `Blocos sem registro: 0`, código 0. As 101 são as 10 tabelas novas, 22 colunas (eram 17), 25 CHECK, 26 FKs e 18 índices. Em 27/11/2026 eram 96. O modelo gerado de novo pela ferramenta, num arquivo à parte, deu a mesma saída. Prova contrária numa cópia do JSON sem o item `coluna:cobranca_extra.codigo_infracao`: 1 diferença não registrada e código 1. O modo literal contra `01_Inicial.sql` continua com `Diferencas: 0`.
