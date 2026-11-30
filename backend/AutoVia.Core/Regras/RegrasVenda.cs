@@ -1,0 +1,83 @@
+using AutoVia.Communication.Enums;
+using AutoVia.Helpers;
+
+namespace AutoVia.Core.Regras
+{
+    /// <summary>
+    /// Regras puras da venda de seminovo (P6-BE-03, RF-28; P6-BE-04, RF-29). Sem acesso a banco: o repositório lê o estado
+    /// dentro da transação e pergunta aqui se a venda pode sair.
+    /// </summary>
+    public static class RegrasVenda
+    {
+        /// <summary>
+        /// Motivo da recusa da efetivação (409), ou null quando a venda pode sair. Ordem: veículo já vendido (unicidade da
+        /// venda por veículo), locação em andamento (RP-11), proposta que não está mais enviada, veículo fora de
+        /// DISPONIVEL e nota fiscal repetida.
+        /// </summary>
+        public static string? MotivoRecusaEfetivacao(
+            bool veiculoJaVendido,
+            bool temLocacaoEmAndamento,
+            StatusPropostaCompra statusProposta,
+            StatusVeiculo statusVeiculo,
+            bool notaFiscalDuplicada)
+        {
+            if (veiculoJaVendido)
+            {
+                return ConstantsMessage.ErroVendaVeiculoJaVendido;
+            }
+
+            if (temLocacaoEmAndamento)
+            {
+                return ConstantsMessage.ErroVendaVeiculoLocado;
+            }
+
+            if (statusProposta != StatusPropostaCompra.ENVIADA)
+            {
+                return string.Format(ConstantsMessage.ErroVendaPropostaNaoEnviada, statusProposta);
+            }
+
+            if (statusVeiculo != StatusVeiculo.DISPONIVEL)
+            {
+                return string.Format(ConstantsMessage.ErroVendaVeiculoIndisponivel, statusVeiculo);
+            }
+
+            if (notaFiscalDuplicada)
+            {
+                return ConstantsMessage.ErroVendaNotaFiscalDuplicada;
+            }
+
+            return null;
+        }
+
+        /// <summary>Locação que impede a venda: em andamento ou atrasada (o carro ainda não voltou).</summary>
+        public static bool LocacaoEmAndamento(StatusLocacao status)
+        {
+            return status == StatusLocacao.EM_ANDAMENTO || status == StatusLocacao.ATRASADA;
+        }
+
+        /// <summary>O estágio da documentação só avança um passo: PENDENTE → EM_TRANSFERENCIA → CONCLUIDA.</summary>
+        public static bool DocumentacaoPodeIr(StatusDocumentacaoVenda atual, StatusDocumentacaoVenda novo)
+        {
+            return (atual == StatusDocumentacaoVenda.PENDENTE && novo == StatusDocumentacaoVenda.EM_TRANSFERENCIA)
+                || (atual == StatusDocumentacaoVenda.EM_TRANSFERENCIA && novo == StatusDocumentacaoVenda.CONCLUIDA);
+        }
+
+        /// <summary>Etapa da negociação: sem venda é PROPOSTA_ENVIADA; com venda, o estágio da documentação.</summary>
+        public static EtapaNegociacaoVenda Etapa(StatusDocumentacaoVenda? statusDocumentacao)
+        {
+            if (!statusDocumentacao.HasValue)
+            {
+                return EtapaNegociacaoVenda.PROPOSTA_ENVIADA;
+            }
+
+            if (statusDocumentacao.Value == StatusDocumentacaoVenda.EM_TRANSFERENCIA)
+            {
+                return EtapaNegociacaoVenda.EM_TRANSFERENCIA;
+            }
+
+            return statusDocumentacao.Value == StatusDocumentacaoVenda.CONCLUIDA
+                ? EtapaNegociacaoVenda.CONCLUIDA
+                : EtapaNegociacaoVenda.DOCUMENTACAO_PENDENTE;
+        }
+    }
+}

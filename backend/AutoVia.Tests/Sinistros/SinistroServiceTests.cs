@@ -166,11 +166,15 @@ namespace AutoVia.Tests.Sinistros
         public async Task Abrir_ComLocacaoEmCursoNaData_VinculaALocacao()
         {
             Cenario cenario = new Cenario();
-            cenario.Sinistros.AdicionarLocacao(new Locacao { IdLocacao = 7, IdVeiculo = cenario.Veiculo.IdVeiculo, Status = StatusLocacao.EM_ANDAMENTO, DataRetirada = AgoraFixa.AddDays(-5) });
+            cenario.Sinistros.AdicionarLocacao(new Locacao { IdLocacao = 7, IdVeiculo = cenario.Veiculo.IdVeiculo, Status = StatusLocacao.EM_ANDAMENTO, DataRetirada = AgoraFixa.AddDays(-5), Cliente = new Cliente { Nome = "João Pereira" } });
 
             ReturnSinistroVO retorno = await cenario.Servico.InsertAsync(cenario.VO(idLocacao: 7, data: Hoje.AddDays(-2)));
+            ReturnSinistroVO detalhe = await cenario.Servico.GetByIdAsync(retorno.IdSinistro);
 
             Assert.Equal(7, retorno.IdLocacao);
+            Assert.Equal("João Pereira", detalhe.NomeClienteLocacao);
+            Assert.Equal("Fiat", detalhe.MarcaVeiculo);
+            Assert.Equal("Toro", detalhe.ModeloVeiculo);
         }
 
         [Fact]
