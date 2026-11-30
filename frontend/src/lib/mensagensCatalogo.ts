@@ -61,3 +61,12 @@ export function textoEmDestaque(quantidade: number): string {
 export function textoTotalEstoque(total: number): string {
   return total.toLocaleString('pt-BR');
 }
+
+/**
+ * Nome do botão de filtros do celular para quem usa leitor de tela: "Abrir os filtros (1 ativo)", "(2 ativos)". Sem filtro
+ * ativo, é só "Abrir os filtros".
+ */
+export function textoAbrirFiltros(filtrosAtivos: number): string {
+  if (filtrosAtivos === 0) return CATALOGO_ABRIR_FILTROS;
+  return `${CATALOGO_ABRIR_FILTROS} (${filtrosAtivos} ${filtrosAtivos === 1 ? 'ativo' : 'ativos'})`;
+}

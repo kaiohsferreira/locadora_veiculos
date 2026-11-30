@@ -18,11 +18,11 @@ import {
   type ChaveFiltroCatalogo,
 } from '@/features/vendas/catalogo/filtrosCatalogo';
 import { FormularioFiltros } from '@/features/vendas/catalogo/FormularioFiltros';
+import { rascunhoDaJanela } from '@/features/vendas/catalogo/rascunhoCatalogo';
 import { useCatalogoSeminovos } from '@/features/vendas/hooks/useCatalogoSeminovos';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { obterMensagemErro } from '@/lib/erros';
 import {
-  CATALOGO_ABRIR_FILTROS,
   CATALOGO_BOTAO_BUSCAR,
   CATALOGO_BOTAO_FILTROS,
   CATALOGO_BUSCA_MARCA,
@@ -41,6 +41,7 @@ import {
   CATALOGO_VAZIO_FILTRADO_TITULO,
   CATALOGO_VAZIO_TEXTO,
   CATALOGO_VAZIO_TITULO,
+  textoAbrirFiltros,
   textoEmDestaque,
   textoTotalEstoque,
 } from '@/lib/mensagensCatalogo';
@@ -61,7 +62,7 @@ function GradeCarregando() {
     <div className={CLASSES_GRADE} aria-busy="true">
       {Array.from({ length: CARTOES_CARREGANDO }, (_, indice) => (
         <div key={indice} className="flex flex-col gap-3 rounded-cartao bg-branco p-4 shadow-cartao">
-          <Esqueleto className="h-56 w-full" />
+          <Esqueleto className="h-48 w-full md:h-56" />
           <Esqueleto className="h-5 w-3/4" />
           <Esqueleto className="h-4 w-1/2" />
           <Esqueleto className="h-9 w-full" />
@@ -165,9 +166,15 @@ export default function CatalogoSeminovosPagina() {
     aplicar();
   }
 
+  // Abrir e fechar a janela trocam o rascunho pelo que vale no endereço; a marca da busca rápida é mantida.
   function abrirJanela() {
-    setCampos(filtroParaCampos(filtro));
+    setCampos((atuais) => rascunhoDaJanela(filtro, atuais));
     setJanelaAberta(true);
+  }
+
+  function fecharJanela() {
+    setCampos((atuais) => rascunhoDaJanela(filtro, atuais));
+    setJanelaAberta(false);
   }
 
   function limpar() {
@@ -274,7 +281,7 @@ export default function CatalogoSeminovosPagina() {
               type="button"
               onClick={abrirJanela}
               aria-haspopup="dialog"
-              aria-label={filtrosAtivos > 0 ? `${CATALOGO_ABRIR_FILTROS} (${filtrosAtivos} ativos)` : CATALOGO_ABRIR_FILTROS}
+              aria-label={textoAbrirFiltros(filtrosAtivos)}
               className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-navy-claro text-branco hover:bg-navy"
               data-testid="abrir-filtros-celular"
             >
@@ -288,7 +295,7 @@ export default function CatalogoSeminovosPagina() {
           </form>
           {erros.marca && <p className="mt-1 text-legenda text-status-perigo md:hidden">{erros.marca}</p>}
 
-          <div className="hidden items-center justify-end gap-4 md:flex">
+          <div className="hidden flex-col items-stretch gap-4 md:flex lg:flex-row lg:items-center lg:justify-end">
             <button
               type="button"
               onClick={alternarPainel}
@@ -327,7 +334,7 @@ export default function CatalogoSeminovosPagina() {
         </section>
       </div>
 
-      <Modal aberto={janelaAberta} aoFechar={() => setJanelaAberta(false)} titulo={CATALOGO_BOTAO_FILTROS}>
+      <Modal aberto={janelaAberta} aoFechar={fecharJanela} titulo={CATALOGO_BOTAO_FILTROS}>
         <FormularioFiltros idBase="filtro-janela" campos={campos} erros={erros} aoMudar={mudarCampo} aoAplicar={aplicar} aoLimpar={limpar} />
       </Modal>
     </div>

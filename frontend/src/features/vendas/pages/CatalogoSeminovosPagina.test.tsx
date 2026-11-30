@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { AvisoProvider } from '@/components/ui';
 import { useCatalogoSeminovos } from '@/features/vendas/hooks/useCatalogoSeminovos';
+import { textoAbrirFiltros } from '@/lib/mensagensCatalogo';
 import { ErroApi } from '@/types/api';
 import type { FiltroCatalogo, RespostaCatalogo, VeiculoAVenda } from '@/types/vendas';
 import CatalogoSeminovosPagina from './CatalogoSeminovosPagina';
@@ -181,6 +182,15 @@ describe('CatalogoSeminovosPagina (P6-FE-01)', () => {
     expect(html).not.toContain('em destaque');
   });
 
+  it('o esqueleto da foto tem a mesma altura do cartão real (h-48 no celular, h-56 a partir de 768px)', () => {
+    const carregando = renderizar(consulta({ isPending: true }));
+    const cartao = renderizar(consulta({ data: pagina([veiculo(4)], 1) }));
+
+    expect(carregando).toContain('h-48 w-full md:h-56');
+    expect(cartao).toContain('h-48 w-full md:h-56');
+    expect(carregando).not.toContain('h-56 w-full ');
+  });
+
   it('falha de conexão mostra o estado de erro com nova tentativa', () => {
     const html = renderizar(consulta({ isError: true, error: new ErroApi({ status: 0, mensagem: 'Sem conexão.' }) }));
 
@@ -204,6 +214,20 @@ describe('CatalogoSeminovosPagina (P6-FE-01)', () => {
       expect(html).toContain('aria-label="Abrir os filtros (2 ativos)"');
     });
 
+    it('com um filtro ativo, o nome do botão usa o singular ("1 ativo")', () => {
+      const html = renderizar(consulta({ data: pagina([veiculo(4)], 1) }), '/seminovos?marca=jeep');
+
+      expect(html).toContain('aria-label="Abrir os filtros (1 ativo)"');
+      expect(html).not.toContain('(1 ativos)');
+    });
+
+    it('sem filtro ativo, o botão só diz "Abrir os filtros"', () => {
+      const html = renderizar(consulta({ data: pagina([veiculo(4)], 1) }));
+
+      expect(html).toContain('aria-label="Abrir os filtros"');
+      expect(html).not.toContain('(0 ativos)');
+    });
+
     it('a lista tem o título "Veículos disponíveis" só no celular', () => {
       const html = renderizar(consulta({ data: pagina([veiculo(4)], 1) }));
 
@@ -225,10 +249,18 @@ describe('CatalogoSeminovosPagina (P6-FE-01)', () => {
       expect(html).not.toMatch(/\b(?:w|min-w)-\[(?:3[8-9]\d|[4-9]\d\d|\d{4,})px\]/);
     });
 
-    it('o painel em linha dos filtros só aparece no computador', () => {
+    it('o botão "Filtros Avançados" some abaixo de 768px, ocupa a largura toda de 768 a 1023px e fica à direita a partir de 1024px', () => {
       const html = renderizar(consulta({ data: pagina([veiculo(4)], 1) }));
 
-      expect(html).toMatch(/<div class="hidden items-center justify-end gap-4 md:flex">/);
+      expect(html).toMatch(
+        /<div class="hidden flex-col items-stretch gap-4 md:flex lg:flex-row lg:items-center lg:justify-end"><button type="button" aria-expanded="false" aria-controls="catalogo-filtros-avancados"/,
+      );
+    });
+
+    it('o texto do botão de filtros do celular é o mesmo do cálculo de singular e plural', () => {
+      expect(textoAbrirFiltros(0)).toBe('Abrir os filtros');
+      expect(textoAbrirFiltros(1)).toBe('Abrir os filtros (1 ativo)');
+      expect(textoAbrirFiltros(2)).toBe('Abrir os filtros (2 ativos)');
     });
   });
 });
