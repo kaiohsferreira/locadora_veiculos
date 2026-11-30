@@ -11,36 +11,46 @@ export const GESTAO_VENDAS_TRILHA: readonly string[] = ['Comercial', 'Desmobiliz
 
 export const GESTAO_VENDAS_CARTAO_PROPOSTAS = 'Propostas em aberto';
 export const GESTAO_VENDAS_CARTAO_PROPOSTAS_DETALHE = 'em pipeline';
+export const GESTAO_VENDAS_CARTAO_UNIDADE = 'negociações';
 export const GESTAO_VENDAS_CARTAO_TRANSFERENCIA = 'Em transferência';
 export const GESTAO_VENDAS_CARTAO_TRANSFERENCIA_DETALHE = 'documentação em andamento';
 export const GESTAO_VENDAS_CARTAO_MES = 'Vendas no mês';
 export const GESTAO_VENDAS_CARTAO_MES_DETALHE = 'vendas efetivadas';
+export const GESTAO_VENDAS_ERRO_RESUMO = 'Não foi possível carregar os totais.';
 
 export const GESTAO_VENDAS_FILTRO_ETAPA = 'Etapa';
-export const GESTAO_VENDAS_FILTRO_TODAS = 'Todas';
+export const GESTAO_VENDAS_FILTRO_TODAS = 'Etapa: Todas';
 export const GESTAO_VENDAS_LINHAS_POR_PAGINA = 'Linhas por página:';
 export const GESTAO_VENDAS_RODAPE_ITENS = 'negociações';
 
-export const GESTAO_VENDAS_COLUNA_VEICULO = 'Veículo & detalhes';
+export const GESTAO_VENDAS_COLUNA_VEICULO = 'Veículo & Detalhes';
 export const GESTAO_VENDAS_COLUNA_CLIENTE = 'Cliente';
 export const GESTAO_VENDAS_COLUNA_VENDEDOR = 'Vendedor';
-export const GESTAO_VENDAS_COLUNA_VALOR = 'Valor & condições';
+export const GESTAO_VENDAS_COLUNA_VALOR = 'Valor & Condições';
 export const GESTAO_VENDAS_COLUNA_PAGAMENTO = 'Pagamento';
-export const GESTAO_VENDAS_COLUNA_ETAPA = 'Etapa';
-export const GESTAO_VENDAS_COLUNA_ACOES = 'Ações';
+export const GESTAO_VENDAS_COLUNA_ETAPA = 'Etapa da Documentação';
+export const GESTAO_VENDAS_COLUNA_DATA = 'Data Proposta';
+export const GESTAO_VENDAS_COLUNA_ACOES = 'Ações Operacionais';
 export const GESTAO_VENDAS_LEGENDA_TABELA = 'Negociações de seminovos';
 export const GESTAO_VENDAS_SEM_VENDEDOR = 'Aguardando venda';
+export const GESTAO_VENDAS_ROTULO_CPF = 'CPF:';
 
 export const GESTAO_VENDAS_BOTAO_EFETIVAR = 'Efetivar venda';
 export const GESTAO_VENDAS_JANELA_TITULO = 'Efetivar venda';
 export const GESTAO_VENDAS_JANELA_DESCRICAO = 'A venda usa o cliente e o valor da proposta. O veículo passa a VENDIDO e as outras propostas dele são recusadas.';
+export const GESTAO_VENDAS_JANELA_ROTULO_VEICULO = 'Veículo';
+export const GESTAO_VENDAS_JANELA_ROTULO_CLIENTE = 'Cliente';
+export const GESTAO_VENDAS_JANELA_ROTULO_VALOR = 'Valor';
+export const GESTAO_VENDAS_JANELA_ROTULO_PROPOSTA = 'Proposta';
 export const GESTAO_VENDAS_ROTULO_FORMA = 'Forma de pagamento';
 export const GESTAO_VENDAS_ROTULO_NOTA = 'Número da nota fiscal (opcional)';
+export const GESTAO_VENDAS_ERRO_FORMA = 'Escolha a forma de pagamento.';
 export const GESTAO_VENDAS_ERRO_NOTA = 'O número da nota fiscal deve ter no máximo 20 caracteres.';
 export const GESTAO_VENDAS_BOTAO_CANCELAR = 'Cancelar';
 export const GESTAO_VENDAS_BOTAO_CONFIRMAR = 'Confirmar venda';
 export const GESTAO_VENDAS_SUCESSO_EFETIVAR = 'Venda efetivada. A documentação começa como pendente.';
 export const GESTAO_VENDAS_SUCESSO_DOCUMENTACAO = 'Estágio da documentação atualizado.';
+export const GESTAO_VENDAS_CONCLUSAO_DESCRICAO = 'A conclusão é definitiva: o estágio da documentação não volta atrás.';
 
 export const GESTAO_VENDAS_VAZIO_TITULO = 'Nenhuma negociação ainda';
 export const GESTAO_VENDAS_VAZIO_TEXTO = 'As propostas enviadas pelos clientes no catálogo de seminovos aparecem aqui.';
@@ -66,6 +76,16 @@ export const ROTULO_AVANCAR_DOCUMENTACAO: Readonly<Record<Exclude<StatusDocument
   EM_TRANSFERENCIA: 'Iniciar transferência',
   CONCLUIDA: 'Concluir transferência',
 };
+
+/** Nome acessível do botão "Efetivar venda" de uma linha (o veículo e o cliente identificam a proposta). */
+export function textoBotaoEfetivarLinha(marca: string, modelo: string, cliente: string): string {
+  return `${GESTAO_VENDAS_BOTAO_EFETIVAR}: ${marca} ${modelo}, ${cliente}`;
+}
+
+/** Nome acessível do botão de avanço da documentação de uma linha: "Iniciar transferência: Jeep Renegade, João Pereira". */
+export function textoBotaoAvancarLinha(rotulo: string, marca: string, modelo: string, cliente: string): string {
+  return `${rotulo}: ${marca} ${modelo}, ${cliente}`;
+}
 
 /** "Entrada R$ 31.350,00" (texto do servidor). */
 export function textoEntrada(valorEntradaStr: string): string {

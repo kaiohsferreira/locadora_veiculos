@@ -3,8 +3,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { AvisoProvider } from '@/components/ui';
 import { useApolices, useTotalApolices } from '@/features/seguros/hooks/useApolices';
+import { useSinistros } from '@/features/seguros/hooks/useSinistros';
 import { ErroApi } from '@/types/api';
 import type { Apolice, FiltroApolices, RespostaApolices } from '@/types/seguros';
+import type { Sinistro } from '@/types/sinistros';
 import GestaoSegurosPagina from './GestaoSegurosPagina';
 
 // Nenhum teste chama a API: o cliente HTTP vira dublê e os hooks devolvem consultas prontas.
@@ -16,12 +18,35 @@ vi.mock('@/features/seguros/hooks/useApolices', () => ({
   useTotalApolices: vi.fn(),
   useApolice: vi.fn(),
 }));
+// A lista de sinistros (seção abaixo das apólices) sem dados por padrão: a tela de apólices não depende dela.
+vi.mock('@/features/seguros/hooks/useSinistros', () => ({
+  useSinistros: vi.fn(() => ({
+    data: { itens: [], total: 0, pagina: 1, tamanhoPagina: 10 },
+    error: null,
+    isError: false,
+    isPending: false,
+    isFetching: false,
+    isPlaceholderData: false,
+    refetch: vi.fn(),
+  })),
+}));
 vi.mock('@/features/seguros/hooks/useBuscaVeiculoPlaca', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/seguros/hooks/useBuscaVeiculoPlaca')>()),
   useBuscaVeiculoPlaca: () => ({ data: undefined, isError: false, error: null }),
 }));
 
 type ConsultaApolices = ReturnType<typeof useApolices>;
+
+/** Lista de sinistros vazia (o padrão do dublê acima), para voltar a ela depois de um teste que põe sinistros. */
+const SEM_SINISTROS = {
+  data: { itens: [], total: 0, pagina: 1, tamanhoPagina: 10 },
+  error: null,
+  isError: false,
+  isPending: false,
+  isFetching: false,
+  isPlaceholderData: false,
+  refetch: vi.fn(),
+} as unknown as ReturnType<typeof useSinistros>;
 
 function apolice(id: number, dias: number, parcial: Partial<Apolice> = {}): Apolice {
   return {
@@ -191,5 +216,50 @@ describe('GestaoSegurosPagina (P9-FE-01)', () => {
     expect(html).toContain('Não foi possível carregar as apólices.');
     expect(html).toContain('Sem conexão.');
     expect(html).toContain('Tentar novamente');
+  });
+
+  it('com sinistros no servidor, a seção "Sinistros registrados" aparece com a linha e o link para o detalhe (T3)', () => {
+    const sinistro: Sinistro = {
+      idSinistro: 892,
+      idVeiculo: 4,
+      placaVeiculo: 'BRA2E19',
+      marcaVeiculo: 'Jeep',
+      modeloVeiculo: 'Renegade',
+      nomeClienteLocacao: null,
+      idSeguro: 3,
+      numeroApolice: '0531.02.894120',
+      seguradora: 'Porto Seguro Auto',
+      idLocacao: 89,
+      dataOcorrencia: '2026-11-16',
+      dataOcorrenciaStr: '16/11/2026',
+      tipo: 'COLISAO',
+      descricao: null,
+      valorPrejuizo: null,
+      valorPrejuizoStr: '',
+      status: 'EM_ANALISE',
+      protocoloSeguradora: null,
+      dataAbertura: '2026-11-16T14:35:00',
+      dataAberturaStr: '16/11/2026 14:35',
+      avisoSeguradora: null,
+    };
+    vi.mocked(useSinistros).mockReturnValue({
+      data: { itens: [sinistro], total: 1, pagina: 1, tamanhoPagina: 10 },
+      error: null,
+      isError: false,
+      isPending: false,
+      isFetching: false,
+      isPlaceholderData: false,
+      refetch: vi.fn(),
+    } as unknown as ReturnType<typeof useSinistros>);
+    try {
+      const html = renderizar(consulta({ data: pagina([apolice(1, 30)], 1) }));
+
+      expect(html).toContain('Sinistros registrados');
+      expect(html).toContain('1 sinistro');
+      expect(html).toContain('SIN-2026-0892');
+      expect(html).toContain('href="/back-office/seguros/sinistros/892"');
+    } finally {
+      vi.mocked(useSinistros).mockReturnValue(SEM_SINISTROS);
+    }
   });
 });

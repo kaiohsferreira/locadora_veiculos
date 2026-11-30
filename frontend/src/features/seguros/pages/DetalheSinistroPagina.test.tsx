@@ -2,17 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AvisoProvider } from '@/components/ui';
+import { useApolice } from '@/features/seguros/hooks/useApolices';
 import { useAlterarStatusSinistro, useHistoricoSinistro, useSincronizarSinistro, useSinistro } from '@/features/seguros/hooks/useSinistro';
-import {
-  codigoSinistro,
-  historicoMaisRecentePrimeiro,
-  iniciaisAutor,
-  lerIdSinistro,
-  montarEtapas,
-  proximosStatus,
-} from '@/features/seguros/regras/regrasSinistro';
+import { montarEtapas } from '@/features/seguros/regras/regrasSinistro';
 import { JanelaAtualizarEtapa } from '@/features/seguros/sinistro/JanelaAtualizarEtapa';
+import { ProgressoRegulacao } from '@/features/seguros/sinistro/PainelSinistro';
 import { ErroApi } from '@/types/api';
+import type { Apolice } from '@/types/seguros';
 import type { RegistroHistoricoSinistro, Sinistro } from '@/types/sinistros';
 import DetalheSinistroPagina from './DetalheSinistroPagina';
 
@@ -24,8 +20,9 @@ vi.mock('@/features/seguros/hooks/useSinistro', () => ({
   useAlterarStatusSinistro: vi.fn(),
   useSincronizarSinistro: vi.fn(),
 }));
+vi.mock('@/features/seguros/hooks/useApolices', () => ({ useApolice: vi.fn() }));
 
-// Textos como o servidor manda.
+// Textos como o servidor manda. O código sai do ano da abertura (2026) e do id (892): SIN-2026-0892.
 const SINISTRO: Sinistro = {
   idSinistro: 892,
   idVeiculo: 4,
@@ -50,6 +47,23 @@ const SINISTRO: Sinistro = {
   avisoSeguradora: null,
 };
 
+const APOLICE: Apolice = {
+  idSeguro: 3,
+  idVeiculo: 4,
+  placaVeiculo: 'BRA2E19',
+  seguradora: 'Porto Seguro Auto',
+  numeroApolice: '0531.02.894120',
+  dataInicio: '2026-01-01',
+  dataInicioStr: '01/01/2026',
+  dataFim: '2026-12-31',
+  dataFimStr: '31/12/2026',
+  valorPremio: 2450,
+  valorPremioStr: 'R$ 2.450,00',
+  cobertura: 'Compreensiva Total',
+  diasParaVencer: 31,
+  venceEm60Dias: true,
+};
+
 function registro(id: number, anterior: RegistroHistoricoSinistro['statusAnterior'], novo: RegistroHistoricoSinistro['statusNovo'], parcial: Partial<RegistroHistoricoSinistro> = {}): RegistroHistoricoSinistro {
   return {
     idSinistroHistorico: id,
@@ -65,7 +79,7 @@ function registro(id: number, anterior: RegistroHistoricoSinistro['statusAnterio
 }
 
 const HISTORICO: RegistroHistoricoSinistro[] = [
-  registro(1, null, 'ABERTO'),
+  registro(1, null, 'ABERTO', { observacao: 'Boletim registrado na abertura' }),
   registro(2, 'ABERTO', 'EM_ANALISE', { origem: 'SEGURADORA', autor: 'Seguradora', observacao: 'Vistoria pericial agendada' }),
 ];
 
@@ -73,9 +87,15 @@ function consulta<T>(parcial: Record<string, unknown>): T {
   return { data: undefined, error: null, isPending: false, isError: false, isFetching: false, refetch: vi.fn(), ...parcial } as unknown as T;
 }
 
-function renderizar(detalhe: Record<string, unknown>, historico: Record<string, unknown> = { data: HISTORICO }, rota = '/back-office/seguros/sinistros/892'): string {
+function renderizar(
+  detalhe: Record<string, unknown>,
+  historico: Record<string, unknown> = { data: HISTORICO },
+  rota = '/back-office/seguros/sinistros/892',
+  apolice: Record<string, unknown> = { data: APOLICE },
+): string {
   vi.mocked(useSinistro).mockReturnValue(consulta(detalhe));
   vi.mocked(useHistoricoSinistro).mockReturnValue(consulta(historico));
+  vi.mocked(useApolice).mockReturnValue(consulta(apolice));
   vi.mocked(useAlterarStatusSinistro).mockReturnValue({ mutate: vi.fn(), reset: vi.fn(), isPending: false, error: null } as unknown as ReturnType<typeof useAlterarStatusSinistro>);
   vi.mocked(useSincronizarSinistro).mockReturnValue({ mutate: vi.fn(), isPending: false } as unknown as ReturnType<typeof useSincronizarSinistro>);
   return renderToStaticMarkup(
@@ -90,64 +110,135 @@ function renderizar(detalhe: Record<string, unknown>, historico: Record<string, 
 }
 
 describe('DetalheSinistroPagina (P9-FE-02, desenho 07)', () => {
-  beforeEach(() => vi.mocked(useSinistro).mockReset());
+  beforeEach(() => {
+    vi.mocked(useSinistro).mockReset();
+    vi.mocked(useApolice).mockReset();
+  });
 
-  it('cabeçalho com a trilha, o código, o status e os botões', () => {
+  it('cabeçalho com a trilha, o código no formato novo, o status ao lado do título e os botões', () => {
     const html = renderizar({ data: SINISTRO });
 
     expect(html).toContain('Seguros e sinistros');
-    expect(html).toMatch(/aria-current="page"[^>]*>Sinistro #SIN-892</);
-    expect(html).toMatch(/<h1[^>]*>Sinistro #<!-- -->SIN-892<\/h1>|<h1[^>]*>Sinistro #SIN-892<\/h1>/);
+    expect(html).toMatch(/aria-current="page"[^>]*>Sinistro #SIN-2026-0892</);
+    expect(html).toMatch(/<h1[^>]*>Sinistro #SIN-2026-0892<\/h1>/);
     expect(html).toContain('Em análise');
     expect(html).toContain('Atualizar Etapa do Sinistro');
+    expect(html).toContain('>cached<');
     expect(html).toContain('Atualizar com a seguradora');
   });
 
-  it('a faixa mostra veículo, seguradora e apólice, protocolo e abertura, e a locação com o cliente', () => {
+  it('a faixa mostra veículo, seguradora e apólice (com #), protocolo e abertura com "às", e a locação com o cliente', () => {
     const html = renderizar({ data: SINISTRO });
 
     expect(html).toContain('Jeep Renegade Longitude');
-    expect(html).toContain('Placa: BRA2E19');
+    expect(html).toMatch(/Placa: <strong[^>]*>BRA2E19<\/strong>/);
     expect(html).toContain('Porto Seguro Auto');
-    expect(html).toContain('Apólice 0531.02.894120');
+    expect(html).toContain('Apólice #0531.02.894120');
     expect(html).toContain('PROT-SIN-892');
-    expect(html).toContain('Abertura: 16/11/2026 14:35');
+    expect(html).toContain('Abertura: 16/11/2026 às 14:35');
     expect(html).toContain('Locação #89');
     expect(html).toContain('Cliente: João Pereira');
+    expect(html).toContain('Protocolo do sinistro');
+    expect(html).toContain('Locação de origem');
   });
 
-  it('o progresso marca o registro como concluído e a análise como atual, com as datas da linha do tempo', () => {
+  it('a placa sai formatada por formatarPlaca (placa antiga ganha o hífen)', () => {
+    const html = renderizar({ data: { ...SINISTRO, placaVeiculo: 'abc1234' } });
+
+    expect(html).toMatch(/Placa: <strong[^>]*>ABC-1234<\/strong>/);
+    expect(html).not.toContain('abc1234');
+  });
+
+  it('o progresso mostra autor, observação e data da etapa cumprida, e "Em andamento desde" na etapa atual', () => {
     const html = renderizar({ data: SINISTRO });
 
     expect(html).toContain('Progresso da Regulação');
     expect(html).toContain('Etapa 2 de 4');
     expect(html).toMatch(/aria-current="step"(?:(?!<\/li>).)*Análise da Seguradora/s);
+    expect(html).toContain('Em andamento desde 17/11/2026 10:00');
+    expect(html).toContain('Por Carlos Mendes');
+    expect(html).toContain('Boletim registrado na abertura');
     expect(html).toContain('16/11/2026 10:00');
-    expect(html).toContain('17/11/2026 10:00');
+    expect(html).toContain('3. Aprovação &amp; Reparo');
+    expect(html).toContain('4. Encerramento');
   });
 
-  it('os dados da ocorrência e o histórico com autor, origem, data, mudança e observação, do mais novo ao mais antigo', () => {
+  it('os dados da ocorrência, o valor total do prejuízo e o histórico com autor, origem, data, mudança e observação', () => {
     const html = renderizar({ data: SINISTRO });
 
-    expect(html).toContain('16/11/2026');
-    expect(html).toContain('Colisão');
-    expect(html).toContain('R$ 14.850,00');
+    expect(html).toContain('Dados Detalhados da Ocorrência');
     expect(html).toContain('Colisão dianteira na Marginal Pinheiros.');
+    expect(html).toContain('Valor Total do Prejuízo');
+    expect(html).toContain('R$ 14.850,00');
     expect(html).toContain('Aberto → Em análise');
     expect(html).toContain('“Vistoria pericial agendada”');
     expect(html).toContain('Sinistro aberto: Aberto');
     expect(html.indexOf('Aberto → Em análise')).toBeLessThan(html.indexOf('Sinistro aberto: Aberto'));
     expect(html).toContain('Carlos Mendes');
     expect(html).toContain('Funcionário');
+    // O chip de origem da linha da seguradora (não o texto "Análise da Seguradora" nem o autor "Seguradora").
+    expect(html).toMatch(/<span class="rounded bg-steel-suave[^"]*">Seguradora<\/span>/);
   });
 
-  it('sem apólice não mostra "Atualizar com a seguradora"; encerrado desliga "Atualizar Etapa"', () => {
-    const semApolice = renderizar({ data: { ...SINISTRO, idSeguro: null, seguradora: null, numeroApolice: null, protocoloSeguradora: null } });
+  it('a data e o tipo da ocorrência ficam lado a lado na mesma grade (D4)', () => {
+    const html = renderizar({ data: SINISTRO });
+
+    expect(html).toContain('16/11/2026');
+    expect(html).toMatch(/Tipo<\/p><p[^>]*>Colisão<\/p>/);
+    expect(html).not.toContain('Sinistro Parcial com Remoção');
+  });
+
+  it('título com o token de título de documentos e subtítulo no tom do desenho (D1)', () => {
+    const html = renderizar({ data: SINISTRO });
+
+    expect(html).toMatch(/<h1 class="text-titulo-documentos[^"]*text-texto-desenho[^"]*">Sinistro #SIN-2026-0892<\/h1>/);
+    expect(html).toMatch(/<p class="max-w-3xl[^"]*text-texto-apoio[^"]*">Acompanhamento da regulação/);
+  });
+
+  it('sem valor do prejuízo mostra "Não informado" no bloco do total', () => {
+    const html = renderizar({ data: { ...SINISTRO, valorPrejuizo: null, valorPrejuizoStr: '' } });
+
+    expect(html).toContain('Valor Total do Prejuízo');
+    expect(html).toContain('Não informado');
+  });
+
+  it('o cartão de cobertura mostra a cobertura e a vigência da apólice', () => {
+    const html = renderizar({ data: SINISTRO });
+
+    expect(html).toContain('Dados da Cobertura Contratada');
+    expect(html).toContain('Compreensiva Total');
+    expect(html).toContain('Início da vigência');
+    expect(html).toContain('01/01/2026');
+    expect(html).toContain('Fim da vigência');
+    expect(html).toContain('31/12/2026');
+    expect(vi.mocked(useApolice)).toHaveBeenCalledWith(3);
+  });
+
+  it('falha ao carregar a apólice aparece dentro do cartão e a página segue', () => {
+    const html = renderizar({ data: SINISTRO }, { data: HISTORICO }, undefined, {
+      isError: true,
+      error: new ErroApi({ status: 404, mensagem: 'Apólice não encontrada.' }),
+    });
+
+    expect(html).toContain('Não foi possível carregar a cobertura da apólice agora.');
+    expect(html).toMatch(/<h1[^>]*>Sinistro #SIN-2026-0892<\/h1>/);
+    expect(html).toContain('Progresso da Regulação');
+  });
+
+  it('sem apólice não mostra "Atualizar com a seguradora" nem a cobertura; encerrado desliga "Atualizar Etapa"', () => {
+    const semApolice = renderizar({ data: { ...SINISTRO, idSeguro: null, seguradora: null, numeroApolice: null, protocoloSeguradora: null } }, { data: HISTORICO }, undefined, {
+      data: undefined,
+    });
     const encerrado = renderizar({ data: { ...SINISTRO, status: 'ENCERRADO' } });
 
     expect(semApolice).not.toContain('Atualizar com a seguradora');
     expect(semApolice).toContain('Sem apólice vinculada');
-    expect(encerrado).toMatch(/<button[^>]*disabled=""[^>]*title="Sinistro encerrado: não há próxima etapa."/);
+    expect(vi.mocked(useApolice)).toHaveBeenCalledWith(null);
+    expect(encerrado).toMatch(/<button[^>]*disabled=""[^>]*aria-describedby="sinistro-encerrado-aviso"/);
+    expect(encerrado).not.toMatch(/<button[^>]*title=/);
+    expect(encerrado).toMatch(/<p id="sinistro-encerrado-aviso"[^>]*>Sinistro encerrado: não há próxima etapa\.<\/p>/);
+    // O texto fica abaixo do botão (F3), não ao lado dele.
+    expect(encerrado.indexOf('<p id="sinistro-encerrado-aviso"')).toBeGreaterThan(encerrado.indexOf('Atualizar Etapa do Sinistro'));
   });
 
   it('mostra o aviso da seguradora quando o protocolo não veio', () => {
@@ -169,6 +260,45 @@ describe('DetalheSinistroPagina (P9-FE-02, desenho 07)', () => {
     expect(vi.mocked(useSinistro)).toHaveBeenCalledWith(null);
     expect(falha).toContain('Sem conexão.');
   });
+
+  it('falha de atualização em segundo plano não troca a tela quando já há dados', () => {
+    const html = renderizar({ data: SINISTRO, isError: true, error: new ErroApi({ status: 0, mensagem: 'Sem conexão.' }) });
+
+    expect(html).toMatch(/<h1[^>]*>Sinistro #SIN-2026-0892<\/h1>/);
+    expect(html).not.toContain('Sem conexão.');
+  });
+});
+
+describe('ProgressoRegulacao: etapa atual negada (L4) e pendentes (D5)', () => {
+  it('a negativa atual mostra o ícone cancel na cor de perigo, sem girar', () => {
+    const negado = [...HISTORICO, registro(3, 'EM_ANALISE', 'NEGADO', { autor: 'Ana Souza', observacao: 'Fora da cobertura' })];
+    const html = renderToStaticMarkup(<ProgressoRegulacao etapas={montarEtapas('NEGADO', negado)} />);
+
+    expect(html).toMatch(/aria-current="step"(?:(?!<\/li>).)*>cancel</s);
+    expect(html).toMatch(/aria-current="step"(?:(?!<\/li>).)*bg-status-perigo-fundo/s);
+    expect(html).not.toMatch(/aria-current="step"(?:(?!<\/li>).)*animate-spin/s);
+    expect(html).toContain('3. Negativa da Seguradora');
+  });
+
+  it('a etapa pendente usa o texto do desenho (não o cinza suave) e a opacidade do desenho', () => {
+    const html = renderToStaticMarkup(<ProgressoRegulacao etapas={montarEtapas('EM_ANALISE', HISTORICO)} />);
+    const pendente = html.match(/<li[^>]*opacity-70[^>]*>(?:(?!<\/li>).)*<\/li>/s)?.[0] ?? '';
+
+    expect(pendente).toMatch(/text-texto-desenho[^"]*">3\. Aprovação/);
+    expect(pendente).not.toContain('text-texto-suave');
+  });
+});
+
+describe('ProgressoRegulacao: a etapa atual também mostra autor e observação (desenho 07)', () => {
+  it('a etapa atual mostra "Por <autor>" e a observação, junto de "Em andamento desde"; a pendente não mostra texto', () => {
+    const html = renderToStaticMarkup(<ProgressoRegulacao etapas={montarEtapas('EM_ANALISE', HISTORICO)} />);
+
+    expect(html).toMatch(/aria-current="step"(?:(?!<\/li>).)*Em andamento desde 17\/11\/2026 10:00(?:(?!<\/li>).)*Por Seguradora(?:(?!<\/li>).)*Vistoria pericial agendada/s);
+    const pendente = html.match(/<li[^>]*opacity-70[^>]*>(?:(?!<\/li>).)*<\/li>/s)?.[0] ?? '';
+    expect(pendente).toContain('Aprovação &amp; Reparo');
+    expect(pendente).not.toContain('Por ');
+    expect(pendente).not.toContain('Em andamento desde');
+  });
 });
 
 describe('JanelaAtualizarEtapa', () => {
@@ -184,42 +314,31 @@ describe('JanelaAtualizarEtapa', () => {
       />,
     );
 
-    expect(html).toMatch(/<option value="APROVADO" selected="">Aprovado<\/option>/);
-    expect(html).toContain('<option value="NEGADO">Negado</option>');
+    expect(html).toMatch(/<option value="APROVADO"[^>]*>Aprovado<\/option>/);
+    expect(html).toMatch(/<option value="NEGADO"[^>]*>Negado<\/option>/);
     expect(html).not.toContain('value="ENCERRADO"');
     expect(html).toContain('Observação (opcional)');
     expect(html).toContain('role="alert"');
   });
-});
 
-describe('regras do detalhe do sinistro', () => {
-  it('próximos status pelos caminhos permitidos', () => {
-    expect(proximosStatus('ABERTO')).toEqual(['EM_ANALISE']);
-    expect(proximosStatus('EM_ANALISE')).toEqual(['APROVADO', 'NEGADO']);
-    expect(proximosStatus('NEGADO')).toEqual(['ENCERRADO']);
-    expect(proximosStatus('ENCERRADO')).toEqual([]);
+  it('o primeiro próximo status vem marcado e o campo de etapa é obrigatório (T5, L6)', () => {
+    const html = renderToStaticMarkup(
+      <JanelaAtualizarEtapa aberta opcoes={['APROVADO', 'NEGADO']} enviando={false} erro={null} aoConfirmar={vi.fn()} aoFechar={vi.fn()} />,
+    );
+
+    expect(html).toMatch(/<option value="APROVADO" selected="">Aprovado<\/option>/);
+    expect(html).toMatch(/<select[^>]*aria-required="true"/);
   });
 
-  it('as etapas acompanham o status e a negativa troca o título da terceira', () => {
-    const emAnalise = montarEtapas('EM_ANALISE', HISTORICO);
-    expect(emAnalise.map((e) => e.situacao)).toEqual(['concluida', 'atual', 'pendente', 'pendente']);
-    expect(emAnalise[0].dataStr).toBe('16/11/2026 10:00');
-    expect(emAnalise[2].dataStr).toBeNull();
+  it('enquanto envia, o X fica desligado (o Esc e o fundo são cobertos pela função de decisão do Modal)', () => {
+    const enviando = renderToStaticMarkup(
+      <JanelaAtualizarEtapa aberta opcoes={['EM_ANALISE']} enviando erro={null} aoConfirmar={vi.fn()} aoFechar={vi.fn()} />,
+    );
+    const parado = renderToStaticMarkup(
+      <JanelaAtualizarEtapa aberta opcoes={['EM_ANALISE']} enviando={false} erro={null} aoConfirmar={vi.fn()} aoFechar={vi.fn()} />,
+    );
 
-    const negado = montarEtapas('ENCERRADO', [...HISTORICO, registro(3, 'EM_ANALISE', 'NEGADO'), registro(4, 'NEGADO', 'ENCERRADO')]);
-    expect(negado.map((e) => e.situacao)).toEqual(['concluida', 'concluida', 'concluida', 'concluida']);
-    expect(negado[2].titulo).toBe('Negativa da Seguradora');
-    expect(negado[2].negado).toBe(true);
-  });
-
-  it('iniciais, código, id da rota e ordem do histórico', () => {
-    expect(iniciaisAutor('Carlos Mendes')).toBe('CM');
-    expect(iniciaisAutor('Ana Maria Souza')).toBe('AS');
-    expect(iniciaisAutor('Seguradora')).toBe('SE');
-    expect(codigoSinistro(892)).toBe('SIN-892');
-    expect(lerIdSinistro('892')).toBe(892);
-    expect(lerIdSinistro('0')).toBeNull();
-    expect(lerIdSinistro('x')).toBeNull();
-    expect(historicoMaisRecentePrimeiro(HISTORICO).map((r) => r.idSinistroHistorico)).toEqual([2, 1]);
+    expect(enviando).toMatch(/<button[^>]*disabled=""[^>]*aria-label="Fechar"/);
+    expect(parado).not.toMatch(/<button[^>]*disabled=""[^>]*aria-label="Fechar"/);
   });
 });

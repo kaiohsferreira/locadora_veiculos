@@ -1,17 +1,26 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Botao, BotaoLink, EstadoErro, Esqueleto, Etiqueta, Icone, useAviso } from '@/components/ui';
 import { TrilhaBackOffice } from '@/components/TrilhaBackOffice';
 import { useAlterarStatusSinistro, useHistoricoSinistro, useSincronizarSinistro, useSinistro } from '@/features/seguros/hooks/useSinistro';
 import {
   codigoSinistro,
+  deveAvisarErroForaDaJanela,
   historicoMaisRecentePrimeiro,
+  janelaEtapaVisivel,
   lerIdSinistro,
   montarEtapas,
   proximosStatus,
 } from '@/features/seguros/regras/regrasSinistro';
 import { JanelaAtualizarEtapa } from '@/features/seguros/sinistro/JanelaAtualizarEtapa';
-import { DadosOcorrencia, FaixaSinistro, HistoricoAtualizacoes, ProgressoRegulacao } from '@/features/seguros/sinistro/PainelSinistro';
+import {
+  CoberturaContratada,
+  DadosOcorrencia,
+  FaixaSinistro,
+  HistoricoAtualizacoes,
+  ProgressoRegulacao,
+  ValorPrejuizo,
+} from '@/features/seguros/sinistro/PainelSinistro';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { obterMensagemErro } from '@/lib/erros';
 import {
@@ -26,20 +35,23 @@ import {
   SINISTRO_TITULO_DOCUMENTO,
   SINISTRO_TRILHA_BASE,
   SINISTRO_VOLTAR_SEGUROS,
+  textoTituloSinistro,
 } from '@/lib/mensagensSinistro';
 import { CAMINHOS } from '@/routes/caminhos';
 import { ErroApi } from '@/types/api';
+import { ROTULO_STATUS_SINISTRO } from '@/types/enums';
 
 const STATUS_NAO_ENCONTRADO = 404;
+const ID_AVISO_ENCERRADO = 'sinistro-encerrado-aviso';
 
 function Carregando() {
   return (
     <div className="flex flex-col gap-6" aria-busy="true">
       <Esqueleto className="h-10 w-72" />
       <Esqueleto className="h-20 w-full rounded-cartao" />
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <Esqueleto className="h-72 w-full rounded-cartao" />
-        <Esqueleto className="h-72 w-full rounded-cartao lg:col-span-2" />
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        <Esqueleto className="h-72 w-full rounded-cartao xl:col-span-4" />
+        <Esqueleto className="h-72 w-full rounded-cartao xl:col-span-8" />
       </div>
     </div>
   );
@@ -47,14 +59,15 @@ function Carregando() {
 
 /**
  * P9-FE-02 · Detalhe do sinistro (RF-43), no back office, desenho 07_back_office_detalhe_do_sinistro. Trilha, título com o
- * status, faixa com veículo, seguradora, protocolo e locação, "Progresso da Regulação" com as quatro etapas, dados da
- * ocorrência e o histórico de atualizações com o autor e a data de cada mudança. "Atualizar Etapa do Sinistro" muda o
- * status pelos caminhos permitidos, com observação; "Atualizar com a seguradora" grava as mudanças informadas por ela.
+ * status ao lado, faixa com veículo, seguradora, protocolo e locação, "Progresso da Regulação" com as quatro etapas (autor,
+ * observação e data), cartão da cobertura contratada (só cobertura e vigência), dados da ocorrência, valor total do prejuízo
+ * e o histórico de atualizações. "Atualizar Etapa do Sinistro" muda o status pelos caminhos permitidos, com observação;
+ * "Atualizar com a seguradora" grava as mudanças informadas por ela.
  *
  * Fora do desenho por não existirem no sistema: busca rápida e pátio do topo, "Exportar Laudo Técnico", "Contatar
- * Seguradora", dados do condutor e da CNH, boletim de ocorrência, fotos da perícia, dados da cobertura e da franquia,
- * demonstrativo financeiro, central de sinistro 24h e a caixa de nota livre (cada atualização registrada aqui é uma mudança
- * de etapa).
+ * Seguradora", dados do condutor e da CNH, boletim de ocorrência, fotos da perícia, franquia, cobertura de terceiros, carro
+ * reserva, central de sinistro 24h, composição dos custos e a caixa de nota livre (cada atualização registrada aqui é uma
+ * mudança de etapa).
  */
 export default function DetalheSinistroPagina() {
   useTituloDocumento(SINISTRO_TITULO_DOCUMENTO);
@@ -67,8 +80,30 @@ export default function DetalheSinistroPagina() {
   const alteracao = useAlterarStatusSinistro(idSinistro ?? 0);
   const sincronizacao = useSincronizarSinistro(idSinistro ?? 0);
   const [janelaAberta, setJanelaAberta] = useState(false);
-
   const sinistro = consulta.data;
+  const janelaVisivel = janelaEtapaVisivel(janelaAberta, sinistro === undefined ? [] : proximosStatus(sinistro.status));
+  const { error: erroAlteracao, reset: limparAlteracao } = alteracao;
+
+  const erroFicouForaDaJanela = deveAvisarErroForaDaJanela(erroAlteracao, janelaVisivel);
+  // Ajuste de estado durante o render (padrão do React): a janela aberta sem opções fecha antes da tela ser pintada.
+  if (erroFicouForaDaJanela && janelaAberta) setJanelaAberta(false);
+
+  /**
+   * Um erro de "Atualizar etapa" que chega com a janela fora da tela (ex.: outra pessoa encerrou o sinistro) vai para o aviso
+   * da página UMA vez. Deriva do estado (erro e janela), não da ordem em que as consultas voltam. Limpar a mutação evita repetir.
+   */
+  useEffect(() => {
+    if (!erroFicouForaDaJanela) return;
+    aviso.erro(obterMensagemErro(erroAlteracao));
+    limparAlteracao();
+  }, [erroFicouForaDaJanela, erroAlteracao, aviso, limparAlteracao]);
+
+  /** Fechar a janela (X, Cancelar, Esc ou fundo) também descarta o erro dela: um erro já visto não vira aviso depois. */
+  function fecharJanela() {
+    setJanelaAberta(false);
+    limparAlteracao();
+  }
+
   const naoEncontrado = idSinistro === null || (consulta.error instanceof ErroApi && consulta.error.status === STATUS_NAO_ENCONTRADO);
 
   if (naoEncontrado) {
@@ -84,7 +119,8 @@ export default function DetalheSinistroPagina() {
     );
   }
 
-  if (consulta.isError) {
+  // Falha de atualização em segundo plano não troca a tela por erro quando já há dados em tela.
+  if (consulta.isError && sinistro === undefined) {
     return <EstadoErro mensagem={obterMensagemErro(consulta.error)} aoTentarNovamente={() => void consulta.refetch()} tentando={consulta.isFetching} />;
   }
 
@@ -92,7 +128,8 @@ export default function DetalheSinistroPagina() {
 
   const registros = historico.data ?? [];
   const opcoes = proximosStatus(sinistro.status);
-  const codigo = codigoSinistro(sinistro.idSinistro);
+  const codigo = codigoSinistro(sinistro);
+  const titulo = textoTituloSinistro(codigo);
 
   function sincronizar() {
     sincronizacao.mutate(undefined, {
@@ -105,30 +142,38 @@ export default function DetalheSinistroPagina() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex flex-col gap-2">
-          <TrilhaBackOffice itens={[...SINISTRO_TRILHA_BASE, `Sinistro #${codigo}`]} />
-          <h1 className="text-titulo font-bold text-navy">Sinistro #{codigo}</h1>
-          <div className="flex flex-wrap items-center gap-2">
-            <Etiqueta status={sinistro.status} />
+          <TrilhaBackOffice itens={[...SINISTRO_TRILHA_BASE, titulo]} tom="oficina" />
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-titulo-documentos font-bold text-texto-desenho">{titulo}</h1>
+            <Etiqueta status={sinistro.status} rotulo={ROTULO_STATUS_SINISTRO[sinistro.status]} />
           </div>
-          <p className="max-w-2xl text-corpo text-texto-suave">{SINISTRO_SUBTITULO}</p>
+          <p className="max-w-3xl text-corpo-denso text-texto-apoio">{SINISTRO_SUBTITULO}</p>
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          {sinistro.idSeguro !== null && (
-            <Botao variante="contorno" icone="cloud_sync" carregando={sincronizacao.isPending} onClick={sincronizar}>
-              {SINISTRO_BOTAO_SINCRONIZAR}
+        {/* Coluna da direita: não encolhe (o texto do encerrado fica numa linha quando couber), e o texto vai abaixo dos botões. */}
+        <div className="flex shrink-0 flex-col gap-2 sm:items-end">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            {sinistro.idSeguro !== null && (
+              <Botao variante="contorno" icone="cloud_sync" carregando={sincronizacao.isPending} onClick={sincronizar}>
+                {SINISTRO_BOTAO_SINCRONIZAR}
+              </Botao>
+            )}
+            <Botao
+              icone="cached"
+              disabled={opcoes.length === 0}
+              aria-describedby={opcoes.length === 0 ? ID_AVISO_ENCERRADO : undefined}
+              onClick={() => {
+                alteracao.reset();
+                setJanelaAberta(true);
+              }}
+            >
+              {SINISTRO_BOTAO_ATUALIZAR_ETAPA}
             </Botao>
+          </div>
+          {opcoes.length === 0 && (
+            <p id={ID_AVISO_ENCERRADO} className="text-corpo-denso text-texto-suave">
+              {SINISTRO_ENCERRADO}
+            </p>
           )}
-          <Botao
-            icone="sync"
-            disabled={opcoes.length === 0}
-            title={opcoes.length === 0 ? SINISTRO_ENCERRADO : undefined}
-            onClick={() => {
-              alteracao.reset();
-              setJanelaAberta(true);
-            }}
-          >
-            {SINISTRO_BOTAO_ATUALIZAR_ETAPA}
-          </Botao>
         </div>
       </header>
 
@@ -141,11 +186,15 @@ export default function DetalheSinistroPagina() {
 
       <FaixaSinistro sinistro={sinistro} />
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
-        <ProgressoRegulacao etapas={montarEtapas(sinistro.status, registros)} />
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+        <div className="flex min-w-0 flex-col gap-6 xl:col-span-4">
+          <ProgressoRegulacao etapas={montarEtapas(sinistro.status, registros)} />
+          <CoberturaContratada idSeguro={sinistro.idSeguro} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-6 xl:col-span-8">
           <DadosOcorrencia sinistro={sinistro} />
-          {historico.isError ? (
+          <ValorPrejuizo sinistro={sinistro} />
+          {historico.isError && historico.data === undefined ? (
             <EstadoErro mensagem={obterMensagemErro(historico.error)} aoTentarNovamente={() => void historico.refetch()} tentando={historico.isFetching} />
           ) : historico.data === undefined ? (
             <Esqueleto className="h-40 w-full rounded-cartao" />
@@ -160,7 +209,7 @@ export default function DetalheSinistroPagina() {
         opcoes={opcoes}
         enviando={alteracao.isPending}
         erro={alteracao.error}
-        aoFechar={() => setJanelaAberta(false)}
+        aoFechar={fecharJanela}
         aoConfirmar={(requisicao) =>
           alteracao.mutate(requisicao, {
             onSuccess: () => {

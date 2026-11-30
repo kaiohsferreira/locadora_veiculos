@@ -1,19 +1,30 @@
-import { useState, type FormEvent } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Botao, Campo, Icone, Modal, Select } from '@/components/ui';
 import { obterMensagemErro } from '@/lib/erros';
+import { formatarPlaca } from '@/lib/formatters';
 import {
   GESTAO_VENDAS_BOTAO_CANCELAR,
   GESTAO_VENDAS_BOTAO_CONFIRMAR,
-  GESTAO_VENDAS_ERRO_NOTA,
   GESTAO_VENDAS_JANELA_DESCRICAO,
+  GESTAO_VENDAS_JANELA_ROTULO_CLIENTE,
+  GESTAO_VENDAS_JANELA_ROTULO_PROPOSTA,
+  GESTAO_VENDAS_JANELA_ROTULO_VALOR,
+  GESTAO_VENDAS_JANELA_ROTULO_VEICULO,
   GESTAO_VENDAS_JANELA_TITULO,
   GESTAO_VENDAS_ROTULO_FORMA,
   GESTAO_VENDAS_ROTULO_NOTA,
   ROTULO_FORMA_PAGAMENTO,
   textoParcelas,
 } from '@/lib/mensagensGestaoVendas';
-import type { EfetivacaoVendaRequisicao, FormaPagamentoVenda, Negociacao } from '@/types/gestaoVendas';
-import { formaSugerida, normalizarNotaFiscal } from './regrasGestaoVendas';
+import type { EfetivacaoVendaRequisicao, Negociacao } from '@/types/gestaoVendas';
+import { criarEsquemaEfetivacao, ehFormaPagamento, type ValoresEfetivacao } from './esquemaEfetivarVenda';
+import { FORMAS_PAGAMENTO_VENDA, formaSugerida, normalizarNotaFiscal } from './regrasGestaoVendas';
+
+/** Esquema criado uma vez (F4: o Zod valida antes de qualquer chamada à API). */
+const ESQUEMA_EFETIVACAO = criarEsquemaEfetivacao();
+
+const OPCOES_FORMA = FORMAS_PAGAMENTO_VENDA.map((valor) => ({ valor, rotulo: ROTULO_FORMA_PAGAMENTO[valor] }));
 
 export interface JanelaEfetivarVendaProps {
   /** Proposta escolhida; nula com a janela fechada. */
@@ -25,43 +36,46 @@ export interface JanelaEfetivarVendaProps {
   aoFechar: () => void;
 }
 
-const OPCOES_FORMA = (Object.keys(ROTULO_FORMA_PAGAMENTO) as FormaPagamentoVenda[]).map((valor) => ({
-  valor,
-  rotulo: ROTULO_FORMA_PAGAMENTO[valor],
-}));
-
 /** Conteúdo da janela, montado de novo a cada proposta (os campos começam com a sugestão dela). */
 function Conteudo({ negociacao, enviando, erro, aoConfirmar, aoFechar }: JanelaEfetivarVendaProps & { negociacao: Negociacao }) {
-  const [forma, setForma] = useState<FormaPagamentoVenda>(() => formaSugerida(negociacao.numeroParcelas));
-  const [nota, setNota] = useState('');
-  const notaNormalizada = normalizarNotaFiscal(nota);
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<ValoresEfetivacao>({
+    resolver: zodResolver(ESQUEMA_EFETIVACAO),
+    defaultValues: { formaPagamento: formaSugerida(negociacao.numeroParcelas), numeroNotaFiscal: '' },
+  });
 
-  function confirmar(evento: FormEvent<HTMLFormElement>) {
-    evento.preventDefault();
-    if (!notaNormalizada.valida) return;
-    aoConfirmar({ idPropostaCompra: negociacao.idPropostaCompra, formaPagamento: forma, numeroNotaFiscal: notaNormalizada.valor });
-  }
+  const confirmar = handleSubmit((valores) => {
+    if (!ehFormaPagamento(valores.formaPagamento)) return;
+    aoConfirmar({
+      idPropostaCompra: negociacao.idPropostaCompra,
+      formaPagamento: valores.formaPagamento,
+      numeroNotaFiscal: normalizarNotaFiscal(valores.numeroNotaFiscal).valor,
+    });
+  });
 
   return (
     <form className="flex flex-col gap-4" onSubmit={confirmar} noValidate>
       <dl className="grid grid-cols-1 gap-2 rounded-cartao bg-steel-fundo p-4 text-corpo-denso sm:grid-cols-2">
         <div>
-          <dt className="text-legenda text-texto-suave">Veículo</dt>
+          <dt className="text-legenda text-texto-apoio">{GESTAO_VENDAS_JANELA_ROTULO_VEICULO}</dt>
           <dd className="font-semibold text-navy">
-            {negociacao.marca} {negociacao.modelo} · {negociacao.placaVeiculo}
+            {negociacao.marca} {negociacao.modelo} · {formatarPlaca(negociacao.placaVeiculo)}
           </dd>
         </div>
         <div>
-          <dt className="text-legenda text-texto-suave">Cliente</dt>
+          <dt className="text-legenda text-texto-apoio">{GESTAO_VENDAS_JANELA_ROTULO_CLIENTE}</dt>
           <dd className="font-semibold text-navy">{negociacao.nomeCliente}</dd>
         </div>
         <div>
-          <dt className="text-legenda text-texto-suave">Valor</dt>
-          <dd className="font-semibold text-navy tabular-nums">{negociacao.valorVendaStr}</dd>
+          <dt className="text-legenda text-texto-apoio">{GESTAO_VENDAS_JANELA_ROTULO_VALOR}</dt>
+          <dd className="font-semibold tabular-nums text-navy">{negociacao.valorVendaStr}</dd>
         </div>
         <div>
-          <dt className="text-legenda text-texto-suave">Proposta</dt>
-          <dd className="font-semibold text-navy tabular-nums">{textoParcelas(negociacao.numeroParcelas, negociacao.valorParcelaStr)}</dd>
+          <dt className="text-legenda text-texto-apoio">{GESTAO_VENDAS_JANELA_ROTULO_PROPOSTA}</dt>
+          <dd className="font-semibold tabular-nums text-navy">{textoParcelas(negociacao.numeroParcelas, negociacao.valorParcelaStr)}</dd>
         </div>
       </dl>
 
@@ -74,27 +88,27 @@ function Conteudo({ negociacao, enviando, erro, aoConfirmar, aoFechar }: JanelaE
 
       <Select
         rotulo={GESTAO_VENDAS_ROTULO_FORMA}
+        obrigatorio
         opcoes={OPCOES_FORMA}
         opcaoVazia={false}
-        value={forma}
-        onChange={(evento) => setForma(evento.target.value as FormaPagamentoVenda)}
+        defaultValue={formaSugerida(negociacao.numeroParcelas)}
+        erro={errors.formaPagamento?.message}
         disabled={enviando}
+        {...register('formaPagamento')}
       />
       <Campo
         rotulo={GESTAO_VENDAS_ROTULO_NOTA}
         autoComplete="off"
-        maxLength={40}
-        value={nota}
-        onChange={(evento) => setNota(evento.target.value)}
-        erro={notaNormalizada.valida ? undefined : GESTAO_VENDAS_ERRO_NOTA}
+        erro={errors.numeroNotaFiscal?.message}
         disabled={enviando}
+        {...register('numeroNotaFiscal')}
       />
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Botao type="button" variante="contorno" onClick={aoFechar} disabled={enviando}>
           {GESTAO_VENDAS_BOTAO_CANCELAR}
         </Botao>
-        <Botao type="submit" icone="sell" carregando={enviando} disabled={!notaNormalizada.valida}>
+        <Botao type="submit" icone="sell" carregando={enviando}>
           {GESTAO_VENDAS_BOTAO_CONFIRMAR}
         </Botao>
       </div>
@@ -102,11 +116,20 @@ function Conteudo({ negociacao, enviando, erro, aoConfirmar, aoFechar }: JanelaE
   );
 }
 
-/** Janela "Efetivar venda": resumo da proposta, forma de pagamento (sugerida pelas parcelas) e nota fiscal opcional. */
+/**
+ * Janela "Efetivar venda": resumo da proposta, forma de pagamento (sugerida pelas parcelas) e nota fiscal opcional. Enquanto
+ * envia, não fecha pelo X, pelo Esc nem pelo clique no fundo; o erro (inclusive 409) aparece dentro dela.
+ */
 export function JanelaEfetivarVenda(props: JanelaEfetivarVendaProps) {
-  const { negociacao, aoFechar } = props;
+  const { negociacao, aoFechar, enviando } = props;
   return (
-    <Modal aberto={negociacao !== null} aoFechar={aoFechar} titulo={GESTAO_VENDAS_JANELA_TITULO} descricao={GESTAO_VENDAS_JANELA_DESCRICAO}>
+    <Modal
+      aberto={negociacao !== null}
+      aoFechar={aoFechar}
+      titulo={GESTAO_VENDAS_JANELA_TITULO}
+      descricao={GESTAO_VENDAS_JANELA_DESCRICAO}
+      fechamentoBloqueado={enviando}
+    >
       {negociacao !== null && <Conteudo key={negociacao.idPropostaCompra} {...props} negociacao={negociacao} />}
     </Modal>
   );

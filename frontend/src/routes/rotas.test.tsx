@@ -93,3 +93,12 @@ describe('rotas das telas 10 e 14 (manutenção) em rotas.tsx', () => {
     expect([...(cargos ?? [])].sort()).toEqual(['ADMINISTRADOR', 'GESTOR_FROTA']);
   });
 });
+
+describe('rota da tela 17 (gestão de vendas) em rotas.tsx', () => {
+  it('só VENDEDOR, ADMINISTRADOR e FINANCEIRO abrem a tela (operar fica nos botões)', () => {
+    const cargos = cargosDaRota(CAMINHOS.vendas, rotas);
+
+    expect(cargos).toBeDefined();
+    expect([...(cargos ?? [])].sort()).toEqual(['ADMINISTRADOR', 'FINANCEIRO', 'VENDEDOR']);
+  });
+});

@@ -3,6 +3,7 @@
  * o retorno da API.
  */
 import type { Pagina } from './api';
+import type { FotoCapaVeiculo } from './fotosVeiculo';
 
 /** Etapa de uma negociação: proposta enviada ou o estágio da documentação depois da venda. */
 export type EtapaNegociacao = 'PROPOSTA_ENVIADA' | 'DOCUMENTACAO_PENDENTE' | 'EM_TRANSFERENCIA' | 'CONCLUIDA';
@@ -41,6 +42,10 @@ export interface Negociacao {
   numeroNotaFiscal: string | null;
   statusDocumentacao: StatusDocumentacaoVenda | null;
   dataVendaStr: string | null;
+  /** Foto de capa do veículo (miniatura da linha); nula sem foto ou quando o armazenamento falhou. */
+  fotoCapa: FotoCapaVeiculo | null;
+  /** Texto do servidor quando a foto não pôde ser carregada (com fotoCapa nula). Nulo nos demais casos. */
+  erroFotoCapa: string | null;
 }
 
 /** Totais dos cartões (GET /api/vendas/negociacoes/resumo). */

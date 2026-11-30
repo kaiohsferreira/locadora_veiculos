@@ -1,4 +1,4 @@
-/** Textos fixos do detalhe do sinistro (P9-FE-02, desenho 07). Erros do servidor chegam prontos (ErroApi). */
+/** Textos fixos do detalhe do sinistro (P9-FE-02, desenho 07) e da lista de sinistros (tela 13). Erros do servidor chegam prontos (ErroApi). */
 export const SINISTRO_TITULO_DOCUMENTO = 'Detalhe do sinistro';
 export const SINISTRO_SUBTITULO = 'Acompanhamento da regulação do sinistro junto à seguradora, com a linha do tempo das mudanças.';
 export const SINISTRO_TRILHA_BASE: readonly string[] = ['Operações', 'Seguros e sinistros'];
@@ -9,6 +9,11 @@ export const SINISTRO_SUCESSO_ETAPA = 'Etapa do sinistro atualizada.';
 export const SINISTRO_SUCESSO_SINCRONIZAR = 'Sinistro atualizado com a seguradora.';
 export const SINISTRO_ENCERRADO = 'Sinistro encerrado: não há próxima etapa.';
 
+/** Título da página e último item da trilha: "Sinistro #SIN-2026-0892". */
+export function textoTituloSinistro(codigo: string): string {
+  return `Sinistro #${codigo}`;
+}
+
 export const SINISTRO_FAIXA_VEICULO = 'Veículo afetado';
 export const SINISTRO_FAIXA_SEGURADORA = 'Cia. seguradora';
 export const SINISTRO_FAIXA_PROTOCOLO = 'Protocolo do sinistro';
@@ -16,15 +21,61 @@ export const SINISTRO_FAIXA_LOCACAO = 'Locação de origem';
 export const SINISTRO_SEM_APOLICE = 'Sem apólice vinculada';
 export const SINISTRO_SEM_PROTOCOLO = 'Aguardando a seguradora';
 export const SINISTRO_SEM_LOCACAO = 'Sem locação vinculada';
+export const SINISTRO_ROTULO_PLACA = 'Placa:';
+
+/** "Apólice #0531.02.894120" (faixa do topo). */
+export function textoApolice(numero: string): string {
+  return `Apólice #${numero}`;
+}
+
+/** "Abertura: 16/11/2026 às 14:35" (faixa do topo; a data já vem formatada). */
+export function textoAbertura(dataHora: string): string {
+  return `Abertura: ${dataHora}`;
+}
+
+/** "Locação #89" (faixa do topo). */
+export function textoLocacao(idLocacao: number): string {
+  return `Locação #${idLocacao}`;
+}
+
+/** "Cliente: João Pereira" (faixa do topo). */
+export function textoCliente(nome: string): string {
+  return `Cliente: ${nome}`;
+}
 
 export const SINISTRO_TITULO_PROGRESSO = 'Progresso da Regulação';
 export const SINISTRO_ETAPA_ATUAL = 'Atual';
+export const SINISTRO_ETAPA_REGISTRO = 'Registro da Ocorrência';
+export const SINISTRO_ETAPA_ANALISE = 'Análise da Seguradora';
+export const SINISTRO_ETAPA_APROVACAO = 'Aprovação & Reparo';
+export const SINISTRO_ETAPA_NEGATIVA = 'Negativa da Seguradora';
+export const SINISTRO_ETAPA_ENCERRAMENTO = 'Encerramento';
+
+/** "Por Carlos Mendes" (autor de uma etapa já cumprida). */
+export function textoEtapaPor(autor: string): string {
+  return `Por ${autor}`;
+}
+
+/** "Em andamento desde 17/11/2026 10:00" (etapa atual). */
+export function textoEmAndamentoDesde(dataHora: string): string {
+  return `Em andamento desde ${dataHora}`;
+}
+
+export const SINISTRO_TITULO_COBERTURA = 'Dados da Cobertura Contratada';
+export const SINISTRO_COBERTURA_TIPO = 'Tipo de cobertura';
+export const SINISTRO_COBERTURA_INICIO = 'Início da vigência';
+export const SINISTRO_COBERTURA_FIM = 'Fim da vigência';
+export const SINISTRO_COBERTURA_SEM_TEXTO = 'Cobertura não informada';
+export const SINISTRO_COBERTURA_ERRO = 'Não foi possível carregar a cobertura da apólice agora.';
+
 export const SINISTRO_TITULO_DADOS = 'Dados Detalhados da Ocorrência';
 export const SINISTRO_DADOS_DATA = 'Data da ocorrência';
 export const SINISTRO_DADOS_TIPO = 'Tipo';
-export const SINISTRO_DADOS_PREJUIZO = 'Valor estimado do prejuízo';
-export const SINISTRO_DADOS_DESCRICAO = 'Narrativa do sinistro';
+export const SINISTRO_DADOS_DESCRICAO = 'Narrativa circunstanciada do sinistro';
 export const SINISTRO_SEM_DESCRICAO = 'Sem descrição informada.';
+
+export const SINISTRO_TITULO_PREJUIZO = 'Demonstrativo Financeiro do Prejuízo';
+export const SINISTRO_PREJUIZO_TOTAL = 'Valor Total do Prejuízo';
 export const SINISTRO_SEM_PREJUIZO = 'Não informado';
 
 export const SINISTRO_TITULO_HISTORICO = 'Histórico de Atualizações do Sinistro';
@@ -40,10 +91,36 @@ export const SINISTRO_JANELA_OBSERVACAO_EXEMPLO = 'Ex.: Vistoria pericial conclu
 export const SINISTRO_JANELA_CANCELAR = 'Cancelar';
 export const SINISTRO_JANELA_CONFIRMAR = 'Atualizar etapa';
 export const SINISTRO_ERRO_OBSERVACAO = 'A observação deve ter no máximo 500 caracteres.';
+export const SINISTRO_ERRO_ETAPA = 'Escolha uma etapa permitida.';
 
 export const SINISTRO_NAO_ENCONTRADO_TITULO = 'Sinistro não encontrado';
 export const SINISTRO_NAO_ENCONTRADO_TEXTO = 'Ele não existe ou é de outra locadora.';
 export const SINISTRO_VOLTAR_SEGUROS = 'Voltar aos seguros';
+
+/** Lista de sinistros na gestão de seguros (tela 13). */
+export const SINISTROS_TITULO_LISTA = 'Sinistros registrados';
+export const SINISTROS_LEGENDA_TABELA = 'Sinistros da locadora';
+export const SINISTROS_COLUNA_CODIGO = 'Código';
+export const SINISTROS_COLUNA_VEICULO = 'Veículo';
+export const SINISTROS_COLUNA_DATA = 'Data da ocorrência';
+export const SINISTROS_COLUNA_TIPO = 'Tipo';
+export const SINISTROS_COLUNA_STATUS = 'Status';
+export const SINISTROS_COLUNA_DETALHE = 'Detalhe';
+export const SINISTROS_VER_DETALHE = 'Ver detalhe';
+export const SINISTROS_VAZIO_TITULO = 'Nenhum sinistro registrado.';
+export const SINISTROS_ERRO_TITULO = 'Não foi possível carregar os sinistros.';
+export const SINISTROS_ITENS_POR_PAGINA = 'Itens por página:';
+export const SINISTROS_RODAPE_ITENS = 'sinistros';
+
+/** Texto de acessibilidade do link da linha: "Ver detalhe do sinistro SIN-2026-0892". */
+export function textoVerDetalheSinistro(codigo: string): string {
+  return `${SINISTROS_VER_DETALHE} do sinistro ${codigo}`;
+}
+
+/** Selo com o total: "1 sinistro" ou "3 sinistros". */
+export function textoQuantidadeSinistros(total: number): string {
+  return total === 1 ? '1 sinistro' : `${total} sinistros`;
+}
 
 /** "Aberto → Em análise" (mudança de um registro da linha do tempo). */
 export function textoMudanca(anterior: string | null, novo: string): string {

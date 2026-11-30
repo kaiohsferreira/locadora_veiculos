@@ -3,9 +3,37 @@
  * TanStack Query, nunca direto. Erros chegam como ErroApi (400, 404, 409, 502 da seguradora).
  */
 import { api } from './client';
-import type { AlteracaoStatusSinistroRequisicao, RegistroHistoricoSinistro, Sinistro } from '@/types/sinistros';
+import type {
+  AlteracaoStatusSinistroRequisicao,
+  FiltroSinistros,
+  RegistroHistoricoSinistro,
+  RespostaSinistros,
+  Sinistro,
+} from '@/types/sinistros';
 
 const CAMINHO_SINISTROS = '/api/sinistros';
+
+/** Resposta vazia ou sem lista vira página vazia, para a tela não quebrar. */
+function normalizarSinistros(corpo: unknown, filtro: FiltroSinistros): RespostaSinistros {
+  const objeto = corpo as Partial<RespostaSinistros> | null | undefined;
+  if (objeto === null || typeof objeto !== 'object' || !Array.isArray(objeto.itens)) {
+    return { itens: [], total: 0, pagina: filtro.pagina, tamanhoPagina: filtro.tamanhoPagina };
+  }
+  return {
+    itens: objeto.itens,
+    total: typeof objeto.total === 'number' ? objeto.total : objeto.itens.length,
+    pagina: typeof objeto.pagina === 'number' ? objeto.pagina : filtro.pagina,
+    tamanhoPagina: typeof objeto.tamanhoPagina === 'number' ? objeto.tamanhoPagina : filtro.tamanhoPagina,
+  };
+}
+
+/** Lista paginada dos sinistros da locadora, do mais recente para o mais antigo (200). */
+export async function listarSinistros(filtro: FiltroSinistros): Promise<RespostaSinistros> {
+  const resposta = await api.get<RespostaSinistros>(CAMINHO_SINISTROS, {
+    params: { pagina: filtro.pagina, tamanhoPagina: filtro.tamanhoPagina },
+  });
+  return normalizarSinistros(resposta.data, filtro);
+}
 
 /** Um sinistro pelo id (200; 404 quando não existe na locadora). */
 export async function buscarSinistro(idSinistro: number): Promise<Sinistro> {

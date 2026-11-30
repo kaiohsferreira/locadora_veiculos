@@ -1,25 +1,31 @@
 import type { ReactNode } from 'react';
-import { Botao, Esqueleto, Etiqueta, Tabela, type ColunaTabela } from '@/components/ui';
+import { Botao, Esqueleto, Icone, Tabela, type ColunaTabela } from '@/components/ui';
+import { FotoCapaVeiculoVenda } from '@/features/vendas/componentes/FotoCapaVeiculoVenda';
 import { textoAnos } from '@/features/vendas/proposta/textosProposta';
+import { formatarData, formatarHora, formatarPlaca } from '@/lib/formatters';
 import {
   GESTAO_VENDAS_BOTAO_EFETIVAR,
   GESTAO_VENDAS_COLUNA_ACOES,
   GESTAO_VENDAS_COLUNA_CLIENTE,
+  GESTAO_VENDAS_COLUNA_DATA,
   GESTAO_VENDAS_COLUNA_ETAPA,
   GESTAO_VENDAS_COLUNA_PAGAMENTO,
   GESTAO_VENDAS_COLUNA_VALOR,
   GESTAO_VENDAS_COLUNA_VEICULO,
   GESTAO_VENDAS_COLUNA_VENDEDOR,
   GESTAO_VENDAS_LEGENDA_TABELA,
+  GESTAO_VENDAS_ROTULO_CPF,
   GESTAO_VENDAS_SEM_VENDEDOR,
   ROTULO_AVANCAR_DOCUMENTACAO,
-  ROTULO_ETAPA,
   ROTULO_FORMA_PAGAMENTO,
+  textoBotaoAvancarLinha,
+  textoBotaoEfetivarLinha,
   textoEntrada,
   textoParcelas,
 } from '@/lib/mensagensGestaoVendas';
 import type { Negociacao, StatusDocumentacaoVenda } from '@/types/gestaoVendas';
-import { proximaDocumentacao, TOM_ETAPA } from './regrasGestaoVendas';
+import { IndicadorEtapas } from './IndicadorEtapas';
+import { CLASSE_ICONE_FORMA_PAGAMENTO, ICONE_FORMA_PAGAMENTO, proximaDocumentacao } from './regrasGestaoVendas';
 
 export interface TabelaNegociacoesProps {
   itens: readonly Negociacao[];
@@ -27,20 +33,35 @@ export interface TabelaNegociacoesProps {
   vazio: ReactNode;
   /** Id da venda cuja documentação está sendo avançada (desliga o botão dela). */
   avancandoVenda: number | null;
+  /** Só VENDEDOR e ADMINISTRADOR veem os botões de ação (decisão M1). */
+  podeOperar: boolean;
   aoEfetivar: (negociacao: Negociacao) => void;
-  aoAvancarDocumentacao: (idVenda: number, proximo: Exclude<StatusDocumentacaoVenda, 'PENDENTE'>) => void;
+  aoAvancarDocumentacao: (negociacao: Negociacao, proximo: Exclude<StatusDocumentacaoVenda, 'PENDENTE'>) => void;
 }
 
+type PropsAcao = Pick<TabelaNegociacoesProps, 'podeOperar' | 'avancandoVenda' | 'aoEfetivar' | 'aoAvancarDocumentacao'>;
+
 function Veiculo({ negociacao }: { negociacao: Negociacao }) {
+  const nome = `${negociacao.marca} ${negociacao.modelo}`;
   const detalhes = [textoAnos(negociacao.anoFabricacao, negociacao.anoModelo), negociacao.cor].filter(Boolean).join(' • ');
   return (
-    <span className="flex flex-col">
-      <span className="font-semibold text-texto">
-        {negociacao.marca} {negociacao.modelo}
-      </span>
-      <span className="flex items-center gap-2 text-legenda text-texto-suave">
-        <span className="rounded bg-navy px-1.5 py-0.5 text-micro font-bold tracking-wider text-branco">{negociacao.placaVeiculo}</span>
-        {detalhes}
+    <span className="flex items-center gap-4">
+      {/* Miniatura decorativa: o nome do veículo está ao lado, então a foto não repete o texto (alt vazio). */}
+      <FotoCapaVeiculoVenda veiculo={negociacao} compacta alt="" className="h-12 w-16 shrink-0 rounded-lg shadow-cartao" tamanhoIcone={24} />
+      <span className="flex min-w-0 flex-col">
+        <span className="max-w-60 truncate text-corpo-denso font-semibold text-texto-desenho" title={nome}>
+          {nome}
+        </span>
+        <span className="mt-0.5 flex items-center gap-2 whitespace-nowrap text-legenda text-texto-apoio">
+          <span className="rounded bg-navy px-1.5 py-0.5 text-chip-frota uppercase tracking-widest text-branco">{formatarPlaca(negociacao.placaVeiculo)}</span>
+          {detalhes}
+        </span>
+        {negociacao.erroFotoCapa && (
+          <span className="mt-1 flex items-center gap-1 text-legenda text-status-pendente">
+            <Icone nome="image_not_supported" tamanho={14} />
+            {negociacao.erroFotoCapa}
+          </span>
+        )}
       </span>
     </span>
   );
@@ -49,33 +70,66 @@ function Veiculo({ negociacao }: { negociacao: Negociacao }) {
 function Cliente({ negociacao }: { negociacao: Negociacao }) {
   return (
     <span className="flex flex-col">
-      <span className="font-medium text-texto">{negociacao.nomeCliente}</span>
-      <span className="text-legenda text-texto-suave tabular-nums">CPF: {negociacao.cpfClienteMascarado}</span>
+      <span className="text-corpo-denso font-medium text-texto-desenho">{negociacao.nomeCliente}</span>
+      <span className="text-legenda tabular-nums text-texto-apoio">
+        {GESTAO_VENDAS_ROTULO_CPF} {negociacao.cpfClienteMascarado}
+      </span>
     </span>
+  );
+}
+
+function Vendedor({ negociacao }: { negociacao: Negociacao }) {
+  return negociacao.nomeVendedor ? (
+    <span className="text-corpo-denso font-medium text-texto-desenho">{negociacao.nomeVendedor}</span>
+  ) : (
+    <span className="text-legenda text-texto-apoio">{GESTAO_VENDAS_SEM_VENDEDOR}</span>
   );
 }
 
 function Valor({ negociacao }: { negociacao: Negociacao }) {
   return (
     <span className="flex flex-col">
-      <span className="whitespace-nowrap font-semibold text-texto tabular-nums">{negociacao.valorVendaStr}</span>
-      {negociacao.valorEntrada > 0 && <span className="text-legenda text-texto-suave">{textoEntrada(negociacao.valorEntradaStr)}</span>}
+      <span className="whitespace-nowrap text-valor-destaque font-semibold text-texto-desenho tabular-nums">{negociacao.valorVendaStr}</span>
+      {negociacao.valorEntrada > 0 && <span className="text-legenda text-texto-apoio">{textoEntrada(negociacao.valorEntradaStr)}</span>}
     </span>
   );
 }
 
-/** Pagamento: a forma da venda; antes dela, as parcelas da proposta. */
-function Pagamento({ negociacao }: { negociacao: Negociacao }) {
-  const texto = negociacao.formaPagamento
-    ? ROTULO_FORMA_PAGAMENTO[negociacao.formaPagamento]
-    : textoParcelas(negociacao.numeroParcelas, negociacao.valorParcelaStr);
-  return <span className="inline-flex rounded-lg bg-steel-fundo px-2 py-1 text-legenda font-medium text-navy">{texto}</span>;
+/** Data Proposta (desenho 17): a data em cima e a hora embaixo, pelos formatadores, a partir do instante ISO do servidor. */
+function DataHora({ dataIso }: { dataIso: string }) {
+  return (
+    <span className="flex flex-col whitespace-nowrap tabular-nums">
+      <span className="text-legenda text-texto-desenho">{formatarData(dataIso)}</span>
+      <span className="text-legenda text-texto-apoio">{formatarHora(dataIso)}</span>
+    </span>
+  );
 }
 
-function Acao({ negociacao, avancandoVenda, aoEfetivar, aoAvancarDocumentacao }: Omit<TabelaNegociacoesProps, 'itens' | 'carregando' | 'vazio'> & { negociacao: Negociacao }) {
+/** Pagamento: a forma da venda, com o ícone dela (cor por forma, como no desenho); antes da venda, as parcelas da proposta. */
+function Pagamento({ negociacao }: { negociacao: Negociacao }) {
+  const forma = negociacao.formaPagamento;
+  const texto = forma ? ROTULO_FORMA_PAGAMENTO[forma] : textoParcelas(negociacao.numeroParcelas, negociacao.valorParcelaStr);
+  const icone = forma ? ICONE_FORMA_PAGAMENTO[forma] : 'payments';
+  const corIcone = forma ? CLASSE_ICONE_FORMA_PAGAMENTO[forma] : 'text-orange-acao';
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-lg bg-steel-suave px-2 py-1 text-legenda font-medium text-texto-desenho">
+      <Icone nome={icone} tamanho={16} className={corIcone} />
+      <span>{texto}</span>
+    </span>
+  );
+}
+
+/** Botões da linha: efetivar (proposta) ou o próximo passo da documentação (venda). Sem permissão, nada. */
+function Acao({ negociacao, podeOperar, avancandoVenda, aoEfetivar, aoAvancarDocumentacao }: PropsAcao & { negociacao: Negociacao }) {
+  if (!podeOperar) return null;
   if (negociacao.idVenda === null) {
     return (
-      <Botao tamanho="pequeno" icone="sell" onClick={() => aoEfetivar(negociacao)} aria-label={`${GESTAO_VENDAS_BOTAO_EFETIVAR}: ${negociacao.marca} ${negociacao.modelo}, ${negociacao.nomeCliente}`}>
+      <Botao
+        tamanho="pequeno"
+        icone="sell"
+        onClick={() => aoEfetivar(negociacao)}
+        aria-label={textoBotaoEfetivarLinha(negociacao.marca, negociacao.modelo, negociacao.nomeCliente)}
+      >
         {GESTAO_VENDAS_BOTAO_EFETIVAR}
       </Botao>
     );
@@ -90,7 +144,8 @@ function Acao({ negociacao, avancandoVenda, aoEfetivar, aoAvancarDocumentacao }:
       icone="arrow_forward"
       carregando={avancandoVenda === idVenda}
       disabled={avancandoVenda !== null}
-      onClick={() => aoAvancarDocumentacao(idVenda, proximo)}
+      aria-label={textoBotaoAvancarLinha(ROTULO_AVANCAR_DOCUMENTACAO[proximo], negociacao.marca, negociacao.modelo, negociacao.nomeCliente)}
+      onClick={() => aoAvancarDocumentacao(negociacao, proximo)}
     >
       {ROTULO_AVANCAR_DOCUMENTACAO[proximo]}
     </Botao>
@@ -98,40 +153,46 @@ function Acao({ negociacao, avancandoVenda, aoEfetivar, aoAvancarDocumentacao }:
 }
 
 /**
- * Negociações da página (desenho 17): tabela no computador e cartões no celular, com as mesmas informações. A etapa sempre
- * tem texto. Fora do desenho por não existirem no sistema: foto, convênio do vendedor, banco do financiamento e o ícone de
- * mensagem ao cliente.
+ * Negociações da página (desenho 17): tabela no computador e cartões no celular, com as mesmas informações. A etapa é o
+ * indicador de 4 passos; a foto é a miniatura da capa. Fora do desenho por decisão (M5): banco do financiamento, equipe do
+ * vendedor e o ícone de mensagem ao cliente.
  */
 export function TabelaNegociacoes(props: TabelaNegociacoesProps) {
-  const { itens, carregando, vazio } = props;
+  const { itens, carregando, vazio, podeOperar } = props;
   const colunas: readonly ColunaTabela<Negociacao>[] = [
     { chave: 'veiculo', titulo: GESTAO_VENDAS_COLUNA_VEICULO, renderizar: (n) => <Veiculo negociacao={n} /> },
     { chave: 'cliente', titulo: GESTAO_VENDAS_COLUNA_CLIENTE, renderizar: (n) => <Cliente negociacao={n} /> },
-    {
-      chave: 'vendedor',
-      titulo: GESTAO_VENDAS_COLUNA_VENDEDOR,
-      renderizar: (n) => n.nomeVendedor ?? <span className="text-texto-suave">{GESTAO_VENDAS_SEM_VENDEDOR}</span>,
-    },
+    { chave: 'vendedor', titulo: GESTAO_VENDAS_COLUNA_VENDEDOR, renderizar: (n) => <Vendedor negociacao={n} /> },
     { chave: 'valor', titulo: GESTAO_VENDAS_COLUNA_VALOR, renderizar: (n) => <Valor negociacao={n} /> },
     { chave: 'pagamento', titulo: GESTAO_VENDAS_COLUNA_PAGAMENTO, renderizar: (n) => <Pagamento negociacao={n} /> },
     {
       chave: 'etapa',
       titulo: GESTAO_VENDAS_COLUNA_ETAPA,
-      renderizar: (n) => <Etiqueta rotulo={ROTULO_ETAPA[n.etapa]} tom={TOM_ETAPA[n.etapa]} />,
+      classe: 'min-w-60',
+      renderizar: (n) => <IndicadorEtapas etapa={n.etapa} />,
     },
     {
-      chave: 'acoes',
-      titulo: GESTAO_VENDAS_COLUNA_ACOES,
-      ocultarTitulo: true,
-      alinhamento: 'direita',
-      classe: 'relative',
-      renderizar: (n) => <Acao negociacao={n} {...props} />,
+      chave: 'data',
+      titulo: GESTAO_VENDAS_COLUNA_DATA,
+      renderizar: (n) => <DataHora dataIso={n.dataProposta} />,
     },
+    // Quem só lê (FINANCEIRO) não tem a coluna de ações: nem cabeçalho nem célula (M1).
+    ...(podeOperar
+      ? [
+          {
+            chave: 'acoes',
+            titulo: GESTAO_VENDAS_COLUNA_ACOES,
+            alinhamento: 'direita' as const,
+            classe: 'relative',
+            renderizar: (n: Negociacao) => <Acao negociacao={n} {...props} />,
+          },
+        ]
+      : []),
   ];
 
   return (
     <>
-      <div className="hidden md:block">
+      <div className="hidden md:block [&_tbody_td]:text-texto-desenho [&_thead]:bg-steel-fundo [&_thead_th]:text-texto-apoio">
         <Tabela<Negociacao>
           colunas={colunas}
           dados={itens}
@@ -153,16 +214,18 @@ export function TabelaNegociacoes(props: TabelaNegociacoesProps) {
           <ul className="divide-y divide-borda" aria-label={GESTAO_VENDAS_LEGENDA_TABELA}>
             {itens.map((n) => (
               <li key={n.idPropostaCompra} className="flex flex-col gap-2 p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <Veiculo negociacao={n} />
-                  <Etiqueta rotulo={ROTULO_ETAPA[n.etapa]} tom={TOM_ETAPA[n.etapa]} />
-                </div>
+                <Veiculo negociacao={n} />
                 <Cliente negociacao={n} />
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <Valor negociacao={n} />
                   <Pagamento negociacao={n} />
                 </div>
-                <div className="flex justify-end">
+                <IndicadorEtapas etapa={n.etapa} />
+                <div className="flex flex-wrap items-end justify-between gap-2">
+                  <span className="flex flex-col gap-0.5">
+                    <span className="text-legenda text-texto-apoio">{GESTAO_VENDAS_COLUNA_DATA}</span>
+                    <DataHora dataIso={n.dataProposta} />
+                  </span>
                   <Acao negociacao={n} {...props} />
                 </div>
               </li>

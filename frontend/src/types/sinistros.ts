@@ -1,4 +1,5 @@
 /** Tipos do sinistro (P9-BE-02 e P9-BE-03, /api/sinistros, só funcionário). Os nomes seguem exatamente o retorno da API. */
+import type { Pagina } from './api';
 import type { StatusSinistro, TipoSinistro } from './enums';
 
 /** Sinistro (GET /api/sinistros/{id}, retorno do PATCH de status e da sincronização). */
@@ -44,3 +45,12 @@ export interface AlteracaoStatusSinistroRequisicao {
   status: StatusSinistro;
   observacao: string | null;
 }
+
+/** Filtros da lista (query de GET /api/sinistros). Sem filtro de status ou veículo na tela, por enquanto. */
+export interface FiltroSinistros {
+  pagina: number;
+  tamanhoPagina: number;
+}
+
+/** Página de sinistros da locadora (GET /api/sinistros). Na lista, nomeClienteLocacao vem nulo. */
+export type RespostaSinistros = Pagina<Sinistro>;

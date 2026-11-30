@@ -1,8 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef } from 'react';
+import { useForm, useWatch } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { Botao, Icone, Modal, Select } from '@/components/ui';
+import { criarEsquemaAlteracaoSinistro, ehStatusPermitido, type ValoresAlteracaoSinistro } from '@/features/seguros/regras/esquemaAlteracaoSinistro';
+import { janelaEtapaVisivel } from '@/features/seguros/regras/regrasSinistro';
 import { obterMensagemErro } from '@/lib/erros';
 import {
-  SINISTRO_ERRO_OBSERVACAO,
   SINISTRO_JANELA_CANCELAR,
   SINISTRO_JANELA_CONFIRMAR,
   SINISTRO_JANELA_OBSERVACAO,
@@ -12,9 +15,6 @@ import {
 } from '@/lib/mensagensSinistro';
 import { ROTULO_STATUS_SINISTRO, type StatusSinistro } from '@/types/enums';
 import type { AlteracaoStatusSinistroRequisicao } from '@/types/sinistros';
-
-/** Tamanho máximo da observação (coluna sinistro_historico.observacao). */
-export const TAMANHO_MAXIMO_OBSERVACAO = 500;
 
 export interface JanelaAtualizarEtapaProps {
   aberta: boolean;
@@ -27,16 +27,36 @@ export interface JanelaAtualizarEtapaProps {
 }
 
 function Conteudo({ opcoes, enviando, erro, aoConfirmar, aoFechar }: Omit<JanelaAtualizarEtapaProps, 'aberta'>) {
-  const [status, setStatus] = useState<StatusSinistro>(opcoes[0]);
-  const [observacao, setObservacao] = useState('');
-  const aparada = observacao.trim();
-  const observacaoValida = aparada.length <= TAMANHO_MAXIMO_OBSERVACAO;
+  // A lista pode mudar com a janela aberta (outra pessoa mudou o status): a validação lê sempre a lista mais recente.
+  const opcoesAtuais = useRef(opcoes);
+  useEffect(() => {
+    opcoesAtuais.current = opcoes;
+  }, [opcoes]);
 
-  function confirmar(evento: FormEvent<HTMLFormElement>) {
-    evento.preventDefault();
-    if (!observacaoValida) return;
-    aoConfirmar({ status, observacao: aparada.length > 0 ? aparada : null });
-  }
+  const {
+    control,
+    register,
+    handleSubmit,
+    setValue,
+    formState: { errors },
+  } = useForm<ValoresAlteracaoSinistro>({
+    resolver: (valores, contexto, opcoesResolucao) =>
+      zodResolver(criarEsquemaAlteracaoSinistro(opcoesAtuais.current))(valores, contexto, opcoesResolucao),
+    defaultValues: { status: opcoes[0] ?? '', observacao: '' },
+  });
+
+  // Se o status escolhido saiu da lista, a escolha volta para o primeiro próximo status. A observação é mantida.
+  const statusEscolhido = useWatch({ control, name: 'status' });
+  useEffect(() => {
+    if (!ehStatusPermitido(statusEscolhido, opcoes)) setValue('status', opcoes[0] ?? '');
+  }, [opcoes, statusEscolhido, setValue]);
+
+  const confirmar = handleSubmit((valores) => {
+    aoConfirmar({
+      status: valores.status as StatusSinistro,
+      observacao: valores.observacao.length > 0 ? valores.observacao : null,
+    });
+  });
 
   return (
     <form className="flex flex-col gap-4" onSubmit={confirmar} noValidate>
@@ -48,31 +68,32 @@ function Conteudo({ opcoes, enviando, erro, aoConfirmar, aoFechar }: Omit<Janela
       )}
       <Select
         rotulo={SINISTRO_JANELA_STATUS}
+        obrigatorio
         opcoes={opcoes.map((valor) => ({ valor, rotulo: ROTULO_STATUS_SINISTRO[valor] }))}
         opcaoVazia={false}
-        value={status}
-        onChange={(evento) => setStatus(evento.target.value as StatusSinistro)}
+        defaultValue={opcoes[0]}
+        erro={errors.status?.message}
         disabled={enviando}
+        {...register('status')}
       />
       <label className="flex flex-col gap-1 text-corpo-denso font-medium text-navy" htmlFor="sinistro-observacao">
         {SINISTRO_JANELA_OBSERVACAO}
         <textarea
           id="sinistro-observacao"
           rows={4}
-          value={observacao}
           placeholder={SINISTRO_JANELA_OBSERVACAO_EXEMPLO}
-          onChange={(evento) => setObservacao(evento.target.value)}
           disabled={enviando}
-          aria-invalid={observacaoValida ? undefined : true}
+          aria-invalid={errors.observacao ? true : undefined}
           className="rounded-lg border border-borda bg-branco p-3 text-corpo-denso font-normal text-texto focus:outline-none focus:ring-2 focus:ring-orange"
+          {...register('observacao')}
         />
       </label>
-      {!observacaoValida && <p className="text-legenda text-status-perigo">{SINISTRO_ERRO_OBSERVACAO}</p>}
+      {errors.observacao && <p className="text-legenda text-status-perigo">{errors.observacao.message}</p>}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Botao type="button" variante="contorno" onClick={aoFechar} disabled={enviando}>
           {SINISTRO_JANELA_CANCELAR}
         </Botao>
-        <Botao type="submit" icone="sync" carregando={enviando} disabled={!observacaoValida}>
+        <Botao type="submit" icone="sync" carregando={enviando}>
           {SINISTRO_JANELA_CONFIRMAR}
         </Botao>
       </div>
@@ -80,12 +101,17 @@ function Conteudo({ opcoes, enviando, erro, aoConfirmar, aoFechar }: Omit<Janela
   );
 }
 
-/** Janela "Atualizar etapa do sinistro": o próximo status (só os caminhos permitidos) e uma observação opcional. */
+/**
+ * Janela "Atualizar etapa do sinistro": o próximo status (só os caminhos permitidos) e uma observação opcional. Enquanto
+ * envia, não fecha pelo X, pelo Esc nem pelo clique no fundo; um erro (inclusive 409) aparece dentro da janela. Se a lista de
+ * próximos status muda com a janela aberta, o formulário segue o mesmo (a observação digitada não se perde).
+ */
 export function JanelaAtualizarEtapa(props: JanelaAtualizarEtapaProps) {
-  const { aberta, opcoes, aoFechar } = props;
+  const { aberta, opcoes, enviando, aoFechar } = props;
+  const visivel = janelaEtapaVisivel(aberta, opcoes);
   return (
-    <Modal aberto={aberta && opcoes.length > 0} aoFechar={aoFechar} titulo={SINISTRO_JANELA_TITULO}>
-      {aberta && opcoes.length > 0 && <Conteudo key={opcoes.join('|')} {...props} />}
+    <Modal aberto={visivel} aoFechar={aoFechar} titulo={SINISTRO_JANELA_TITULO} fechamentoBloqueado={enviando}>
+      {visivel && <Conteudo {...props} />}
     </Modal>
   );
 }

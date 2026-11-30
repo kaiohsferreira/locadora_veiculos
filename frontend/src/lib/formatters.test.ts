@@ -3,7 +3,9 @@ import {
   converterMoedaPtBrParaNumero,
   formatarCep,
   formatarCnpj,
+  formatarCodigoSinistro,
   formatarCpf,
+  formatarDataHoraComAs,
   formatarDiaEMes,
   formatarHora,
   formatarNumero,
@@ -77,6 +79,44 @@ describe('formatarHora', () => {
     expect(formatarHora(null)).toBe('—');
     expect(formatarHora(undefined)).toBe('—');
     expect(formatarHora(new Date('nao é data'))).toBe('—');
+  });
+
+  it('aceita o texto ISO do servidor (a hora sai na hora local, sem voltar o dia)', () => {
+    expect(formatarHora('2026-11-28T10:00:00')).toBe('10:00');
+    expect(formatarHora('')).toBe('—');
+    expect(formatarHora('nao é data')).toBe('—');
+  });
+});
+
+describe('formatarDataHoraComAs (abertura do sinistro, desenho 07)', () => {
+  it('texto ISO do servidor vira "dd/MM/aaaa às HH:mm"', () => {
+    expect(formatarDataHoraComAs('2026-11-16T14:35:00')).toBe('16/11/2026 às 14:35');
+  });
+
+  it('Date também funciona', () => {
+    expect(formatarDataHoraComAs(new Date(2026, 10, 16, 9, 5))).toBe('16/11/2026 às 09:05');
+  });
+
+  it('nulo, ausente, vazio ou inválido vira o traço', () => {
+    expect(formatarDataHoraComAs(null)).toBe('—');
+    expect(formatarDataHoraComAs(undefined)).toBe('—');
+    expect(formatarDataHoraComAs('')).toBe('—');
+    expect(formatarDataHoraComAs('nao é data')).toBe('—');
+  });
+});
+
+describe('formatarCodigoSinistro (SIN-{ano}-{id})', () => {
+  it('ano da abertura e id com 4 dígitos, com zero à esquerda', () => {
+    expect(formatarCodigoSinistro(892, '2026-11-16T14:35:00')).toBe('SIN-2026-0892');
+    expect(formatarCodigoSinistro(7, '2025-03-02T08:00:00')).toBe('SIN-2025-0007');
+  });
+
+  it('id com mais de 4 dígitos aparece inteiro', () => {
+    expect(formatarCodigoSinistro(12345, '2026-11-16T14:35:00')).toBe('SIN-2026-12345');
+  });
+
+  it('aceita a data de abertura já como Date (ano local)', () => {
+    expect(formatarCodigoSinistro(892, new Date(2026, 10, 16, 14, 35))).toBe('SIN-2026-0892');
   });
 });
 

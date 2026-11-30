@@ -9,6 +9,7 @@ import { ProvedorCadastroLocadora } from '@/features/locadoras/cadastro/Provedor
 import { ProvedorFiltrosFrota } from '@/features/frota/listagem/ProvedorFiltrosFrota';
 import { CARGOS_OPERAR_MANUTENCAO } from '@/features/manutencao/permissoes';
 import { CARGOS_VER_PAINEL_FINANCEIRO } from '@/features/financeiro/permissoes';
+import { CARGOS_VER_VENDAS } from '@/features/vendas/permissoes';
 import { CAMINHOS } from './caminhos';
 import { ErroInesperado } from './ErroInesperado';
 import { PaginaNaoEncontrada } from './PaginaNaoEncontrada';
@@ -173,8 +174,11 @@ export const rotas: RouteObject[] = [
           { path: CAMINHOS.vistoriaLocacao, element: <VistoriaAvariasPagina /> },
           { path: CAMINHOS.devolucaoLocacao, element: <CheckoutDevolucaoPagina /> },
 
-          // Vendas
-          { path: CAMINHOS.vendas, element: <GestaoVendasPagina /> },
+          // Vendas (tela 17): ver só VENDEDOR, ADMINISTRADOR e FINANCEIRO; operar fica nos botões (decisão M1). O servidor confere de novo.
+          {
+            element: <RotaPorCargo cargosPermitidos={CARGOS_VER_VENDAS} />,
+            children: [{ path: CAMINHOS.vendas, element: <GestaoVendasPagina /> }],
+          },
 
           // Financeiro: painel (tela 09) só FINANCEIRO e ADMINISTRADOR. O servidor confere de novo (política Financeiro).
           {

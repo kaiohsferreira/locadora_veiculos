@@ -96,7 +96,7 @@ frontend/
     ├── components/
     │   ├── ui/              componentes de base (ver lista abaixo) + index.ts
     │   │   └── aviso/       notificações: AvisoProvider e useAviso()
-    │   ├── PaginaEsqueleto.tsx, CarregandoPagina.tsx, Logotipo.tsx, AvisoModoDesenvolvimento.tsx
+    │   ├── PaginaEsqueleto.tsx, CarregandoPagina.tsx, Logotipo.tsx, AvisoModoDesenvolvimento.tsx, TrilhaBackOffice.tsx (trilha do back office; prop `tom`: `acao` ou `oficina`)
     ├── features/            uma pasta por processo; cada uma com pages/ (e hooks/ quando houver contrato)
     │   ├── frota/ reservas/ locacoes/ devolucao/
     │   ├── vendas/ financeiro/ manutencao/ seguros/
@@ -177,11 +177,11 @@ Versões mobile usam a **mesma rota** da versão desktop (layout responsivo).
 | `/back-office/locacoes/:locacaoId/vistoria`     | VistoriaAvariasPagina         | P4-FE-02              | funcionário |
 | `/back-office/locacoes/:locacaoId/contrato`     | ContratoDigitalPagina         | P4-FE-03              | ATENDENTE ou ADMINISTRADOR |
 | `/back-office/locacoes/:locacaoId/devolucao`    | CheckoutDevolucaoPagina       | P5-FE-01              | funcionário |
-| `/back-office/vendas`                           | GestaoVendasPagina            | P6-FE-03              | funcionário |
+| `/back-office/vendas`                           | GestaoVendasPagina            | P6-FE-03              | VENDEDOR, ADMINISTRADOR e FINANCEIRO (operar: só VENDEDOR e ADMINISTRADOR) |
 | `/back-office/financeiro`                       | PainelFinanceiroPagina        | P7-FE-01              | FINANCEIRO ou ADMINISTRADOR |
 | `/back-office/manutencao`                       | ManutencaoFrotaPagina         | P8-FE-01              | GESTOR_FROTA ou ADMINISTRADOR |
 | `/back-office/manutencao/custos-e-resultado`    | CustoResultadoFrotaPagina     | P8-FE-02              | GESTOR_FROTA ou ADMINISTRADOR |
-| `/back-office/seguros`                          | GestaoSegurosPagina           | P9-FE-01              | funcionário |
+| `/back-office/seguros`                          | GestaoSegurosPagina (com a lista de sinistros, tela 13) | P9-FE-01 | funcionário |
 | `/back-office/seguros/sinistros/:sinistroId`    | DetalheSinistroPagina         | P9-FE-02              | funcionário |
 | `/back-office/equipe`                           | EquipePagina                  | P10-FE-03             | ADMINISTRADOR |
 | `/back-office/configuracoes/cobrancas-extras`   | ConfiguracoesCobrancasPagina  | P10-FE-03             | ADMINISTRADOR |
@@ -203,7 +203,7 @@ Importe de `@/components/ui`. Todos aceitam `className` quando indicado.
 | **Select** | `rotulo: string`, `opcoes: OpcaoSelect[]` (`{ valor, rotulo, desabilitada? }`), `erro?`, `dica?`, `obrigatorio?`, `ocultarRotulo?`, `opcaoVazia?: string \| false` (padrão "Selecione"), `variante?: 'padrao' \| 'cartao'` (visual; padrão `padrao`), e todas as props de `<select>`. `forwardRef`, compatível com `register()`. |
 | **Tabela\<T\>** | `colunas: ColunaTabela<T>[]` (`{ chave, titulo, renderizar(item), alinhamento?, classe?, ocultarTitulo? }`), `dados: T[]`, `obterChave(item)`, `legenda: string` (para leitores de tela), `carregando?` (linhas de esqueleto), `linhasEsqueleto?` (padrão 5), `vazio?: ReactNode` (padrão `<EstadoVazio />`). |
 | **Etiqueta** | `status: StatusDominio` (define texto e tom), `rotulo?`, `tom?`; ou etiqueta livre com `rotulo` + `tom: 'sucesso' \| 'pendente' \| 'perigo' \| 'neutro'`. Sempre exibe texto. |
-| **Modal** | `aberto`, `aoFechar()`, `titulo`, `descricao?`, `children`, `rodape?`, `tamanho?: 'pequeno' \| 'medio' \| 'grande'`, `fecharAoClicarFora?` (padrão `true`). `<dialog>` nativo: foco preso, Esc fecha, foco volta ao gatilho. |
+| **Modal** | `aberto`, `aoFechar()`, `titulo`, `descricao?`, `children`, `rodape?`, `tamanho?: 'pequeno' \| 'medio' \| 'grande'`, `fecharAoClicarFora?` (padrão `true`), `fechamentoBloqueado?` (trava X, Esc e clique no fundo enquanto a ação roda; o fechamento nativo reabre o diálogo). `<dialog>` nativo: foco preso, Esc fecha, foco volta ao gatilho. |
 | **Paginacao** | `pagina`, `tamanhoPagina`, `total` (do `Pagina<T>`), `aoMudarPagina(pagina)`, `desabilitada?`, `rotuloItens?` (padrão "registros"). Página começa em 1. |
 | **EstadoVazio** | `titulo?` (padrão "Nenhum registro encontrado."), `descricao?`, `icone?`, `acao?: ReactNode`. |
 | **EstadoErro** | `titulo?`, `mensagem?`, `aoTentarNovamente?()` (mostra "Tentar novamente"), `tentando?`. |

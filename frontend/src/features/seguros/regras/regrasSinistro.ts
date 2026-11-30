@@ -1,6 +1,22 @@
-/** Funções puras do detalhe do sinistro (P9-FE-02): próximos status, etapas do progresso, iniciais e leitura do id. */
+/** Funções puras do detalhe do sinistro (P9-FE-02): próximos status, etapas do progresso, código, iniciais e leitura do id. */
+import { formatarCodigoSinistro } from '@/lib/formatters';
+import {
+  SINISTRO_ETAPA_ANALISE,
+  SINISTRO_ETAPA_APROVACAO,
+  SINISTRO_ETAPA_ENCERRAMENTO,
+  SINISTRO_ETAPA_NEGATIVA,
+  SINISTRO_ETAPA_REGISTRO,
+} from '@/lib/mensagensSinistro';
 import type { StatusSinistro } from '@/types/enums';
-import type { RegistroHistoricoSinistro } from '@/types/sinistros';
+import type { RegistroHistoricoSinistro, Sinistro } from '@/types/sinistros';
+
+/**
+ * A janela "Atualizar etapa" está na tela de verdade? Só quando foi aberta e ainda há um próximo status para oferecer. Sem
+ * opções (sinistro encerrado, ou mudado por outra pessoa), a janela some: um erro nesse caso vai para o aviso da página.
+ */
+export function janelaEtapaVisivel(aberta: boolean, opcoes: readonly StatusSinistro[]): boolean {
+  return aberta && opcoes.length > 0;
+}
 
 /** Caminhos permitidos (os mesmos do servidor): ABERTO → EM_ANALISE → APROVADO ou NEGADO → ENCERRADO. */
 const PROXIMOS: Readonly<Record<StatusSinistro, readonly StatusSinistro[]>> = {
@@ -10,6 +26,14 @@ const PROXIMOS: Readonly<Record<StatusSinistro, readonly StatusSinistro[]>> = {
   NEGADO: ['ENCERRADO'],
   ENCERRADO: [],
 };
+
+/**
+ * Um erro de "Atualizar etapa" vai para o aviso da página quando a janela NÃO está na tela (ex.: outra pessoa encerrou o
+ * sinistro e a janela sumiu). Com a janela visível, o erro aparece dentro dela e não vai para o aviso.
+ */
+export function deveAvisarErroForaDaJanela(erro: unknown, janelaVisivel: boolean): boolean {
+  return erro !== null && erro !== undefined && !janelaVisivel;
+}
 
 /** Status para onde o sinistro pode ir agora; vazio quando está encerrado. */
 export function proximosStatus(atual: StatusSinistro): readonly StatusSinistro[] {
@@ -26,6 +50,10 @@ export interface EtapaProgresso {
   situacao: SituacaoEtapa;
   /** Data e hora em que o sinistro entrou na etapa ("dd/MM/yyyy HH:mm"), pela linha do tempo; nula se ainda não entrou. */
   dataStr: string | null;
+  /** Quem fez a mudança que levou o sinistro à etapa (nome do funcionário ou "Seguradora"); nulo se ainda não entrou. */
+  autor: string | null;
+  /** Observação dessa mudança; nula quando não foi informada ou se a etapa ainda não foi cumprida. */
+  observacao: string | null;
   /** Na etapa 3, quando a decisão foi negar. */
   negado: boolean;
 }
@@ -35,13 +63,18 @@ const POSICAO: Readonly<Record<StatusSinistro, number>> = { ABERTO: 1, EM_ANALIS
 
 /**
  * Quatro etapas do progresso: registro, análise, decisão (aprovação ou negativa) e encerramento. As anteriores à do status
- * atual ficam concluídas; a do status atual, "atual" (no encerramento, concluída); as seguintes, pendentes. A data de cada
- * etapa é a do primeiro registro da linha do tempo que entrou nela.
+ * atual ficam concluídas; a do status atual, "atual" (no encerramento, concluída); as seguintes, pendentes. Autor, observação
+ * e data de cada etapa são os da primeira mudança da linha do tempo que entrou nela.
  */
 export function montarEtapas(status: StatusSinistro, historico: readonly RegistroHistoricoSinistro[]): EtapaProgresso[] {
   const posicaoAtual = POSICAO[status];
   const negado = status === 'NEGADO' || historico.some((registro) => registro.statusNovo === 'NEGADO');
-  const titulos = ['Registro da Ocorrência', 'Análise da Seguradora', negado ? 'Negativa da Seguradora' : 'Aprovação & Reparo', 'Encerramento'];
+  const titulos = [
+    SINISTRO_ETAPA_REGISTRO,
+    SINISTRO_ETAPA_ANALISE,
+    negado ? SINISTRO_ETAPA_NEGATIVA : SINISTRO_ETAPA_APROVACAO,
+    SINISTRO_ETAPA_ENCERRAMENTO,
+  ];
 
   return titulos.map((titulo, indice) => {
     const numero = indice + 1;
@@ -49,7 +82,15 @@ export function montarEtapas(status: StatusSinistro, historico: readonly Registr
     let situacao: SituacaoEtapa = 'pendente';
     if (numero < posicaoAtual || (numero === posicaoAtual && status === 'ENCERRADO')) situacao = 'concluida';
     else if (numero === posicaoAtual) situacao = 'atual';
-    return { numero, titulo, situacao, dataStr: registro?.dataAlteracaoStr ?? null, negado: numero === 3 && negado };
+    return {
+      numero,
+      titulo,
+      situacao,
+      dataStr: registro?.dataAlteracaoStr ?? null,
+      autor: registro?.autor ?? null,
+      observacao: registro?.observacao ?? null,
+      negado: numero === 3 && negado,
+    };
   });
 }
 
@@ -61,9 +102,12 @@ export function iniciaisAutor(autor: string): string {
   return `${palavras[0][0]}${palavras[palavras.length - 1][0]}`.toUpperCase();
 }
 
-/** Código do sinistro como na seguradora: "SIN-123". */
-export function codigoSinistro(idSinistro: number): string {
-  return `SIN-${idSinistro}`;
+/**
+ * Código do sinistro, só para exibir: "SIN-{ano da abertura}-{id com 4 dígitos}" (id maior que 4 dígitos aparece inteiro).
+ * Não é o número da seguradora: o protocolo é outro campo.
+ */
+export function codigoSinistro(sinistro: Pick<Sinistro, 'idSinistro' | 'dataAbertura'>): string {
+  return formatarCodigoSinistro(sinistro.idSinistro, sinistro.dataAbertura);
 }
 
 /** Id do sinistro pela rota: só inteiro positivo; qualquer outra coisa vira nulo. */

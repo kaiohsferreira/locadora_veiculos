@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Botao, EstadoErro, EstadoVazio, Icone, Paginacao } from '@/components/ui';
 import { FiltroPlaca, PilulasSituacao } from '@/features/seguros/componentes/FiltrosSeguros';
 import { IndicadoresSeguros } from '@/features/seguros/componentes/IndicadoresSeguros';
+import { ListaSinistros } from '@/features/seguros/componentes/ListaSinistros';
 import { PainelApolice, type ModoPainelApolice } from '@/features/seguros/componentes/PainelApolice';
 import { TabelaApolices } from '@/features/seguros/componentes/TabelaApolices';
 import { useApolices, useTotalApolices } from '@/features/seguros/hooks/useApolices';
@@ -254,6 +255,8 @@ export default function GestaoSegurosPagina() {
           </>
         )}
       </section>
+
+      <ListaSinistros />
 
       {painel !== null && <PainelApolice modo={painel} refGatilho={refGatilho} aoFechar={() => setPainel(null)} />}
     </div>

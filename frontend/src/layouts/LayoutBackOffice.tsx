@@ -8,6 +8,7 @@ import { useAutenticacao } from '@/routes/autenticacao/useAutenticacao';
 import { cargoPermitido, usePermissoes } from '@/routes/autenticacao/usePermissoes';
 import { CARGOS_OPERAR_MANUTENCAO } from '@/features/manutencao/permissoes';
 import { CARGOS_VER_PAINEL_FINANCEIRO } from '@/features/financeiro/permissoes';
+import { CARGOS_VER_VENDAS } from '@/features/vendas/permissoes';
 import { CAMINHOS } from '@/routes/caminhos';
 import { ROTULO_CARGO_FUNCIONARIO, type CargoFuncionario } from '@/types/enums';
 
@@ -27,7 +28,7 @@ const MODULOS_SISTEMA: readonly ModuloMenu[] = [
   { rotulo: 'Clientes', para: CAMINHOS.clientes, icone: 'group', cargos: ['ATENDENTE', 'ADMINISTRADOR'] },
   { rotulo: 'Reservas', para: CAMINHOS.reservas, icone: 'calendar_month' },
   { rotulo: 'Locações', para: CAMINHOS.locacoes, icone: 'key' },
-  { rotulo: 'Vendas', para: CAMINHOS.vendas, icone: 'sell' },
+  { rotulo: 'Vendas', para: CAMINHOS.vendas, icone: 'sell', cargos: CARGOS_VER_VENDAS },
   { rotulo: 'Financeiro', para: CAMINHOS.financeiro, icone: 'payments', cargos: CARGOS_VER_PAINEL_FINANCEIRO },
   { rotulo: 'Manutenção', para: CAMINHOS.manutencao, icone: 'build', cargos: CARGOS_OPERAR_MANUTENCAO },
   { rotulo: 'Seguros', para: CAMINHOS.seguros, icone: 'shield' },

@@ -131,11 +131,11 @@ export function formatarDiaEMes(valor: string | null | undefined): string {
   return /^\d{2}\/\d{2}\/\d{4}$/.test(valor) ? valor.slice(0, 5) : VALOR_AUSENTE;
 }
 
-/** Date ou instante em ms → "14:22" (hora local, 24 h). */
-export function formatarHora(valor: Date | number | null | undefined): string {
-  if (semValor(valor)) return VALOR_AUSENTE;
-  const data = valor instanceof Date ? valor : new Date(valor);
-  return Number.isNaN(data.getTime()) ? VALOR_AUSENTE : formatadorHora.format(data);
+/** Date, instante em ms ou texto ISO ("2026-11-28T10:00:00") → "10:00" (hora local, 24 h). */
+export function formatarHora(valor: string | Date | number | null | undefined): string {
+  if (semValor(valor) || valor === '') return VALOR_AUSENTE;
+  const data = typeof valor === 'string' ? converterParaData(valor) : valor instanceof Date ? valor : new Date(valor);
+  return data === null || Number.isNaN(data.getTime()) ? VALOR_AUSENTE : formatadorHora.format(data);
 }
 
 /** "2026-11-04T14:30:00" ou Date → "04/11/2026 14:30" */
@@ -143,6 +143,23 @@ export function formatarDataHora(valor: string | Date | null | undefined): strin
   if (semValor(valor) || valor === '') return VALOR_AUSENTE;
   const data = converterParaData(valor);
   return data ? `${formatadorData.format(data)} ${formatadorHora.format(data)}` : VALOR_AUSENTE;
+}
+
+/** "2026-11-16T14:35:00" ou Date → "16/11/2026 às 14:35" (abertura do sinistro, desenho 07). */
+export function formatarDataHoraComAs(valor: string | Date | null | undefined): string {
+  if (semValor(valor) || valor === '') return VALOR_AUSENTE;
+  const data = converterParaData(valor);
+  return data ? `${formatadorData.format(data)} às ${formatadorHora.format(data)}` : VALOR_AUSENTE;
+}
+
+/**
+ * Código do sinistro para exibir: "SIN-{ano da abertura}-{id com 4 dígitos}" (id com mais de 4 dígitos aparece inteiro).
+ * Recebe a data de abertura como o servidor manda ("2026-11-16T14:35:00") ou como Date. Não é o número da seguradora.
+ */
+export function formatarCodigoSinistro(idSinistro: number, dataAbertura: string | Date): string {
+  const ano = typeof dataAbertura === 'string' ? /^\d{4}/.exec(dataAbertura)?.[0] : undefined;
+  const anoFinal = ano ?? String((dataAbertura instanceof Date ? dataAbertura : new Date(dataAbertura)).getFullYear());
+  return `SIN-${anoFinal}-${String(idSinistro).padStart(4, '0')}`;
 }
 
 // Documentos e contato -------------------------------------------------------

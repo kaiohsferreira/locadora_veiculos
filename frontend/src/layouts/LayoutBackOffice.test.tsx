@@ -242,3 +242,21 @@ describe('menu do painel financeiro (tela 09: só FINANCEIRO e ADMINISTRADOR)', 
     );
   });
 });
+
+describe('menu de vendas (tela 17: VENDEDOR, ADMINISTRADOR e FINANCEIRO)', () => {
+  const VENDEDOR: UsuarioSessao = { nome: 'Roberto Dias', perfil: 'funcionario', cargo: 'VENDEDOR' };
+  const FINANCEIRO_VENDAS: UsuarioSessao = { nome: 'Bia Lima', perfil: 'funcionario', cargo: 'FINANCEIRO' };
+  const LINK_VENDAS = `href="${CAMINHOS.vendas}"`;
+
+  it('aparece para VENDEDOR, ADMINISTRADOR e FINANCEIRO', () => {
+    expect(renderizarLayout(VENDEDOR)).toContain(LINK_VENDAS);
+    expect(renderizarLayout(ADMINISTRADOR)).toContain(LINK_VENDAS);
+    expect(renderizarLayout(FINANCEIRO_VENDAS)).toContain(LINK_VENDAS);
+  });
+
+  it('some para ATENDENTE, GESTOR_FROTA e ADMINISTRATIVO', () => {
+    expect(renderizarLayout(ATENDENTE)).not.toContain(LINK_VENDAS);
+    expect(renderizarLayout({ nome: 'Lia Rocha', perfil: 'funcionario', cargo: 'GESTOR_FROTA' })).not.toContain(LINK_VENDAS);
+    expect(renderizarLayout({ nome: 'Caio Souza', perfil: 'funcionario', cargo: 'ADMINISTRATIVO' })).not.toContain(LINK_VENDAS);
+  });
+});

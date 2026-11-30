@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode, type SyntheticEvent } from 'react';
 import { Icone } from './Icone';
+import { decidirFechamentoDialogo } from './fechamentoDialogo';
 
 export type TamanhoModal = 'pequeno' | 'medio' | 'grande';
 
@@ -19,6 +20,11 @@ export interface ModalProps {
   tamanho?: TamanhoModal;
   /** Fecha ao clicar no fundo escurecido. Padrão: true. */
   fecharAoClicarFora?: boolean;
+  /**
+   * Trava o fechamento enquanto a ação do diálogo está em andamento (ex.: envio): X e Esc não fecham, o clique no fundo é
+   * ignorado. Padrão: false (o comportamento de sempre).
+   */
+  fechamentoBloqueado?: boolean;
 }
 
 const LARGURA_MODAL: Readonly<Record<TamanhoModal, string>> = {
@@ -51,6 +57,7 @@ export function Modal({
   rodape,
   tamanho = 'medio',
   fecharAoClicarFora = true,
+  fechamentoBloqueado = false,
 }: ModalProps) {
   const idTitulo = useId();
   const idDescricao = useId();
@@ -87,26 +94,36 @@ export function Modal({
   // O equivalente por teclado é o Esc (evento "cancel" abaixo).
   useEffect(() => {
     const dialogo = refDialogo.current;
-    if (!aberto || !dialogo || !fecharAoClicarFora) return undefined;
+    if (!aberto || !dialogo || !fecharAoClicarFora || fechamentoBloqueado) return undefined;
 
     function aoClicarNoFundo(evento: globalThis.MouseEvent) {
-      if (evento.target === dialogo) aoFechar();
+      if (evento.target === dialogo && decidirFechamentoDialogo('fundo', { fechamentoBloqueado, fecharAoClicarFora }) === 'fechar') {
+        aoFechar();
+      }
     }
 
     dialogo.addEventListener('click', aoClicarNoFundo);
     return () => dialogo.removeEventListener('click', aoClicarNoFundo);
-  }, [aberto, fecharAoClicarFora, aoFechar]);
+  }, [aberto, fecharAoClicarFora, fechamentoBloqueado, aoFechar]);
 
-  /** Esc dispara "cancel" no diálogo nativo: quem fecha é o React, via aoFechar. */
+  /** Esc dispara "cancel" no diálogo nativo: quem fecha é o React, via aoFechar (salvo com o fechamento travado). */
   function aoCancelar(evento: SyntheticEvent<HTMLDialogElement>) {
     evento.preventDefault();
-    aoFechar();
+    if (decidirFechamentoDialogo('esc', { fechamentoBloqueado, fecharAoClicarFora }) === 'fechar') aoFechar();
   }
 
-  /** Fechamento feito pelo navegador (ex.: Esc repetido): mantém o estado do React em sincronia. */
+  /**
+   * Fechamento feito pelo navegador: mantém o estado do React em sincronia. Com a trava ligada, o diálogo é reaberto em vez de
+   * avisar o fechamento (a ação em andamento não pode ser interrompida pela janela).
+   */
   function aoFecharNativo() {
     if (refFechandoPeloComponente.current) {
       refFechandoPeloComponente.current = false;
+      return;
+    }
+    const decisao = decidirFechamentoDialogo('nativo', { fechamentoBloqueado, fecharAoClicarFora });
+    if (decisao === 'reabrir') {
+      refDialogo.current?.showModal();
       return;
     }
     aoFechar();
@@ -138,8 +155,9 @@ export function Modal({
           <button
             type="button"
             onClick={aoFechar}
+            disabled={fechamentoBloqueado}
             aria-label="Fechar"
-            className="-mr-2 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-texto-suave transition-colors hover:bg-offwhite hover:text-navy"
+            className="-mr-2 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-texto-suave transition-colors hover:bg-offwhite hover:text-navy disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Icone nome="close" />
           </button>
