@@ -30,8 +30,8 @@ namespace AutoVia.Core.RepositoriesInterface
         StatusDocumentacaoVenda? StatusDocumentacao,
         DateOnly? DataVenda);
 
-    /// <summary>Totais dos cartões da gestão de vendas.</summary>
-    public sealed record ResumoNegociacoesRegistro(int PropostasEmAberto, decimal ValorPropostasEmAberto, int EmTransferencia, int VendasNoMes);
+    /// <summary>Totais dos cartões da gestão de vendas, inclusive os veículos à venda (estoque comercial da locadora do contexto).</summary>
+    public sealed record ResumoNegociacoesRegistro(int PropostasEmAberto, decimal ValorPropostasEmAberto, int EmTransferencia, int VendasNoMes, int VeiculosAVenda);
 
     /// <summary>Dados para a efetivação, todos gravados na mesma transação.</summary>
     public sealed record EfetivacaoVendaPedido(int IdPropostaCompra, FormaPagamentoVenda FormaPagamento, string? NumeroNotaFiscal, int IdFuncionario, DateOnly DataVenda);
@@ -66,7 +66,7 @@ namespace AutoVia.Core.RepositoriesInterface
         /// <summary>Total para o mesmo filtro de FindNegociacoesAsync.</summary>
         Task<int> CountNegociacoesAsync(EtapaNegociacaoVenda? etapa);
 
-        /// <summary>Totais dos cartões; "vendas no mês" conta as vendas de inicioDoMes até hoje.</summary>
+        /// <summary>Totais dos cartões; "vendas no mês" conta as vendas de inicioDoMes até hoje; "veículos à venda" conta os veículos DISPONIVEL com valor da locadora.</summary>
         Task<ResumoNegociacoesRegistro> ResumoAsync(DateOnly inicioDoMes);
 
         /// <summary>Veículos ativos da locadora com os ids pedidos, com a primeira foto ativa, para a capa da listagem.</summary>

@@ -59,7 +59,7 @@ namespace AutoVia.Tests.Vendas
         {
             "EfetivarAsync", "FindByIdAsync", "UpdateDocumentacaoAsync", "FindNegociacoesAsync", "CountNegociacoesAsync",
             "ResumoAsync", "FindVeiculosComCapaAsync", "ConsultaNegociacoes", "Projetar", "ConsultaTravaVeiculo",
-            "ConsultaTravaEmpresa", "ConsultaVeiculosComCapa", "ConsultaVendasComNotaFiscal"
+            "ConsultaTravaEmpresa", "ConsultaVeiculosComCapa", "ConsultaVendasComNotaFiscal", "ConsultaVeiculosAVenda"
         };
 
         /// <summary>Le o codigo do repositorio (subindo a partir da pasta do teste ate achar o AutoVia.sln), sem os comentarios: as guardas so acham o que esta em codigo.</summary>
@@ -413,6 +413,17 @@ namespace AutoVia.Tests.Vendas
             Assert.Contains(TextoMensagemDeConflito, bloco);
             Assert.True(posicaoLog >= 0, "O catch do conflito deve registrar no log.");
             Assert.True(posicaoLancamento > posicaoLog, "O log do conflito deve vir antes do lancamento da mensagem nova.");
+        }
+
+        /// <summary>O resumo conta pela consulta nomeada e o valor contado entra no registro (um zero fixo nao passa).</summary>
+        [Fact]
+        public void ResumoAsync_ContaPelaConsultaNomeadaEUsaOResultado()
+        {
+            string corpo = CorpoDe(LerRepositorio(), "ResumoAsync");
+
+            Assert.Contains("ConsultaVeiculosAVenda()", corpo);
+            Assert.Matches(@"int veiculosAVenda = await ConsultaVeiculosAVenda\(\)\.CountAsync\(\);", corpo);
+            Assert.Matches(@"new ResumoNegociacoesRegistro\([^;]*\bveiculosAVenda\);", corpo);
         }
 
         /// <summary>Trecho so em comentario de linha (// ou ///) nao e achado: o auxiliar tira o comentario antes da busca.</summary>

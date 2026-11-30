@@ -165,12 +165,14 @@ namespace AutoVia.Tests.Fakes
         {
             Registrar();
             List<PropostaCompra> abertas = Propostas.Where(x => x.Status == StatusPropostaCompra.ENVIADA && x.DisabledAt == null && DaLocadora(x.IdVeiculo)).ToList();
+            int veiculosAVenda = Veiculos.Count(x => x.DisabledAt == null && x.Status == StatusVeiculo.DISPONIVEL && x.ValorVenda != null && DaLocadora(x.IdVeiculo));
 
             return Task.FromResult(new ResumoNegociacoesRegistro(
                 abertas.Count,
                 abertas.Sum(x => x.ValorVenda),
                 _vendas.Count(x => x.StatusDocumentacao == StatusDocumentacaoVenda.EM_TRANSFERENCIA && x.DisabledAt == null && DaLocadora(x.IdVeiculo)),
-                _vendas.Count(x => x.DataVenda >= inicioDoMes && x.DisabledAt == null && DaLocadora(x.IdVeiculo))));
+                _vendas.Count(x => x.DataVenda >= inicioDoMes && x.DisabledAt == null && DaLocadora(x.IdVeiculo)),
+                veiculosAVenda));
         }
 
         public Task<List<Veiculo>> FindVeiculosComCapaAsync(IReadOnlyCollection<int> idsVeiculos)

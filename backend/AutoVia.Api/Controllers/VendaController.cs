@@ -59,7 +59,7 @@ namespace AutoVia.Api.Controllers
             }
         }
 
-        /// <summary>GetResumo - Totais dos cartões: propostas em aberto (com o valor), em transferência e vendas no mês. Restrito a VENDEDOR, ADMINISTRADOR e FINANCEIRO.</summary>
+        /// <summary>GetResumo - Totais dos cartões: propostas em aberto (com o valor), em transferência, vendas no mês e veículos à venda (veiculosAVenda). Restrito a VENDEDOR, ADMINISTRADOR e FINANCEIRO.</summary>
         [HttpGet("negociacoes/resumo")]
         [Authorize(Policy = ConstantsValues.PoliticaLeituraVendas)]
         [ProducesResponseType(typeof(ReturnResumoNegociacoesVO), StatusCodes.Status200OK)]

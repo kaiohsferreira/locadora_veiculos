@@ -186,6 +186,17 @@ namespace AutoVia.Tests.Persistence
         }
 
         [Fact]
+        public void ConsultaVeiculosAVenda_FalhaAoMontarAConsulta_RegistraListarNegociacoesERelancaAExcecao()
+        {
+            FakeLogService log = new FakeLogService();
+            VendaRepository repositorio = CriarRepositorioComContextoDescartado(log);
+
+            Assert.Throws<ObjectDisposedException>(() => repositorio.ConsultaVeiculosAVenda());
+
+            AssertUltimoRegistroEhConstante(log, ConstantsMessage.ErroListarNegociacoes);
+        }
+
+        [Fact]
         public void ConsultaVendasComNotaFiscal_FalhaAoMontarAConsulta_RegistraEfetivarVendaERelancaAExcecao()
         {
             FakeLogService log = new FakeLogService();

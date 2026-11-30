@@ -250,8 +250,9 @@ namespace AutoVia.Infrastructure.Repositories
                 int vendasNoMes = await _db.Vendas
                     .AsNoTracking()
                     .CountAsync(x => x.DataVenda >= inicioDoMes && x.DisabledAt == null);
+                int veiculosAVenda = await ConsultaVeiculosAVenda().CountAsync();
 
-                return new ResumoNegociacoesRegistro(propostasEmAberto, valorEmAberto, emTransferencia, vendasNoMes);
+                return new ResumoNegociacoesRegistro(propostasEmAberto, valorEmAberto, emTransferencia, vendasNoMes, veiculosAVenda);
             }
             catch (Exception ex)
             {
@@ -405,6 +406,29 @@ namespace AutoVia.Infrastructure.Repositories
                     .AsNoTracking()
                     .Where(x => x.DisabledAt == null && ids.Contains(x.IdVeiculo))
                     .Include(x => x.Fotos.Where(foto => foto.DisabledAt == null).OrderBy(foto => foto.Ordem).ThenBy(foto => foto.IdVeiculoFoto).Take(ConstantsValues.QuantidadeFotoCapaPorVeiculo));
+
+                return consulta;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroListarNegociacoes, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Consulta nomeada do resumo "veiculos a venda": veiculos ativos da locadora do contexto (filtro "Empresa" ligado) com
+        /// status DISPONIVEL e valor de venda, sem rastreamento. Mesma regra de status e valor de venda do catalogo publico
+        /// (VeiculoRepository.ConsultaCatalogo, RF-26); o catalogo ainda restringe a locadoras ativas, e esta consulta, a propria
+        /// locadora. Se uma mudar, a outra tem de mudar junto.
+        /// </summary>
+        public IQueryable<Veiculo> ConsultaVeiculosAVenda()
+        {
+            try
+            {
+                IQueryable<Veiculo> consulta = _db.Veiculos
+                    .AsNoTracking()
+                    .Where(x => x.DisabledAt == null && x.Status == StatusVeiculo.DISPONIVEL && x.ValorVenda != null);
 
                 return consulta;
             }

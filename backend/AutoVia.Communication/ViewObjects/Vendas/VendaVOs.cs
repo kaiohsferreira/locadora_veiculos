@@ -149,5 +149,8 @@ namespace AutoVia.Communication.ViewObjects.Vendas
         public int EmTransferencia { get; set; }
 
         public int VendasNoMes { get; set; }
+
+        /// <summary>Veículos ativos da locadora disponíveis para venda (DISPONIVEL com valor de venda); o estoque comercial da tela 17 (v2).</summary>
+        public int VeiculosAVenda { get; set; }
     }
 }

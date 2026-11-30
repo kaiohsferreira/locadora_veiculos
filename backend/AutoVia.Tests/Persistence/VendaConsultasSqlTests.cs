@@ -217,6 +217,25 @@ namespace AutoVia.Tests.Persistence
             }
         }
 
+        /// <summary>
+        /// Consulta do resumo "veiculos a venda": filtro da locadora ligado, sem desativados, status DISPONIVEL e com valor de venda.
+        /// </summary>
+        [Fact]
+        public void VeiculosAVenda_TemOFiltroDaLocadoraDisabledAtStatusDisponivelEValorVenda()
+        {
+            VendaRepository repositorio = CriarRepositorio(out AutoViaDbContext db);
+            using (db)
+            {
+                string sql = repositorio.ConsultaVeiculosAVenda().ToQueryString();
+
+                ContemNoSql(sql, $"{ParametroEmpresa}='{EmpresaDoTeste}'");
+                Assert.Matches(@"FROM veiculo\s", sql);
+                ContemNoSql(sql, DisabledAtNulo);
+                Assert.Matches(@"status = 'DISPONIVEL'", sql);
+                ContemNoSql(sql, "valor_venda IS NOT NULL");
+            }
+        }
+
         /// <summary>Os ids pedidos chegam ao SQL como lista de parametro (sem texto colado) e o valor do parametro e o id pedido.</summary>
         [Fact]
         public void VeiculosComCapa_PedeOsIdsInformadosPeloParametro()

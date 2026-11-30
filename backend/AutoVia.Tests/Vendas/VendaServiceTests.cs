@@ -411,6 +411,83 @@ namespace AutoVia.Tests.Vendas
             Assert.Equal(1, resumo.VendasNoMes);
         }
 
+        // --- Veiculos a venda (resumo, v2) ---
+
+        [Fact]
+        public async Task Resumo_ContaVeiculosDisponiveisComValorDaPropriaLocadora()
+        {
+            Cenario cenario = new Cenario();
+            cenario.Veiculo.ValorVenda = 52000m;
+            Veiculo segundo = cenario.SemearVeiculo(PlacaOutroVeiculo);
+            segundo.ValorVenda = 38000m;
+
+            ReturnResumoNegociacoesVO resumo = await cenario.Servico.GetResumoAsync();
+
+            Assert.Equal(2, resumo.VeiculosAVenda);
+        }
+
+        /// <summary>Veiculo DISPONIVEL sem valor de venda, de outra locadora e desativado nao entram na contagem.</summary>
+        [Fact]
+        public async Task Resumo_NaoContaDisponivelSemValorDeOutraLocadoraOuDesativado()
+        {
+            Cenario cenario = new Cenario();
+            Veiculo outraLocadora = cenario.SemearVeiculo(PlacaOutroVeiculo, IdEmpresaDeOutraLocadora);
+            outraLocadora.ValorVenda = 40000m;
+            Veiculo desativado = cenario.SemearVeiculo("DES3C33");
+            desativado.ValorVenda = 40000m;
+            desativado.DisabledAt = AgoraFixa;
+
+            ReturnResumoNegociacoesVO resumo = await cenario.Servico.GetResumoAsync();
+
+            Assert.Equal(0, resumo.VeiculosAVenda);
+        }
+
+        /// <summary>DISPONIVEL sem valor de venda nao conta: o valor fica nulo escrito no corpo do teste.</summary>
+        [Fact]
+        public async Task Resumo_DisponivelSemValorDeVendaNaoConta()
+        {
+            Cenario cenario = new Cenario();
+            cenario.Veiculo.ValorVenda = null;
+            Veiculo semValor = cenario.SemearVeiculo("SEM4D44");
+            semValor.ValorVenda = null;
+
+            ReturnResumoNegociacoesVO resumo = await cenario.Servico.GetResumoAsync();
+
+            Assert.Equal(0, resumo.VeiculosAVenda);
+        }
+
+        [Theory]
+        [InlineData(StatusVeiculo.RESERVADO)]
+        [InlineData(StatusVeiculo.LOCADO)]
+        [InlineData(StatusVeiculo.MANUTENCAO)]
+        [InlineData(StatusVeiculo.VENDIDO)]
+        [InlineData(StatusVeiculo.BAIXADO)]
+        public async Task Resumo_VeiculoComValorMasComOutroStatusNaoConta(StatusVeiculo status)
+        {
+            Cenario cenario = new Cenario();
+            cenario.Veiculo.ValorVenda = 52000m;
+            cenario.Veiculo.Status = status;
+
+            ReturnResumoNegociacoesVO resumo = await cenario.Servico.GetResumoAsync();
+
+            Assert.Equal(0, resumo.VeiculosAVenda);
+        }
+
+        [Fact]
+        public async Task Resumo_DepoisDeEfetivarAVendaAContagemCai()
+        {
+            Cenario cenario = new Cenario();
+            cenario.Veiculo.ValorVenda = 52000m;
+            PropostaCompra proposta = cenario.SemearProposta();
+
+            ReturnResumoNegociacoesVO antes = await cenario.Servico.GetResumoAsync();
+            await cenario.Servico.EfetivarAsync(cenario.VO(proposta));
+            ReturnResumoNegociacoesVO depois = await cenario.Servico.GetResumoAsync();
+
+            Assert.Equal(1, antes.VeiculosAVenda);
+            Assert.Equal(0, depois.VeiculosAVenda);
+        }
+
         // --- Regras puras e validadores ---
 
         [Fact]

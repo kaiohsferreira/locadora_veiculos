@@ -59,6 +59,7 @@ namespace AutoVia.Infrastructure.Repositories
         /// ativos, DISPONIVEL e com valor de venda (RF-26), sem rastreamento, mais os filtros informados combinados
         /// por AND. A marca e normalizada aqui (vazia ou so espacos = sem filtro; senao Trim e maiusculas). O ano
         /// filtrado e o do modelo.
+        /// Mesma regra de status e valor de venda de VendaRepository.ConsultaVeiculosAVenda; o catalogo ainda restringe a locadoras ativas, e a consulta do resumo, a locadora do contexto: as duas mudam juntas.
         /// </summary>
         public IQueryable<Veiculo> ConsultaCatalogo(string? marca, decimal? precoMinimo, decimal? precoMaximo, int? anoMinimo, int? anoMaximo, int? kmMaximo)
         {
