@@ -139,8 +139,6 @@ namespace AutoVia.Infrastructure.Services
                 };
 
                 Sinistro gravado = await _sinistroRepository.InsertComHistoricoAsync(sinistro, abertura);
-                gravado.Veiculo = veiculo;
-                gravado.Seguro = seguro;
 
                 string? aviso = null;
 
@@ -152,13 +150,11 @@ namespace AutoVia.Infrastructure.Services
                     {
                         aviso = ConstantsMessage.ErroAbrirSinistroNaSeguradora;
                     }
-                    else
-                    {
-                        gravado.ProtocoloSeguradora = protocolo;
-                    }
                 }
 
-                ReturnSinistroVO retorno = _mapper.Map<ReturnSinistroVO>(gravado);
+                // Relê pelo caminho sem rastreamento (com veículo e apólice): a entidade gravada não recebe navegações.
+                Sinistro relido = await BuscarSinistroAsync(gravado.IdSinistro);
+                ReturnSinistroVO retorno = _mapper.Map<ReturnSinistroVO>(relido);
                 retorno.AvisoSeguradora = aviso;
 
                 return retorno;

@@ -3,6 +3,7 @@ using AutoVia.Communication.ViewObjects.Seguros;
 using AutoVia.Communication.ViewObjects.Utils;
 using AutoVia.Core.ServicesInterface;
 using AutoVia.Helpers;
+using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -109,6 +110,10 @@ namespace AutoVia.Api.Controllers
                 throw;
             }
             catch (NotFoundException)
+            {
+                throw;
+            }
+            catch (ValidationException)
             {
                 throw;
             }

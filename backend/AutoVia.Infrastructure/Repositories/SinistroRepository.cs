@@ -223,41 +223,69 @@ namespace AutoVia.Infrastructure.Repositories
         /// <summary>Consulta nomeada da listagem: sinistros ativos com os filtros, sem rastreamento (filtro "Empresa" ligado).</summary>
         public IQueryable<Sinistro> ConsultaSinistros(int? idVeiculo, StatusSinistro? status)
         {
-            IQueryable<Sinistro> consulta = _db.Sinistros
-                .AsNoTracking()
-                .Where(x => x.DisabledAt == null);
-
-            if (idVeiculo.HasValue)
+            try
             {
-                consulta = consulta.Where(x => x.IdVeiculo == idVeiculo.Value);
-            }
+                IQueryable<Sinistro> consulta = _db.Sinistros
+                    .AsNoTracking()
+                    .Where(x => x.DisabledAt == null);
 
-            if (status.HasValue)
+                if (idVeiculo.HasValue)
+                {
+                    consulta = consulta.Where(x => x.IdVeiculo == idVeiculo.Value);
+                }
+
+                if (status.HasValue)
+                {
+                    consulta = consulta.Where(x => x.Status == status.Value);
+                }
+
+                return consulta;
+            }
+            catch (Exception ex)
             {
-                consulta = consulta.Where(x => x.Status == status.Value);
+                _logService.Write(ex, ConstantsMessage.ErroListarSinistros, GetType().ToString());
+                throw;
             }
-
-            return consulta;
         }
 
         /// <summary>Consulta nomeada do detalhe: sinistro ativo pelo id, com veículo e apólice (filtro "Empresa" ligado).</summary>
         public IQueryable<Sinistro> ConsultaSinistroPorId(int idSinistro)
         {
-            return _db.Sinistros
-                .AsNoTracking()
-                .Include(x => x.Veiculo)
-                .Include(x => x.Seguro)
-                .Where(x => x.IdSinistro == idSinistro && x.DisabledAt == null);
+            try
+            {
+                IQueryable<Sinistro> consulta = _db.Sinistros
+                    .AsNoTracking()
+                    .Include(x => x.Veiculo)
+                    .Include(x => x.Seguro)
+                    .Where(x => x.IdSinistro == idSinistro && x.DisabledAt == null);
+
+                return consulta;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroBuscarSinistro, GetType().ToString());
+                throw;
+            }
         }
 
         /// <summary>Consulta nomeada da linha do tempo: registros ativos do sinistro, do mais antigo ao mais novo (filtro "Empresa" ligado).</summary>
         public IQueryable<SinistroHistorico> ConsultaHistorico(int idSinistro)
         {
-            return _db.SinistroHistoricos
-                .AsNoTracking()
-                .Where(x => x.IdSinistro == idSinistro && x.DisabledAt == null)
-                .OrderBy(x => x.DataAlteracao)
-                .ThenBy(x => x.IdSinistroHistorico);
+            try
+            {
+                IQueryable<SinistroHistorico> consulta = _db.SinistroHistoricos
+                    .AsNoTracking()
+                    .Where(x => x.IdSinistro == idSinistro && x.DisabledAt == null)
+                    .OrderBy(x => x.DataAlteracao)
+                    .ThenBy(x => x.IdSinistroHistorico);
+
+                return consulta;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroListarHistoricoSinistro, GetType().ToString());
+                throw;
+            }
         }
 
         /// <summary>Completa um registro da linha do tempo antes de gravar: id novo, sinistro e auditoria.</summary>

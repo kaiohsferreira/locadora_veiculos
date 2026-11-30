@@ -28,6 +28,9 @@ namespace AutoVia.Tests.Fakes
 
         public IReadOnlyList<SinistroHistorico> Historico => _historico;
 
+        /// <summary>Cada chamada de UpdateProtocoloAsync, na ordem em que chegou (id e protocolo), gravada ou não.</summary>
+        public List<(int IdSinistro, string Protocolo)> ChamadasUpdateProtocolo { get; } = new List<(int IdSinistro, string Protocolo)>();
+
         /// <summary>Quando true, a próxima UpdateStatusComHistoricoAsync devolve false (simula outra mudança no meio).</summary>
         public bool SimularStatusMudouNoMeio { get; set; }
 
@@ -60,7 +63,7 @@ namespace AutoVia.Tests.Fakes
                 .ThenByDescending(x => x.IdSinistro)
                 .Skip(deslocamento)
                 .Take(quantidade)
-                .Select(Completar)
+                .Select(Copiar)
                 .ToList();
 
             return Task.FromResult(pagina);
@@ -75,7 +78,7 @@ namespace AutoVia.Tests.Fakes
         {
             Sinistro? sinistro = _sinistros.FirstOrDefault(x => x.IdSinistro == idSinistro && x.DisabledAt == null);
 
-            return Task.FromResult(sinistro == null ? null : Completar(sinistro));
+            return Task.FromResult(sinistro == null ? null : Copiar(sinistro));
         }
 
         public Task<Locacao?> FindLocacaoAsync(int idLocacao)
@@ -83,6 +86,8 @@ namespace AutoVia.Tests.Fakes
             return Task.FromResult(_locacoes.FirstOrDefault(x => x.IdLocacao == idLocacao && x.DisabledAt == null));
         }
 
+        // O fake guarda e devolve A MESMA instancia de proposito: e assim que o EF se comporta com a entidade rastreada
+        // depois do insert. O teste Abrir_ComApolice_NaoLigaVeiculoNemApoliceNaEntidadeGravada depende disso.
         public Task<Sinistro> InsertComHistoricoAsync(Sinistro sinistro, SinistroHistorico abertura)
         {
             DateTime agora = DateTime.Now;
@@ -99,6 +104,8 @@ namespace AutoVia.Tests.Fakes
 
         public Task<bool> UpdateProtocoloAsync(int idSinistro, string protocolo)
         {
+            ChamadasUpdateProtocolo.Add((idSinistro, protocolo));
+
             Sinistro? salvo = _sinistros.FirstOrDefault(x => x.IdSinistro == idSinistro && x.DisabledAt == null);
 
             if (salvo == null)
@@ -156,17 +163,37 @@ namespace AutoVia.Tests.Fakes
                 && (!status.HasValue || x.Status == status.Value));
         }
 
-        /// <summary>Simula os Includes de veículo e apólice.</summary>
-        private Sinistro Completar(Sinistro sinistro)
+        /// <summary>
+        /// Devolve uma CÓPIA do sinistro guardado, como o banco faz: instância nova, com veículo e apólice preenchidos
+        /// (simula os Includes). Assim, o que o serviço liga na cópia não aparece no que o repositório guardou.
+        /// </summary>
+        private Sinistro Copiar(Sinistro guardado)
         {
-            if (_veiculos.TryGetValue(sinistro.IdVeiculo, out Veiculo? veiculo))
+            Sinistro copia = new Sinistro
             {
-                sinistro.Veiculo = veiculo;
+                IdSinistro = guardado.IdSinistro,
+                IdVeiculo = guardado.IdVeiculo,
+                IdSeguro = guardado.IdSeguro,
+                IdLocacao = guardado.IdLocacao,
+                DataOcorrencia = guardado.DataOcorrencia,
+                Tipo = guardado.Tipo,
+                Descricao = guardado.Descricao,
+                ValorPrejuizo = guardado.ValorPrejuizo,
+                Status = guardado.Status,
+                ProtocoloSeguradora = guardado.ProtocoloSeguradora,
+                CreatedAt = guardado.CreatedAt,
+                UpdatedAt = guardado.UpdatedAt,
+                DisabledAt = guardado.DisabledAt
+            };
+
+            if (_veiculos.TryGetValue(guardado.IdVeiculo, out Veiculo? veiculo))
+            {
+                copia.Veiculo = veiculo;
             }
 
-            sinistro.Seguro = sinistro.IdSeguro.HasValue && _seguros.TryGetValue(sinistro.IdSeguro.Value, out Seguro? seguro) ? seguro : null;
+            copia.Seguro = guardado.IdSeguro.HasValue && _seguros.TryGetValue(guardado.IdSeguro.Value, out Seguro? seguro) ? seguro : null;
 
-            return sinistro;
+            return copia;
         }
 
         private void GravarRegistro(SinistroHistorico registro, int idSinistro)

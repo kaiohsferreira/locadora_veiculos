@@ -100,7 +100,7 @@ namespace AutoVia.Tests.Sinistros
 
             BusinessException erro = await Assert.ThrowsAsync<BusinessException>(() => cenario.Servico.InsertAsync(vo));
 
-            Assert.Equal(string.Format(ConstantsMessage.ErroSinistroApoliceForaDaVigencia, "AP-100", "01/01/2025", "31/12/2025"), erro.Message);
+            Assert.Equal("Só é possível vincular a apólice vigente na data da ocorrência: a apólice AP-100 vale de 01/01/2025 a 31/12/2025 (RP-16).", erro.Message);
             Assert.Empty(cenario.Sinistros.Sinistros);
             Assert.Empty(cenario.Sinistros.Historico);
             Assert.Empty(cenario.Seguradora.Aberturas);
@@ -217,6 +217,56 @@ namespace AutoVia.Tests.Sinistros
             Assert.Null(retorno.ProtocoloSeguradora);
             Assert.Equal(ConstantsMessage.ErroAbrirSinistroNaSeguradora, retorno.AvisoSeguradora);
             Assert.NotEmpty(cenario.Log.Entries);
+        }
+
+        [Fact]
+        public async Task Abrir_ComApolice_NaoLigaVeiculoNemApoliceNaEntidadeGravada()
+        {
+            Cenario cenario = new Cenario();
+            Seguro seguro = cenario.SemearApolice(Hoje.AddDays(-100), Hoje.AddDays(200));
+
+            await cenario.Servico.InsertAsync(cenario.VO(idSeguro: seguro.IdSeguro));
+
+            Sinistro gravado = Assert.Single(cenario.Sinistros.Sinistros);
+            Assert.Null(gravado.Veiculo);
+            Assert.Null(gravado.Seguro);
+        }
+
+        [Fact]
+        public async Task Abrir_ComApoliceESeguradoraRespondendo_GravaOProtocoloUmaVezERetornaOsDadosLidos()
+        {
+            Cenario cenario = new Cenario();
+            Seguro seguro = cenario.SemearApolice(Hoje.AddDays(-100), Hoje.AddDays(200));
+
+            ReturnSinistroVO retorno = await cenario.Servico.InsertAsync(cenario.VO(idSeguro: seguro.IdSeguro));
+
+            (int IdSinistro, string Protocolo) chamada = Assert.Single(cenario.Sinistros.ChamadasUpdateProtocolo);
+            Assert.Equal(retorno.IdSinistro, chamada.IdSinistro);
+            Assert.Equal("PROT-SIN-" + retorno.IdSinistro, chamada.Protocolo);
+            Assert.Equal("PROT-SIN-" + retorno.IdSinistro, retorno.ProtocoloSeguradora);
+            Assert.Equal("ABC1D23", retorno.PlacaVeiculo);
+            Assert.Equal("AP-100", retorno.NumeroApolice);
+            Assert.Equal("Porto Seguro", retorno.Seguradora);
+            Assert.Null(retorno.AvisoSeguradora);
+        }
+
+        [Fact]
+        public async Task Abrir_ComApoliceSeguradoraFalhando_NaoGravaProtocoloMasMantemSinistroEAbertura()
+        {
+            Cenario cenario = new Cenario();
+            cenario.Seguradora.FalharAbertura = true;
+            Seguro seguro = cenario.SemearApolice(Hoje.AddDays(-100), Hoje.AddDays(200));
+
+            ReturnSinistroVO retorno = await cenario.Servico.InsertAsync(cenario.VO(idSeguro: seguro.IdSeguro));
+
+            Assert.Empty(cenario.Sinistros.ChamadasUpdateProtocolo);
+            Assert.Null(retorno.ProtocoloSeguradora);
+            Assert.Equal(ConstantsMessage.ErroAbrirSinistroNaSeguradora, retorno.AvisoSeguradora);
+            Sinistro gravado = Assert.Single(cenario.Sinistros.Sinistros);
+            Assert.Null(gravado.ProtocoloSeguradora);
+            Assert.Equal(seguro.IdSeguro, gravado.IdSeguro);
+            SinistroHistorico abertura = Assert.Single(cenario.Sinistros.Historico);
+            Assert.Equal(StatusSinistro.ABERTO, abertura.StatusNovo);
         }
 
         [Fact]

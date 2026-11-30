@@ -25,7 +25,7 @@ namespace AutoVia.Helpers
         public const string ErroSinistroApoliceNaoEncontrada = "Apólice não encontrada.";
         public const string ErroSinistroLocacaoNaoEncontrada = "Locação não encontrada.";
         public const string ErroSinistroApoliceOutroVeiculo = "A apólice informada não é deste veículo.";
-        public const string ErroSinistroApoliceForaDaVigencia = "Só é possível vincular a apólice vigente na data da ocorrência: a apólice {0} vale de {1} a {2}.";
+        public const string ErroSinistroApoliceForaDaVigencia = "Só é possível vincular a apólice vigente na data da ocorrência: a apólice {0} vale de {1} a {2} (RP-16).";
         public const string ErroSinistroLocacaoOutroVeiculo = "A locação informada não é deste veículo.";
         public const string ErroSinistroLocacaoForaDoPeriodo = "A locação informada não estava em curso na data da ocorrência.";
         public const string ErroSinistroTransicaoInvalida = "Não é possível mudar o sinistro de {0} para {1}. Caminhos permitidos: ABERTO → EM_ANALISE; EM_ANALISE → APROVADO ou NEGADO; APROVADO ou NEGADO → ENCERRADO.";
