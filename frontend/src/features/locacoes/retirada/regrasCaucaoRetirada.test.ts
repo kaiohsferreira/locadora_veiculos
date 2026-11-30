@@ -50,11 +50,11 @@ function anterior(escolha: EscolhaSimulacaoCaucao, token: string, status: number
 }
 
 describe('caução pode ser tentada pela tela', () => {
-  it('só com a caução exigida, disponível e em modo de simulação', () => {
+  it('com caução exigida e disponível no provedor habilitado', () => {
     expect(caucaoPodeSerTentada(comCaucao)).toBe(true);
     expect(caucaoPodeSerTentada(semCaucao)).toBe(false);
     expect(caucaoPodeSerTentada({ ...comCaucao, caucaoDisponivel: false })).toBe(false);
-    expect(caucaoPodeSerTentada({ ...comCaucao, caucaoModoSimulacao: false })).toBe(false);
+    expect(caucaoPodeSerTentada({ ...comCaucao, caucaoModoSimulacao: false })).toBe(true);
     expect(caucaoPodeSerTentada({ ...comCaucao, caucaoExigida: false })).toBe(false);
   });
 });
@@ -121,7 +121,7 @@ describe('o que o item da pré-autorização mostra (ajustes A1 e A4)', () => {
     expect(situacaoDaPreAutorizacao(estadoCaucaoNaTela(indisponivel, null, 'VENDEDOR'))).toBe('INDISPONIVEL');
     expect(situacaoDaPreAutorizacao(estadoCaucaoNaTela(indisponivel, 'APROVAR', 'ATENDENTE'))).toBe('INDISPONIVEL');
     expect(situacaoDaPreAutorizacao(estadoCaucaoNaTela(indisponivel, null, null))).toBe('INDISPONIVEL');
-    expect(situacaoDaPreAutorizacao(estadoCaucaoNaTela({ ...comCaucao, caucaoModoSimulacao: false }, null, 'ADMINISTRADOR'))).toBe('INDISPONIVEL');
+    expect(situacaoDaPreAutorizacao(estadoCaucaoNaTela({ ...comCaucao, caucaoModoSimulacao: false }, null, 'ADMINISTRADOR'))).toBe('PAINEL');
   });
   it.each([...CARGOS_SEM_PERMISSAO, null])('SEM_PERMISSAO: a caução pode ser tentada e o cargo %s não inicia', (cargo) => {
     expect(situacaoDaPreAutorizacao(estadoCaucaoNaTela(comCaucao, null, cargo))).toBe('SEM_PERMISSAO');
@@ -284,5 +284,19 @@ describe('status do erro da abertura', () => {
     expect(statusDoErro(new ErroApi({ status: 0, mensagem: 'Sem conexão.' }))).toBe(0);
     expect(statusDoErro(new Error('qualquer'))).toBe(0);
     expect(statusDoErro(undefined)).toBe(0);
+  });
+});
+
+describe('cartão real independe da escolha da simulação', () => {
+  const real = { ...comCaucao, caucaoModoSimulacao: false };
+  it('libera com campos seguros prontos e nenhuma escolha FAKE', () => {
+    expect(caucaoLiberaAbertura(estadoCaucaoNaTela(real, null, 'ATENDENTE', true))).toBe(true);
+    expect(caucaoLiberaAbertura(estadoCaucaoNaTela(real, 'APROVAR', 'ATENDENTE', false))).toBe(false);
+  });
+  it.each([...CARGOS_SEM_PERMISSAO, null])('campos seguros prontos nunca liberam cargo %s', (cargo) => {
+    expect(caucaoLiberaAbertura(estadoCaucaoNaTela(real, null, cargo, true))).toBe(false);
+  });
+  it('campos reais não substituem escolha em modo FAKE', () => {
+    expect(caucaoLiberaAbertura(estadoCaucaoNaTela(comCaucao, null, 'ATENDENTE', true))).toBe(false);
   });
 });

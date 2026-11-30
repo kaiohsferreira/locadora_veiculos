@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '@/api/client';
-import { CAMPO_FOTO_AVARIA, enviarFotoAvaria, listarAvarias, registrarAvaria, removerFotoAvaria, TEMPO_LIMITE_ENVIO_FOTO_AVARIA_MS } from '@/api/avarias';
+import { CAMPO_FOTO_AVARIA, enviarFotoAvaria, listarAvarias, listarAvariasPaginadas, registrarAvaria, removerFotoAvaria, TEMPO_LIMITE_ENVIO_FOTO_AVARIA_MS } from '@/api/avarias';
 import type { AvariaRegistrada, DadosNovaAvaria } from '@/types/avarias';
 import { MENSAGEM_AVARIA_ERRO_LISTA } from '@/lib/mensagensVistoriaAvarias';
 
@@ -96,5 +96,34 @@ describe('removerFotoAvaria', () => {
     expect(deleteMock).toHaveBeenCalledWith('/api/vistorias/2/avarias/5/foto');
     expect(postMock).not.toHaveBeenCalled();
     expect(putMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('listarAvariasPaginadas: contrato aditivo', () => {
+  beforeEach(() => vi.clearAllMocks());
+  it('usa a rota nova com defaults sem modificar a chamada legada', async () => {
+    getMock.mockResolvedValueOnce({ data: { itens: [AVARIA], total: 1, pagina: 1, tamanhoPagina: 20 } } as never);
+    await expect(listarAvariasPaginadas(2)).resolves.toMatchObject({ total: 1, itens: [AVARIA] });
+    expect(getMock).toHaveBeenLastCalledWith('/api/vistorias/2/avarias/paginadas', { params: { pagina: 1, tamanhoPagina: 20 } });
+    getMock.mockResolvedValueOnce({ data: [AVARIA] } as never);
+    await expect(listarAvarias(2)).resolves.toEqual([AVARIA]);
+    expect(getMock).toHaveBeenLastCalledWith('/api/vistorias/2/avarias');
+  });
+  it('página fora do total aceita itens vazios preservando total para corrigir navegação', async () => {
+    const pagina = { itens: [], total: 21, pagina: 3, tamanhoPagina: 20 };
+    getMock.mockResolvedValueOnce({ data: pagina } as never);
+    await expect(listarAvariasPaginadas(2, 3, 20)).resolves.toEqual(pagina);
+  });
+  it.each([
+    [], null,
+    { itens: [], total: -1, pagina: 1, tamanhoPagina: 20 },
+    { itens: [], total: 1, pagina: 1, tamanhoPagina: 20 },
+    { itens: [], total: 0, pagina: 2, tamanhoPagina: 20 },
+    { itens: [], total: 0, pagina: 1, tamanhoPagina: 10 },
+    { itens: [{ ...AVARIA, idVistoria: 99 }], total: 1, pagina: 1, tamanhoPagina: 20 },
+    { itens: [AVARIA, AVARIA], total: 2, pagina: 1, tamanhoPagina: 20 },
+  ])('rejeita envelope malformado, página errada ou metadados incoerentes: %j', async (data) => {
+    getMock.mockResolvedValueOnce({ data } as never);
+    await expect(listarAvariasPaginadas(2)).rejects.toMatchObject({ name: 'ErroApi' });
   });
 });

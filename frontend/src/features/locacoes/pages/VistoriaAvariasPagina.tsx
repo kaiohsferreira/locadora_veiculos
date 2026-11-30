@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { generatePath, useParams } from 'react-router-dom';
-import { Botao, BotaoLink, EstadoErro, Icone, useAviso } from '@/components/ui';
+import { Botao, BotaoLink, EstadoErro, Icone, Paginacao, useAviso } from '@/components/ui';
 import { CarregandoPagina } from '@/components/CarregandoPagina';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { useAutenticacao } from '@/routes/autenticacao/useAutenticacao';
@@ -17,6 +17,11 @@ import {
   MENSAGEM_AVARIA_ERRO_LISTA,
   MENSAGEM_AVARIA_FOTO_PENDENTE,
   MENSAGEM_AVARIA_TOTAL,
+  MENSAGEM_AVARIA_PAGINA_CARREGANDO,
+  MENSAGEM_AVARIA_PAGINA_ERRO,
+  MENSAGEM_AVARIA_PAGINA_ITENS,
+  MENSAGEM_AVARIA_MAPEADAS_SEM_CONTAGEM,
+  MENSAGEM_AVARIA_TOTAL_INDISPONIVEL,
   MENSAGEM_VISTORIA_AVANCAR,
   MENSAGEM_VISTORIA_LOCACAO_NUMERO,
   MENSAGEM_VISTORIA_LOCACAO_ROTULO,
@@ -36,14 +41,14 @@ import { CAMINHOS } from '@/routes/caminhos';
 import { useVistoriaEntrada } from '../hooks/useVistoriaEntrada';
 import { lerIdLocacao } from '../vistoria/validacaoVistoria';
 import type { CamposAvariaNormalizados } from '../vistoria/validacaoAvaria';
-import { numerarAvarias, temMarcadorParaRedefinir, totalEstimado, type LinhaAvaria } from '../vistoria/avariasVistoria';
+import { linhasDaPaginaAvarias, numerarAvarias, temMarcadorParaRedefinir, totalEstimado, type LinhaAvaria } from '../vistoria/avariasVistoria';
 import { DiagramaAvarias, type MarcacaoDiagrama, type MarcadorDiagrama } from '../vistoria/DiagramaAvarias';
 import { FormularioAvaria } from '../vistoria/FormularioAvaria';
 import { GradeFotosAvarias, ListaAvarias } from '../vistoria/ListaAvarias';
 import { modeloLinhaAvaria } from '../vistoria/modeloLinhaAvaria';
 import { TrilhaVistoria } from '../vistoria/TrilhaVistoria';
 import { FormularioOdometro, LeituraOdometro } from '../vistoria/CartaoOdometroCombustivel';
-import { useAvariasVistoria, useEnvioAvarias, useVeiculoDaVistoria } from '../vistoria/useAvariasVistoria';
+import { useAvariasPaginadasVistoria, useAvariasVistoria, useEnvioAvarias, useVeiculoDaVistoria } from '../vistoria/useAvariasVistoria';
 
 /** Id do formulário de odômetro: o botão de registrar fica no rodapé fixo, fora do cartão. */
 const ID_FORMULARIO_ODOMETRO = 'formulario-entrada-vistoria';
@@ -75,6 +80,8 @@ export default function VistoriaAvariasPagina() {
   // Sem entrada registrada, o vistoriador é quem está logado; com a entrada, é quem a registrou (operadorStr). Sem nome, a caixa não aparece.
   const nomeVistoriador: string | null = vistoria !== null ? (vistoria.operadorStr ?? null) : (usuario?.nome ?? null);
   const avarias = useAvariasVistoria(idVistoria);
+  const avariasPaginadas = useAvariasPaginadasVistoria(idVistoria);
+  const snapshotRevalidado = useRef<string | null>(null);
   const veiculo = useVeiculoDaVistoria(contexto?.locacao.idVeiculo ?? null);
   const envio = useEnvioAvarias();
   const [marcacao, setMarcacao] = useState<MarcacaoDiagrama | null>(null);
@@ -84,8 +91,25 @@ export default function VistoriaAvariasPagina() {
 
   // Erro na lista da vistoria registrada: com lista em cache, mostra a lista e o erro; sem nada carregado, só o erro.
   const erroNaLista = vistoria !== null && avarias.isError;
-  const listaSemDados = erroNaLista && avarias.data === undefined;
+  const snapshotDisponivel = vistoria === null || avarias.data !== undefined;
   const linhas = numerarAvarias(avarias.data ?? [], envio.locais);
+  const pagina = avariasPaginadas.data;
+  const linhasVisiveis = vistoria === null ? linhas : linhasDaPaginaAvarias(
+    linhas, pagina?.itens ?? [], avariasPaginadas.pagina, avariasPaginadas.tamanhoPagina, pagina?.total ?? avarias.data?.length ?? 0,
+  );
+  const paginaPronta = vistoria === null || (!avariasPaginadas.isError && !avariasPaginadas.isPending && pagina !== undefined);
+  const mostrarLinhas = paginaPronta || linhasVisiveis.length > 0;
+  const faltaNoSnapshot = pagina?.itens.some((item) => !avarias.data?.some((gravada) => gravada.idAvaria === item.idAvaria)) ?? false;
+  // Cada versão da página pode solicitar só uma revalidação: não fazer loop se o snapshot falhar.
+  const versaoPagina = pagina ? JSON.stringify([idVistoria, pagina.pagina, avariasPaginadas.dataUpdatedAt, pagina.itens.map((item) => item.idAvaria)]) : null;
+  const buscandoSnapshot = avarias.isFetching;
+  const revalidarSnapshot = avarias.refetch;
+  useEffect(() => {
+    if (faltaNoSnapshot && versaoPagina !== null && snapshotRevalidado.current !== versaoPagina && !buscandoSnapshot) {
+      snapshotRevalidado.current = versaoPagina;
+      void revalidarSnapshot();
+    }
+  }, [faltaNoSnapshot, versaoPagina, buscandoSnapshot, revalidarSnapshot]);
   const marcadores = linhas.map(marcadorDaLinha);
   const modelos = linhas.map(modeloLinhaAvaria);
   const total = totalEstimado(modelos.map((modelo) => modelo.valorEstimado));
@@ -197,13 +221,15 @@ export default function VistoriaAvariasPagina() {
           <>
             <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
               <div className="flex flex-col gap-6 lg:col-span-7">
-                <DiagramaAvarias
+                {snapshotDisponivel ? <DiagramaAvarias
                   avarias={marcadores}
                   somenteLeitura={vistoria !== null || registrando}
                   aoMarcar={(nova) => abrirFormulario(nova)}
                   aoRedefinir={envio.redefinir}
                   podeRedefinir={temMarcadorParaRedefinir(envio.locais)}
-                />
+                /> : erroNaLista ? (
+                  <EstadoErro mensagem={MENSAGEM_AVARIA_ERRO_LISTA} aoTentarNovamente={() => { void avarias.refetch(); }} tentando={avarias.isFetching} />
+                ) : <output className="text-corpo-denso text-texto-apoio">{MENSAGEM_AVARIA_CARREGANDO}</output>}
               </div>
 
               <div className="flex flex-col gap-6 lg:col-span-5">
@@ -211,7 +237,7 @@ export default function VistoriaAvariasPagina() {
                   <div className="flex items-center justify-between gap-2">
                     <h2 id="titulo-avarias-mapeadas" className="flex items-center gap-2 text-valor-destaque font-bold text-texto-desenho">
                       <Icone nome="warning" tamanho={22} className="text-orange-acao" />
-                      {mensagemAvariasMapeadas(linhas.length)}
+                      {snapshotDisponivel ? mensagemAvariasMapeadas(linhas.length) : MENSAGEM_AVARIA_MAPEADAS_SEM_CONTAGEM}
                     </h2>
                     {vistoria === null && (
                       <Botao type="button" tamanho="pequeno" icone="add" disabled={registrando} onClick={() => abrirFormulario(null)}>
@@ -234,8 +260,18 @@ export default function VistoriaAvariasPagina() {
                     {erroNaLista && (
                       <EstadoErro mensagem={MENSAGEM_AVARIA_ERRO_LISTA} aoTentarNovamente={() => { void avarias.refetch(); }} tentando={avarias.isFetching} />
                     )}
-                    {!listaSemDados && (
-                      <ListaAvarias linhas={linhas} somenteLeitura={vistoria !== null} enviando={envio.enviando} aoTentarDeNovo={(chave) => { void aoTentarDeNovo(chave); }} />
+                    {vistoria !== null && avariasPaginadas.isPending && (
+                      <output className="text-corpo-denso text-texto-apoio">{MENSAGEM_AVARIA_PAGINA_CARREGANDO}</output>
+                    )}
+                    {vistoria !== null && avariasPaginadas.isError && (
+                      <EstadoErro mensagem={MENSAGEM_AVARIA_PAGINA_ERRO} aoTentarNovamente={() => { void avariasPaginadas.refetch(); }} tentando={avariasPaginadas.isFetching} />
+                    )}
+                    {mostrarLinhas && (
+                      <ListaAvarias linhas={linhasVisiveis} somenteLeitura={vistoria !== null} enviando={envio.enviando} aoTentarDeNovo={(chave) => { void aoTentarDeNovo(chave); }} />
+                    )}
+                    {vistoria !== null && paginaPronta && pagina && (
+                      <Paginacao pagina={pagina.pagina} tamanhoPagina={pagina.tamanhoPagina} total={pagina.total}
+                        aoMudarPagina={avariasPaginadas.aoMudarPagina} desabilitada={avariasPaginadas.isFetching || envio.enviando} rotuloItens={MENSAGEM_AVARIA_PAGINA_ITENS} />
                     )}
                     {envio.progresso !== null && envio.progresso.total > 0 && (
                       <output className="block text-apoio text-texto-apoio">
@@ -245,7 +281,7 @@ export default function VistoriaAvariasPagina() {
                     {envio.falhou && <p role="alert" className="text-apoio text-status-perigo">{MENSAGEM_AVARIA_ENVIO_PARCIAL}</p>}
                     <div className="flex items-center justify-between rounded-lg bg-steel-suave p-3">
                       <span className="text-corpo-denso font-medium text-texto-desenho">{MENSAGEM_AVARIA_TOTAL}</span>
-                      <span className="text-valor-destaque font-bold text-frota-oficina">{formatarMoeda(total)}</span>
+                      <span className="text-valor-destaque font-bold text-frota-oficina">{snapshotDisponivel ? formatarMoeda(total) : MENSAGEM_AVARIA_TOTAL_INDISPONIVEL}</span>
                     </div>
                   </div>
                 </section>
@@ -270,12 +306,12 @@ export default function VistoriaAvariasPagina() {
                   )}
                 </section>
 
-                <GradeFotosAvarias
-                  linhas={linhas}
+                {mostrarLinhas && <GradeFotosAvarias
+                  linhas={linhasVisiveis}
                   enviando={envio.enviando}
                   aoEnviarFotoGravada={(idAvaria, arquivo) => { void aoEnviarFotoGravada(idAvaria, arquivo); }}
-                  aoRecarregarLista={() => { void avarias.refetch(); }}
-                />
+                  aoRecarregarLista={() => { void Promise.all([avarias.refetch(), avariasPaginadas.refetch()]); }}
+                />}
               </div>
             </div>
 

@@ -33,9 +33,16 @@ namespace AutoVia.Integrations.Services.Multas
                 MultasConsultaSolicitacao normalizada = ValidarENormalizar(solicitacao);
                 ConfiguracaoIntegracao configuracao = await _integrationResolver.ResolveAsync(ConstantsIntegration.Multas, cancellationToken);
                 IMultasProvider provider = SelecionarProvedor(configuracao);
-                MultasConsultaResultado resultado = await provider.ConsultarInfracoesAsync(configuracao, normalizada, cancellationToken);
+                MultasConsultaResultado resultado = await ConsultarProviderAsync(provider, configuracao, normalizada, cancellationToken);
                 ValidarResultado(resultado, normalizada);
-                return resultado;
+                // Metadados pertencem ao gateway, nunca ao payload ou ao identificador da infracao.
+                return new MultasConsultaResultado
+                {
+                    Provedor = provider.Nome.ToUpperInvariant(),
+                    Ambiente = configuracao.Ambiente.ToString(),
+                    Simulacao = string.Equals(provider.Nome, ConstantsMultas.ProvedorFake, StringComparison.OrdinalIgnoreCase),
+                    Infracoes = resultado.Infracoes
+                };
             }
             catch (BusinessException)
             {
@@ -53,6 +60,27 @@ namespace AutoVia.Integrations.Services.Multas
             {
                 _logService.Write(ex, ConstantsMessage.ErroMultasConsulta, GetType().ToString());
                 throw new IntegrationException(ConstantsIntegration.Multas, ConstantsMessage.ErroMultasConsulta, ex);
+            }
+        }
+
+        private async Task<MultasConsultaResultado> ConsultarProviderAsync(IMultasProvider provider,
+            ConfiguracaoIntegracao configuracao, MultasConsultaSolicitacao solicitacao, CancellationToken cancellationToken)
+        {
+            try
+            {
+                return await provider.ConsultarInfracoesAsync(configuracao, solicitacao, cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                // Preserva o cancelamento sem propagar mensagem ou InnerException do provedor.
+                throw new OperationCanceledException(cancellationToken);
+            }
+            catch (Exception)
+            {
+                // Excecoes externas podem incluir URL, token ou corpo; registrar apenas mensagem controlada.
+                IntegrationException falha = new IntegrationException(ConstantsIntegration.Multas, ConstantsMessage.ErroMultasConsulta);
+                _logService.Write(falha, ConstantsMessage.ErroMultasConsulta, GetType().ToString());
+                throw falha;
             }
         }
 

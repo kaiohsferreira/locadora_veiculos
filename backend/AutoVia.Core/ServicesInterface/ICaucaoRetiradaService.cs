@@ -40,5 +40,6 @@ namespace AutoVia.Core.ServicesInterface
         /// id_transacao, chave publica, nome do provedor nem dado de cartao.
         /// </summary>
         Task PreencherRetiradaAsync(ReturnRetiradaVO retorno);
+        Task<ReturnConfiguracaoCartaoRetiradaVO> ObterConfiguracaoCartaoAsync();
     }
 }

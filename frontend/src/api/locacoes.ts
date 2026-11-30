@@ -1,7 +1,7 @@
 import { api } from './client';
 import type { Pagina } from '@/types/api';
 import type { DevolucaoPendente, FiltroDevolucoesPendentes } from '@/types/devolucao';
-import type { AbrirLocacao, ContextoRetirada, DadosCaucaoAbertura, LocacaoAberta } from '@/types/retirada';
+import type { AbrirLocacao, ConfiguracaoCartaoRetirada, ContextoRetirada, DadosCaucaoAbertura, LocacaoAberta } from '@/types/retirada';
 
 /**
  * Tempo limite próprio da abertura COM caução (locacao.contract.json v4, caucao_na_retirada_v4.tela_16_v4.chamada): o
@@ -42,5 +42,10 @@ export async function abrirLocacao(dados: AbrirLocacao): Promise<LocacaoAberta> 
     caucaoIdentificadorDispositivo: dados.caucao.caucaoIdentificadorDispositivo,
   };
   const { data } = await api.post<LocacaoAberta>('/api/locacoes', corpo, { timeout: TEMPO_LIMITE_ABERTURA_COM_CAUCAO_MS });
+  return data;
+}
+
+export async function buscarConfiguracaoCartaoRetirada(idReserva: number, signal?: AbortSignal): Promise<ConfiguracaoCartaoRetirada> {
+  const { data } = await api.get<ConfiguracaoCartaoRetirada>(`/api/locacoes/retirada/${idReserva}/cartao`, { headers: { 'Cache-Control': 'no-store' }, ...(signal ? { signal } : {}) });
   return data;
 }

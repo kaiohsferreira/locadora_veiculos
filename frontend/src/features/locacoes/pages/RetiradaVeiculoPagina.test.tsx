@@ -1,3 +1,5 @@
+// Isolate HTTP/session browser globals: this suite renders the page on the server.
+vi.mock('@/api/locacoes', () => ({ buscarConfiguracaoCartaoRetirada: vi.fn() }));
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -489,10 +491,12 @@ describe('tela 16 com a caução exigida', () => {
     expect(item).toContain('text-status-perigo');
   });
 
-  it('disponível sem o modo de simulação (cartão real): a tela trata como indisponível', () => {
+  it('cartão real disponível mostra campos seguros, sem simulação, e aguarda validação', () => {
     const html = renderizarComCaucao({ caucaoDisponivel: true, caucaoModoSimulacao: false }, TUDO_COM_CAUCAO, {}, 'APROVAR');
     expect(html).not.toContain('type="radio"');
-    expect(html).toContain('Pré-autorização indisponível');
+    expect(html).toContain('Carregando campos seguros do cartão');
+    expect(html).toContain('Nome do titular');
+    expect(html).not.toContain('Pré-autorização indisponível');
     expect(botaoComTexto(html, TEXTO_BOTAO)).toContain('disabled=""');
   });
 

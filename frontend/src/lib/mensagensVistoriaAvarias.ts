@@ -125,3 +125,10 @@ export const MENSAGEM_VISTORIA_REGISTRADA_EM = 'Registrada em';
 export const MENSAGEM_VISTORIA_FUNCIONARIO = 'Funcionário responsável';
 export const MENSAGEM_VISTORIA_KM_REGISTRADO = 'Quilometragem registrada';
 export const MENSAGEM_VISTORIA_OBSERVACOES = 'Observações';
+
+/** Estados próprios da consulta paginada; não indicam ausência de avarias. */
+export const MENSAGEM_AVARIA_PAGINA_CARREGANDO = 'Carregando esta página de avarias…';
+export const MENSAGEM_AVARIA_PAGINA_ERRO = 'Não foi possível carregar esta página de avarias.';
+export const MENSAGEM_AVARIA_PAGINA_ITENS = 'avarias';
+export const MENSAGEM_AVARIA_MAPEADAS_SEM_CONTAGEM = 'Avarias Mapeadas';
+export const MENSAGEM_AVARIA_TOTAL_INDISPONIVEL = 'Indisponível';

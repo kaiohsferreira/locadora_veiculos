@@ -307,6 +307,7 @@ namespace AutoVia.Integrations.Services.Caucao
                 else
                 {
                     // Mercado Pago: public_key da integracao (nao e segredo), mas nunca igual a um valor protegido nem ao access_token.
+                    _ = configuracao.GetRequired(ConstantsCaucao.ChaveAccessToken);
                     chavePublica = configuracao.GetRequired(ConstantsCaucao.ChavePublica);
 
                     if (ChavePublicaIgualAValorProtegido(configuracao, chavePublica))

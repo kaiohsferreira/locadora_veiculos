@@ -227,7 +227,17 @@ namespace AutoVia.Tests.Api
             Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
             Assert.Equal(2, corpo.GetProperty(NomeTotal).GetInt32());
             List<int> ids = corpo.GetProperty(NomeItens).EnumerateArray().Select(item => item.GetProperty(NomeIdLocacao).GetInt32()).ToList();
+            Assert.Equal(new[] { 1, 2 }, ids.OrderBy(id => id));
             Assert.DoesNotContain(3, ids);
+
+            using HttpResponseMessage respostaOutroCliente = await _cliente.SendAsync(Requisicao(TokenDoCliente(IdClienteAlheio), string.Empty));
+            JsonElement corpoOutroCliente = await LerJsonAsync(respostaOutroCliente);
+
+            Assert.Equal(HttpStatusCode.OK, respostaOutroCliente.StatusCode);
+            Assert.Equal(1, corpoOutroCliente.GetProperty(NomeTotal).GetInt32());
+            List<int> idsOutroCliente = corpoOutroCliente.GetProperty(NomeItens).EnumerateArray().Select(item => item.GetProperty(NomeIdLocacao).GetInt32()).ToList();
+            Assert.Equal(new[] { 3 }, idsOutroCliente);
+            Assert.Empty(ids.Intersect(idsOutroCliente));
         }
 
         [Fact]

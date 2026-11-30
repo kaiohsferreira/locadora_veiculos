@@ -18,6 +18,7 @@ import {
   valorCaucaoPrevista,
   type DesfechoCaucaoPrevisto,
 } from '../regras/regrasDevolucao';
+import { BlocoMultasLocacao } from './BlocoMultasLocacao';
 import { CartaoCobrancasExtras } from './CartaoCobrancasExtras';
 import { ColunaDevolucao, type DivergenciaCombustivel } from './ColunaDevolucao';
 import { ColunaRetirada } from './ColunaRetirada';
@@ -60,6 +61,7 @@ export function ConteudoDevolucao({ contexto, atualizando }: ConteudoDevolucaoPr
 
   return (
     <div aria-busy={atualizando} className="flex flex-col gap-6">
+      <BlocoMultasLocacao contexto={contexto} atualizando={atualizando} />
       {fase === 'SEM_ENTRADA' && (
         <Cartao titulo={M.entradaNecessariaTitulo}>
           <p className="mb-4">{M.semEntrada}</p>

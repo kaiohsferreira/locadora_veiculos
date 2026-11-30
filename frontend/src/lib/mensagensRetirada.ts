@@ -6,6 +6,21 @@
  * 24/11/2026 ("Aprovo como está"), inclusive os dos ajustes A1 e A4 e o complemento encurtado do 409.
  */
 export const MENSAGENS_RETIRADA = {
+  cartaoTitulo: 'Cartão de crédito para a caução',
+  cartaoAviso: 'Os dados do cartão são preenchidos nos campos seguros do Mercado Pago.',
+  cartaoNumero: 'Número do cartão',
+  cartaoValidade: 'Validade do cartão',
+  cartaoCodigo: 'Código de segurança',
+  cartaoTitular: 'Nome do titular',
+  cartaoDocumento: 'CPF do titular',
+  cartaoEmissor: 'Banco emissor',
+  cartaoSelecionarEmissor: 'Selecione o banco emissor',
+  cartaoCarregando: 'Carregando campos seguros do cartão…',
+  cartaoErro: 'Não foi possível validar o cartão. Confira os dados ou recarregue os campos seguros.',
+  cartaoRecarregar: 'Recarregar campos seguros',
+  cartaoNovaTentativa: 'Confira os dados do cartão e tente novamente.',
+  cartaoConfiguracaoMudou: 'A configuração do pagamento mudou. Atualize os dados para confirmar a abertura anterior antes de continuar.',
+  cartaoRepetir: 'A abertura ainda não foi confirmada. Tente novamente para consultar a mesma tentativa.',
   titulo: 'Retirada do veículo',
   /** novo: subtítulo SEM caução (e nos estados sem dados), sem "garantias". */
   subtitulo: 'Conferência inicial de documentação e validação de reserva para entrega das chaves.',

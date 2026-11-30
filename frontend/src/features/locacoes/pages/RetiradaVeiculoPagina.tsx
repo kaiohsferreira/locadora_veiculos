@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { generatePath, useNavigate, useParams } from 'react-router-dom';
 import { Botao, BotaoLink, EstadoErro, useAviso } from '@/components/ui';
 import { CarregandoPagina } from '@/components/CarregandoPagina';
@@ -10,7 +10,11 @@ import { useAutenticacao } from '@/routes/autenticacao/useAutenticacao';
 import { usePermissoes } from '@/routes/autenticacao/usePermissoes';
 import { ErroApi } from '@/types/api';
 import type { ContextoRetirada, DadosCaucaoAbertura } from '@/types/retirada';
+import { useMemoriaCartaoRetirada, type MemoriaCartaoRetirada } from '../hooks/useMemoriaCartaoRetirada';
+import { identidadeSessaoCartao, type TentativaCartaoRetirada } from '../retirada/memoriaCartaoRetirada';
 import { useAbrirLocacao, useRetirada } from '../hooks/useRetirada';
+import { CartaoSeguroRetirada, type ControleCartaoSeguro } from '../retirada/componentes/CartaoSeguroRetirada';
+import { cargoIniciaComCaucao, repeteToken } from '../retirada/regrasCaucaoRetirada';
 import { BarraAcaoRetirada } from '../retirada/componentes/BarraAcaoRetirada';
 import { ConferenciaRetirada, type CaucaoConferenciaProps } from '../retirada/componentes/ConferenciaRetirada';
 import { PassoAPassoRetirada } from '../retirada/componentes/PassoAPassoRetirada';
@@ -41,6 +45,7 @@ import {
 } from '../retirada/validacaoRetirada';
 
 export interface ConteudoRetiradaProps {
+  memoriaReal?: MemoriaCartaoRetirada;
   contexto: ContextoRetirada;
   /** Consulta atualizando: bloqueia a conferência e o botão. */
   atualizando: boolean;
@@ -81,7 +86,7 @@ function LocacaoJaIniciada({ idLocacao }: { idLocacao: number }) {
  * por reserva (key), então a conferência começa desmarcada; a saída escolhida e a última tentativa vêm da página.
  */
 export function ConteudoRetirada({
-  contexto, atualizando, valoresIniciais = SEM_CONFERENCIA, escolha, aoEscolher, tentativaAnterior, aoRegistrarTentativa,
+  contexto, atualizando, valoresIniciais = SEM_CONFERENCIA, escolha, aoEscolher, tentativaAnterior, aoRegistrarTentativa, memoriaReal,
 }: ConteudoRetiradaProps) {
   const registro = useAbrirLocacao(contexto.idReserva);
   const navegar = useNavigate();
@@ -90,12 +95,26 @@ export function ConteudoRetirada({
   // Cargo gravado na sessão no login (nulo sem cargo): com a caução exigida, só ATENDENTE e ADMINISTRADOR iniciam (A1).
   const { cargo } = usePermissoes();
   const enviando = useRef(false);
+  const ativo = useRef(true);
+  const memoriaLocal = useMemoriaCartaoRetirada(identidadeSessaoCartao(usuario) + ':' + contexto.idReserva);
+  const memoria = memoriaReal ?? memoriaLocal;
+  const limparVinculo = memoria.limparVinculo;
+  const [controle, setControle] = useState<ControleCartaoSeguro | null>(null);
+  const [configId, setConfigId] = useState('');
+  const [revisaoCartao, setRevisaoCartao] = useState(0);
+  const [tokenizando, setTokenizando] = useState(false);
+  const [erroCartao, setErroCartao] = useState<string | null>(null);
+  const resetRegistro = registro.reset;
+  useEffect(() => { ativo.current = true; return () => { ativo.current = false; resetRegistro?.(); }; }, [resetRegistro]);
+  useEffect(() => {
+    if (contexto.idLocacaoExistente !== null || !contexto.caucaoExigida || contexto.caucaoModoSimulacao || !cargoIniciaComCaucao(cargo)) limparVinculo();
+  }, [contexto.idLocacaoExistente, contexto.caucaoExigida, contexto.caucaoModoSimulacao, cargo, limparVinculo]);
   const [valores, setValores] = useState<ValoresConferencia>(valoresIniciais);
   const disponivel = retiradaDisponivel(contexto);
   const idLocacaoJaAberta = contexto.idLocacaoExistente;
   const itens = itensDaConferencia(contexto.caucaoExigida);
-  const caucaoNaTela = estadoCaucaoNaTela(contexto, escolha, cargo);
-  const ocupado = atualizando || registro.isPending;
+  const caucaoNaTela = estadoCaucaoNaTela(contexto, escolha, cargo, configId !== '' && (memoria.metadados ? memoria.metadados.configuracao === configId : controle !== null));
+  const ocupado = atualizando || registro.isPending || tokenizando;
   const ligado = botaoLigado(valores, disponivel, ocupado, caucaoNaTela);
   const pronto = prontoParaDespacho(valores, disponivel, caucaoNaTela);
 
@@ -105,25 +124,50 @@ export function ConteudoRetirada({
 
   async function enviar() {
     if (enviando.current || !ligado || !esquemaConferenciaRetirada(itens).safeParse(valores).success) return;
-    // Com a caução exigida (o botão só liga com uma saída escolhida), o token vem da saída: novo a cada tentativa nova e o
-    // mesmo só depois de uma falha sem resposta definitiva. Sem caução, o POST leva só a reserva.
-    const escolhaEnviada = caucaoNaTela.exigida ? escolha : null;
-    if (caucaoNaTela.exigida && escolhaEnviada === null) return;
-    const token = escolhaEnviada === null ? null : tokenDaTentativa(escolhaEnviada, tentativaAnterior);
-    const dadosCaucao: DadosCaucaoAbertura | null = token === null ? null : dadosDaCaucaoParaAbrir(token);
     enviando.current = true;
+    setTokenizando(true); setErroCartao(null);
+    const real = contexto.caucaoExigida && !contexto.caucaoModoSimulacao;
+    const escolhaEnviada = contexto.caucaoModoSimulacao && caucaoNaTela.exigida ? escolha : null;
+    let token: string | null = null;
+    let dadosCaucao: DadosCaucaoAbertura | null = null;
+    let postIniciado = false;
+    let tentativaReal: TentativaCartaoRetirada | null = null;
     try {
+      if (real) {
+        const anterior = memoria.obter();
+        if (anterior && anterior.configuracao !== configId) throw new Error(M.cartaoConfiguracaoMudou);
+        dadosCaucao = anterior ? anterior.payload : await controle!.tokenizar();
+        if (!ativo.current || !memoria.vigente()) return;
+        tentativaReal = anterior ?? memoria.guardar(configId, dadosCaucao);
+        if (!tentativaReal) return;
+      } else if (escolhaEnviada !== null) {
+        token = tokenDaTentativa(escolhaEnviada, tentativaAnterior);
+        dadosCaucao = dadosDaCaucaoParaAbrir(token);
+      }
+      if (!ativo.current) return;
+      postIniciado = true;
       const locacao = await registro.mutateAsync(dadosCaucao);
+      if (tentativaReal) memoria.limpar(tentativaReal);
+      registro.reset?.();
+      if (!ativo.current) return;
       aviso.sucesso(M.sucesso);
       navegar(generatePath(CAMINHOS.vistoriaLocacao, { locacaoId: String(locacao.idLocacao) }));
     } catch (erro: unknown) {
+      if (tentativaReal && postIniciado && !repeteToken(statusDoErro(erro))) memoria.limpar(tentativaReal);
+      if (!ativo.current) return;
+      if (real) {
+        const ambiguo = postIniciado && repeteToken(statusDoErro(erro));
+        if (!ambiguo) { if (tentativaReal) memoria.limpar(tentativaReal); setControle(null); setRevisaoCartao((n) => n + 1); }
+        setErroCartao(ambiguo ? M.cartaoRepetir : postIniciado ? M.cartaoNovaTentativa : M.cartaoErro);
+        registro.reset?.();
+      }
       // Sem aviso flutuante (ajuste A2 do Kaio, com e sem caução): o erro fica só escrito na tela, na linha com role="alert"
       // embaixo da lista. A tentativa vai para a página, que não desmonta: se a releitura falhar e este conteúdo for
       // recriado, a tentativa seguinte ainda sabe se repete o token.
       if (escolhaEnviada !== null && token !== null) {
         aoRegistrarTentativa({ escolha: escolhaEnviada, token, status: statusDoErro(erro) });
       }
-    } finally { enviando.current = false; }
+    } finally { enviando.current = false; if (ativo.current) setTokenizando(false); }
   }
 
   function aoEnviar(evento: FormEvent<HTMLFormElement>) {
@@ -132,7 +176,7 @@ export function ConteudoRetirada({
   }
 
   const complemento = registro.isError ? complementoErroAbertura(statusDoErro(registro.error), contexto.caucaoExigida, disponivel) : null;
-  const alertaErro = registro.isError ? (
+  const alertaErro = erroCartao ? <p role="alert" className="text-status-perigo">{erroCartao}</p> : registro.isError ? (
     <div role="alert" className="space-y-1 text-corpo-denso text-status-perigo">
       <p>{obterMensagemErro(registro.error)}</p>
       {complemento && <p>{complemento}</p>}
@@ -140,7 +184,13 @@ export function ConteudoRetirada({
   ) : null;
 
   const caucaoConferencia: CaucaoConferenciaProps | null = contexto.caucaoExigida
-    ? { valorCaucaoStr: contexto.valorCaucaoStr, situacao: situacaoDaPreAutorizacao(caucaoNaTela), escolha, aoEscolher }
+    ? { cartaoReal: !contexto.caucaoModoSimulacao && disponivel && cargoIniciaComCaucao(cargo) && contexto.caucaoDisponivel && idLocacaoJaAberta === null
+        ? <CartaoSeguroRetirada key={revisaoCartao} idReserva={contexto.idReserva} bloqueado={ocupado || memoria.metadados !== null}
+            aoPronto={setControle} aoConfiguracao={(identidade) => {
+              if (memoria.metadados && memoria.metadados.configuracao !== identidade) setErroCartao(M.cartaoConfiguracaoMudou);
+              setConfigId(identidade);
+            }} /> : contexto.caucaoModoSimulacao ? undefined : <p>{M.caucaoIndisponivelCurto}</p>,
+        valorCaucaoStr: contexto.valorCaucaoStr, situacao: situacaoDaPreAutorizacao(caucaoNaTela), escolha, aoEscolher }
     : null;
 
   return (
@@ -168,7 +218,7 @@ export function ConteudoRetirada({
               />}
         </div>
       </div>
-      {idLocacaoJaAberta === null && <BarraAcaoRetirada pronto={pronto} ligado={ligado} carregando={registro.isPending} />}
+      {idLocacaoJaAberta === null && <BarraAcaoRetirada pronto={pronto} ligado={ligado} carregando={registro.isPending || tokenizando} />}
     </div>
   );
 }
@@ -202,6 +252,10 @@ export default function RetiradaVeiculoPagina({ memoriaInicial = null }: Retirad
   const id = lerIdReserva(reservaId);
   const consulta = useRetirada(id);
   const contexto = consulta.data;
+  const usuario = useAutenticacao().usuario;
+  const identidade = identidadeSessaoCartao(usuario);
+  const vinculo = identidade + ':' + id;
+  const memoriaReal = useMemoriaCartaoRetirada(vinculo);
   // Saída escolhida na simulação e última tentativa com caução: ficam aqui, e não no conteúdo, porque esta página não
   // desmonta quando a releitura falha e o conteúdo dá lugar ao estado de erro (locacao.contract.json v4,
   // tela_16_v4.repeticao_e_token). Quando a reserva da rota muda, as duas voltam a nulo (memoriaDaRetirada), no próprio
@@ -242,7 +296,8 @@ export default function RetiradaVeiculoPagina({ memoriaInicial = null }: Retirad
         )
         : contexto && (
           <ConteudoRetirada
-            key={id}
+            key={vinculo}
+            memoriaReal={memoriaReal}
             contexto={contexto}
             atualizando={consulta.isFetching}
             escolha={memoria.escolha}

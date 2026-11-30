@@ -1,5 +1,6 @@
+vi.mock('@/lib/sessao', () => ({ obterUsuarioSessao: vi.fn() }));
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { MutationObserver, QueryClient, QueryObserver } from '@tanstack/react-query';
+import { MutationObserver, QueryClient, QueryObserver, onlineManager } from '@tanstack/react-query';
 import { abrirLocacao, buscarContextoRetirada } from '@/api/locacoes';
 import { ErroApi } from '@/types/api';
 import type { DadosCaucaoAbertura } from '@/types/retirada';
@@ -90,5 +91,36 @@ describe('consultas da retirada', () => {
     expect(abrirLocacao).toHaveBeenCalledWith({ idReserva: 8, caucao: CAUCAO });
     expect(buscarContextoRetirada).toHaveBeenCalledTimes(2);
     parar(); cliente.clear();
+  });
+});
+
+describe('abertura explícita sem fila offline', () => {
+  it('offline falha agora e reconnect não repete automaticamente POST', async () => {
+    const cliente = new QueryClient();
+    onlineManager.setOnline(false);
+    vi.mocked(abrirLocacao).mockRejectedValueOnce(new ErroApi({ status: 0, mensagem: 'Sem conexão.' }));
+    try {
+      const observer = new MutationObserver(cliente, opcoesAbrirLocacao(cliente, 8));
+      await expect(observer.mutate(CAUCAO)).rejects.toBeInstanceOf(ErroApi);
+      expect(observer.getCurrentResult().isPaused).toBe(false);
+      const chamadas = vi.mocked(abrirLocacao).mock.calls.length;
+      onlineManager.setOnline(true);
+      await Promise.resolve();
+      expect(abrirLocacao).toHaveBeenCalledTimes(chamadas);
+    } finally { onlineManager.setOnline(true); cliente.clear(); }
+  });
+  it('resposta antiga não atualiza cache de retirada depois de perder o vínculo', async () => {
+    const cliente = new QueryClient();
+    cliente.setQueryData(chaveRetirada(8), contexto);
+    let vigente = true;
+    let concluir: ((locacao: Awaited<ReturnType<typeof abrirLocacao>>) => void) | undefined;
+    vi.mocked(abrirLocacao).mockImplementationOnce(() => new Promise((resolve) => { concluir = resolve; }));
+    const pendente = new MutationObserver(cliente, opcoesAbrirLocacao(cliente, 8, () => vigente)).mutate(CAUCAO);
+    await vi.waitFor(() => expect(concluir).toBeTypeOf('function'));
+    vigente = false;
+    concluir?.({ idLocacao: 42, idReserva: 8, kmSaida: 12000, status: 'EM_ANDAMENTO' });
+    await pendente;
+    expect(cliente.getQueryData(chaveRetirada(8))).toBe(contexto);
+    cliente.clear();
   });
 });

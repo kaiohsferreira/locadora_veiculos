@@ -141,3 +141,23 @@ export function numerarAvarias(gravadas: readonly AvariaRegistrada[], locais: re
 
 /** Ângulos na ordem do desenho (frente, traseira, laterais). */
 export const ORDEM_ANGULOS: readonly AnguloAvaria[] = ANGULOS_AVARIA;
+
+/** Seleção da lista e grade: mantém números globais, atualiza URLs pela página e fixa todas as pendências. */
+export function linhasDaPaginaAvarias(
+  linhas: readonly LinhaAvaria[],
+  itens: readonly AvariaRegistrada[],
+  pagina: number,
+  tamanhoPagina: number,
+  total: number,
+): LinhaAvaria[] {
+  const locais = linhas.filter((linha) => linha.local !== null);
+  const idsLocais = new Set(locais.map((linha) => linha.local?.idAvaria).filter((id): id is number => id !== null && id !== undefined));
+  const numeros = new Map(linhas.filter((linha) => linha.avaria !== null).map((linha) => [linha.avaria!.idAvaria, linha.numero]));
+  const servidor: LinhaAvaria[] = itens.flatMap((avaria, indice) => idsLocais.has(avaria.idAvaria) ? [] : [{
+    numero: numeros.get(avaria.idAvaria) ?? (pagina - 1) * tamanhoPagina + indice + 1,
+    origem: 'servidor' as const, avaria, local: null,
+  }]);
+  // Snapshot defasado: uma linha nova da página não pode colidir com o número de uma pendência.
+  const baseLocais = Math.max(total - idsLocais.size, ...numeros.values(), ...servidor.map((linha) => linha.numero), 0);
+  return [...servidor, ...locais.map((linha, indice) => ({ ...linha, numero: baseLocais + indice + 1 }))];
+}

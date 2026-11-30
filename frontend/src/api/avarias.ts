@@ -5,7 +5,7 @@
 import { api } from './client';
 import { MENSAGEM_AVARIA_ERRO_LISTA } from '@/lib/mensagensVistoriaAvarias';
 import type { AvariaRegistrada, DadosNovaAvaria } from '@/types/avarias';
-import { ErroApi } from '@/types/api';
+import { ErroApi, type Pagina } from '@/types/api';
 
 /** Nome do campo do arquivo no formulário (contrato avaria: "foto"). */
 export const CAMPO_FOTO_AVARIA = 'foto';
@@ -27,6 +27,27 @@ export async function listarAvarias(idVistoria: number): Promise<AvariaRegistrad
     throw new ErroApi({ status: 0, mensagem: MENSAGEM_AVARIA_ERRO_LISTA });
   }
   return resposta.data as AvariaRegistrada[];
+}
+
+/** Lista aditiva do contrato avarias-paginacao v1. Não substitui o snapshot legado. */
+export async function listarAvariasPaginadas(
+  idVistoria: number,
+  pagina = 1,
+  tamanhoPagina = 20,
+): Promise<Pagina<AvariaRegistrada>> {
+  const resposta = await api.get<Pagina<AvariaRegistrada>>(`${caminhoAvarias(idVistoria)}/paginadas`, {
+    params: { pagina, tamanhoPagina },
+  });
+  const dados = resposta.data;
+  // Uma resposta de outra página, um array legado ou metadados incoerentes são falha, nunca lista vazia.
+  if (!dados || !Array.isArray(dados.itens) || dados.pagina !== pagina || dados.tamanhoPagina !== tamanhoPagina
+    || !Number.isSafeInteger(dados.total) || dados.total < 0
+    || dados.itens.length !== Math.min(tamanhoPagina, Math.max(0, dados.total - (pagina - 1) * tamanhoPagina))
+    || dados.itens.some((item, indice) => !item || !Number.isSafeInteger(item.idAvaria) || item.idAvaria <= 0
+      || item.idVistoria !== idVistoria || (indice > 0 && item.idAvaria <= dados.itens[indice - 1].idAvaria))) {
+    throw new ErroApi({ status: 0, mensagem: MENSAGEM_AVARIA_ERRO_LISTA });
+  }
+  return dados;
 }
 
 /**

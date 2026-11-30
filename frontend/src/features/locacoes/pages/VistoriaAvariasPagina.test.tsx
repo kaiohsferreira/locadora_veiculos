@@ -7,7 +7,7 @@ import type { AvariaRegistrada, DadosNovaAvaria } from '@/types/avarias';
 import type { ContextoVistoriaEntrada, VistoriaEntrada } from '@/types/vistorias';
 import { useRegistrarVistoriaEntrada, useVistoriaEntrada } from '../hooks/useVistoriaEntrada';
 import type { ItemAvariaLocal } from '../vistoria/avariasVistoria';
-import { useAvariasVistoria, useEnvioAvarias, useVeiculoDaVistoria } from '../vistoria/useAvariasVistoria';
+import { useAvariasPaginadasVistoria, useAvariasVistoria, useEnvioAvarias, useVeiculoDaVistoria } from '../vistoria/useAvariasVistoria';
 import VistoriaAvariasPagina from './VistoriaAvariasPagina';
 
 vi.mock('../hooks/useVistoriaEntrada', () => ({
@@ -16,6 +16,7 @@ vi.mock('../hooks/useVistoriaEntrada', () => ({
 }));
 vi.mock('../vistoria/useAvariasVistoria', () => ({
   useAvariasVistoria: vi.fn(),
+  useAvariasPaginadasVistoria: vi.fn(),
   useVeiculoDaVistoria: vi.fn(),
   useEnvioAvarias: vi.fn(),
 }));
@@ -25,6 +26,7 @@ vi.mock('@/routes/autenticacao/useAutenticacao', () => ({
 
 type Consulta = ReturnType<typeof useVistoriaEntrada>;
 type Registro = ReturnType<typeof useRegistrarVistoriaEntrada>;
+type PaginaAvarias = ReturnType<typeof useAvariasPaginadasVistoria>;
 type Avarias = ReturnType<typeof useAvariasVistoria>;
 type Veiculo = ReturnType<typeof useVeiculoDaVistoria>;
 type Envio = ReturnType<typeof useEnvioAvarias>;
@@ -55,7 +57,7 @@ function envioVazio(parcial: Partial<Envio> = {}): Envio {
   };
 }
 
-function renderizar(parcial: Partial<Consulta>, id = '42', avarias: Partial<Avarias> = {}, envio: Partial<Envio> = {}): string {
+function renderizar(parcial: Partial<Consulta>, id = '42', avarias: Partial<Avarias> = {}, envio: Partial<Envio> = {}, pagina: Partial<PaginaAvarias> = {}): string {
   vi.mocked(useVistoriaEntrada).mockReturnValue({
     isPending: false, isError: false, isFetching: false, refetch: vi.fn(), data: contexto,
     ...parcial,
@@ -66,6 +68,11 @@ function renderizar(parcial: Partial<Consulta>, id = '42', avarias: Partial<Avar
   vi.mocked(useAvariasVistoria).mockReturnValue({
     data: [], isPending: false, isError: false, isFetching: false, refetch: vi.fn(), ...avarias,
   } as unknown as Avarias);
+  vi.mocked(useAvariasPaginadasVistoria).mockReturnValue({
+    data: avarias.data === undefined && avarias.isError ? undefined : { itens: avarias.data ?? [], total: avarias.data?.length ?? 0, pagina: 1, tamanhoPagina: 20 },
+    pagina: 1, tamanhoPagina: 20, aoMudarPagina: vi.fn(), dataUpdatedAt: 1,
+    isPending: false, isError: false, isFetching: false, refetch: vi.fn(), ...pagina,
+  } as unknown as PaginaAvarias);
   vi.mocked(useVeiculoDaVistoria).mockReturnValue({
     data: { marca: 'Jeep', modelo: 'Renegade', placa: 'BRA2E19' }, isPending: false, isError: false,
   } as unknown as Veiculo);
@@ -243,6 +250,29 @@ describe('tela 19 de vistoria de entrada com avarias', () => {
     expect(html).not.toContain('Carlos Mendes');
     expect(html).not.toContain('987.654');
     expect(html).not.toContain('987654');
+  });
+
+  it('página 2: lista e grade mostram só a página e mapa/total mantêm o snapshot completo', () => {
+    const gravadas = Array.from({ length: 23 }, (_, indice) => ({ ...AVARIA_DO_SERVIDOR, idAvaria: indice + 1, descricao: 'Dano ' + (indice + 1) }));
+    const html = renderizar({ data: comEntradaRegistrada() }, '42', { data: gravadas }, {}, {
+      pagina: 2, data: { itens: gravadas.slice(20), total: 23, pagina: 2, tamanhoPagina: 20 },
+    });
+    expect(html).toContain('23 Avarias Mapeadas');
+    expect(html).toContain('4.140,00');
+    expect(html).toContain('Avaria 21');
+    expect(html).not.toContain('Avaria 1</span>');
+    expect(html).toContain('21–23');
+    expect(html).toContain('aria-current="page"');
+  });
+
+  it.each(['erro', 'carregando'])('página em %s não usa dados antigos nem mostra vazio e mantém pendentes pinados', estado => {
+    const html = renderizar({ data: comEntradaRegistrada() }, '42', { data: [AVARIA_DO_SERVIDOR] }, {
+      locais: [{ chave: 1, dados: DADOS_LOCAIS, previa: 'blob:1', situacao: 'erro', idAvaria: null }],
+    }, { data: undefined, isError: estado === 'erro', isPending: estado === 'carregando' });
+    expect(html).toContain('Tentar de novo');
+    expect(html).not.toContain('Nenhuma avaria registrada nesta vistoria.');
+    expect(html).toContain('2 Avarias Mapeadas');
+    expect(html).toContain(estado === 'erro' ? 'Não foi possível carregar esta página de avarias.' : 'Carregando esta página de avarias…');
   });
 
   it('entrada registrada com combustível: o medidor mostra o nível e a linha crua com o número não aparece', () => {

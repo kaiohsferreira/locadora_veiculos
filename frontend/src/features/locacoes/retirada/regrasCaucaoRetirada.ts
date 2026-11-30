@@ -39,7 +39,7 @@ const STATUS_SEM_RESPOSTA_DEFINITIVA: readonly number[] = [0, 408, 502, 503, 504
 
 /** A tela pode tentar a abertura com caução: exigida, disponível e com o provedor de simulação liberado. */
 export function caucaoPodeSerTentada(contexto: ContextoRetirada): boolean {
-  return contexto.caucaoExigida && contexto.caucaoDisponivel && contexto.caucaoModoSimulacao;
+  return contexto.caucaoExigida && contexto.caucaoDisponivel;
 }
 
 /** Bloco "Garantia / Caução": só com a caução exigida e sem locação já aberta (aberta, a tela não mostra a caução). */
@@ -69,6 +69,7 @@ export interface EstadoCaucaoNaTela {
   /** O cargo da sessão inicia a locação com caução (ATENDENTE ou ADMINISTRADOR). Sem caução, não pesa. */
   cargoPodeIniciar: boolean;
   escolha: EscolhaSimulacaoCaucao | null;
+  realPronto?: boolean;
 }
 
 /** Sem caução: o botão e o "Pronto para despacho" ficam como antes, para qualquer cargo. */
@@ -78,12 +79,14 @@ export function estadoCaucaoNaTela(
   contexto: ContextoRetirada,
   escolha: EscolhaSimulacaoCaucao | null,
   cargo: CargoFuncionario | null,
+  realPronto = false,
 ): EstadoCaucaoNaTela {
   return {
     exigida: contexto.caucaoExigida,
     podeSerTentada: caucaoPodeSerTentada(contexto),
     cargoPodeIniciar: cargoIniciaComCaucao(cargo),
-    escolha,
+    escolha: contexto.caucaoModoSimulacao ? escolha : null,
+    realPronto: !contexto.caucaoModoSimulacao && realPronto,
   };
 }
 
@@ -92,7 +95,7 @@ export function estadoCaucaoNaTela(
  * da sessão inicia com caução e há uma saída escolhida.
  */
 export function caucaoLiberaAbertura(caucao: EstadoCaucaoNaTela): boolean {
-  return !caucao.exigida || (caucao.podeSerTentada && caucao.cargoPodeIniciar && caucao.escolha !== null);
+  return !caucao.exigida || (caucao.podeSerTentada && caucao.cargoPodeIniciar && (caucao.escolha !== null || caucao.realPronto === true));
 }
 
 /** O que o item da pré-autorização mostra no lugar do painel. São valores internos, não texto visível. */

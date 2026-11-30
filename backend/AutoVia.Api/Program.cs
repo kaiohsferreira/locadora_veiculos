@@ -53,6 +53,7 @@ AddRateLimitingStartup.RegistrarAvisoCabecalhoDesligado(app.Configuration, app.S
 app.UseForwardedHeaders(AddRateLimitingStartup.CriarCabecalhosEncaminhados(app.Configuration));
 
 // Qualquer excecao abaixo vira ProblemDetails.
+app.UseMiddleware<CartaoRetiradaSemCacheMiddleware>();
 app.UseMiddleware<ErrorHandlingMiddleware>();
 
 // 404 de rota inexistente e 405 de metodo nao aceito saem com ProblemDetails (o framework responde sem corpo).
