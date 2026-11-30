@@ -24,13 +24,18 @@ namespace AutoVia.Tests.Vendas
 {
     /// <summary>
     /// Testes da venda de seminovo. Efetivação (P6-BE-03): 409 citando a RP-11 para veículo locado, 409 pela unicidade da venda
-    /// por veículo, proposta aceita e as outras recusadas, veículo VENDIDO. Documentação (P6-BE-04): o estágio avança um passo
-    /// e a mudança aparece na listagem de negociações. Regras puras, validadores e controller. Relógio fixo em 30/11/2026.
+    /// por veículo, proposta aceita e as outras recusadas, veículo VENDIDO, 404 de outra locadora e de veículo desativado.
+    /// Documentação (P6-BE-04): o estágio avança um passo e a mudança aparece na listagem de negociações, com a foto de capa.
+    /// Regras puras, validadores e controller. Relógio fixo em 30/11/2026. O conflito de gravação aqui é o do fake: o teste
+    /// prova só que o serviço devolve a mesma recusa do repositório; a corrida real é provada no PostgreSQL.
     /// </summary>
     public class VendaServiceTests
     {
         private static readonly DateTime AgoraFixa = new DateTime(2026, 11, 30, 10, 0, 0);
         private const int IdFuncionarioDoContexto = 1;
+        private const int IdEmpresaDoContexto = 1;
+        private const int IdEmpresaDeOutraLocadora = 2;
+        private const string PlacaOutroVeiculo = "XYZ9K88";
 
         // --- Efetivação (P6-BE-03) ---
 
@@ -119,7 +124,7 @@ namespace AutoVia.Tests.Vendas
         }
 
         [Fact]
-        public async Task Efetivar_NotaFiscalRepetidaPropostaInexistenteEVendaAoMesmoTempo()
+        public async Task Efetivar_NotaFiscalRepetidaESemProposta_Devolve409E404()
         {
             Cenario cenario = new Cenario();
             cenario.Repositorio.AdicionarVenda(new Venda { IdVeiculo = 99, NumeroNotaFiscal = "NF-001" });
@@ -127,12 +132,71 @@ namespace AutoVia.Tests.Vendas
 
             BusinessException nota = await Assert.ThrowsAsync<BusinessException>(() => cenario.Servico.EfetivarAsync(new VendaVO { IdPropostaCompra = proposta.IdPropostaCompra, FormaPagamento = FormaPagamentoVenda.A_VISTA, NumeroNotaFiscal = "NF-001" }));
             NotFoundException inexistente = await Assert.ThrowsAsync<NotFoundException>(() => cenario.Servico.EfetivarAsync(new VendaVO { IdPropostaCompra = 404, FormaPagamento = FormaPagamentoVenda.A_VISTA }));
-            cenario.Repositorio.SimularVendaAoMesmoTempo = true;
-            BusinessException concorrente = await Assert.ThrowsAsync<BusinessException>(() => cenario.Servico.EfetivarAsync(cenario.VO(proposta)));
 
             Assert.Equal(ConstantsMessage.ErroVendaNotaFiscalDuplicada, nota.Message);
             Assert.Equal(ConstantsMessage.ErroPropostaNaoEncontrada, inexistente.Message);
-            Assert.Equal(ConstantsMessage.ErroVendaVendidoAoMesmoTempo, concorrente.Message);
+        }
+
+        /// <summary>
+        /// O repositorio recusa por conflito de gravacao (no banco: 40001 ou 40P01) e o servico devolve a mesma recusa, sem trocar a
+        /// mensagem nem gravar nada. Nome honesto: prova a propagacao, nao a corrida; a corrida so o PostgreSQL prova.
+        /// </summary>
+        [Fact]
+        public async Task Efetivar_ConflitoVindoDoRepositorio_ServicoPropagaOMesmo409()
+        {
+            Cenario cenario = new Cenario();
+            PropostaCompra proposta = cenario.SemearProposta();
+            cenario.Repositorio.SimularVendaAoMesmoTempo = true;
+
+            BusinessException concorrente = await Assert.ThrowsAsync<BusinessException>(() => cenario.Servico.EfetivarAsync(cenario.VO(proposta)));
+
+            Assert.Equal(ConstantsMessage.ErroVendaAlteradaAoMesmoTempo, concorrente.Message);
+            Assert.Empty(cenario.Repositorio.Vendas);
+            Assert.Equal(StatusPropostaCompra.ENVIADA, proposta.Status);
+        }
+
+        [Fact]
+        public async Task Efetivar_PropostaDeOutraLocadora_Devolve404ENaoGrava()
+        {
+            Cenario cenario = new Cenario();
+            cenario.Repositorio.IdEmpresaDoContexto = IdEmpresaDoContexto;
+            Veiculo outro = cenario.SemearVeiculo(PlacaOutroVeiculo, IdEmpresaDeOutraLocadora);
+            PropostaCompra proposta = cenario.SemearProposta(idVeiculo: outro.IdVeiculo);
+
+            NotFoundException erro = await Assert.ThrowsAsync<NotFoundException>(() => cenario.Servico.EfetivarAsync(cenario.VO(proposta)));
+
+            Assert.Equal(ConstantsMessage.ErroPropostaNaoEncontrada, erro.Message);
+            Assert.Empty(cenario.Repositorio.Vendas);
+            Assert.Equal(StatusPropostaCompra.ENVIADA, proposta.Status);
+        }
+
+        [Fact]
+        public async Task Efetivar_VeiculoDesativado_Devolve404ComErroVeiculoNaoEncontrado()
+        {
+            Cenario cenario = new Cenario();
+            PropostaCompra proposta = cenario.SemearProposta();
+            cenario.Veiculo.DisabledAt = AgoraFixa;
+
+            NotFoundException erro = await Assert.ThrowsAsync<NotFoundException>(() => cenario.Servico.EfetivarAsync(cenario.VO(proposta)));
+
+            Assert.Equal(ConstantsMessage.ErroVeiculoNaoEncontrado, erro.Message);
+            Assert.Empty(cenario.Repositorio.Vendas);
+            Assert.Equal(StatusPropostaCompra.ENVIADA, proposta.Status);
+        }
+
+        /// <summary>Veiculo com status RESERVADO no cenario (sem reserva semeada): o 409 vem do status, e o veiculo fica como esta.</summary>
+        [Fact]
+        public async Task Efetivar_VeiculoReservado_Devolve409PeloStatusESemMexerNoVeiculo()
+        {
+            Cenario cenario = new Cenario();
+            PropostaCompra proposta = cenario.SemearProposta();
+            cenario.Veiculo.Status = StatusVeiculo.RESERVADO;
+
+            BusinessException erro = await Assert.ThrowsAsync<BusinessException>(() => cenario.Servico.EfetivarAsync(cenario.VO(proposta)));
+
+            Assert.Equal(string.Format(ConstantsMessage.ErroVendaVeiculoIndisponivel, StatusVeiculo.RESERVADO), erro.Message);
+            Assert.Equal(StatusVeiculo.RESERVADO, cenario.Veiculo.Status);
+            Assert.Empty(cenario.Repositorio.Vendas);
         }
 
         // --- Documentação e negociações (P6-BE-04) ---
@@ -184,12 +248,39 @@ namespace AutoVia.Tests.Vendas
         }
 
         [Fact]
+        public async Task Documentacao_VendaDeOutraLocadora_Devolve404ENaoMuda()
+        {
+            Cenario cenario = new Cenario();
+            cenario.Repositorio.IdEmpresaDoContexto = IdEmpresaDoContexto;
+            Veiculo outro = cenario.SemearVeiculo(PlacaOutroVeiculo, IdEmpresaDeOutraLocadora);
+            Venda venda = cenario.Repositorio.AdicionarVenda(new Venda { IdVeiculo = outro.IdVeiculo, IdCliente = 7, IdFuncionario = IdFuncionarioDoContexto, StatusDocumentacao = StatusDocumentacaoVenda.PENDENTE });
+
+            NotFoundException erro = await Assert.ThrowsAsync<NotFoundException>(() => cenario.Servico.AlterarDocumentacaoAsync(venda.IdVenda, new DocumentacaoVendaVO { StatusDocumentacao = StatusDocumentacaoVenda.EM_TRANSFERENCIA }));
+
+            Assert.Equal(ConstantsMessage.ErroVendaNaoEncontrada, erro.Message);
+            Assert.Equal(StatusDocumentacaoVenda.PENDENTE, venda.StatusDocumentacao);
+        }
+
+        [Fact]
+        public async Task GetById_VendaDeOutraLocadora_Devolve404()
+        {
+            Cenario cenario = new Cenario();
+            cenario.Repositorio.IdEmpresaDoContexto = IdEmpresaDoContexto;
+            Veiculo outro = cenario.SemearVeiculo(PlacaOutroVeiculo, IdEmpresaDeOutraLocadora);
+            Venda venda = cenario.Repositorio.AdicionarVenda(new Venda { IdVeiculo = outro.IdVeiculo, IdCliente = 7, IdFuncionario = IdFuncionarioDoContexto, StatusDocumentacao = StatusDocumentacaoVenda.PENDENTE });
+
+            NotFoundException erro = await Assert.ThrowsAsync<NotFoundException>(() => cenario.Servico.GetByIdAsync(venda.IdVenda));
+
+            Assert.Equal(ConstantsMessage.ErroVendaNaoEncontrada, erro.Message);
+        }
+
+        [Fact]
         public async Task Negociacoes_FiltraPorEtapaMascaraOCpfEFormataOsValores()
         {
             Cenario cenario = new Cenario();
             PropostaCompra vendida = cenario.SemearProposta();
             await cenario.Servico.EfetivarAsync(cenario.VO(vendida));
-            Veiculo outroCarro = cenario.SemearVeiculo("XYZ9K88");
+            Veiculo outroCarro = cenario.SemearVeiculo(PlacaOutroVeiculo);
             cenario.SemearProposta(idVeiculo: outroCarro.IdVeiculo);
 
             PaginaVO<ReturnNegociacaoVO> enviadas = await cenario.Servico.GetNegociacoesAsync(new FiltroNegociacaoVO { Etapa = EtapaNegociacaoVenda.PROPOSTA_ENVIADA });
@@ -198,11 +289,107 @@ namespace AutoVia.Tests.Vendas
             ReturnNegociacaoVO aberta = Assert.Single(enviadas.Itens);
             Assert.Equal("PROPOSTA_ENVIADA", aberta.Etapa);
             Assert.Null(aberta.IdVenda);
-            Assert.Equal("XYZ9K88", aberta.PlacaVeiculo);
+            Assert.Equal(PlacaOutroVeiculo, aberta.PlacaVeiculo);
             Assert.Equal(StaticMethods.MascararCpf("12345678909"), aberta.CpfClienteMascarado);
             Assert.DoesNotContain("45678", aberta.CpfClienteMascarado);
             Assert.Equal(StaticMethods.FormateToMonetary(31350m), aberta.ValorEntradaStr);
             Assert.Equal("DOCUMENTACAO_PENDENTE", Assert.Single(pendentes.Itens).Etapa);
+        }
+
+        [Fact]
+        public async Task Negociacoes_ComFoto_TrazFotoCapaSemErro()
+        {
+            Cenario cenario = new Cenario();
+            cenario.DarFoto(cenario.Veiculo);
+            cenario.SemearProposta();
+
+            PaginaVO<ReturnNegociacaoVO> lista = await cenario.Servico.GetNegociacoesAsync(new FiltroNegociacaoVO());
+
+            ReturnNegociacaoVO linha = Assert.Single(lista.Itens);
+            Assert.NotNull(linha.FotoCapa);
+            Assert.StartsWith("https://storage.example/foto/", linha.FotoCapa!.Url);
+            Assert.Null(linha.ErroFotoCapa);
+        }
+
+        [Fact]
+        public async Task Negociacoes_SemFoto_FotoCapaEErroNulos()
+        {
+            Cenario cenario = new Cenario();
+            cenario.SemearProposta();
+
+            PaginaVO<ReturnNegociacaoVO> lista = await cenario.Servico.GetNegociacoesAsync(new FiltroNegociacaoVO());
+
+            ReturnNegociacaoVO linha = Assert.Single(lista.Itens);
+            Assert.Null(linha.FotoCapa);
+            Assert.Null(linha.ErroFotoCapa);
+        }
+
+        [Fact]
+        public async Task Negociacoes_FalhaDoArmazenamento_Devolve200ComErroFotoCapaSoNoItemComFoto()
+        {
+            FakeArmazenamentoGateway armazenamento = new FakeArmazenamentoGateway { FalharAssinatura = true };
+            Cenario cenario = new Cenario(armazenamento);
+            cenario.DarFoto(cenario.Veiculo);
+            cenario.SemearProposta();
+            Veiculo semFoto = cenario.SemearVeiculo(PlacaOutroVeiculo);
+            cenario.SemearProposta(idVeiculo: semFoto.IdVeiculo);
+
+            PaginaVO<ReturnNegociacaoVO> lista = await cenario.Servico.GetNegociacoesAsync(new FiltroNegociacaoVO());
+
+            Assert.Equal(2, lista.Itens.Count);
+            ReturnNegociacaoVO comFoto = lista.Itens.Single(item => item.IdVeiculo == cenario.Veiculo.IdVeiculo);
+            ReturnNegociacaoVO itemSemFoto = lista.Itens.Single(item => item.IdVeiculo == semFoto.IdVeiculo);
+            Assert.Null(comFoto.FotoCapa);
+            Assert.Equal(ConstantsMessage.ErroFotoCapaIndisponivel, comFoto.ErroFotoCapa);
+            Assert.Null(itemSemFoto.FotoCapa);
+            Assert.Null(itemSemFoto.ErroFotoCapa);
+        }
+
+        [Fact]
+        public async Task Negociacoes_VeiculoDesativado_FotoCapaEErroNulos()
+        {
+            Cenario cenario = new Cenario();
+            cenario.DarFoto(cenario.Veiculo);
+            cenario.SemearProposta();
+            cenario.Veiculo.DisabledAt = AgoraFixa;
+
+            PaginaVO<ReturnNegociacaoVO> lista = await cenario.Servico.GetNegociacoesAsync(new FiltroNegociacaoVO());
+
+            ReturnNegociacaoVO linha = Assert.Single(lista.Itens);
+            Assert.Null(linha.FotoCapa);
+            Assert.Null(linha.ErroFotoCapa);
+        }
+
+        [Fact]
+        public async Task Negociacoes_MesmoVeiculoEmDuasPropostas_AsDuasLinhasTemACapaEOIdPedidoUmaVez()
+        {
+            Cenario cenario = new Cenario();
+            cenario.DarFoto(cenario.Veiculo);
+            cenario.SemearProposta();
+            cenario.SemearProposta(idCliente: 8);
+
+            PaginaVO<ReturnNegociacaoVO> lista = await cenario.Servico.GetNegociacoesAsync(new FiltroNegociacaoVO());
+
+            Assert.Equal(2, lista.Itens.Count);
+            Assert.All(lista.Itens, linha => Assert.NotNull(linha.FotoCapa));
+            Assert.Equal(new List<int> { cenario.Veiculo.IdVeiculo }, cenario.Repositorio.IdsDeCapaPedidos);
+        }
+
+        [Fact]
+        public async Task Negociacoes_PedeAoRepositorioSoOsIdsDaPagina()
+        {
+            Cenario cenario = new Cenario();
+            Veiculo segundo = cenario.SemearVeiculo("XYZ9K88");
+            Veiculo terceiro = cenario.SemearVeiculo("LMN3P45");
+            cenario.SemearProposta();
+            cenario.SemearProposta(idVeiculo: segundo.IdVeiculo);
+            cenario.SemearProposta(idVeiculo: terceiro.IdVeiculo);
+
+            PaginaVO<ReturnNegociacaoVO> pagina = await cenario.Servico.GetNegociacoesAsync(new FiltroNegociacaoVO { Pagina = 1, TamanhoPagina = 2 });
+
+            Assert.Equal(2, pagina.Itens.Count);
+            Assert.Equal(new List<int> { cenario.Veiculo.IdVeiculo, segundo.IdVeiculo }, cenario.Repositorio.IdsDeCapaPedidos);
+            Assert.DoesNotContain(terceiro.IdVeiculo, cenario.Repositorio.IdsDeCapaPedidos);
         }
 
         [Fact]
@@ -213,7 +400,7 @@ namespace AutoVia.Tests.Vendas
             ReturnVendaVO venda = await cenario.Servico.EfetivarAsync(cenario.VO(vendida));
             await cenario.Servico.AlterarDocumentacaoAsync(venda.IdVenda, new DocumentacaoVendaVO { StatusDocumentacao = StatusDocumentacaoVenda.EM_TRANSFERENCIA });
             cenario.Repositorio.AdicionarVenda(new Venda { IdVeiculo = 77, DataVenda = new DateOnly(2026, 10, 31) });
-            Veiculo outro = cenario.SemearVeiculo("XYZ9K88");
+            Veiculo outro = cenario.SemearVeiculo(PlacaOutroVeiculo);
             cenario.SemearProposta(idVeiculo: outro.IdVeiculo);
 
             ReturnResumoNegociacoesVO resumo = await cenario.Servico.GetResumoAsync();
@@ -283,31 +470,37 @@ namespace AutoVia.Tests.Vendas
 
         private sealed class Cenario
         {
+            private const string ChaveDaFoto = "veiculos/1/capa.jpg";
             private int _proximaProposta = 1;
 
-            public Cenario()
+            public Cenario(FakeArmazenamentoGateway? armazenamento = null)
             {
-                Repositorio = new FakeVendaRepository();
+                Repositorio = new FakeVendaRepository { IdEmpresaDoContexto = IdEmpresaDoContexto };
+                Armazenamento = armazenamento ?? new FakeArmazenamentoGateway();
                 Repositorio.Clientes.Add(new Cliente { IdCliente = 7, Nome = "Maria Cliente", Cpf = "12345678909" });
                 Repositorio.Clientes.Add(new Cliente { IdCliente = 8, Nome = "João Cliente", Cpf = "98765432100" });
                 Repositorio.Funcionarios.Add(new Funcionario { IdFuncionario = IdFuncionarioDoContexto, Nome = "Ana Souza" });
                 Veiculo = SemearVeiculo("ABC1D23");
 
                 IMapper mapper = new MapperConfiguration(cfg => cfg.AddProfile<VendaProfile>(), NullLoggerFactory.Instance).CreateMapper();
-                Servico = new VendaService(Repositorio, ContextoEmpresaDeTeste.Criar(), new FakeRelogio(AgoraFixa), mapper, new FakeLogService());
+                FotoCapaVeiculoService fotoCapa = new FotoCapaVeiculoService(Armazenamento, new FakeLogService());
+                Servico = new VendaService(Repositorio, ContextoEmpresaDeTeste.Criar(), new FakeRelogio(AgoraFixa), mapper, new FakeLogService(), fotoCapa);
             }
 
             public FakeVendaRepository Repositorio { get; }
+
+            public FakeArmazenamentoGateway Armazenamento { get; }
 
             public Veiculo Veiculo { get; }
 
             public VendaService Servico { get; }
 
-            public Veiculo SemearVeiculo(string placa)
+            public Veiculo SemearVeiculo(string placa, int idEmpresa = IdEmpresaDoContexto)
             {
                 Veiculo veiculo = new Veiculo
                 {
                     IdVeiculo = Repositorio.Veiculos.Count + 1,
+                    IdEmpresa = idEmpresa,
                     Placa = placa,
                     Marca = "Jeep",
                     Modelo = "Renegade",
@@ -319,6 +512,18 @@ namespace AutoVia.Tests.Vendas
                 Repositorio.Veiculos.Add(veiculo);
 
                 return veiculo;
+            }
+
+            /// <summary>Foto ativa do veiculo, para a capa da listagem (o fake de armazenamento assina qualquer chave).</summary>
+            public void DarFoto(Veiculo veiculo)
+            {
+                veiculo.Fotos.Add(new VeiculoFoto
+                {
+                    IdVeiculoFoto = veiculo.IdVeiculo * 10 + 1,
+                    IdVeiculo = veiculo.IdVeiculo,
+                    Ordem = 1,
+                    ChaveObjeto = ChaveDaFoto
+                });
             }
 
             public PropostaCompra SemearProposta(int idCliente = 7, int? idVeiculo = null)

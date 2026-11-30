@@ -14,7 +14,8 @@ namespace AutoVia.Tests.Fakes
     /// <summary>
     /// IVendaRepository em memória, com as regras do VendaRepository real: a efetivação lê o mesmo estado (venda do veículo,
     /// locação em andamento, status da proposta e do veículo, nota fiscal), pergunta a RegrasVenda e grava venda, veículo,
-    /// proposta aceita e as outras recusadas. As negociações seguem a mesma regra de etapa.
+    /// proposta aceita e as outras recusadas. As negociações seguem a mesma regra de etapa. O fake filtra pela locadora do
+    /// veículo, como o filtro "Empresa" do banco: sem IdEmpresaDoContexto definido, não enxerga nada (fail-closed).
     /// </summary>
     public class FakeVendaRepository : IVendaRepository
     {
@@ -33,8 +34,17 @@ namespace AutoVia.Tests.Fakes
 
         public IReadOnlyList<Venda> Vendas => _vendas;
 
-        /// <summary>Quando true, a próxima efetivação lança o 409 de venda ao mesmo tempo (simula o 40001 do PostgreSQL).</summary>
+        /// <summary>Locadora do contexto. Nulo (padrão) não enxerga nada, como o filtro do banco sem contexto; o teste define a locadora.</summary>
+        public int? IdEmpresaDoContexto { get; set; }
+
+        /// <summary>Quando true, a próxima efetivação lança o 409 de venda alterada ao mesmo tempo (simula a recusa do banco por conflito de gravação).</summary>
         public bool SimularVendaAoMesmoTempo { get; set; }
+
+        /// <summary>Quantas vezes o serviço chegou ao repositório. Os 403 da venda devem deixar este número em zero.</summary>
+        public int ChamadasAoRepositorio { get; private set; }
+
+        /// <summary>Ids de veículo pedidos para a capa, na ordem das chamadas (o serviço deve pedir só os ids da página, sem repetir).</summary>
+        public List<int> IdsDeCapaPedidos { get; } = new List<int>();
 
         public Venda AdicionarVenda(Venda venda)
         {
@@ -46,7 +56,8 @@ namespace AutoVia.Tests.Fakes
 
         public Task<Venda> EfetivarAsync(EfetivacaoVendaPedido pedido)
         {
-            PropostaCompra? proposta = Propostas.FirstOrDefault(x => x.IdPropostaCompra == pedido.IdPropostaCompra && x.DisabledAt == null);
+            Registrar();
+            PropostaCompra? proposta = Propostas.FirstOrDefault(x => x.IdPropostaCompra == pedido.IdPropostaCompra && x.DisabledAt == null && DaLocadora(x.IdVeiculo));
 
             if (proposta == null)
             {
@@ -56,10 +67,16 @@ namespace AutoVia.Tests.Fakes
             if (SimularVendaAoMesmoTempo)
             {
                 SimularVendaAoMesmoTempo = false;
-                throw new BusinessException(ConstantsMessage.ErroVendaVendidoAoMesmoTempo);
+                throw new BusinessException(ConstantsMessage.ErroVendaAlteradaAoMesmoTempo);
             }
 
-            Veiculo veiculo = Veiculos.Single(x => x.IdVeiculo == proposta.IdVeiculo);
+            Veiculo? veiculo = Veiculos.FirstOrDefault(x => x.IdVeiculo == proposta.IdVeiculo && x.DisabledAt == null && DaLocadora(x.IdVeiculo));
+
+            if (veiculo == null)
+            {
+                throw new NotFoundException(ConstantsMessage.ErroVeiculoNaoEncontrado);
+            }
+
             bool jaVendido = _vendas.Any(x => x.IdVeiculo == veiculo.IdVeiculo && x.DisabledAt == null);
             bool locacaoEmAndamento = Locacoes.Any(x => x.IdVeiculo == veiculo.IdVeiculo && x.DisabledAt == null && RegrasVenda.LocacaoEmAndamento(x.Status));
             bool notaDuplicada = pedido.NumeroNotaFiscal != null && _vendas.Any(x => x.NumeroNotaFiscal == pedido.NumeroNotaFiscal && x.DisabledAt == null);
@@ -96,7 +113,8 @@ namespace AutoVia.Tests.Fakes
 
         public Task<Venda?> FindByIdAsync(int idVenda)
         {
-            Venda? venda = _vendas.FirstOrDefault(x => x.IdVenda == idVenda && x.DisabledAt == null);
+            Registrar();
+            Venda? venda = _vendas.FirstOrDefault(x => x.IdVenda == idVenda && x.DisabledAt == null && DaLocadora(x.IdVeiculo));
 
             if (venda != null)
             {
@@ -110,7 +128,8 @@ namespace AutoVia.Tests.Fakes
 
         public Task<bool> UpdateDocumentacaoAsync(int idVenda, StatusDocumentacaoVenda esperado, StatusDocumentacaoVenda novo)
         {
-            Venda? venda = _vendas.FirstOrDefault(x => x.IdVenda == idVenda && x.DisabledAt == null);
+            Registrar();
+            Venda? venda = _vendas.FirstOrDefault(x => x.IdVenda == idVenda && x.DisabledAt == null && DaLocadora(x.IdVeiculo));
 
             if (venda == null || venda.StatusDocumentacao != esperado)
             {
@@ -124,6 +143,7 @@ namespace AutoVia.Tests.Fakes
 
         public Task<List<NegociacaoVendaRegistro>> FindNegociacoesAsync(EtapaNegociacaoVenda? etapa, int deslocamento, int quantidade)
         {
+            Registrar();
             List<NegociacaoVendaRegistro> pagina = Negociacoes(etapa)
                 .OrderByDescending(x => x.DataProposta)
                 .ThenByDescending(x => x.IdPropostaCompra)
@@ -136,23 +156,56 @@ namespace AutoVia.Tests.Fakes
 
         public Task<int> CountNegociacoesAsync(EtapaNegociacaoVenda? etapa)
         {
+            Registrar();
+
             return Task.FromResult(Negociacoes(etapa).Count());
         }
 
         public Task<ResumoNegociacoesRegistro> ResumoAsync(DateOnly inicioDoMes)
         {
-            List<PropostaCompra> abertas = Propostas.Where(x => x.Status == StatusPropostaCompra.ENVIADA && x.DisabledAt == null).ToList();
+            Registrar();
+            List<PropostaCompra> abertas = Propostas.Where(x => x.Status == StatusPropostaCompra.ENVIADA && x.DisabledAt == null && DaLocadora(x.IdVeiculo)).ToList();
 
             return Task.FromResult(new ResumoNegociacoesRegistro(
                 abertas.Count,
                 abertas.Sum(x => x.ValorVenda),
-                _vendas.Count(x => x.StatusDocumentacao == StatusDocumentacaoVenda.EM_TRANSFERENCIA && x.DisabledAt == null),
-                _vendas.Count(x => x.DataVenda >= inicioDoMes && x.DisabledAt == null)));
+                _vendas.Count(x => x.StatusDocumentacao == StatusDocumentacaoVenda.EM_TRANSFERENCIA && x.DisabledAt == null && DaLocadora(x.IdVeiculo)),
+                _vendas.Count(x => x.DataVenda >= inicioDoMes && x.DisabledAt == null && DaLocadora(x.IdVeiculo))));
+        }
+
+        public Task<List<Veiculo>> FindVeiculosComCapaAsync(IReadOnlyCollection<int> idsVeiculos)
+        {
+            Registrar();
+            IdsDeCapaPedidos.AddRange(idsVeiculos);
+            List<Veiculo> veiculos = Veiculos
+                .Where(x => idsVeiculos.Contains(x.IdVeiculo) && x.DisabledAt == null && DaLocadora(x.IdVeiculo))
+                .ToList();
+
+            return Task.FromResult(veiculos);
+        }
+
+        /// <summary>Conta uma chamada ao repositório (o serviço não pode chegar aqui numa recusa de autorização).</summary>
+        private void Registrar()
+        {
+            ChamadasAoRepositorio++;
+        }
+
+        /// <summary>Filtro "Empresa" do fake: sem IdEmpresaDoContexto, nada passa; com ele, so o veiculo da locadora do contexto.</summary>
+        private bool DaLocadora(int idVeiculo)
+        {
+            if (!IdEmpresaDoContexto.HasValue)
+            {
+                return false;
+            }
+
+            Veiculo? veiculo = Veiculos.FirstOrDefault(x => x.IdVeiculo == idVeiculo);
+
+            return veiculo != null && veiculo.IdEmpresa == IdEmpresaDoContexto.Value;
         }
 
         private IEnumerable<NegociacaoVendaRegistro> Negociacoes(EtapaNegociacaoVenda? etapa)
         {
-            foreach (PropostaCompra proposta in Propostas.Where(x => x.DisabledAt == null && (x.Status == StatusPropostaCompra.ENVIADA || x.Status == StatusPropostaCompra.ACEITA)))
+            foreach (PropostaCompra proposta in Propostas.Where(x => x.DisabledAt == null && (x.Status == StatusPropostaCompra.ENVIADA || x.Status == StatusPropostaCompra.ACEITA) && DaLocadora(x.IdVeiculo)))
             {
                 Venda? venda = proposta.Status == StatusPropostaCompra.ACEITA
                     ? _vendas.FirstOrDefault(x => x.IdVeiculo == proposta.IdVeiculo && x.DisabledAt == null)

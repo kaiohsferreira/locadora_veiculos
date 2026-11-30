@@ -20,7 +20,7 @@ namespace AutoVia.Helpers
         public const string ErroVendaVeiculoJaVendido = "Este veículo já foi vendido: um veículo é vendido no máximo uma vez.";
         public const string ErroVendaVeiculoIndisponivel = "Só é possível vender veículo DISPONIVEL: este veículo está {0}.";
         public const string ErroVendaNotaFiscalDuplicada = "Já existe uma venda com esta nota fiscal.";
-        public const string ErroVendaVendidoAoMesmoTempo = "Este veículo foi vendido por outra pessoa ao mesmo tempo. Atualize a tela.";
+        public const string ErroVendaAlteradaAoMesmoTempo = "A venda não foi concluída: o veículo ou a proposta foi alterado por outra pessoa ao mesmo tempo. Atualize a tela e tente de novo.";
         public const string ErroVendaDocumentacaoTransicao = "O estágio da documentação só avança um passo por vez (PENDENTE → EM_TRANSFERENCIA → CONCLUIDA): não é possível ir de {0} para {1}.";
 
         // --- Erros internos (log) ---

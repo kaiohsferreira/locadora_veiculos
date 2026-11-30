@@ -67,6 +67,13 @@ namespace AutoVia.Tests.Api
         private const int IdPrimeiroSinistro = 1;
         private const int StatusForaDoEnum = 99;
         private const int QuantidadeRegistrosDaLinhaDoTempo = 2;
+        private const string CampoMarcaVeiculo = "marcaVeiculo";
+        private const string CampoModeloVeiculo = "modeloVeiculo";
+        private const string CampoNomeClienteLocacao = "nomeClienteLocacao";
+        private const string MarcaDoVeiculoDoTeste = "Fiat";
+        private const string ModeloDoVeiculoDoTeste = "Toro";
+        private const string NomeClienteDaLocacao = "Maria Cliente";
+        private const int IdLocacaoDoTeste = 7;
 
         private static readonly DateOnly Hoje = DateOnly.FromDateTime(SinistroWebFactory.AgoraFixa);
         private static readonly DateOnly InicioVigente = new DateOnly(2026, 1, 1);
@@ -271,6 +278,69 @@ namespace AutoVia.Tests.Api
             Assert.Equal(ConstantsMessage.ErroSinistroNaoEncontrado, corpo.GetProperty(CampoDetalhe).GetString());
         }
 
+        /// <summary>
+        /// Detalhe (tela 07): traz a marca, o modelo do veiculo e o nome do cliente da locacao ligada ao sinistro.
+        /// </summary>
+        [Fact]
+        public async Task GetPorId_TrazMarcaModeloENomeDoClienteDaLocacao()
+        {
+            Veiculo veiculo = SemearVeiculo(PlacaDoTeste);
+            _fabrica.Sinistros.AdicionarLocacao(new Locacao
+            {
+                IdLocacao = IdLocacaoDoTeste,
+                IdVeiculo = veiculo.IdVeiculo,
+                Status = StatusLocacao.EM_ANDAMENTO,
+                DataRetirada = SinistroWebFactory.AgoraFixa.AddDays(-5),
+                Cliente = new Cliente { Nome = NomeClienteDaLocacao }
+            });
+            Sinistro sinistro = SemearSinistro(veiculo.IdVeiculo, IdLocacaoDoTeste);
+
+            using HttpResponseMessage resposta = await _cliente.SendAsync(Requisicao(HttpMethod.Get, RotaDoSinistro(sinistro.IdSinistro), TokenDeFuncionario()));
+
+            Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+            JsonElement corpo = await LerJsonAsync(resposta);
+            Assert.Equal(MarcaDoVeiculoDoTeste, corpo.GetProperty(CampoMarcaVeiculo).GetString());
+            Assert.Equal(ModeloDoVeiculoDoTeste, corpo.GetProperty(CampoModeloVeiculo).GetString());
+            Assert.Equal(NomeClienteDaLocacao, corpo.GetProperty(CampoNomeClienteLocacao).GetString());
+        }
+
+        /// <summary>Detalhe de sinistro sem locacao: o nome do cliente sai nulo (a marca e o modelo continuam).</summary>
+        [Fact]
+        public async Task GetPorId_SemLocacao_NomeClienteLocacaoNulo()
+        {
+            Veiculo veiculo = SemearVeiculo(PlacaDoTeste);
+            Sinistro sinistro = SemearSinistro(veiculo.IdVeiculo, null);
+
+            using HttpResponseMessage resposta = await _cliente.SendAsync(Requisicao(HttpMethod.Get, RotaDoSinistro(sinistro.IdSinistro), TokenDeFuncionario()));
+
+            Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+            JsonElement corpo = await LerJsonAsync(resposta);
+            Assert.Equal(MarcaDoVeiculoDoTeste, corpo.GetProperty(CampoMarcaVeiculo).GetString());
+            Assert.Equal(ModeloDoVeiculoDoTeste, corpo.GetProperty(CampoModeloVeiculo).GetString());
+            Assert.Equal(JsonValueKind.Null, corpo.GetProperty(CampoNomeClienteLocacao).ValueKind);
+        }
+
+        /// <summary>
+        /// Lista (tela 13): traz a marca e o modelo do veiculo, e o nome do cliente sai nulo. A consulta da listagem nao traz a
+        /// locacao (SinistroRepository.ConsultaSinistros). O fake de sinistro anexa a locacao a qualquer sinistro com id, por isso
+        /// o caso e semeado sem locacao: a garantia real vem da consulta, que o fake nao reproduz.
+        /// </summary>
+        [Fact]
+        public async Task Lista_TrazMarcaEModeloENomeDoClienteSempreNulo()
+        {
+            Veiculo veiculo = SemearVeiculo(PlacaDoTeste);
+            SemearSinistro(veiculo.IdVeiculo, null);
+
+            using HttpResponseMessage resposta = await _cliente.SendAsync(Requisicao(HttpMethod.Get, RotaSinistros, TokenDeFuncionario()));
+
+            Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+            JsonElement corpo = await LerJsonAsync(resposta);
+            JsonElement item = corpo.GetProperty("itens")[0];
+            Assert.Equal(MarcaDoVeiculoDoTeste, item.GetProperty(CampoMarcaVeiculo).GetString());
+            Assert.Equal(ModeloDoVeiculoDoTeste, item.GetProperty(CampoModeloVeiculo).GetString());
+            Assert.Equal(JsonValueKind.Null, item.GetProperty(CampoNomeClienteLocacao).ValueKind);
+        }
+
         [Fact]
         public async Task PatchDeAbertoParaEmAnalise_Devolve200ELinhaDoTempoComDoisRegistros()
         {
@@ -369,6 +439,23 @@ namespace AutoVia.Tests.Api
             JsonElement corpo = await LerJsonAsync(resposta);
 
             return corpo.GetProperty(CampoIdSinistro).GetInt32();
+        }
+
+        /// <summary>Semeia um sinistro aberto no repositorio de mentira (sem passar pela API), ligado ao veiculo e a locacao informada.</summary>
+        private Sinistro SemearSinistro(int idVeiculo, int? idLocacao)
+        {
+            Sinistro sinistro = new Sinistro
+            {
+                IdVeiculo = idVeiculo,
+                IdLocacao = idLocacao,
+                DataOcorrencia = Hoje,
+                Tipo = TipoSinistro.FURTO,
+                Descricao = DescricaoDaOcorrencia,
+                ValorPrejuizo = 1500m,
+                Status = StatusSinistro.ABERTO
+            };
+
+            return _fabrica.Sinistros.Adicionar(sinistro);
         }
 
         private Veiculo SemearVeiculo(string placa)

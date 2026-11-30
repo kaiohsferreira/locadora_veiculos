@@ -144,6 +144,22 @@ namespace AutoVia.Api.Extensions
                     policy.AddRequirements(new RequisitoContratoLocacao());
                 });
 
+                // Venda de seminovo (M1, 30/11/2026): operar (efetivar e mudar o estagio) so VENDEDOR ou ADMINISTRADOR da locadora do contexto.
+                options.AddPolicy(ConstantsValues.PoliticaOperadorVendas, policy =>
+                {
+                    policy.RequireAuthenticatedUser();
+                    policy.RequireRole(nameof(PerfilUsuario.FUNCIONARIO));
+                    policy.AddRequirements(new RequisitoOperadorVendas());
+                });
+
+                // Venda de seminovo (M1, 30/11/2026): ler (lista, resumo e detalhe) VENDEDOR, ADMINISTRADOR ou FINANCEIRO da locadora do contexto.
+                options.AddPolicy(ConstantsValues.PoliticaLeituraVendas, policy =>
+                {
+                    policy.RequireAuthenticatedUser();
+                    policy.RequireRole(nameof(PerfilUsuario.FUNCIONARIO));
+                    policy.AddRequirements(new RequisitoLeituraVendas());
+                });
+
                 // Rota sem nenhuma declaracao exige usuario autenticado (o teste de guarda AutorizacaoRotasTests reprova rota sem declaracao).
                 options.FallbackPolicy = new AuthorizationPolicyBuilder()
                     .RequireAuthenticatedUser()
@@ -162,6 +178,8 @@ namespace AutoVia.Api.Extensions
             services.AddScoped<IAuthorizationHandler, AutorizacaoApuradorCobrancasExtrasHandler>();
             services.AddScoped<IAuthorizationHandler, AutorizacaoAberturaLocacaoHandler>();
             services.AddScoped<IAuthorizationHandler, AutorizacaoContratoLocacaoHandler>();
+            services.AddScoped<IAuthorizationHandler, AutorizacaoOperadorVendasHandler>();
+            services.AddScoped<IAuthorizationHandler, AutorizacaoLeituraVendasHandler>();
 
             return services;
         }

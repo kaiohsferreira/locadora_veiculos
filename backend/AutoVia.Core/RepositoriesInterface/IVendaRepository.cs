@@ -43,10 +43,11 @@ namespace AutoVia.Core.RepositoriesInterface
     public interface IVendaRepository
     {
         /// <summary>
-        /// Efetiva a venda numa transação RepeatableRead: lê a proposta, o veículo, a locação em andamento, a venda do veículo
-        /// e a nota fiscal, pergunta a RegrasVenda e grava a venda (PENDENTE), o veículo VENDIDO, a proposta ACEITA e as
-        /// outras propostas enviadas do veículo RECUSADA. NotFoundException se a proposta não existir; BusinessException com
-        /// o motivo da recusa ou quando outra venda do mesmo veículo gravou ao mesmo tempo.
+        /// Efetiva a venda numa transação ReadCommitted: trava o veículo (e, com nota fiscal, a locadora) antes de conferir;
+        /// depois lê a proposta, a locação em andamento, a venda do veículo e a nota fiscal, pergunta a RegrasVenda e grava a
+        /// venda (PENDENTE), o veículo VENDIDO, a proposta ACEITA e as outras propostas enviadas do veículo RECUSADA. NotFoundException
+        /// se a proposta ou o veículo não existirem na locadora; BusinessException com o motivo da recusa ou quando a gravação
+        /// concorrente é recusada pelo banco.
         /// </summary>
         Task<Venda> EfetivarAsync(EfetivacaoVendaPedido pedido);
 
@@ -67,5 +68,8 @@ namespace AutoVia.Core.RepositoriesInterface
 
         /// <summary>Totais dos cartões; "vendas no mês" conta as vendas de inicioDoMes até hoje.</summary>
         Task<ResumoNegociacoesRegistro> ResumoAsync(DateOnly inicioDoMes);
+
+        /// <summary>Veículos ativos da locadora com os ids pedidos, com a primeira foto ativa, para a capa da listagem.</summary>
+        Task<List<Veiculo>> FindVeiculosComCapaAsync(IReadOnlyCollection<int> idsVeiculos);
     }
 }

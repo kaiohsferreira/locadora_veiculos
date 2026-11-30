@@ -1,4 +1,5 @@
 using AutoVia.Communication.Enums;
+using AutoVia.Communication.ViewObjects.Frota;
 using AutoVia.Communication.ViewObjects.Utils;
 using System;
 
@@ -13,7 +14,7 @@ namespace AutoVia.Communication.ViewObjects.Vendas
         /// <summary>A_VISTA, FINANCIAMENTO ou CONSORCIO; nulo quando não informada (400).</summary>
         public FormaPagamentoVenda? FormaPagamento { get; set; }
 
-        /// <summary>Número da nota fiscal; opcional, até 20 caracteres e único entre as vendas.</summary>
+        /// <summary>Número da nota fiscal; opcional, até 20 caracteres e única entre as vendas ativas da mesma locadora.</summary>
         public string? NumeroNotaFiscal { get; set; }
     }
 
@@ -72,7 +73,7 @@ namespace AutoVia.Communication.ViewObjects.Vendas
     /// Uma linha da gestão de vendas e negociações (P6-BE-04): a proposta com o veículo e o cliente e, depois da venda, os
     /// dados dela. A etapa sai da proposta (PROPOSTA_ENVIADA) ou do estágio da documentação.
     /// </summary>
-    public class ReturnNegociacaoVO
+    public class ReturnNegociacaoVO : IComFotoCapa
     {
         public int IdPropostaCompra { get; set; }
 
@@ -128,6 +129,12 @@ namespace AutoVia.Communication.ViewObjects.Vendas
         public string? StatusDocumentacao { get; set; }
 
         public string? DataVendaStr { get; set; }
+
+        /// <summary>Foto de capa do veiculo, preenchida pelo IFotoCapaVeiculoService; nula sem foto, com falha do armazenamento ou com veiculo desativado.</summary>
+        public FotoCapaVeiculoVO? FotoCapa { get; set; }
+
+        /// <summary>Mensagem para o usuario quando a capa de um item com foto cadastrada nao pode ser montada agora; nula nos demais.</summary>
+        public string? ErroFotoCapa { get; set; }
     }
 
     /// <summary>Totais dos cartões da gestão de vendas (GET /api/vendas/negociacoes/resumo).</summary>

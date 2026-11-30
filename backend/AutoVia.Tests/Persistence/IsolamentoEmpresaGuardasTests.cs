@@ -87,6 +87,9 @@ namespace AutoVia.Tests.Persistence
         /// ClienteLocadoraConsultasSqlTests; a tabela cliente nao tem filtro Empresa, e as demais consultas do repositorio seguem pelo DbSet).
         /// PropostaCompraRepository (propostas do proprio cliente, P6-BE-02, com a posse pelo cliente do contexto; SQL provado em
         /// PropostaCompraConsultasSqlTests).
+        /// VendaRepository (efetivacao da venda, P6-BE-03, M2: dois pontos de SQL bruto na efetivacao. A trava do veiculo pelo
+        /// id da locadora do contexto, com o filtro "Empresa" LIGADO, e a trava da locadora pelo id do contexto, sem filtro,
+        /// porque a tabela da locadora nao tem filtro global; SQL provado em VendaConsultasSqlTests).
         /// </summary>
         private static readonly Dictionary<string, int> OcorrenciasPermitidas = new Dictionary<string, int>
         {
@@ -112,7 +115,11 @@ namespace AutoVia.Tests.Persistence
             ["AutoVia.Infrastructure/Repositories/VeiculoRepository.Cadastro.cs"] = 3,
             ["AutoVia.Infrastructure/Repositories/VeiculoRepository.Catalogo.cs"] = 1,
             ["AutoVia.Infrastructure/Repositories/VeiculoRepository.Disponibilidade.cs"] = 1,
-            ["AutoVia.Infrastructure/Repositories/VeiculoRepository.Status.cs"] = 1
+            ["AutoVia.Infrastructure/Repositories/VeiculoRepository.Status.cs"] = 1,
+            // Efetivacao da venda (P6-BE-03, M2): trava FOR UPDATE do veiculo (SQL da troca de status, id da locadora do contexto
+            // por parametro, filtro ligado) e trava FOR NO KEY UPDATE da locadora (id do contexto por parametro, sem filtro, a tabela
+            // nao tem filtro global); SQL provado em VendaConsultasSqlTests.
+            ["AutoVia.Infrastructure/Repositories/VendaRepository.cs"] = 2
         };
 
         /// <summary>Sobe a partir da pasta do teste ate achar o AutoVia.sln (raiz do backend).</summary>

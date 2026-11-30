@@ -36,7 +36,9 @@ namespace AutoVia.Core.Profiles
                 .ForMember(dest => dest.ValorParcelaStr, opt => opt.MapFrom(src => StaticMethods.FormateToMonetary(src.ValorParcela)))
                 .ForMember(dest => dest.FormaPagamento, opt => opt.MapFrom(src => src.FormaPagamento.HasValue ? src.FormaPagamento.Value.ToString() : null))
                 .ForMember(dest => dest.StatusDocumentacao, opt => opt.MapFrom(src => src.StatusDocumentacao.HasValue ? src.StatusDocumentacao.Value.ToString() : null))
-                .ForMember(dest => dest.DataVendaStr, opt => opt.MapFrom(src => src.DataVenda.HasValue ? StaticMethods.FormateDateToPTBR(src.DataVenda.Value) : null));
+                .ForMember(dest => dest.DataVendaStr, opt => opt.MapFrom(src => src.DataVenda.HasValue ? StaticMethods.FormateDateToPTBR(src.DataVenda.Value) : null))
+                .ForMember(dest => dest.FotoCapa, opt => opt.Ignore())
+                .ForMember(dest => dest.ErroFotoCapa, opt => opt.Ignore());
 
             CreateMap<ResumoNegociacoesRegistro, ReturnResumoNegociacoesVO>()
                 .ForMember(dest => dest.ValorPropostasEmAbertoStr, opt => opt.MapFrom(src => StaticMethods.FormateToMonetary(src.ValorPropostasEmAberto)));

@@ -10,6 +10,7 @@ using AutoVia.Core.ServicesInterface;
 using AutoVia.Helpers;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace AutoVia.Infrastructure.Services
@@ -17,7 +18,8 @@ namespace AutoVia.Infrastructure.Services
     /// <summary>
     /// Regras da venda de seminovo. Efetivação (P6-BE-03, RF-28): a partir de uma proposta enviada, com o funcionário do
     /// contexto como vendedor; a decisão sai de RegrasVenda, dentro da transação do repositório. Documentação (P6-BE-04,
-    /// RF-29): o estágio só avança um passo. Listagem de negociações e totais dos cartões da gestão de vendas.
+    /// RF-29): o estágio só avança um passo. Listagem de negociações (com a foto de capa do veículo) e totais dos cartões da
+    /// gestão de vendas.
     /// </summary>
     public class VendaService : IVendaService
     {
@@ -26,14 +28,16 @@ namespace AutoVia.Infrastructure.Services
         private readonly IRelogio _relogio;
         private readonly IMapper _mapper;
         private readonly ILogService _logService;
+        private readonly IFotoCapaVeiculoService _fotoCapaVeiculoService;
 
-        public VendaService(IVendaRepository vendaRepository, IContextoEmpresa contextoEmpresa, IRelogio relogio, IMapper mapper, ILogService logService)
+        public VendaService(IVendaRepository vendaRepository, IContextoEmpresa contextoEmpresa, IRelogio relogio, IMapper mapper, ILogService logService, IFotoCapaVeiculoService fotoCapaVeiculoService)
         {
             _vendaRepository = vendaRepository;
             _contextoEmpresa = contextoEmpresa;
             _relogio = relogio;
             _mapper = mapper;
             _logService = logService;
+            _fotoCapaVeiculoService = fotoCapaVeiculoService;
         }
 
         public async Task<ReturnVendaVO> EfetivarAsync(VendaVO vendaVO)
@@ -133,6 +137,13 @@ namespace AutoVia.Infrastructure.Services
                 int total = await _vendaRepository.CountNegociacoesAsync(filtro.Etapa);
                 List<NegociacaoVendaRegistro> registros = await _vendaRepository.FindNegociacoesAsync(filtro.Etapa, filtro.Deslocamento, filtro.TamanhoPagina);
                 List<ReturnNegociacaoVO> itens = _mapper.Map<List<ReturnNegociacaoVO>>(registros);
+
+                // A capa vem de uma segunda consulta (um veiculo por item). Falha do armazenamento vira erroFotoCapa no item, sem derrubar a lista.
+                List<int> idsVeiculos = registros.Select(registro => registro.IdVeiculo).Distinct().ToList();
+                List<Veiculo> veiculos = idsVeiculos.Count == 0
+                    ? new List<Veiculo>()
+                    : await _vendaRepository.FindVeiculosComCapaAsync(idsVeiculos);
+                await _fotoCapaVeiculoService.PreencherAsync(veiculos, itens);
 
                 return new PaginaVO<ReturnNegociacaoVO>(itens, total, filtro.Pagina, filtro.TamanhoPagina);
             }

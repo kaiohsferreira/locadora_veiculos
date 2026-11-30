@@ -13,9 +13,11 @@ namespace AutoVia.Api.Controllers
 {
     /// <summary>
     /// Endpoints da venda de seminovo: efetivação a partir da proposta (P6-BE-03, RF-28), estágio da documentação de
-    /// transferência e listagem de negociações (P6-BE-04, RF-29). Restrito a funcionários pela política Funcionario, aplicada
-    /// na classe; a locadora e o vendedor vêm do contexto. Sem regra de negócio: a entrada é validada pelo FluentValidation,
-    /// a lógica fica no IVendaService e a resposta sai só em VO. Erros viram ProblemDetails no ErrorHandlingMiddleware.
+    /// transferência e listagem de negociações (P6-BE-04, RF-29). A classe exige a política Funcionario; cada ação exige
+    /// a política do cargo (M1, 30/11/2026): operar (efetivar e mudar o estágio) para VENDEDOR e ADMINISTRADOR; ler
+    /// (lista, resumo e detalhe) para VENDEDOR, ADMINISTRADOR e FINANCEIRO. A locadora e o vendedor vêm do contexto. Sem regra
+    /// de negócio: a entrada é validada pelo FluentValidation, a lógica fica no IVendaService e a resposta sai só em VO. Erros
+    /// viram ProblemDetails no ErrorHandlingMiddleware.
     /// </summary>
     [ApiController]
     [Route("api/vendas")]
@@ -31,10 +33,13 @@ namespace AutoVia.Api.Controllers
             _logService = logService;
         }
 
-        /// <summary>GetNegociacoes - Propostas enviadas e vendas da locadora, da mais recente para a mais antiga, com filtro de etapa.</summary>
+        /// <summary>GetNegociacoes - Propostas enviadas e vendas da locadora, da mais recente para a mais antiga, com filtro de etapa. Restrito a VENDEDOR, ADMINISTRADOR e FINANCEIRO.</summary>
         [HttpGet("negociacoes")]
+        [Authorize(Policy = ConstantsValues.PoliticaLeituraVendas)]
         [ProducesResponseType(typeof(PaginaVO<ReturnNegociacaoVO>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> GetNegociacoes([FromQuery] FiltroNegociacaoVO filtro)
         {
             try
@@ -54,9 +59,12 @@ namespace AutoVia.Api.Controllers
             }
         }
 
-        /// <summary>GetResumo - Totais dos cartões: propostas em aberto (com o valor), em transferência e vendas no mês.</summary>
+        /// <summary>GetResumo - Totais dos cartões: propostas em aberto (com o valor), em transferência e vendas no mês. Restrito a VENDEDOR, ADMINISTRADOR e FINANCEIRO.</summary>
         [HttpGet("negociacoes/resumo")]
+        [Authorize(Policy = ConstantsValues.PoliticaLeituraVendas)]
         [ProducesResponseType(typeof(ReturnResumoNegociacoesVO), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> GetResumo()
         {
             try
@@ -72,9 +80,12 @@ namespace AutoVia.Api.Controllers
             }
         }
 
-        /// <summary>GetById - Consulta uma venda da locadora pelo id (404 se não existir).</summary>
+        /// <summary>GetById - Consulta uma venda da locadora pelo id (404 se não existir). Restrito a VENDEDOR, ADMINISTRADOR e FINANCEIRO.</summary>
         [HttpGet("{id:int}")]
+        [Authorize(Policy = ConstantsValues.PoliticaLeituraVendas)]
         [ProducesResponseType(typeof(ReturnVendaVO), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetById(int id)
         {
@@ -97,11 +108,14 @@ namespace AutoVia.Api.Controllers
 
         /// <summary>
         /// Efetivar - Efetiva a venda a partir de uma proposta enviada. Veículo locado (RP-11), já vendido, fora de DISPONIVEL,
-        /// proposta que não está enviada ou nota fiscal repetida devolvem 409. Devolve 201 com Location.
+        /// proposta que não está enviada ou nota fiscal repetida devolvem 409. Devolve 201 com Location. Restrito a VENDEDOR e ADMINISTRADOR.
         /// </summary>
         [HttpPost]
+        [Authorize(Policy = ConstantsValues.PoliticaOperadorVendas)]
         [ProducesResponseType(typeof(ReturnVendaVO), StatusCodes.Status201Created)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
         public async Task<IActionResult> Efetivar([FromBody] VendaVO vendaVO)
@@ -127,10 +141,13 @@ namespace AutoVia.Api.Controllers
             }
         }
 
-        /// <summary>AlterarDocumentacao - Avança o estágio da documentação um passo (PENDENTE → EM_TRANSFERENCIA → CONCLUIDA); fora disso, 409.</summary>
+        /// <summary>AlterarDocumentacao - Avança o estágio da documentação um passo (PENDENTE → EM_TRANSFERENCIA → CONCLUIDA); fora disso, 409. Restrito a VENDEDOR e ADMINISTRADOR.</summary>
         [HttpPatch("{id:int}/documentacao")]
+        [Authorize(Policy = ConstantsValues.PoliticaOperadorVendas)]
         [ProducesResponseType(typeof(ReturnVendaVO), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
         public async Task<IActionResult> AlterarDocumentacao(int id, [FromBody] DocumentacaoVendaVO documentacaoVO)

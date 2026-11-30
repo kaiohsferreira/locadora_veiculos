@@ -26,6 +26,7 @@ namespace AutoVia.Tests.Persistence
         private const string CaminhoPagamento = "AutoVia.Infrastructure/Repositories/PagamentoRepository.cs";
         private const string CaminhoClienteLocadora = "AutoVia.Infrastructure/Repositories/ClienteLocadoraRepository.cs";
         private const string CaminhoPropostaCompraRepository = "AutoVia.Infrastructure/Repositories/PropostaCompraRepository.cs";
+        private const string CaminhoVendaRepository = "AutoVia.Infrastructure/Repositories/VendaRepository.cs";
         private const string SeparadorMetodoSimbolo = "|";
         private const string PadraoDeclaracaoDeMetodo = @"^        (public|private)\s[^=]*?\s(\w+)\(";
 
@@ -93,6 +94,11 @@ namespace AutoVia.Tests.Persistence
             [CaminhoPropostaCompraRepository] = new string[]
             {
                 "ConsultaPropostasDoClienteLogado" + SeparadorMetodoSimbolo + "SemEscopoEmpresa("
+            },
+            [CaminhoVendaRepository] = new string[]
+            {
+                "ConsultaTravaVeiculo" + SeparadorMetodoSimbolo + "FromSql",
+                "ConsultaTravaEmpresa" + SeparadorMetodoSimbolo + "FromSql"
             }
         };
 
@@ -155,6 +161,7 @@ namespace AutoVia.Tests.Persistence
         [InlineData(CaminhoPagamento)]
         [InlineData(CaminhoClienteLocadora)]
         [InlineData(CaminhoPropostaCompraRepository)]
+        [InlineData(CaminhoVendaRepository)]
         public void Repositorio_SimbolosDeBypassSoNosMetodosNomeadosNaQuantidadeExata(string caminhoRelativo)
         {
             string conteudo = File.ReadAllText(Path.Combine(RaizDoBackend(), caminhoRelativo.Replace('/', Path.DirectorySeparatorChar)));

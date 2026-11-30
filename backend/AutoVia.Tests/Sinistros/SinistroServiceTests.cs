@@ -334,6 +334,29 @@ namespace AutoVia.Tests.Sinistros
             Assert.Equal("Documentos enviados", registro.Observacao);
         }
 
+        /// <summary>O PATCH de status devolve a marca, o modelo e o nome do cliente da locacao do sinistro atualizado.</summary>
+        [Fact]
+        public async Task AlterarStatus_DevolveMarcaModeloENomeDoClienteDaLocacao()
+        {
+            Cenario cenario = new Cenario();
+            cenario.Sinistros.AdicionarLocacao(new Locacao
+            {
+                IdLocacao = 7,
+                IdVeiculo = cenario.Veiculo.IdVeiculo,
+                Status = StatusLocacao.EM_ANDAMENTO,
+                DataRetirada = AgoraFixa.AddDays(-5),
+                Cliente = new Cliente { Nome = "João Pereira" }
+            });
+            Sinistro sinistro = cenario.SemearSinistro(StatusSinistro.ABERTO, Hoje.AddDays(-1));
+            sinistro.IdLocacao = 7;
+
+            ReturnSinistroVO retorno = await cenario.Servico.AlterarStatusAsync(sinistro.IdSinistro, new AlteracaoStatusSinistroVO { Status = StatusSinistro.EM_ANALISE });
+
+            Assert.Equal("Fiat", retorno.MarcaVeiculo);
+            Assert.Equal("Toro", retorno.ModeloVeiculo);
+            Assert.Equal("João Pereira", retorno.NomeClienteLocacao);
+        }
+
         [Theory]
         [InlineData(StatusSinistro.ABERTO, StatusSinistro.APROVADO)]
         [InlineData(StatusSinistro.ABERTO, StatusSinistro.ENCERRADO)]
@@ -409,6 +432,32 @@ namespace AutoVia.Tests.Sinistros
 
             List<ReturnSinistroHistoricoVO> linha = await cenario.Servico.GetHistoricoAsync(sinistro.IdSinistro);
             Assert.All(linha, x => Assert.Equal(ConstantsMessage.AutorSeguradora, x.Autor));
+        }
+
+        /// <summary>A sincronizacao devolve a marca, o modelo e o nome do cliente da locacao, lidos do sinistro atualizado.</summary>
+        [Fact]
+        public async Task Sincronizar_DevolveMarcaModeloENomeDoClienteDaLocacao()
+        {
+            Cenario cenario = new Cenario();
+            cenario.Sinistros.AdicionarLocacao(new Locacao
+            {
+                IdLocacao = 7,
+                IdVeiculo = cenario.Veiculo.IdVeiculo,
+                Status = StatusLocacao.EM_ANDAMENTO,
+                DataRetirada = AgoraFixa.AddDays(-5),
+                Cliente = new Cliente { Nome = "João Pereira" }
+            });
+            Seguro seguro = cenario.SemearApolice(Hoje.AddDays(-100), Hoje.AddDays(200));
+            Sinistro sinistro = cenario.SemearSinistro(StatusSinistro.ABERTO, Hoje.AddDays(-1), seguro.IdSeguro, "PROT-1");
+            sinistro.IdLocacao = 7;
+            cenario.Seguradora.EventosDaConsulta.Add(new SinistroEventoSeguradora { StatusAnterior = StatusSinistro.ABERTO, StatusNovo = StatusSinistro.EM_ANALISE, DataAlteracao = AgoraFixa.AddHours(-2) });
+
+            ReturnSinistroVO retorno = await cenario.Servico.SincronizarAsync(sinistro.IdSinistro);
+
+            Assert.Equal("EM_ANALISE", retorno.Status);
+            Assert.Equal("Fiat", retorno.MarcaVeiculo);
+            Assert.Equal("Toro", retorno.ModeloVeiculo);
+            Assert.Equal("João Pereira", retorno.NomeClienteLocacao);
         }
 
         [Fact]

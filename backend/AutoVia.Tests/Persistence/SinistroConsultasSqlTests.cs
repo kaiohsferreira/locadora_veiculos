@@ -4,6 +4,7 @@ using AutoVia.Infrastructure.Repositories;
 using AutoVia.Infrastructure.Services;
 using AutoVia.Tests.Fakes;
 using Microsoft.EntityFrameworkCore;
+using System.Text.RegularExpressions;
 using Xunit;
 
 namespace AutoVia.Tests.Persistence
@@ -67,6 +68,33 @@ namespace AutoVia.Tests.Persistence
 
             string sql = repositorio.ConsultaSinistroPorId(3).ToQueryString();
 
+            ContemNoSql(sql, $"{ParametroEmpresa}='{EmpresaDoTeste}'");
+        }
+
+        /// <summary>
+        /// O detalhe traz a locacao e o cliente da locacao (nome na tela 07). A locacao entra pelo veiculo, com o filtro da
+        /// locadora ligado no proprio SELECT dela; o cliente entra pelo id da locacao, sem filtro proprio.
+        /// </summary>
+        [Fact]
+        public void Detalhe_TemAJuncaoDaLocacaoEDoCliente()
+        {
+            using AutoViaDbContext db = CriarDbComContextoDeFuncionario(EmpresaDoTeste);
+            SinistroRepository repositorio = new SinistroRepository(db, new FakeLogService());
+
+            string sql = repositorio.ConsultaSinistroPorId(3).ToQueryString();
+
+            Assert.Matches(@"FROM locacao AS \w+", sql);
+            Assert.Matches(@"ON \w+\.id_veiculo = \w+\.id_veiculo", sql);
+            Assert.Matches(@"WHERE @\w+ AND \w+\.id_empresa = @ef_filter__IdEmpresaContexto", sql);
+            Assert.Matches(@"LEFT JOIN cliente AS \w+ ON \w+\.id_cliente = \w+\.id_cliente", sql);
+            Match juncaoCliente = Regex.Match(sql, @"LEFT JOIN cliente AS (\w+) ON");
+            Assert.True(juncaoCliente.Success, $"Junção com a tabela cliente não encontrada no SQL: {sql}");
+            string aliasCliente = juncaoCliente.Groups[1].Value;
+            int inicioDaSelecao = sql.IndexOf("SELECT", StringComparison.Ordinal);
+            int fimDaSelecao = sql.IndexOf(" FROM ", StringComparison.Ordinal);
+            Assert.True(inicioDaSelecao >= 0 && fimDaSelecao > inicioDaSelecao, $"Seleção não encontrada no SQL: {sql}");
+            string selecao = sql.Substring(inicioDaSelecao, fimDaSelecao - inicioDaSelecao);
+            Assert.Matches(@"\b" + aliasCliente + @"\.nome\b", selecao);
             ContemNoSql(sql, $"{ParametroEmpresa}='{EmpresaDoTeste}'");
         }
 

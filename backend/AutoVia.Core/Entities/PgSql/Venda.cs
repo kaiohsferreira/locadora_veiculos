@@ -30,7 +30,7 @@ namespace AutoVia.Core.Entities.PgSql
         [Column("forma_pagamento")]
         public FormaPagamentoVenda FormaPagamento { get; set; }
 
-        /// <summary>Anulavel. Unica entre as vendas ativas: validada no servico, sem indice unico no banco.</summary>
+        /// <summary>Anulavel. Unica entre as vendas ativas da mesma locadora: conferida no repositorio sob a trava da locadora, sem indice unico no banco.</summary>
         [Column("numero_nota_fiscal")]
         public string? NumeroNotaFiscal { get; set; }
 

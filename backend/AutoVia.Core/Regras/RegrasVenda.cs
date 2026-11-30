@@ -49,10 +49,19 @@ namespace AutoVia.Core.Regras
             return null;
         }
 
+        /// <summary>
+        /// Status de locação que impedem a venda (RP-11): em andamento e atrasada (o carro ainda não voltou). Lista única:
+        /// o repositório a usa na consulta e LocacaoEmAndamento a usa na regra.
+        /// </summary>
+        public static StatusLocacao[] StatusLocacoesEmAndamento()
+        {
+            return new StatusLocacao[] { StatusLocacao.EM_ANDAMENTO, StatusLocacao.ATRASADA };
+        }
+
         /// <summary>Locação que impede a venda: em andamento ou atrasada (o carro ainda não voltou).</summary>
         public static bool LocacaoEmAndamento(StatusLocacao status)
         {
-            return status == StatusLocacao.EM_ANDAMENTO || status == StatusLocacao.ATRASADA;
+            return StatusLocacoesEmAndamento().Contains(status);
         }
 
         /// <summary>O estágio da documentação só avança um passo: PENDENTE → EM_TRANSFERENCIA → CONCLUIDA.</summary>

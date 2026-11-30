@@ -125,6 +125,30 @@ namespace AutoVia.Tests.Api
             Assert.Null(consultar.GetCustomAttribute<AuthorizeAttribute>());
         }
 
+        /// <summary>
+        /// Venda de seminovo (M1, 30/11/2026): a classe segue com PoliticaFuncionario; as leituras (lista, resumo e detalhe)
+        /// exigem PoliticaLeituraVendas; efetivar e mudar o estagio exigem PoliticaOperadorVendas. Cada acao declara a sua.
+        /// </summary>
+        [Fact]
+        public void Venda_LeiturasExigemLeituraVendasEOperacoesExigemOperadorVendasNaAcao()
+        {
+            Type controller = typeof(VendaController);
+            AuthorizeAttribute? classe = controller.GetCustomAttribute<AuthorizeAttribute>();
+            MethodInfo listar = controller.GetMethod(nameof(VendaController.GetNegociacoes))!;
+            MethodInfo resumo = controller.GetMethod(nameof(VendaController.GetResumo))!;
+            MethodInfo detalhe = controller.GetMethod(nameof(VendaController.GetById))!;
+            MethodInfo efetivar = controller.GetMethod(nameof(VendaController.Efetivar))!;
+            MethodInfo documentar = controller.GetMethod(nameof(VendaController.AlterarDocumentacao))!;
+
+            Assert.NotNull(classe);
+            Assert.Equal(ConstantsValues.PoliticaFuncionario, classe!.Policy);
+            Assert.Equal(ConstantsValues.PoliticaLeituraVendas, listar.GetCustomAttribute<AuthorizeAttribute>()!.Policy);
+            Assert.Equal(ConstantsValues.PoliticaLeituraVendas, resumo.GetCustomAttribute<AuthorizeAttribute>()!.Policy);
+            Assert.Equal(ConstantsValues.PoliticaLeituraVendas, detalhe.GetCustomAttribute<AuthorizeAttribute>()!.Policy);
+            Assert.Equal(ConstantsValues.PoliticaOperadorVendas, efetivar.GetCustomAttribute<AuthorizeAttribute>()!.Policy);
+            Assert.Equal(ConstantsValues.PoliticaOperadorVendas, documentar.GetCustomAttribute<AuthorizeAttribute>()!.Policy);
+        }
+
         [Fact]
         public void VistoriaSaida_NaoTemPoliticaApuradorNaClasseNemEmAcao()
         {
