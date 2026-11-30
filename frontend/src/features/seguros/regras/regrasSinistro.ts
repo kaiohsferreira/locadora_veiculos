@@ -1,6 +1,9 @@
 /** Funções puras do detalhe do sinistro (P9-FE-02): próximos status, etapas do progresso, código, iniciais e leitura do id. */
 import { formatarCodigoSinistro } from '@/lib/formatters';
 import {
+  SINISTRO_ETAPA_AGUARDANDO_ANALISE,
+  SINISTRO_ETAPA_AGUARDANDO_APROVACAO,
+  SINISTRO_ETAPA_AGUARDANDO_ENCERRAMENTO,
   SINISTRO_ETAPA_ANALISE,
   SINISTRO_ETAPA_APROVACAO,
   SINISTRO_ETAPA_ENCERRAMENTO,
@@ -56,6 +59,19 @@ export interface EtapaProgresso {
   observacao: string | null;
   /** Na etapa 3, quando a decisão foi negar. */
   negado: boolean;
+  /** Frase de "ainda não aconteceu" (N6): só na etapa pendente; nula nas outras e na etapa 4 de um sinistro negado. */
+  fraseAguardando: string | null;
+}
+
+/**
+ * Frase da etapa que ainda não aconteceu (N6): etapa 2 "Aguardando a análise", etapa 3 "Aguardando autorização", etapa 4
+ * "Reparo finalizado..." (sem ela quando o sinistro foi negado, porque seria falso). A etapa 1 nunca é pendente.
+ */
+function fraseDaEtapaPendente(numero: number, negado: boolean): string | null {
+  if (numero === 2) return SINISTRO_ETAPA_AGUARDANDO_ANALISE;
+  if (numero === 3) return SINISTRO_ETAPA_AGUARDANDO_APROVACAO;
+  if (numero === 4 && !negado) return SINISTRO_ETAPA_AGUARDANDO_ENCERRAMENTO;
+  return null;
 }
 
 /** Posição de cada status nas quatro etapas (APROVADO e NEGADO são a mesma etapa: a decisão). */
@@ -64,7 +80,8 @@ const POSICAO: Readonly<Record<StatusSinistro, number>> = { ABERTO: 1, EM_ANALIS
 /**
  * Quatro etapas do progresso: registro, análise, decisão (aprovação ou negativa) e encerramento. As anteriores à do status
  * atual ficam concluídas; a do status atual, "atual" (no encerramento, concluída); as seguintes, pendentes. Autor, observação
- * e data de cada etapa são os da primeira mudança da linha do tempo que entrou nela.
+ * e data de cada etapa são os da primeira mudança da linha do tempo que entrou nela. A etapa pendente leva a frase dela
+ * (N6); as demais levam frase nula.
  */
 export function montarEtapas(status: StatusSinistro, historico: readonly RegistroHistoricoSinistro[]): EtapaProgresso[] {
   const posicaoAtual = POSICAO[status];
@@ -90,6 +107,7 @@ export function montarEtapas(status: StatusSinistro, historico: readonly Registr
       autor: registro?.autor ?? null,
       observacao: registro?.observacao ?? null,
       negado: numero === 3 && negado,
+      fraseAguardando: situacao === 'pendente' ? fraseDaEtapaPendente(numero, negado) : null,
     };
   });
 }

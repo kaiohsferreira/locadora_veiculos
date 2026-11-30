@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Botao, Esqueleto, Icone, Tabela, type ColunaTabela } from '@/components/ui';
+import { MenuOperacionalVeiculo } from '@/features/frota/componentes/MenuOperacionalVeiculo';
 import { FotoCapaVeiculoVenda } from '@/features/vendas/componentes/FotoCapaVeiculoVenda';
 import { textoAnos } from '@/features/vendas/proposta/textosProposta';
 import { formatarData, formatarHora, formatarPlaca } from '@/lib/formatters';
@@ -14,18 +15,31 @@ import {
   GESTAO_VENDAS_COLUNA_VEICULO,
   GESTAO_VENDAS_COLUNA_VENDEDOR,
   GESTAO_VENDAS_LEGENDA_TABELA,
+  GESTAO_VENDAS_MENU_DICA,
   GESTAO_VENDAS_ROTULO_CPF,
   GESTAO_VENDAS_SEM_VENDEDOR,
   ROTULO_AVANCAR_DOCUMENTACAO,
   ROTULO_FORMA_PAGAMENTO,
   textoBotaoAvancarLinha,
   textoBotaoEfetivarLinha,
+  textoBotaoMenuLinha,
   textoEntrada,
+  textoMenuLinha,
   textoParcelas,
 } from '@/lib/mensagensGestaoVendas';
 import type { Negociacao, StatusDocumentacaoVenda } from '@/types/gestaoVendas';
 import { IndicadorEtapas } from './IndicadorEtapas';
-import { CLASSE_ICONE_FORMA_PAGAMENTO, ICONE_FORMA_PAGAMENTO, proximaDocumentacao } from './regrasGestaoVendas';
+import {
+  CLASSE_ICONE_FORMA_PAGAMENTO,
+  ICONE_FORMA_PAGAMENTO,
+  chaveMenuNegociacao,
+  itensMenuNegociacao,
+  menuAbertoNaLista,
+  proximaDocumentacao,
+  type ChaveItemMenuNegociacao,
+  type ItemMenuNegociacao,
+  type ListaNegociacoes,
+} from './regrasGestaoVendas';
 
 export interface TabelaNegociacoesProps {
   itens: readonly Negociacao[];
@@ -33,10 +47,12 @@ export interface TabelaNegociacoesProps {
   vazio: ReactNode;
   /** Id da venda cuja documentação está sendo avançada (desliga o botão dela). */
   avancandoVenda: number | null;
-  /** Só VENDEDOR e ADMINISTRADOR veem os botões de ação (decisão M1). */
+  /** Só VENDEDOR e ADMINISTRADOR veem os botões de ação e o menu de três pontos (decisão M1). */
   podeOperar: boolean;
   aoEfetivar: (negociacao: Negociacao) => void;
   aoAvancarDocumentacao: (negociacao: Negociacao, proximo: Exclude<StatusDocumentacaoVenda, 'PENDENTE'>) => void;
+  /** Item escolhido no menu de três pontos de uma linha: ver os detalhes, ou abrir o cadastro do veículo (N2). */
+  aoEscolherItemMenu: (negociacao: Negociacao, chave: ChaveItemMenuNegociacao) => void;
 }
 
 type PropsAcao = Pick<TabelaNegociacoesProps, 'podeOperar' | 'avancandoVenda' | 'aoEfetivar' | 'aoAvancarDocumentacao'>;
@@ -154,11 +170,40 @@ function Acao({ negociacao, podeOperar, avancandoVenda, aoEfetivar, aoAvancarDoc
 
 /**
  * Negociações da página (desenho 17): tabela no computador e cartões no celular, com as mesmas informações. A etapa é o
- * indicador de 4 passos; a foto é a miniatura da capa. Fora do desenho por decisão (M5): banco do financiamento, equipe do
- * vendedor e o ícone de mensagem ao cliente.
+ * indicador de 4 passos; a foto é a miniatura da capa; cada linha tem o menu de três pontos (N2) para quem opera. Fora do
+ * desenho por decisão (M5): banco do financiamento, equipe do vendedor e o ícone de mensagem ao cliente.
  */
 export function TabelaNegociacoes(props: TabelaNegociacoesProps) {
-  const { itens, carregando, vazio, podeOperar } = props;
+  const { itens, carregando, vazio, podeOperar, aoEscolherItemMenu } = props;
+  /** Um menu aberto por vez. A chave inclui a lista (tabela ou cartões), porque a mesma linha aparece nas duas. */
+  const [menuAberto, setMenuAberto] = useState<string | null>(null);
+  // Só segue aberto enquanto a linha dele está na lista atual (AJ2): se a linha sai (página, filtro, atualização), o estado
+  // zera e o menu não reabre sozinho quando ela volta.
+  const menuAbertoAgora = menuAbertoNaLista(menuAberto, itens);
+  if (menuAbertoAgora !== menuAberto) setMenuAberto(menuAbertoAgora);
+  const itensMenu = itensMenuNegociacao(podeOperar);
+
+  /** Menu de três pontos de uma linha, na lista indicada. */
+  function menuDaLinha(negociacao: Negociacao, lista: ListaNegociacoes) {
+    const chave = chaveMenuNegociacao(lista, negociacao.idPropostaCompra);
+    return (
+      <MenuOperacionalVeiculo<ItemMenuNegociacao>
+        placa={negociacao.placaVeiculo}
+        rotuloBotao={textoBotaoMenuLinha(negociacao.marca, negociacao.modelo, negociacao.nomeCliente)}
+        tituloMenu={textoMenuLinha(negociacao.marca, negociacao.modelo)}
+        dica={GESTAO_VENDAS_MENU_DICA}
+        tamanhoIcone={20}
+        tamanhoBotao="compacto"
+        menu={{ itens: itensMenu, frase: null }}
+        aberto={menuAbertoAgora === chave}
+        desabilitado={false}
+        aoAlternar={() => setMenuAberto((atual) => (atual === chave ? null : chave))}
+        aoFechar={() => setMenuAberto((atual) => (atual === chave ? null : atual))}
+        aoEscolher={(item) => aoEscolherItemMenu(negociacao, item.chave)}
+      />
+    );
+  }
+
   const colunas: readonly ColunaTabela<Negociacao>[] = [
     { chave: 'veiculo', titulo: GESTAO_VENDAS_COLUNA_VEICULO, renderizar: (n) => <Veiculo negociacao={n} /> },
     { chave: 'cliente', titulo: GESTAO_VENDAS_COLUNA_CLIENTE, renderizar: (n) => <Cliente negociacao={n} /> },
@@ -184,7 +229,12 @@ export function TabelaNegociacoes(props: TabelaNegociacoesProps) {
             titulo: GESTAO_VENDAS_COLUNA_ACOES,
             alinhamento: 'direita' as const,
             classe: 'relative',
-            renderizar: (n: Negociacao) => <Acao negociacao={n} {...props} />,
+            renderizar: (n: Negociacao) => (
+              <span className="flex items-center justify-end gap-1">
+                <Acao negociacao={n} {...props} />
+                {menuDaLinha(n, 'tabela')}
+              </span>
+            ),
           },
         ]
       : []),
@@ -226,7 +276,10 @@ export function TabelaNegociacoes(props: TabelaNegociacoesProps) {
                     <span className="text-legenda text-texto-apoio">{GESTAO_VENDAS_COLUNA_DATA}</span>
                     <DataHora dataIso={n.dataProposta} />
                   </span>
-                  <Acao negociacao={n} {...props} />
+                  <span className="flex items-center gap-1">
+                    <Acao negociacao={n} {...props} />
+                    {podeOperar && menuDaLinha(n, 'cartoes')}
+                  </span>
                 </div>
               </li>
             ))}

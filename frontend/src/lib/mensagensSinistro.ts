@@ -51,6 +51,11 @@ export const SINISTRO_ETAPA_APROVACAO = 'Aprovação & Reparo';
 export const SINISTRO_ETAPA_NEGATIVA = 'Negativa da Seguradora';
 export const SINISTRO_ETAPA_ENCERRAMENTO = 'Encerramento';
 
+/** Frases das etapas que ainda não aconteceram (N6, aprovadas pelo Kaio em 30/11/2026); só aparecem na etapa pendente. */
+export const SINISTRO_ETAPA_AGUARDANDO_ANALISE = 'Aguardando a análise da seguradora.';
+export const SINISTRO_ETAPA_AGUARDANDO_APROVACAO = 'Aguardando autorização de reparo e liberação de ordem de fornecimento de peças originais.';
+export const SINISTRO_ETAPA_AGUARDANDO_ENCERRAMENTO = 'Reparo finalizado na concessionária credenciada, franquia apurada e liberação para frota ativa.';
+
 /** "Por Carlos Mendes" (autor de uma etapa já cumprida). */
 export function textoEtapaPor(autor: string): string {
   return `Por ${autor}`;
@@ -77,6 +82,8 @@ export const SINISTRO_SEM_DESCRICAO = 'Sem descrição informada.';
 export const SINISTRO_TITULO_PREJUIZO = 'Demonstrativo Financeiro do Prejuízo';
 export const SINISTRO_PREJUIZO_TOTAL = 'Valor Total do Prejuízo';
 export const SINISTRO_SEM_PREJUIZO = 'Não informado';
+/** Texto embaixo do valor do prejuízo, só quando há valor (N8, aprovado pelo Kaio em 30/11/2026). */
+export const SINISTRO_PREJUIZO_ESTIMADO = 'Valor estimado informado na abertura do sinistro';
 
 export const SINISTRO_TITULO_HISTORICO = 'Histórico de Atualizações do Sinistro';
 export const SINISTRO_HISTORICO_VAZIO = 'Nenhuma mudança registrada ainda.';
@@ -130,4 +137,9 @@ export function textoMudanca(anterior: string | null, novo: string): string {
 /** "Etapa 2 de 4". */
 export function textoEtapaDe(atual: number, total: number): string {
   return `Etapa ${atual} de ${total}`;
+}
+
+/** Pílula do cabeçalho da ocorrência (N7, aprovada em 30/11/2026): "Sinistro: Colisão". */
+export function textoPilulaTipo(rotulo: string): string {
+  return `Sinistro: ${rotulo}`;
 }

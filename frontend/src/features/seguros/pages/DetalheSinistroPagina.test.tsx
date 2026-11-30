@@ -8,6 +8,7 @@ import { montarEtapas } from '@/features/seguros/regras/regrasSinistro';
 import { JanelaAtualizarEtapa } from '@/features/seguros/sinistro/JanelaAtualizarEtapa';
 import { ProgressoRegulacao } from '@/features/seguros/sinistro/PainelSinistro';
 import { ErroApi } from '@/types/api';
+import type { TipoSinistro } from '@/types/enums';
 import type { Apolice } from '@/types/seguros';
 import type { RegistroHistoricoSinistro, Sinistro } from '@/types/sinistros';
 import DetalheSinistroPagina from './DetalheSinistroPagina';
@@ -185,7 +186,40 @@ describe('DetalheSinistroPagina (P9-FE-02, desenho 07)', () => {
 
     expect(html).toContain('16/11/2026');
     expect(html).toMatch(/Tipo<\/p><p[^>]*>Colisão<\/p>/);
+  });
+
+  it('a pílula do cabeçalho da ocorrência mostra "Sinistro: Colisão"; "Sinistro Parcial com Remoção" nunca aparece (o servidor não tem esse dado)', () => {
+    const html = renderizar({ data: SINISTRO });
+
+    expect(html).toMatch(/<span class="[^"]*rounded-full[^"]*">Sinistro: Colisão<\/span>/);
     expect(html).not.toContain('Sinistro Parcial com Remoção');
+  });
+
+  it.each<[TipoSinistro, string]>([
+    ['COLISAO', 'Colisão'],
+    ['ROUBO', 'Roubo'],
+    ['FURTO', 'Furto'],
+    ['INCENDIO', 'Incêndio'],
+    ['FENOMENO_NATURAL', 'Fenômeno natural'],
+    ['TERCEIROS', 'Terceiros'],
+  ])('a pílula mostra o tipo %s como "Sinistro: %s"', (tipo, rotulo) => {
+    const html = renderizar({ data: { ...SINISTRO, tipo } });
+
+    expect(html).toMatch(new RegExp(`<span class="[^"]*rounded-full[^"]*">Sinistro: ${rotulo}</span>`));
+  });
+
+  it('o texto "Valor estimado informado na abertura do sinistro" fica embaixo do valor quando há valor', () => {
+    const html = renderizar({ data: SINISTRO });
+
+    expect(html).toContain('Valor estimado informado na abertura do sinistro');
+    expect(html.indexOf('Valor estimado informado na abertura do sinistro')).toBeGreaterThan(html.indexOf('R$ 14.850,00'));
+  });
+
+  it('sem valor, o texto do valor estimado não aparece (só "Não informado")', () => {
+    const html = renderizar({ data: { ...SINISTRO, valorPrejuizo: null, valorPrejuizoStr: '' } });
+
+    expect(html).not.toContain('Valor estimado informado na abertura do sinistro');
+    expect(html).toContain('Não informado');
   });
 
   it('título com o token de título de documentos e subtítulo no tom do desenho (D1)', () => {
@@ -290,14 +324,65 @@ describe('ProgressoRegulacao: etapa atual negada (L4) e pendentes (D5)', () => {
 });
 
 describe('ProgressoRegulacao: a etapa atual também mostra autor e observação (desenho 07)', () => {
-  it('a etapa atual mostra "Por <autor>" e a observação, junto de "Em andamento desde"; a pendente não mostra texto', () => {
+  it('a etapa atual mostra "Por <autor>" e a observação, junto de "Em andamento desde"; a pendente mostra a frase, sem autor nem data', () => {
     const html = renderToStaticMarkup(<ProgressoRegulacao etapas={montarEtapas('EM_ANALISE', HISTORICO)} />);
 
     expect(html).toMatch(/aria-current="step"(?:(?!<\/li>).)*Em andamento desde 17\/11\/2026 10:00(?:(?!<\/li>).)*Por Seguradora(?:(?!<\/li>).)*Vistoria pericial agendada/s);
     const pendente = html.match(/<li[^>]*opacity-70[^>]*>(?:(?!<\/li>).)*<\/li>/s)?.[0] ?? '';
     expect(pendente).toContain('Aprovação &amp; Reparo');
+    expect(pendente).toContain('Aguardando autorização de reparo e liberação de ordem de fornecimento de peças originais.');
     expect(pendente).not.toContain('Por ');
     expect(pendente).not.toContain('Em andamento desde');
+  });
+});
+
+describe('frase das etapas que ainda não aconteceram (N6, aprovada em 30/11/2026)', () => {
+  const FRASE_ANALISE = 'Aguardando a análise da seguradora.';
+  const FRASE_APROVACAO = 'Aguardando autorização de reparo e liberação de ordem de fornecimento de peças originais.';
+  const FRASE_ENCERRAMENTO = 'Reparo finalizado na concessionária credenciada, franquia apurada e liberação para frota ativa.';
+  const SO_ABERTURA = [registro(1, null, 'ABERTO', { observacao: 'Boletim registrado na abertura' })];
+  const ATE_APROVACAO = [...HISTORICO, registro(3, 'EM_ANALISE', 'APROVADO', { autor: 'Ana Souza' })];
+  const ATE_NEGATIVA = [...HISTORICO, registro(3, 'EM_ANALISE', 'NEGADO', { autor: 'Ana Souza', observacao: 'Fora da cobertura' })];
+
+  it('ABERTO mostra as frases das etapas 2, 3 e 4', () => {
+    const html = renderizar({ data: { ...SINISTRO, status: 'ABERTO' } }, { data: SO_ABERTURA });
+
+    expect(html).toContain(FRASE_ANALISE);
+    expect(html).toContain(FRASE_APROVACAO);
+    expect(html).toContain(FRASE_ENCERRAMENTO);
+  });
+
+  it('EM_ANALISE mostra só as frases das etapas 3 e 4', () => {
+    const html = renderizar({ data: { ...SINISTRO, status: 'EM_ANALISE' } }, { data: HISTORICO });
+
+    expect(html).not.toContain(FRASE_ANALISE);
+    expect(html).toContain(FRASE_APROVACAO);
+    expect(html).toContain(FRASE_ENCERRAMENTO);
+  });
+
+  it('APROVADO mostra só a frase da etapa 4', () => {
+    const html = renderizar({ data: { ...SINISTRO, status: 'APROVADO' } }, { data: ATE_APROVACAO });
+
+    expect(html).not.toContain(FRASE_ANALISE);
+    expect(html).not.toContain(FRASE_APROVACAO);
+    expect(html).toContain(FRASE_ENCERRAMENTO);
+  });
+
+  it('NEGADO não mostra frase nenhuma: a etapa 4 fica sem "reparo finalizado"', () => {
+    const html = renderizar({ data: { ...SINISTRO, status: 'NEGADO' } }, { data: ATE_NEGATIVA });
+
+    expect(html).not.toContain(FRASE_ANALISE);
+    expect(html).not.toContain(FRASE_APROVACAO);
+    expect(html).not.toContain(FRASE_ENCERRAMENTO);
+    expect(html).toContain('4. Encerramento');
+  });
+
+  it('ENCERRADO não mostra frase nenhuma', () => {
+    const html = renderizar({ data: { ...SINISTRO, status: 'ENCERRADO' } });
+
+    expect(html).not.toContain(FRASE_ANALISE);
+    expect(html).not.toContain(FRASE_APROVACAO);
+    expect(html).not.toContain(FRASE_ENCERRAMENTO);
   });
 });
 

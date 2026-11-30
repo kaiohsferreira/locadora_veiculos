@@ -40,7 +40,7 @@ describe('próximos status e etapas do progresso', () => {
     expect(proximosStatus('ENCERRADO')).toEqual([]);
   });
 
-  it('ABERTO: a primeira etapa é a atual, com a data, o autor e a observação da abertura; as demais ficam pendentes sem texto', () => {
+  it('ABERTO: a primeira etapa é a atual, com a data, o autor e a observação da abertura; as demais ficam pendentes, sem data, autor nem observação', () => {
     const etapas = montarEtapas('ABERTO', [ABERTURA]);
 
     expect(etapas.map((e) => e.situacao)).toEqual(['atual', 'pendente', 'pendente', 'pendente']);
@@ -91,6 +91,32 @@ describe('próximos status e etapas do progresso', () => {
 
     expect(etapas[2].titulo).toBe('Negativa da Seguradora');
     expect(etapas[2].negado).toBe(true);
+  });
+});
+
+describe('frase das etapas que ainda não aconteceram (N6, aprovada em 30/11/2026)', () => {
+  const FRASE_ANALISE = 'Aguardando a análise da seguradora.';
+  const FRASE_APROVACAO = 'Aguardando autorização de reparo e liberação de ordem de fornecimento de peças originais.';
+  const FRASE_ENCERRAMENTO = 'Reparo finalizado na concessionária credenciada, franquia apurada e liberação para frota ativa.';
+
+  it.each([
+    ['ABERTO', [ABERTURA], [null, FRASE_ANALISE, FRASE_APROVACAO, FRASE_ENCERRAMENTO]],
+    ['EM_ANALISE', [ABERTURA, ANALISE], [null, null, FRASE_APROVACAO, FRASE_ENCERRAMENTO]],
+    ['APROVADO', [ABERTURA, ANALISE, APROVACAO], [null, null, null, FRASE_ENCERRAMENTO]],
+    ['NEGADO', [ABERTURA, ANALISE, NEGATIVA], [null, null, null, null]],
+    ['ENCERRADO', [ABERTURA, ANALISE, APROVACAO, ENCERRAMENTO], [null, null, null, null]],
+  ] as const)('%s: a frase aparece só na etapa pendente (a negativa deixa a etapa 4 sem frase)', (status, historico, frases) => {
+    const etapas = montarEtapas(status, [...historico]);
+
+    expect(etapas.map((e) => e.fraseAguardando)).toEqual([...frases]);
+  });
+
+  it('a frase nunca aparece na etapa atual nem na concluída, mesmo quando o texto existe para a etapa', () => {
+    const emAnalise = montarEtapas('EM_ANALISE', [ABERTURA, ANALISE]);
+
+    expect(emAnalise[1].situacao).toBe('atual');
+    expect(emAnalise[1].fraseAguardando).toBeNull();
+    expect(emAnalise[0].fraseAguardando).toBeNull();
   });
 });
 

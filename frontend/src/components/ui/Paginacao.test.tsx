@@ -75,6 +75,14 @@ describe('Paginacao', () => {
     expect(marcado).not.toContain('bg-steel-fundo');
   });
 
+  it('com centro, o conteúdo fica no meio: depois do resumo e antes dos botões (N5)', () => {
+    const marcado = renderToStaticMarkup(<Paginacao {...BASE} centro={<span>Selo do centro</span>} />);
+
+    expect(marcado).toContain('Selo do centro');
+    expect(marcado.indexOf('Exibindo')).toBeLessThan(marcado.indexOf('Selo do centro'));
+    expect(marcado.indexOf('Selo do centro')).toBeLessThan(marcado.indexOf('aria-label="Página anterior"'));
+  });
+
   it('página atual marcada com aria-current', () => {
     const marcado = renderToStaticMarkup(<Paginacao {...BASE} pagina={2} />);
 

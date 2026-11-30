@@ -55,6 +55,11 @@ export interface ResumoNegociacoes {
   valorPropostasEmAbertoStr: string;
   emTransferencia: number;
   vendasNoMes: number;
+  /**
+   * Veículos à venda da locadora (estoque comercial, N5). Campo novo do servidor: opcional, porque um servidor anterior
+   * não o manda. Sem ele, o rodapé da tela não aparece.
+   */
+  veiculosAVenda?: number;
 }
 
 /** Venda efetivada (retorno do POST e do PATCH de /api/vendas). */

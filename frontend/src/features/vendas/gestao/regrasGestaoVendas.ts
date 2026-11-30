@@ -1,4 +1,5 @@
 /** Funções puras da gestão de vendas (P6-FE-03): endereço dos filtros, próxima etapa da documentação e sugestões. */
+import { GESTAO_VENDAS_MENU_DETALHES, GESTAO_VENDAS_MENU_VEICULO } from '@/lib/mensagensGestaoVendas';
 import type {
   EtapaNegociacao,
   FiltroNegociacoes,
@@ -35,14 +36,80 @@ export const ICONE_FORMA_PAGAMENTO: Readonly<Record<FormaPagamentoVenda, string>
 
 /**
  * Cor do ícone da forma de pagamento, como no desenho 17 (que varia por forma). À vista é o navy profundo do desenho
- * (`text-navy-profundo`); financiamento é o laranja de ação. Consórcio é o azul `#22496e` do desenho, que não existe no tema:
- * fica no laranja de ação até o Kaio decidir (listado no relatório).
+ * (`text-navy-profundo`); financiamento é o laranja de ação; consórcio é o azul do desenho (`#22496e`, token
+ * `venda.consorcio`, aprovado pelo Kaio em 30/11/2026, N10).
  */
 export const CLASSE_ICONE_FORMA_PAGAMENTO: Readonly<Record<FormaPagamentoVenda, string>> = {
   A_VISTA: 'text-navy-profundo',
   FINANCIAMENTO: 'text-orange-acao',
-  CONSORCIO: 'text-orange-acao',
+  CONSORCIO: 'text-venda-consorcio',
 };
+
+/** Itens do menu de três pontos de uma linha (N2). "detalhes" abre a janela de leitura; "veiculo" vai ao cadastro da frota. */
+export type ChaveItemMenuNegociacao = 'detalhes' | 'veiculo';
+
+export interface ItemMenuNegociacao {
+  chave: ChaveItemMenuNegociacao;
+  rotulo: string;
+  perigoso: boolean;
+}
+
+const ITENS_MENU_NEGOCIACAO: readonly ItemMenuNegociacao[] = [
+  { chave: 'detalhes', rotulo: GESTAO_VENDAS_MENU_DETALHES, perigoso: false },
+  { chave: 'veiculo', rotulo: GESTAO_VENDAS_MENU_VEICULO, perigoso: false },
+];
+
+/**
+ * Itens do menu de uma linha. Só quem opera a tela tem menu (M1, e o FINANCEIRO não vê nem o botão): quem opera recebe os
+ * dois itens; quem só lê, nenhum. `podeOperar` vem de `podeOperarVendas(cargo)`.
+ */
+export function itensMenuNegociacao(podeOperar: boolean): readonly ItemMenuNegociacao[] {
+  return podeOperar ? ITENS_MENU_NEGOCIACAO : [];
+}
+
+/** Lista onde a linha aparece: a tabela (desktop) ou os cartões (celular). A mesma negociação aparece nas duas. */
+export type ListaNegociacoes = 'tabela' | 'cartoes';
+
+/**
+ * Chave do menu aberto. Só um menu fica aberto por vez, e a linha existe duas vezes (tabela e cartões): a chave inclui a
+ * lista, para os dois não abrirem juntos.
+ */
+export function chaveMenuNegociacao(lista: ListaNegociacoes, idPropostaCompra: number): string {
+  return `${lista}-${idPropostaCompra}`;
+}
+
+/**
+ * O menu aberto só continua aberto enquanto a linha dele está na lista atual (AJ2). Troca de página, de filtro ou uma
+ * atualização que tira a linha fecha o menu; quando a linha volta, ele não reabre sozinho. Devolve a chave ou nulo.
+ */
+export function menuAbertoNaLista(chave: string | null, itens: readonly { idPropostaCompra: number }[]): string | null {
+  if (chave === null) return null;
+  const existe = itens.some(
+    (n) => chave === chaveMenuNegociacao('tabela', n.idPropostaCompra) || chave === chaveMenuNegociacao('cartoes', n.idPropostaCompra),
+  );
+  return existe ? chave : null;
+}
+
+/**
+ * A negociação aberta na janela de detalhes, procurada na lista atual pelo id (AJ3). A janela guarda só o id: a linha que
+ * ela mostra é sempre a da lista atual, e nulo quando a linha não existe mais (a janela fecha).
+ */
+export function negociacaoDaLista<T extends { idPropostaCompra: number }>(itens: readonly T[], idPropostaCompra: number | null): T | null {
+  if (idPropostaCompra === null) return null;
+  return itens.find((n) => n.idPropostaCompra === idPropostaCompra) ?? null;
+}
+
+/**
+ * Trimestre do ano pela data (hora local): 1 a 4. Usado no selo "Q4 Operacional" (N3). O primeiro e o último dia de cada
+ * trimestre caem no mesmo trimestre.
+ */
+export function trimestreDoAno(data: Date): 1 | 2 | 3 | 4 {
+  const mes = data.getMonth();
+  if (mes < 3) return 1;
+  if (mes < 6) return 2;
+  if (mes < 9) return 3;
+  return 4;
+}
 
 /** Situação de um passo do indicador de etapas. */
 export type SituacaoPasso = 'feito' | 'atual' | 'concluido' | 'pendente';

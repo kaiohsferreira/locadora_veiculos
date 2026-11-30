@@ -26,6 +26,7 @@ const RESUMO: ResumoNegociacoes = {
   valorPropostasEmAbertoStr: 'R$ 200.000,00',
   emTransferencia: 0,
   vendasNoMes: 1,
+  veiculosAVenda: 3,
 };
 const ERRO_409 = new ErroApi({ status: 409, mensagem: 'Veículo já vendido.' });
 

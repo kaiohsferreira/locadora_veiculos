@@ -6,6 +6,7 @@ import {
   GESTAO_VENDAS_CARTAO_PROPOSTAS,
   GESTAO_VENDAS_CARTAO_PROPOSTAS_DETALHE,
   GESTAO_VENDAS_CARTAO_TRANSFERENCIA,
+  GESTAO_VENDAS_CARTAO_TRANSFERENCIA_APOIO,
   GESTAO_VENDAS_CARTAO_TRANSFERENCIA_DETALHE,
   GESTAO_VENDAS_CARTAO_UNIDADE,
   GESTAO_VENDAS_ERRO_RESUMO,
@@ -62,8 +63,8 @@ function Cartao({ titulo, icone, classesIcone, classesCirculo, numero, detalhe, 
           </p>
         )}
         {apoio && (
-          <p className="flex items-center gap-1 text-legenda tabular-nums text-texto-apoio">
-            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-orange-acao" />
+          <p className="flex items-center gap-1 text-apoio tabular-nums text-texto-apoio">
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-orange-acao" />
             {apoio}
           </p>
         )}
@@ -73,8 +74,9 @@ function Cartao({ titulo, icone, classesIcone, classesCirculo, numero, detalhe, 
 }
 
 /**
- * Cartões do desenho 17 que têm dado no sistema: propostas em aberto (com o valor em pipeline), em transferência e vendas
- * no mês. Fora por decisão (M5): o cartão "Crédito aprovado" (não tem dado) e a meta de vendas do mês.
+ * Cartões do desenho 17 que têm dado no sistema: propostas em aberto (com o valor em pipeline), em transferência (com a
+ * linha de apoio da vistoria, N4, só quando o número existe) e vendas no mês. Fora por decisão (M5): o cartão "Crédito
+ * aprovado" (não tem dado) e a meta de vendas do mês.
  */
 export function CartoesResumoVendas({ resumo, carregando, erro }: CartoesResumoVendasProps) {
   return (
@@ -100,6 +102,7 @@ export function CartoesResumoVendas({ resumo, carregando, erro }: CartoesResumoV
         detalhe={GESTAO_VENDAS_CARTAO_TRANSFERENCIA_DETALHE}
         carregando={carregando}
         erro={erro}
+        apoio={resumo?.emTransferencia !== undefined ? GESTAO_VENDAS_CARTAO_TRANSFERENCIA_APOIO : undefined}
       />
       <Cartao
         titulo={GESTAO_VENDAS_CARTAO_MES}

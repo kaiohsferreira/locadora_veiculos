@@ -20,6 +20,7 @@ import {
   SINISTRO_HISTORICO_VAZIO,
   SINISTRO_ORIGEM_FUNCIONARIO,
   SINISTRO_ORIGEM_SEGURADORA,
+  SINISTRO_PREJUIZO_ESTIMADO,
   SINISTRO_PREJUIZO_TOTAL,
   SINISTRO_ROTULO_PLACA,
   SINISTRO_SEM_APOLICE,
@@ -40,6 +41,7 @@ import {
   textoEtapaPor,
   textoLocacao,
   textoMudanca,
+  textoPilulaTipo,
 } from '@/lib/mensagensSinistro';
 import { ROTULO_STATUS_SINISTRO, ROTULO_TIPO_SINISTRO } from '@/types/enums';
 import type { RegistroHistoricoSinistro, Sinistro } from '@/types/sinistros';
@@ -191,6 +193,7 @@ function EtapaItem({ etapa }: { etapa: EtapaProgresso }) {
           )}
         </div>
         {atual && etapa.dataStr && <span className="text-legenda font-medium text-texto-suave">{textoEmAndamentoDesde(etapa.dataStr)}</span>}
+        {pendente && etapa.fraseAguardando && <p className="text-apoio text-texto-apoio">{etapa.fraseAguardando}</p>}
         {!pendente && etapa.autor && <span className="text-legenda text-texto-suave">{textoEtapaPor(etapa.autor)}</span>}
         {!pendente && etapa.observacao && <p className="rounded-lg bg-steel-fundo/60 p-1 text-legenda text-texto-apoio">{etapa.observacao}</p>}
       </div>
@@ -198,7 +201,10 @@ function EtapaItem({ etapa }: { etapa: EtapaProgresso }) {
   );
 }
 
-/** "Progresso da Regulação": as quatro etapas, com autor, observação e data das que já aconteceram. */
+/**
+ * "Progresso da Regulação": as quatro etapas, com autor, observação e data das que já aconteceram; a etapa que ainda não
+ * aconteceu traz a frase dela (N6, aprovada em 30/11/2026).
+ */
 export function ProgressoRegulacao({ etapas }: { etapas: readonly EtapaProgresso[] }) {
   const atual = etapas.find((etapa) => etapa.situacao === 'atual') ?? etapas.filter((e) => e.situacao === 'concluida').pop() ?? etapas[0];
   return (
@@ -268,10 +274,17 @@ export function CoberturaContratada({ idSeguro }: { idSeguro: number | null }) {
   );
 }
 
-/** "Dados Detalhados da Ocorrência": data e tipo lado a lado, e a narrativa. */
+/**
+ * "Dados Detalhados da Ocorrência": a pílula "Sinistro: {tipo}" no cabeçalho (N7, aprovada em 30/11/2026), data e tipo lado a
+ * lado, e a narrativa. A classificação "parcial com remoção" do desenho fica fora: pede dado novo no servidor.
+ */
 export function DadosOcorrencia({ sinistro }: { sinistro: Sinistro }) {
   return (
-    <Secao titulo={SINISTRO_TITULO_DADOS} icone="report_problem">
+    <Secao
+      titulo={SINISTRO_TITULO_DADOS}
+      icone="report_problem"
+      extra={<span className="rounded-full bg-steel-fundo px-2.5 py-1 text-micro font-semibold text-texto-apoio">{textoPilulaTipo(ROTULO_TIPO_SINISTRO[sinistro.tipo])}</span>}
+    >
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="rounded-lg bg-steel-fundo p-3">
           <p className="text-micro font-semibold uppercase tracking-wider text-texto-suave">{SINISTRO_DADOS_DATA}</p>
@@ -290,7 +303,10 @@ export function DadosOcorrencia({ sinistro }: { sinistro: Sinistro }) {
   );
 }
 
-/** "Demonstrativo Financeiro do Prejuízo": só o total estimado (franquia, indenização e composição ficam fora). */
+/**
+ * "Demonstrativo Financeiro do Prejuízo": só o total estimado, com a nota de que é o valor da abertura quando há valor (N8,
+ * aprovada em 30/11/2026). Franquia, indenização e composição ficam fora.
+ */
 export function ValorPrejuizo({ sinistro }: { sinistro: Sinistro }) {
   return (
     <Secao titulo={SINISTRO_TITULO_PREJUIZO} icone="payments">
@@ -299,7 +315,10 @@ export function ValorPrejuizo({ sinistro }: { sinistro: Sinistro }) {
         {sinistro.valorPrejuizo === null ? (
           <p className="mt-2 text-corpo text-texto-suave">{SINISTRO_SEM_PREJUIZO}</p>
         ) : (
-          <p className="mt-2 text-titulo-hero tabular-nums tracking-tight text-texto-desenho">{sinistro.valorPrejuizoStr}</p>
+          <>
+            <p className="mt-2 text-titulo-hero tabular-nums tracking-tight text-texto-desenho">{sinistro.valorPrejuizoStr}</p>
+            <p className="mt-1 text-apoio text-texto-apoio">{SINISTRO_PREJUIZO_ESTIMADO}</p>
+          </>
         )}
       </div>
     </Secao>

@@ -108,6 +108,67 @@ describe('MenuOperacionalVeiculo: botão de três pontos', () => {
     expect(marcado).not.toContain('aria-haspopup');
   });
 
+  it('rotuloBotao, dica e tamanhoIcone trocam o texto e o ícone só quando informados (N2, aditivo)', () => {
+    const marcado = renderToStaticMarkup(
+      <MenuOperacionalVeiculo
+        placa="BRA2E19"
+        menu={{ itens: [], frase: null }}
+        rotuloBotao="Mais ações da negociação: Jeep, João Pereira"
+        dica="Mais ações"
+        tamanhoIcone={20}
+        aberto={false}
+        desabilitado={false}
+        aoAlternar={() => undefined}
+        aoFechar={() => undefined}
+        aoEscolher={() => undefined}
+      />,
+    );
+
+    expect(marcado).toContain('aria-label="Mais ações da negociação: Jeep, João Pereira"');
+    expect(marcado).toContain('title="Mais ações"');
+    expect(marcado).toContain('font-size:20px');
+    expect(marcado).not.toContain('Menu operacional do veículo BRA2E19');
+    expect(marcado).not.toContain('title="Menu Operacional"');
+  });
+
+  it('tamanhoBotao compacto põe a caixa de 28 px no próprio botão; sem a prop, a caixa continua de 32 px (AJ1)', () => {
+    const botaoDe = (tamanho?: 'padrao' | 'compacto') => {
+      const html = renderToStaticMarkup(
+        <MenuOperacionalVeiculo
+          placa="BRA2E19"
+          menu={montarMenuOperacional('DISPONIVEL')}
+          tamanhoBotao={tamanho}
+          aberto={false}
+          desabilitado={false}
+          aoAlternar={() => undefined}
+          aoFechar={() => undefined}
+          aoEscolher={() => undefined}
+        />,
+      );
+      return html.match(/<button[^>]*>[\s\S]*?<\/button>/)?.[0] ?? '';
+    };
+
+    expect(botaoDe('compacto')).toMatch(/class="[^"]*\bh-7 w-7\b/);
+    expect(botaoDe('compacto')).not.toMatch(/class="[^"]*\bh-8 w-8\b/);
+    expect(botaoDe()).toMatch(/class="[^"]*\bh-8 w-8\b/);
+    expect(botaoDe()).not.toMatch(/class="[^"]*\bh-7 w-7\b/);
+  });
+
+  it('ConteudoMenuOperacional aceita itens de outra tela e o nome do menu informado (N9, só acréscimo)', () => {
+    const itens = [
+      { chave: 'detalhes', rotulo: 'Ver detalhes da negociação', perigoso: false },
+      { chave: 'excluir', rotulo: 'Excluir negociação', perigoso: true },
+    ];
+    const marcado = renderToStaticMarkup(
+      <ConteudoMenuOperacional placa="BRA2E19" tituloMenu="Ações da negociação de Jeep" menu={{ itens, frase: null }} aoEscolher={() => undefined} />,
+    );
+
+    expect(marcado).toContain('aria-label="Ações da negociação de Jeep"');
+    expect(marcado).not.toContain('Menu operacional do veículo BRA2E19');
+    expect(marcado).toContain('>Ver detalhes da negociação</button>');
+    expect(marcado.match(/<button[^>]*>Excluir negociação<\/button>/)?.[0]).toContain('text-status-perigo');
+  });
+
   it('desabilitado: o botão fica com aria-disabled (sem disabled, para manter o foco) enquanto há pedido em andamento', () => {
     const marcado = renderToStaticMarkup(
       <MenuOperacionalVeiculo

@@ -210,6 +210,16 @@ export default {
         /** Verde do desenho 19 (green-600). */
         conferido: '#16A34A',
       },
+      /**
+       * Gestão de vendas (tela 17): cores do desenho que não existiam no tema. Valores novos, acrescentados pelo Kaio em
+       * 30/11/2026. As outras telas não usam estes tokens.
+       */
+      venda: {
+        /** Texto do selo "Q4 Operacional" (on-primary-fixed-variant do desenho). Autorizado pelo Kaio em 30/11/2026 (N3). */
+        'selo-operacional': '#354763',
+        /** Ícone da forma de pagamento Consórcio (azul on-tertiary-fixed-variant do desenho). Autorizado pelo Kaio em 30/11/2026 (N10). */
+        consorcio: '#22496e',
+      },
     },
     extend: {
       fontFamily: {

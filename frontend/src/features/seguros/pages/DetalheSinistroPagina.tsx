@@ -60,14 +60,16 @@ function Carregando() {
 /**
  * P9-FE-02 · Detalhe do sinistro (RF-43), no back office, desenho 07_back_office_detalhe_do_sinistro. Trilha, título com o
  * status ao lado, faixa com veículo, seguradora, protocolo e locação, "Progresso da Regulação" com as quatro etapas (autor,
- * observação e data), cartão da cobertura contratada (só cobertura e vigência), dados da ocorrência, valor total do prejuízo
- * e o histórico de atualizações. "Atualizar Etapa do Sinistro" muda o status pelos caminhos permitidos, com observação;
+ * observação e data; a etapa que ainda não aconteceu traz a frase dela), cartão da cobertura contratada (só cobertura e
+ * vigência), dados da ocorrência (com a pílula "Sinistro: {tipo}"), valor total do prejuízo (com a nota de valor estimado) e
+ * o histórico de atualizações. "Atualizar Etapa do Sinistro" muda o status pelos caminhos permitidos, com observação;
  * "Atualizar com a seguradora" grava as mudanças informadas por ela.
  *
  * Fora do desenho por não existirem no sistema: busca rápida e pátio do topo, "Exportar Laudo Técnico", "Contatar
- * Seguradora", dados do condutor e da CNH, boletim de ocorrência, fotos da perícia, franquia, cobertura de terceiros, carro
- * reserva, central de sinistro 24h, composição dos custos e a caixa de nota livre (cada atualização registrada aqui é uma
- * mudança de etapa).
+ * Seguradora", dados do condutor e da CNH, chassi, boletim de ocorrência, fotos da perícia, franquia, cobertura de terceiros,
+ * carro reserva, central de sinistro 24h, composição dos custos, a caixa de nota livre (cada atualização registrada aqui é uma
+ * mudança de etapa) e a classificação "parcial com remoção" (pede dado novo no servidor). A frase das etapas pendentes, a
+ * pílula do tipo e o texto do valor estimado entraram por ordem do dono em 30/11/2026 (N6, N7 e N8).
  */
 export default function DetalheSinistroPagina() {
   useTituloDocumento(SINISTRO_TITULO_DOCUMENTO);

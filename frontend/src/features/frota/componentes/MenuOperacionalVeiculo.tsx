@@ -5,7 +5,7 @@ import {
   MENSAGEM_FROTA_MENU_TITULO,
   mensagemFrotaMenuDoVeiculo,
 } from '@/lib/mensagens';
-import type { ItemMenuOperacional, MenuOperacional } from '@/features/frota/status/menuOperacional';
+import type { ItemMenuOperacional } from '@/features/frota/status/menuOperacional';
 
 /** Espaço entre o botão e o menu, e a folga mínima até a borda da janela. */
 const DISTANCIA_PX = 4;
@@ -17,23 +17,38 @@ const MARGEM_JANELA_PX = 8;
  */
 const useEfeitoDePosicao = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
-export interface ConteudoMenuOperacionalProps {
-  /** Placa do veículo: nome acessível da lista de itens. */
+/** O que o menu precisa de cada item: a chave, o rótulo e se é perigoso. Os itens da frota e os das outras telas cumprem isto. */
+export interface ItemMenuVisivel {
+  chave: string;
+  rotulo: string;
+  perigoso: boolean;
+}
+
+/** Itens (pode ser vazio) e a frase quando não há item. Mesmo formato de `MenuOperacional`, para qualquer tela. */
+export interface MenuVisivel<I extends ItemMenuVisivel = ItemMenuOperacional> {
+  itens: readonly I[];
+  frase: string | null;
+}
+
+export interface ConteudoMenuOperacionalProps<I extends ItemMenuVisivel = ItemMenuOperacional> {
+  /** Placa do veículo: nome acessível da lista de itens, quando `tituloMenu` não é informado. */
   placa: string;
-  menu: MenuOperacional;
+  menu: MenuVisivel<I>;
   /** Chamado com o item escolhido (o menu fecha antes). */
-  aoEscolher: (item: ItemMenuOperacional) => void;
+  aoEscolher: (item: I) => void;
+  /** Nome acessível do menu (padrão: "Menu operacional do veículo {placa}"). */
+  tituloMenu?: string;
 }
 
 /**
  * Conteúdo do menu: os itens (ou nenhum) e a frase quando a situação não tem troca. Sem posição nem comportamento: é a
  * parte que o teste lê por renderToStaticMarkup.
  */
-export function ConteudoMenuOperacional({ placa, menu, aoEscolher }: ConteudoMenuOperacionalProps) {
+export function ConteudoMenuOperacional<I extends ItemMenuVisivel>({ placa, menu, aoEscolher, tituloMenu }: ConteudoMenuOperacionalProps<I>) {
   return (
     <>
       {menu.itens.length > 0 && (
-        <div role="menu" aria-label={mensagemFrotaMenuDoVeiculo(placa)} className="flex flex-col py-1">
+        <div role="menu" aria-label={tituloMenu ?? mensagemFrotaMenuDoVeiculo(placa)} className="flex flex-col py-1">
           {menu.itens.map((item) => (
             <button
               key={item.chave}
@@ -57,7 +72,7 @@ export function ConteudoMenuOperacional({ placa, menu, aoEscolher }: ConteudoMen
   );
 }
 
-export interface MenuOperacionalVeiculoProps extends ConteudoMenuOperacionalProps {
+export interface MenuOperacionalVeiculoProps<I extends ItemMenuVisivel = ItemMenuOperacional> extends ConteudoMenuOperacionalProps<I> {
   /** Menu aberto nesta linha (o pai garante um por vez). */
   aberto: boolean;
   /**
@@ -67,6 +82,14 @@ export interface MenuOperacionalVeiculoProps extends ConteudoMenuOperacionalProp
   desabilitado: boolean;
   aoAlternar: () => void;
   aoFechar: () => void;
+  /** Nome acessível do botão (padrão: "Menu operacional do veículo {placa}"). */
+  rotuloBotao?: string;
+  /** Dica do botão, ao passar o mouse (padrão: "Menu Operacional"). */
+  dica?: string;
+  /** Tamanho do ícone de três pontos em px (padrão: 18). */
+  tamanhoIcone?: number;
+  /** Caixa do botão: `padrao` é 32 px (a frota); `compacto` é 28 px (o desenho da tela de vendas: p-1 com ícone de 20 px). */
+  tamanhoBotao?: 'padrao' | 'compacto';
 }
 
 function posicionarMenu(botao: HTMLElement, menu: HTMLElement): void {
@@ -115,7 +138,7 @@ function tratarTeclaNoMenu(evento: KeyboardEvent, cartao: HTMLElement, fechar: (
  * rolagem lateral) e a seção (que esconde o que passa) não o cortam. Fecha com Esc, com clique fora, ao rolar, ao
  * redimensionar e ao escolher um item; as setas andam pelos itens; o foco volta ao botão.
  */
-export function MenuOperacionalVeiculo({
+export function MenuOperacionalVeiculo<I extends ItemMenuVisivel>({
   placa,
   menu,
   aoEscolher,
@@ -123,7 +146,12 @@ export function MenuOperacionalVeiculo({
   desabilitado,
   aoAlternar,
   aoFechar,
-}: MenuOperacionalVeiculoProps) {
+  tituloMenu,
+  rotuloBotao,
+  dica,
+  tamanhoIcone = 18,
+  tamanhoBotao = 'padrao',
+}: MenuOperacionalVeiculoProps<I>) {
   const idMenu = useId();
   const refBotao = useRef<HTMLButtonElement>(null);
   const refMenu = useRef<HTMLElement>(null);
@@ -182,7 +210,7 @@ export function MenuOperacionalVeiculo({
     };
   }, [aberto]);
 
-  function escolher(item: ItemMenuOperacional) {
+  function escolher(item: I) {
     fecharDevolvendoFoco();
     aoEscolher(item);
   }
@@ -192,8 +220,8 @@ export function MenuOperacionalVeiculo({
       <button
         ref={refBotao}
         type="button"
-        title={MENSAGEM_FROTA_MENU_TITULO}
-        aria-label={mensagemFrotaMenuDoVeiculo(placa)}
+        title={dica ?? MENSAGEM_FROTA_MENU_TITULO}
+        aria-label={rotuloBotao ?? mensagemFrotaMenuDoVeiculo(placa)}
         aria-haspopup={menu.itens.length > 0 ? 'menu' : undefined}
         aria-expanded={aberto}
         aria-controls={aberto ? idMenu : undefined}
@@ -201,22 +229,22 @@ export function MenuOperacionalVeiculo({
         onClick={() => {
           if (!desabilitado) aoAlternar();
         }}
-        className={`inline-flex h-8 w-8 items-center justify-center rounded-sm text-texto-apoio transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-acao ${
+        className={`inline-flex ${tamanhoBotao === 'compacto' ? 'h-7 w-7' : 'h-8 w-8'} items-center justify-center rounded-sm text-texto-apoio transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-acao ${
           desabilitado ? 'cursor-not-allowed opacity-50' : 'hover:bg-steel-suave'
         }`}
       >
-        <Icone nome="more_vert" tamanho={18} />
+        <Icone nome="more_vert" tamanho={tamanhoIcone} />
       </button>
       {aberto &&
         createPortal(
           <section
             ref={refMenu}
             id={idMenu}
-            aria-label={mensagemFrotaMenuDoVeiculo(placa)}
+            aria-label={tituloMenu ?? mensagemFrotaMenuDoVeiculo(placa)}
             tabIndex={-1}
             className="fixed z-50 w-56 rounded-cartao border border-borda bg-branco shadow-elevado focus:outline-none"
           >
-            <ConteudoMenuOperacional placa={placa} menu={menu} aoEscolher={escolher} />
+            <ConteudoMenuOperacional placa={placa} menu={menu} aoEscolher={escolher} tituloMenu={tituloMenu} />
           </section>,
           document.body,
         )}

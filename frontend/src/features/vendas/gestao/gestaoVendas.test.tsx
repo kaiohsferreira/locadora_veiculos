@@ -1,8 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AvisoProvider } from '@/components/ui';
+import { AutenticacaoContexto, type AutenticacaoContextoValor } from '@/routes/autenticacao/AutenticacaoContexto';
 import { montarParametrosNegociacoes } from '@/api/gestaoVendas';
 import { FotoCapaVeiculoVenda } from '@/features/vendas/componentes/FotoCapaVeiculoVenda';
 import {
@@ -17,16 +18,22 @@ import { ErroApi } from '@/types/api';
 import type { CargoFuncionario } from '@/types/enums';
 import type { FiltroNegociacoes, Negociacao, ResumoNegociacoes } from '@/types/gestaoVendas';
 import {
+  APOIO_ETAPA,
+  GESTAO_VENDAS_CARTAO_TRANSFERENCIA_APOIO,
   GESTAO_VENDAS_CONCLUSAO_DESCRICAO,
+  GESTAO_VENDAS_DETALHE_TITULO,
   GESTAO_VENDAS_ERRO_FORMA,
   GESTAO_VENDAS_ERRO_NOTA,
   GESTAO_VENDAS_ERRO_RESUMO,
+  GESTAO_VENDAS_SEM_VENDEDOR,
   ROTULO_ETAPA,
+  textoBotaoMenuLinha,
 } from '@/lib/mensagensGestaoVendas';
 import { CartoesResumoVendas } from './CartoesResumoVendas';
 import { ConfirmarConclusaoTransferencia } from './ConfirmarConclusaoTransferencia';
 import { criarEsquemaEfetivacao, ehFormaPagamento } from './esquemaEfetivarVenda';
 import { IndicadorEtapas } from './IndicadorEtapas';
+import { JanelaDetalheNegociacao } from './JanelaDetalheNegociacao';
 import { JanelaEfetivarVenda } from './JanelaEfetivarVenda';
 import { TabelaNegociacoes } from './TabelaNegociacoes';
 import {
@@ -118,19 +125,41 @@ function consulta<T>(parcial: Record<string, unknown>): T {
   return { data: undefined, error: null, isPending: false, isError: false, isFetching: false, isPlaceholderData: false, refetch: vi.fn(), ...parcial } as unknown as T;
 }
 
-function renderizar(lista: Record<string, unknown>, rota = '/back-office/vendas'): string {
+/** Opções da tela: o resumo (padrão: os totais de RESUMO), e a sessão sem o nome da locadora. */
+interface OpcoesRenderizar {
+  resumo?: Record<string, unknown>;
+  semNomeLocadora?: boolean;
+}
+
+function renderizar(lista: Record<string, unknown>, rota = '/back-office/vendas', opcoes: OpcoesRenderizar = {}): string {
   vi.mocked(useNegociacoes).mockReturnValue(consulta(lista));
-  vi.mocked(useResumoNegociacoes).mockReturnValue(consulta({ data: RESUMO }));
+  vi.mocked(useResumoNegociacoes).mockReturnValue(consulta(opcoes.resumo ?? { data: RESUMO }));
   vi.mocked(useEfetivarVenda).mockReturnValue({ mutate: vi.fn(), reset: vi.fn(), isPending: false, error: null } as unknown as ReturnType<typeof useEfetivarVenda>);
   vi.mocked(useAlterarDocumentacaoVenda).mockReturnValue({ mutate: vi.fn(), reset: vi.fn(), isPending: false, error: null } as unknown as ReturnType<typeof useAlterarDocumentacaoVenda>);
+  // A página lê a sessão por useAutenticacao() (nome da locadora): o Provider entra aqui, como em EquipePagina.test.
+  const autenticacao: AutenticacaoContextoValor = {
+    usuario: {
+      nome: 'Marina Costa',
+      perfil: 'funcionario',
+      cargo: sessao.cargo ?? undefined,
+      ...(opcoes.semNomeLocadora ? {} : { empresaNomeFantasia: 'Rota Sul Locadora' }),
+    },
+    autenticado: true,
+    autenticacaoIgnorada: false,
+    entrar: () => undefined,
+    sair: () => undefined,
+    possuiPerfil: () => true,
+  };
   return renderToStaticMarkup(
-    <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter initialEntries={[rota]}>
-        <AvisoProvider>
-          <GestaoVendasPagina />
-        </AvisoProvider>
-      </MemoryRouter>
-    </QueryClientProvider>,
+    <AutenticacaoContexto.Provider value={autenticacao}>
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={[rota]}>
+          <AvisoProvider>
+            <GestaoVendasPagina />
+          </AvisoProvider>
+        </MemoryRouter>
+      </QueryClientProvider>
+    </AutenticacaoContexto.Provider>,
   );
 }
 
@@ -299,7 +328,7 @@ describe('GestaoVendasPagina (P6-FE-03, desenho 17)', () => {
 
   it('cartão do celular: o rótulo "Data Proposta", a data e a hora aparecem (F4)', () => {
     const html = renderToStaticMarkup(
-      <TabelaNegociacoes itens={[negociacao(1)]} carregando={false} vazio={null} avancandoVenda={null} podeOperar={false} aoEfetivar={vi.fn()} aoAvancarDocumentacao={vi.fn()} />,
+      <TabelaNegociacoes itens={[negociacao(1)]} carregando={false} vazio={null} avancandoVenda={null} podeOperar={false} aoEfetivar={vi.fn()} aoAvancarDocumentacao={vi.fn()} aoEscolherItemMenu={vi.fn()} />,
     );
     // Os cartões são a lista com o rótulo da tabela; a tabela também tem "Data Proposta", então o trecho vem só da lista.
     const inicioCartoes = html.indexOf('<ul ');
@@ -595,7 +624,7 @@ describe('regras da gestão de vendas', () => {
 
   it('data da proposta (R1): sai do instante ISO, não do texto do servidor', () => {
     const html = renderToStaticMarkup(
-      <TabelaNegociacoes itens={[negociacao(1, { dataPropostaStr: 'texto antigo qualquer' })]} carregando={false} vazio={null} avancandoVenda={null} podeOperar={false} aoEfetivar={vi.fn()} aoAvancarDocumentacao={vi.fn()} />,
+      <TabelaNegociacoes itens={[negociacao(1, { dataPropostaStr: 'texto antigo qualquer' })]} carregando={false} vazio={null} avancandoVenda={null} podeOperar={false} aoEfetivar={vi.fn()} aoAvancarDocumentacao={vi.fn()} aoEscolherItemMenu={vi.fn()} />,
     );
 
     expect(html).toMatch(/<span[^>]*>28\/11\/2026<\/span><span[^>]*>10:00<\/span>/);
@@ -622,5 +651,238 @@ describe('regras da gestão de vendas', () => {
   it('a query da API leva a etapa só quando escolhida', () => {
     expect(montarParametrosNegociacoes({ pagina: 1, tamanhoPagina: 20 })).toEqual({ pagina: 1, tamanhoPagina: 20 });
     expect(montarParametrosNegociacoes({ pagina: 2, tamanhoPagina: 10, etapa: 'CONCLUIDA' })).toEqual({ pagina: 2, tamanhoPagina: 10, etapa: 'CONCLUIDA' });
+  });
+});
+
+describe('selo do trimestre (N3)', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('com a data do navegador em novembro, mostra "Q4 Operacional" fora do título', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 10, 30));
+    const html = renderizar({ data: pagina([]) });
+
+    expect(html).toContain('Q4 Operacional');
+    expect(html).toMatch(/class="[^"]*\btext-rotulo\b[^"]*"[^>]*>Q4 Operacional</);
+    expect(html).toMatch(/<h1[^>]*>Vendas<\/h1>/);
+    expect(html).not.toMatch(/<h1[^>]*>[^<]*Q4/);
+  });
+
+  it('com a data em maio, o selo é "Q2 Operacional"', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 4, 10));
+
+    expect(renderizar({ data: pagina([]) })).toContain('Q2 Operacional');
+  });
+});
+
+describe('frase de apoio por estágio (N1)', () => {
+  it.each(ETAPAS.map((etapa) => [etapa]))('%s: mostra a sua frase e nenhuma das outras', (etapa) => {
+    const html = renderToStaticMarkup(<IndicadorEtapas etapa={etapa} />);
+
+    expect(html).toContain(APOIO_ETAPA[etapa]);
+    ETAPAS.filter((outra) => outra !== etapa).forEach((outra) => expect(html).not.toContain(APOIO_ETAPA[outra]));
+  });
+
+  it('a frase aparece na tabela e no cartão do celular: uma vez em cada lista', () => {
+    const html = renderizar({ data: pagina([negociacao(1)]) });
+
+    expect(html.split(APOIO_ETAPA.PROPOSTA_ENVIADA).length - 1).toBe(2);
+  });
+});
+
+describe('cartão Em transferência: linha de apoio (N4)', () => {
+  it('com o número do servidor, a linha "Vistoria cautelar de saída" tem o ponto laranja de 8 px e o texto apoio (AJ4, AJ6)', () => {
+    const html = renderToStaticMarkup(<CartoesResumoVendas resumo={RESUMO} carregando={false} erro={false} />);
+    // A linha inteira do cartão de transferência, do parágrafo até o fim: o ponto e o texto são dela, não do outro cartão.
+    const linha = html.match(/<p[^>]*>(?:(?!<\/p>)[\s\S])*?Vistoria cautelar de saída<\/p>/)?.[0] ?? '';
+
+    expect(linha).toContain('bg-orange-acao');
+    expect(linha).toContain('h-2 w-2');
+    expect(linha).toMatch(/\btext-apoio\b/);
+  });
+
+  it('a linha de apoio de Propostas em aberto também tem ponto de 8 px e texto apoio, e nada mais muda (AJ6)', () => {
+    const html = renderToStaticMarkup(<CartoesResumoVendas resumo={RESUMO} carregando={false} erro={false} />);
+    const linha = html.match(/<p[^>]*>(?:(?!<\/p>)[\s\S])*?R\$ 2\.450\.000,00 em pipeline<\/p>/)?.[0] ?? '';
+
+    expect(linha).toContain('h-2 w-2');
+    expect(linha).toMatch(/\btext-apoio\b/);
+    expect(linha).not.toMatch(/\btext-legenda\b/);
+  });
+
+  it('frases de apoio e linha do cartão: os textos aprovados, por extenso (AJ4)', () => {
+    expect(APOIO_ETAPA).toEqual({
+      PROPOSTA_ENVIADA: 'Aguardando efetivação da venda',
+      DOCUMENTACAO_PENDENTE: 'Aguardando emissão ATPV-e',
+      EM_TRANSFERENCIA: 'Em cartório / DETRAN',
+      CONCLUIDA: 'Transferência concluída',
+    });
+    expect(GESTAO_VENDAS_CARTAO_TRANSFERENCIA_APOIO).toBe('Vistoria cautelar de saída');
+  });
+
+  it('carregando e sem número, a linha não aparece', () => {
+    const html = renderToStaticMarkup(<CartoesResumoVendas resumo={undefined} carregando erro={false} />);
+
+    expect(html).not.toContain(GESTAO_VENDAS_CARTAO_TRANSFERENCIA_APOIO);
+  });
+
+  it('com erro e sem número, a linha não aparece (só o aviso de erro)', () => {
+    const html = renderToStaticMarkup(<CartoesResumoVendas resumo={undefined} carregando={false} erro />);
+
+    expect(html).not.toContain(GESTAO_VENDAS_CARTAO_TRANSFERENCIA_APOIO);
+    expect(html).toContain(GESTAO_VENDAS_ERRO_RESUMO);
+  });
+});
+
+describe('rodapé: estoque comercial (N5)', () => {
+  const RESUMO_COM_ESTOQUE = (veiculosAVenda: number) => ({ data: { ...RESUMO, veiculosAVenda } });
+  const COM_UMA_LINHA = { data: pagina([negociacao(1)]) };
+
+  it('com 1 unidade: o rótulo com o nome da locadora e o texto no singular', () => {
+    const html = renderizar(COM_UMA_LINHA, '/back-office/vendas', { resumo: RESUMO_COM_ESTOQUE(1) });
+
+    expect(html).toContain('Status Rota Sul Locadora:');
+    expect(html).toContain('1 unidade em estoque comercial');
+    expect(html).not.toContain('1 unidades');
+  });
+
+  it('com várias, com zero e com milhar: o número sai formatado no plural', () => {
+    expect(renderizar(COM_UMA_LINHA, '/back-office/vendas', { resumo: RESUMO_COM_ESTOQUE(12) })).toContain('12 unidades em estoque comercial');
+    expect(renderizar(COM_UMA_LINHA, '/back-office/vendas', { resumo: RESUMO_COM_ESTOQUE(0) })).toContain('0 unidades em estoque comercial');
+    expect(renderizar(COM_UMA_LINHA, '/back-office/vendas', { resumo: RESUMO_COM_ESTOQUE(1234) })).toContain('1.234 unidades em estoque comercial');
+  });
+
+  it('servidor antigo, sem o campo: o bloco não aparece', () => {
+    const html = renderizar(COM_UMA_LINHA);
+
+    expect(html).not.toContain('em estoque comercial');
+    expect(html).not.toContain('Status Rota Sul Locadora:');
+  });
+
+  it('carregando pela primeira vez, ou com erro e sem dado: o bloco não aparece, nem com zero (AJ7)', () => {
+    const carregando = renderizar(COM_UMA_LINHA, '/back-office/vendas', { resumo: { isPending: true, data: undefined } });
+    const erroSemDado = renderizar(COM_UMA_LINHA, '/back-office/vendas', { resumo: { isError: true, data: undefined } });
+
+    expect(carregando).not.toContain('em estoque comercial');
+    expect(erroSemDado).not.toContain('em estoque comercial');
+  });
+
+  it('erro de atualização com dado antigo: o bloco continua com o número, como os cartões (AJ7)', () => {
+    const html = renderizar(COM_UMA_LINHA, '/back-office/vendas', { resumo: { isError: true, ...RESUMO_COM_ESTOQUE(4) } });
+
+    expect(html).toContain('4 unidades em estoque comercial');
+  });
+
+  it('o rótulo e o valor têm o tamanho do texto "Exibindo" (corpo denso); o valor com números tabulares (AJ8)', () => {
+    const html = renderizar(COM_UMA_LINHA, '/back-office/vendas', { resumo: RESUMO_COM_ESTOQUE(2) });
+
+    expect(html).toMatch(/class="[^"]*\btext-corpo-denso\b[^"]*"[^>]*>Status Rota Sul Locadora:</);
+    expect(html).toMatch(/class="[^"]*\btext-corpo-denso\b[^"]*\btabular-nums\b[^"]*"[^>]*>2 unidades em estoque comercial</);
+  });
+
+  it('sem o nome da locadora na sessão, o rótulo é "Status do estoque:"', () => {
+    const html = renderizar(COM_UMA_LINHA, '/back-office/vendas', { resumo: RESUMO_COM_ESTOQUE(3), semNomeLocadora: true });
+
+    expect(html).toContain('Status do estoque:');
+    expect(html).toContain('3 unidades em estoque comercial');
+  });
+
+  it('o FINANCEIRO também vê o estoque (é leitura)', () => {
+    sessao.cargo = 'FINANCEIRO';
+    const html = renderizar(COM_UMA_LINHA, '/back-office/vendas', { resumo: RESUMO_COM_ESTOQUE(5) });
+
+    expect(html).toContain('5 unidades em estoque comercial');
+  });
+});
+
+describe('menu de três pontos por linha (N2)', () => {
+  const ROTULO_DO_BOTAO = textoBotaoMenuLinha('Jeep', 'Renegade Longitude', 'João Pereira');
+
+  it('VENDEDOR e ADMINISTRADOR: um botão na tabela e outro no cartão do celular, por linha', () => {
+    for (const cargo of ['VENDEDOR', 'ADMINISTRADOR'] as const) {
+      sessao.cargo = cargo;
+      const html = renderizar({ data: pagina([negociacao(1)]) });
+
+      expect(html.split(`aria-label="${ROTULO_DO_BOTAO}"`).length - 1).toBe(2);
+      expect(html).toContain('aria-haspopup="menu"');
+    }
+  });
+
+  it('o botão usa a dica "Mais ações", o ícone de 20 px e a caixa de 28 px do desenho, dentro do próprio botão (AJ1, AJ4)', () => {
+    const html = renderizar({ data: pagina([negociacao(1)]) });
+    const botao = html.match(new RegExp(`<button[^>]*aria-label="${ROTULO_DO_BOTAO}"[^>]*>[\\s\\S]*?</button>`))?.[0] ?? '';
+
+    expect(botao).toContain('title="Mais ações"');
+    expect(botao).toContain('more_vert');
+    expect(botao).toContain('font-size:20px');
+    expect(botao).toMatch(/class="[^"]*\bh-7 w-7\b/);
+  });
+
+  it('FINANCEIRO: nenhum botão de três pontos, nem na tabela nem no cartão', () => {
+    sessao.cargo = 'FINANCEIRO';
+    const html = renderizar({ data: pagina([negociacao(1)]) });
+
+    expect(html).not.toContain(ROTULO_DO_BOTAO);
+    expect(html).not.toContain('aria-haspopup="menu"');
+  });
+});
+
+describe('ícone da forma de pagamento (N10)', () => {
+  it('o consórcio usa o azul novo (text-venda-consorcio); à vista e financiamento mantêm as cores de antes', () => {
+    const html = renderizar({
+      data: pagina([
+        negociacao(2, { etapa: 'DOCUMENTACAO_PENDENTE', idVenda: 5, statusDocumentacao: 'PENDENTE', formaPagamento: 'A_VISTA' }),
+        negociacao(3, { etapa: 'DOCUMENTACAO_PENDENTE', idVenda: 6, statusDocumentacao: 'PENDENTE', formaPagamento: 'FINANCIAMENTO' }),
+        negociacao(4, { etapa: 'DOCUMENTACAO_PENDENTE', idVenda: 7, statusDocumentacao: 'PENDENTE', formaPagamento: 'CONSORCIO' }),
+      ]),
+    });
+
+    expect(html).toMatch(/class="[^"]*\btext-venda-consorcio\b[^"]*"[^>]*>verified</);
+    expect(html).not.toMatch(/class="[^"]*\btext-orange-acao\b[^"]*"[^>]*>verified</);
+    expect(html).toMatch(/class="[^"]*\btext-navy-profundo\b[^"]*"[^>]*>bolt</);
+    expect(html).toMatch(/class="[^"]*\btext-orange-acao\b[^"]*"[^>]*>account_balance</);
+    expect(html).not.toMatch(/\btext-venda-consorcio\b[^"]*"[^>]*>(bolt|account_balance)</);
+  });
+});
+
+describe('janela de detalhes da negociação (N2): só leitura', () => {
+  it('com a venda: mostra o título, a nota fiscal, a data da venda, o vendedor e a forma', () => {
+    const venda = negociacao(2, {
+      etapa: 'DOCUMENTACAO_PENDENTE',
+      idVenda: 5,
+      nomeVendedor: 'Marina Silveira',
+      formaPagamento: 'FINANCIAMENTO',
+      numeroNotaFiscal: 'NF-2026-17',
+      statusDocumentacao: 'PENDENTE',
+      dataVendaStr: '18/11/2026',
+    });
+    const html = renderToStaticMarkup(<JanelaDetalheNegociacao negociacao={venda} aoFechar={vi.fn()} />);
+
+    expect(html).toContain(GESTAO_VENDAS_DETALHE_TITULO);
+    expect(html).toContain('>Nota fiscal<');
+    expect(html).toContain('NF-2026-17');
+    expect(html).toContain('>Data da venda<');
+    expect(html).toContain('18/11/2026');
+    expect(html).toContain('Marina Silveira');
+    expect(html).toContain('Financiamento');
+    expect(html).toContain('Documentação pendente');
+  });
+
+  it('só proposta: os campos da venda mostram o valor ausente (—), e o resto vem da linha', () => {
+    const html = renderToStaticMarkup(<JanelaDetalheNegociacao negociacao={negociacao(1)} aoFechar={vi.fn()} />);
+
+    // Forma de pagamento, nota fiscal e data da venda são nulos: três "—". O vendedor sem nome mostra o texto da tabela (AJ9).
+    expect(html.match(/<dd[^>]*>—<\/dd>/g)?.length).toBe(3);
+    expect(html).toContain(GESTAO_VENDAS_SEM_VENDEDOR);
+    expect(html).toContain('R$ 104.500,00');
+    expect(html).toContain('234.***.***-89');
+    expect(html).toContain('Proposta enviada');
+  });
+
+  it('sem negociação, a janela não aparece', () => {
+    const html = renderToStaticMarkup(<JanelaDetalheNegociacao negociacao={null} aoFechar={vi.fn()} />);
+
+    expect(html).toBe('');
   });
 });

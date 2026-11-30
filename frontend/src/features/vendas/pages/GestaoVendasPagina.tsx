@@ -1,16 +1,20 @@
 import { useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Botao, EstadoErro, EstadoVazio, Icone, Paginacao, useAviso } from '@/components/ui';
 import { TrilhaBackOffice } from '@/components/TrilhaBackOffice';
 import { CartoesResumoVendas } from '@/features/vendas/gestao/CartoesResumoVendas';
 import { ConfirmarConclusaoTransferencia } from '@/features/vendas/gestao/ConfirmarConclusaoTransferencia';
+import { JanelaDetalheNegociacao } from '@/features/vendas/gestao/JanelaDetalheNegociacao';
 import { JanelaEfetivarVenda } from '@/features/vendas/gestao/JanelaEfetivarVenda';
 import {
   ETAPAS,
   escreverFiltroNegociacoes,
   exigeConfirmacao,
   lerFiltroNegociacoes,
+  negociacaoDaLista,
   OPCOES_LINHAS_POR_PAGINA,
+  trimestreDoAno,
+  type ChaveItemMenuNegociacao,
 } from '@/features/vendas/gestao/regrasGestaoVendas';
 import { TabelaNegociacoes } from '@/features/vendas/gestao/TabelaNegociacoes';
 import {
@@ -39,7 +43,12 @@ import {
   GESTAO_VENDAS_VAZIO_TITULO,
   GESTAO_VENDAS_VER_TODAS,
   ROTULO_ETAPA,
+  rotuloEstoqueComercial,
+  textoEstoqueComercial,
+  textoSeloOperacional,
 } from '@/lib/mensagensGestaoVendas';
+import { caminhoEditarVeiculo } from '@/routes/caminhos';
+import { useAutenticacao } from '@/routes/autenticacao/useAutenticacao';
 import { usePermissoes } from '@/routes/autenticacao/usePermissoes';
 import type { EfetivacaoVendaRequisicao, EtapaNegociacao, FiltroNegociacoes, Negociacao, StatusDocumentacaoVenda } from '@/types/gestaoVendas';
 
@@ -64,20 +73,40 @@ function LinhasPorPagina({ valor, aoMudar }: { valor: number; aoMudar: (linhas: 
 }
 
 /**
+ * Pílula "Status {locadora}: N unidades em estoque comercial", no meio do rodapé da tabela (N5). Só aparece em telas
+ * largas (`xl`), como no desenho. O número vem do servidor: a página não mostra zero nem número de exemplo no lugar dele.
+ */
+function PilulaEstoque({ quantidade, nomeLocadora }: { quantidade: number; nomeLocadora: string | undefined }) {
+  return (
+    <div className="hidden items-center gap-1 rounded bg-steel-suave px-4 py-1 text-texto-desenho xl:flex">
+      <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-orange-acao" />
+      <span className="text-corpo-denso font-medium">{rotuloEstoqueComercial(nomeLocadora)}</span>
+      <span className="text-corpo-denso tabular-nums text-texto-apoio">{textoEstoqueComercial(quantidade)}</span>
+    </div>
+  );
+}
+
+/**
  * P6-FE-03 · Gestão de vendas e negociações (RF-29), no back office, desenho 17_back_office_vendas_e_negocia_es. Trilha,
- * título, cartões em linha, filtro de etapa, tabela paginada no servidor com "Linhas por página", efetivação da venda a
- * partir da proposta (P6-BE-03) e avanço do estágio da documentação (P6-BE-04). Quem vê a tela: VENDEDOR, ADMINISTRADOR e
- * FINANCEIRO; quem efetiva e avança: VENDEDOR e ADMINISTRADOR (decisão M1, em `features/vendas/permissoes.ts`).
+ * título com o selo do trimestre, cartões em linha, filtro de etapa, tabela paginada no servidor com "Linhas por página" e
+ * o estoque comercial no rodapé, efetivação da venda a partir da proposta (P6-BE-03) e avanço do estágio da documentação
+ * (P6-BE-04). Cada linha tem o menu de três pontos (ver os detalhes, abrir o cadastro do veículo). Quem vê a tela: VENDEDOR,
+ * ADMINISTRADOR e FINANCEIRO; quem efetiva, avança e abre o menu: VENDEDOR e ADMINISTRADOR (decisão M1, em
+ * `features/vendas/permissoes.ts`).
  *
  * Fora do desenho por decisão do dono (M5), não por falta de dado: busca e filtros de vendedor, pagamento e mês; exportar
  * relatório; "Nova Venda / Proposta" (a venda nasce da proposta do cliente); cartão "Crédito Aprovado" e a meta do mês;
- * equipe do vendedor, WhatsApp e banco do financiamento; selo "Q4 Operacional"; "Status Pátio".
+ * equipe do vendedor, WhatsApp e banco do financiamento.
  */
 export default function GestaoVendasPagina() {
   useTituloDocumento(GESTAO_VENDAS_TITULO_DOCUMENTO);
   const aviso = useAviso();
+  const navegar = useNavigate();
+  const { usuario } = useAutenticacao();
   const { cargo } = usePermissoes();
   const podeOperar = podeOperarVendas(cargo);
+  /** Trimestre pela data do navegador, lido uma vez ao abrir a tela: "Q4 Operacional" em 30/11/2026 (N3). */
+  const [seloOperacional] = useState(() => textoSeloOperacional(trimestreDoAno(new Date())));
   const [parametros, setParametros] = useSearchParams();
   const chaveEndereco = parametros.toString();
   const filtro = useMemo(() => lerFiltroNegociacoes(new URLSearchParams(chaveEndereco)), [chaveEndereco]);
@@ -89,6 +118,8 @@ export default function GestaoVendasPagina() {
 
   const [emEfetivacao, setEmEfetivacao] = useState<Negociacao | null>(null);
   const [emConclusao, setEmConclusao] = useState<Negociacao | null>(null);
+  /** Só o id da linha aberta na janela: a linha mostrada é sempre a da lista atual (AJ3). */
+  const [idEmDetalhe, setIdEmDetalhe] = useState<number | null>(null);
   const [avancandoVenda, setAvancandoVenda] = useState<number | null>(null);
   // Os callbacks de erro são de quando o envio começou: a referência diz, no momento do erro, se a janela ainda está aberta.
   const janelaEfetivacaoAberta = useRef(false);
@@ -171,7 +202,21 @@ export default function GestaoVendasPagina() {
     );
   }
 
+  /** Item do menu de três pontos: os detalhes abrem a janela de leitura; o veículo vai ao cadastro dele na frota (N2). */
+  function escolherItemMenu(negociacao: Negociacao, chave: ChaveItemMenuNegociacao) {
+    if (chave === 'detalhes') {
+      setIdEmDetalhe(negociacao.idPropostaCompra);
+      return;
+    }
+    navegar(caminhoEditarVeiculo(negociacao.idVeiculo));
+  }
+
   const dados = consulta.data;
+  // A janela segue a linha da lista atual; se ela saiu (página, filtro, atualização), a janela fecha e o id zera (AJ3).
+  const emDetalhe = negociacaoDaLista(dados?.itens ?? [], idEmDetalhe);
+  if (idEmDetalhe !== null && emDetalhe === null) setIdEmDetalhe(null);
+  // O estoque do rodapé segue o número do servidor, como os cartões seguem o resumo: sem número, o bloco não existe (AJ7).
+  const veiculosAVenda = resumo.data?.veiculosAVenda;
   const vazio =
     filtro.etapa === undefined ? (
       <EstadoVazio icone="sell" titulo={GESTAO_VENDAS_VAZIO_TITULO} descricao={GESTAO_VENDAS_VAZIO_TEXTO} />
@@ -191,7 +236,10 @@ export default function GestaoVendasPagina() {
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-2">
         <TrilhaBackOffice itens={GESTAO_VENDAS_TRILHA} tom="acao" />
-        <h1 className="text-titulo-documentos text-texto-desenho">{GESTAO_VENDAS_TITULO}</h1>
+        <div className="flex items-baseline gap-2">
+          <h1 className="text-titulo-documentos text-texto-desenho">{GESTAO_VENDAS_TITULO}</h1>
+          <span className="rounded bg-steel-suave px-1 py-0.5 text-rotulo text-venda-selo-operacional">{seloOperacional}</span>
+        </div>
         <p className="max-w-2xl text-corpo-denso text-texto-apoio">{GESTAO_VENDAS_SUBTITULO}</p>
       </header>
 
@@ -235,6 +283,7 @@ export default function GestaoVendasPagina() {
                 podeOperar={podeOperar}
                 aoEfetivar={abrirEfetivacao}
                 aoAvancarDocumentacao={avancarDocumentacao}
+                aoEscolherItemMenu={escolherItemMenu}
               />
             </div>
             {dados && dados.total > 0 && (
@@ -246,6 +295,11 @@ export default function GestaoVendasPagina() {
                   aoMudarPagina={(pagina) => irPara({ ...filtro, pagina })}
                   desabilitada={consulta.isFetching}
                   rotuloItens={GESTAO_VENDAS_RODAPE_ITENS}
+                  centro={
+                    veiculosAVenda === undefined ? undefined : (
+                      <PilulaEstoque quantidade={veiculosAVenda} nomeLocadora={usuario?.empresaNomeFantasia} />
+                    )
+                  }
                   complemento={
                     <LinhasPorPagina valor={filtro.tamanhoPagina} aoMudar={(linhas) => irPara({ ...filtro, pagina: 1, tamanhoPagina: linhas })} />
                   }
@@ -263,6 +317,7 @@ export default function GestaoVendasPagina() {
         aoFechar={fecharEfetivacao}
         aoConfirmar={confirmarEfetivacao}
       />
+      <JanelaDetalheNegociacao negociacao={emDetalhe} aoFechar={() => setIdEmDetalhe(null)} />
       <ConfirmarConclusaoTransferencia
         negociacao={emConclusao}
         enviando={documentacao.isPending}

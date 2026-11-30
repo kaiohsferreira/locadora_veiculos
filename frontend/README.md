@@ -204,7 +204,7 @@ Importe de `@/components/ui`. Todos aceitam `className` quando indicado.
 | **Tabela\<T\>** | `colunas: ColunaTabela<T>[]` (`{ chave, titulo, renderizar(item), alinhamento?, classe?, ocultarTitulo? }`), `dados: T[]`, `obterChave(item)`, `legenda: string` (para leitores de tela), `carregando?` (linhas de esqueleto), `linhasEsqueleto?` (padrão 5), `vazio?: ReactNode` (padrão `<EstadoVazio />`). |
 | **Etiqueta** | `status: StatusDominio` (define texto e tom), `rotulo?`, `tom?`; ou etiqueta livre com `rotulo` + `tom: 'sucesso' \| 'pendente' \| 'perigo' \| 'neutro'`. Sempre exibe texto. |
 | **Modal** | `aberto`, `aoFechar()`, `titulo`, `descricao?`, `children`, `rodape?`, `tamanho?: 'pequeno' \| 'medio' \| 'grande'`, `fecharAoClicarFora?` (padrão `true`), `fechamentoBloqueado?` (trava X, Esc e clique no fundo enquanto a ação roda; o fechamento nativo reabre o diálogo). `<dialog>` nativo: foco preso, Esc fecha, foco volta ao gatilho. |
-| **Paginacao** | `pagina`, `tamanhoPagina`, `total` (do `Pagina<T>`), `aoMudarPagina(pagina)`, `desabilitada?`, `rotuloItens?` (padrão "registros"). Página começa em 1. |
+| **Paginacao** | `pagina`, `tamanhoPagina`, `total` (do `Pagina<T>`), `aoMudarPagina(pagina)`, `desabilitada?`, `rotuloItens?` (padrão "registros"), `centro?` (ReactNode, no meio do rodapé, entre o resumo e os botões). Página começa em 1. |
 | **EstadoVazio** | `titulo?` (padrão "Nenhum registro encontrado."), `descricao?`, `icone?`, `acao?: ReactNode`. |
 | **EstadoErro** | `titulo?`, `mensagem?`, `aoTentarNovamente?()` (mostra "Tentar novamente"), `tentando?`. |
 | **Esqueleto** | `className?` (tamanho e forma, ex.: `"h-4 w-32"`). |

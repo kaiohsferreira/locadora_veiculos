@@ -1,5 +1,5 @@
 import { Icone } from '@/components/ui';
-import { ROTULO_ETAPA } from '@/lib/mensagensGestaoVendas';
+import { APOIO_ETAPA, ROTULO_ETAPA } from '@/lib/mensagensGestaoVendas';
 import type { EtapaNegociacao } from '@/types/gestaoVendas';
 import { ETAPAS, ICONE_PASSO, situacaoPasso, type SituacaoPasso } from './regrasGestaoVendas';
 
@@ -29,27 +29,31 @@ function Passo({ indice, situacao }: { indice: number; situacao: SituacaoPasso }
 
 /**
  * Indicador de 4 passos do desenho 17, no lugar da etiqueta da etapa. São as quatro etapas do sistema; o rótulo da etapa
- * atual aparece ao lado do passo dela, como no desenho. Os passos são decorativos: o rótulo carrega o texto.
+ * atual aparece ao lado do passo dela, como no desenho. Os passos são decorativos: o rótulo carrega o texto. Embaixo,
+ * a frase de apoio da etapa (N1), fixa por estágio.
  */
 export function IndicadorEtapas({ etapa }: IndicadorEtapasProps) {
   return (
-    <div className="flex items-center gap-1">
-      {ETAPAS.map((passo, indice) => {
-        const situacao = situacaoPasso(etapa, indice);
-        const atual = situacao === 'atual' || situacao === 'concluido';
-        const passoFeito = situacao === 'feito' || situacao === 'concluido';
-        return (
-          <span key={passo} className="flex items-center gap-1">
-            <Passo indice={indice} situacao={situacao} />
-            {atual && (
-              <span className={`whitespace-nowrap text-micro font-semibold ${situacao === 'concluido' ? 'text-navy-profundo' : 'text-orange-acao'}`}>
-                {ROTULO_ETAPA[passo]}
-              </span>
-            )}
-            {indice < ETAPAS.length - 1 && <span className={`h-0.5 w-4 shrink-0 ${passoFeito ? 'bg-navy-profundo' : 'bg-steel-alto'}`} />}
-          </span>
-        );
-      })}
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center gap-1">
+        {ETAPAS.map((passo, indice) => {
+          const situacao = situacaoPasso(etapa, indice);
+          const atual = situacao === 'atual' || situacao === 'concluido';
+          const passoFeito = situacao === 'feito' || situacao === 'concluido';
+          return (
+            <span key={passo} className="flex items-center gap-1">
+              <Passo indice={indice} situacao={situacao} />
+              {atual && (
+                <span className={`whitespace-nowrap text-micro font-semibold ${situacao === 'concluido' ? 'text-navy-profundo' : 'text-orange-acao'}`}>
+                  {ROTULO_ETAPA[passo]}
+                </span>
+              )}
+              {indice < ETAPAS.length - 1 && <span className={`h-0.5 w-4 shrink-0 ${passoFeito ? 'bg-navy-profundo' : 'bg-steel-alto'}`} />}
+            </span>
+          );
+        })}
+      </div>
+      <span className="text-micro text-texto-apoio">{APOIO_ETAPA[etapa]}</span>
     </div>
   );
 }

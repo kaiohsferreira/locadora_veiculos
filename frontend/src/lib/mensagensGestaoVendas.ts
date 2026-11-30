@@ -2,6 +2,7 @@
  * Textos fixos da gestão de vendas e negociações (P6-FE-03, desenho 17). As mensagens de erro do servidor chegam prontas
  * (ErroApi) e são exibidas por `obterMensagemErro`.
  */
+import { formatarNumero } from '@/lib/formatters';
 import type { EtapaNegociacao, FormaPagamentoVenda, StatusDocumentacaoVenda } from '@/types/gestaoVendas';
 
 export const GESTAO_VENDAS_TITULO_DOCUMENTO = 'Vendas e negociações';
@@ -14,9 +15,37 @@ export const GESTAO_VENDAS_CARTAO_PROPOSTAS_DETALHE = 'em pipeline';
 export const GESTAO_VENDAS_CARTAO_UNIDADE = 'negociações';
 export const GESTAO_VENDAS_CARTAO_TRANSFERENCIA = 'Em transferência';
 export const GESTAO_VENDAS_CARTAO_TRANSFERENCIA_DETALHE = 'documentação em andamento';
+/** Linha de apoio do cartão "Em transferência" (N4): texto fixo do desenho, com o ponto laranja. */
+export const GESTAO_VENDAS_CARTAO_TRANSFERENCIA_APOIO = 'Vistoria cautelar de saída';
 export const GESTAO_VENDAS_CARTAO_MES = 'Vendas no mês';
 export const GESTAO_VENDAS_CARTAO_MES_DETALHE = 'vendas efetivadas';
 export const GESTAO_VENDAS_ERRO_RESUMO = 'Não foi possível carregar os totais.';
+
+/** Frase de apoio embaixo do indicador de etapas, fixa por estágio (N1). */
+export const APOIO_ETAPA: Readonly<Record<EtapaNegociacao, string>> = {
+  PROPOSTA_ENVIADA: 'Aguardando efetivação da venda',
+  DOCUMENTACAO_PENDENTE: 'Aguardando emissão ATPV-e',
+  EM_TRANSFERENCIA: 'Em cartório / DETRAN',
+  CONCLUIDA: 'Transferência concluída',
+};
+
+/** Selo ao lado do título, com o trimestre da data do navegador: "Q4 Operacional" (N3). */
+export function textoSeloOperacional(trimestre: 1 | 2 | 3 | 4): string {
+  return `Q${trimestre} Operacional`;
+}
+
+const GESTAO_VENDAS_ESTOQUE_SEM_NOME = 'Status do estoque:';
+
+/** Rótulo do rodapé: "Status Rota Sul Locadora:"; sem o nome da locadora na sessão, "Status do estoque:" (N5). */
+export function rotuloEstoqueComercial(nomeFantasia: string | undefined): string {
+  const nome = nomeFantasia?.trim();
+  return nome ? `Status ${nome}:` : GESTAO_VENDAS_ESTOQUE_SEM_NOME;
+}
+
+/** "1 unidade em estoque comercial", "0 unidades em estoque comercial", "1.234 unidades em estoque comercial" (N5). */
+export function textoEstoqueComercial(quantidade: number): string {
+  return `${formatarNumero(quantidade)} ${quantidade === 1 ? 'unidade' : 'unidades'} em estoque comercial`;
+}
 
 export const GESTAO_VENDAS_FILTRO_ETAPA = 'Etapa';
 export const GESTAO_VENDAS_FILTRO_TODAS = 'Etapa: Todas';
@@ -76,6 +105,35 @@ export const ROTULO_AVANCAR_DOCUMENTACAO: Readonly<Record<Exclude<StatusDocument
   EM_TRANSFERENCIA: 'Iniciar transferência',
   CONCLUIDA: 'Concluir transferência',
 };
+
+/** Menu de três pontos de cada linha (N2): dica do botão, itens e textos acessíveis. */
+export const GESTAO_VENDAS_MENU_DICA = 'Mais ações';
+export const GESTAO_VENDAS_MENU_DETALHES = 'Ver detalhes da negociação';
+export const GESTAO_VENDAS_MENU_VEICULO = 'Abrir cadastro do veículo';
+
+/** Nome acessível do botão de três pontos de uma linha: "Mais ações da negociação: Jeep Renegade, João Pereira". */
+export function textoBotaoMenuLinha(marca: string, modelo: string, cliente: string): string {
+  return `Mais ações da negociação: ${marca} ${modelo}, ${cliente}`;
+}
+
+/** Nome acessível do menu aberto de uma linha: "Ações da negociação de Jeep Renegade". */
+export function textoMenuLinha(marca: string, modelo: string): string {
+  return `Ações da negociação de ${marca} ${modelo}`;
+}
+
+/** Janela "Detalhes da negociação" (N2): só leitura, com os dados que a linha já tem. */
+export const GESTAO_VENDAS_DETALHE_TITULO = 'Detalhes da negociação';
+export const GESTAO_VENDAS_DETALHE_DESCRICAO = 'Consulta só de leitura, com os dados desta linha da lista.';
+export const GESTAO_VENDAS_DETALHE_PLACA = 'Placa';
+export const GESTAO_VENDAS_DETALHE_ANO = 'Ano';
+export const GESTAO_VENDAS_DETALHE_COR = 'Cor';
+export const GESTAO_VENDAS_DETALHE_CPF = 'CPF';
+export const GESTAO_VENDAS_DETALHE_ENTRADA = 'Entrada';
+export const GESTAO_VENDAS_DETALHE_PARCELAS = 'Parcelas';
+export const GESTAO_VENDAS_DETALHE_NOTA = 'Nota fiscal';
+export const GESTAO_VENDAS_DETALHE_DATA_PROPOSTA = 'Data da proposta';
+export const GESTAO_VENDAS_DETALHE_DATA_VENDA = 'Data da venda';
+export const GESTAO_VENDAS_DETALHE_ETAPA = 'Etapa';
 
 /** Nome acessível do botão "Efetivar venda" de uma linha (o veículo e o cliente identificam a proposta). */
 export function textoBotaoEfetivarLinha(marca: string, modelo: string, cliente: string): string {

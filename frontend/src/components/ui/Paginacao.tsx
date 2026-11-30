@@ -22,6 +22,10 @@ export interface PaginacaoProps extends Pick<Pagina<unknown>, 'pagina' | 'tamanh
    * componente sai como antes.
    */
   complemento?: ReactNode;
+  /**
+   * Conteúdo no meio do rodapé, entre o resumo e os botões (ex.: um selo de estoque). Sem ele, a saída é a de sempre.
+   */
+  centro?: ReactNode;
   /** Visual do rodapé. Padrão: `padrao` (as outras listas não mudam). */
   variante?: VariantePaginacao;
 }
@@ -75,6 +79,7 @@ export function Paginacao({
   desabilitada = false,
   rotuloItens = 'registros',
   complemento,
+  centro,
   variante = 'padrao',
 }: PaginacaoProps) {
   const frota = variante === 'frota';
@@ -134,6 +139,8 @@ export function Paginacao({
       ) : (
         mostrarResumo && resumo
       )}
+
+      {centro}
 
       <ul className={frota ? 'flex items-center gap-1 self-center sm:self-auto' : 'flex items-center gap-1'}>
         <li>
