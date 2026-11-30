@@ -1,0 +1,1 @@
+export const LIMITE_DIARIAS_RESERVA = 90;

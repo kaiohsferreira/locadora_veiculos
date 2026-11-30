@@ -1,0 +1,73 @@
+.cabecalho,
+.colunas {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.colunas {
+  align-items: start;
+}
+
+.somenteImpressao {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .cabecalho,
+  .colunas {
+    grid-template-columns: minmax(0, 3fr) minmax(17rem, 2fr);
+  }
+}
+
+@media print {
+  @page voucherReserva {
+    size: A4;
+    margin: 14mm;
+  }
+
+  .voucher {
+    page: voucherReserva;
+  }
+
+  /* Mantém só o voucher e seus ancestrais no fluxo do papel. */
+  :global(body):has(.voucher) :not(.voucher, .voucher *, :has(.voucher)) {
+    display: none !important;
+  }
+
+  :global(body):has(.voucher),
+  :global(body) :has(.voucher) {
+    display: block !important;
+    min-height: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #fff !important;
+  }
+
+  .voucher *,
+  .voucher {
+    color: #111 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+
+  .cabecalho,
+  .colunas {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .voucher header,
+  .voucher section {
+    break-inside: avoid;
+  }
+
+  .voucher .somenteTela {
+    display: none !important;
+  }
+
+  .somenteImpressao {
+    display: block;
+    font-weight: 700;
+  }
+}

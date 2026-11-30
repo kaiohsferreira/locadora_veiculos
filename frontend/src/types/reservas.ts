@@ -49,6 +49,11 @@ export interface ReservaCliente {
   erroFotoCapa?: string | null;
 }
 
+/** Dados consumidos na confirmação, com a duração informada pelo servidor. */
+export interface DetalheReservaCliente extends ReservaCliente {
+  diarias: number;
+}
+
 /** Parâmetros da listagem. `busca` só sai quando há termo depois de aparar. */
 export interface FiltroReservas {
   pagina: number;
@@ -59,3 +64,22 @@ export interface FiltroReservas {
 
 /** Resposta paginada de GET /api/reservas. */
 export type RespostaReservas = Pagina<ReservaCliente>;
+
+/** Entrada de POST /api/reservas (CriarReservaVO). Datas no formato AAAA-MM-DD. */
+export interface DadosCriacaoReserva {
+  idVeiculo: number;
+  dataRetirada: string;
+  dataDevolucao: string;
+}
+
+/** Corpo do 201 (ReturnReservaCriadaVO). A estimativa e o código são gerados pelo servidor. */
+export interface ReservaCriada extends DadosCriacaoReserva {
+  idReserva: number;
+  codigo: string;
+  dataRetiradaStr: string;
+  dataDevolucaoStr: string;
+  diarias: number;
+  status: 'ATIVA';
+  valorEstimado: number | null;
+  valorEstimadoStr: string;
+}
