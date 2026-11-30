@@ -28,8 +28,9 @@ namespace AutoVia.Api.Extensions
     /// AutoViaGeracaoPix (geracao de PIX de cobranca, nas rotas da locadora e do cliente; um minuto; por IP; numero em
     /// Pagamentos:LimiteGeracaoPixPorMinuto, padrao 10; o teto por cliente, TetoGeracaoPixPorCliente, e chamado pela acao
     /// depois da autenticacao e vale junto com este) e AutoViaConsultaMultas (consulta de multas da locacao, POST; um minuto;
-    /// por IP; numero em Multas:LimiteConsultaPorMinuto, padrao 10). Um valor menor ou igual a
-    /// zero cai no padrao. O IP vem do cabecalho configurado em Rede:CabecalhoIpCliente (padrao X-Real-IP,
+    /// por IP; numero em Multas:LimiteConsultaPorMinuto, padrao 10) e AutoViaWebhookPagamento (aviso do Mercado Pago que
+    /// da a baixa automatica da cobranca PIX, rota anonima; um minuto; por IP; numero em Pagamentos:LimiteWebhookPorMinuto,
+    /// padrao 120). Um valor menor ou igual a zero cai no padrao. O IP vem do cabecalho configurado em Rede:CabecalhoIpCliente (padrao X-Real-IP,
     /// um salto), lido pelo UseForwardedHeaders montado no Program; vazio desliga a leitura e vale o IP do socket.
     /// Um valor que nao e nome de cabecalho HTTP valido impede a subida da API, e com FORWARDEDHEADERS_ENABLED
     /// verdadeira a API tambem nao sobe (o host anularia o controle).
@@ -56,6 +57,7 @@ namespace AutoVia.Api.Extensions
                 int limiteListaDocumentoEquipe = LerLimite(configuration, ConstantsValues.ChaveLimiteListaDocumentoEquipe, ConstantsValues.LimiteListaDocumentoEquipePorMinutoPadrao);
                 int limiteGeracaoPix = LerLimite(configuration, ConstantsValues.ChaveLimiteGeracaoPix, ConstantsValues.LimiteGeracaoPixPorMinutoPadrao);
                 int limiteConsultaMultas = LerLimite(configuration, ConstantsValues.ChaveLimiteConsultaMultas, ConstantsValues.LimiteConsultaMultasPorMinutoPadrao);
+                int limiteWebhookPagamento = LerLimite(configuration, ConstantsValues.ChaveLimiteWebhookPagamento, ConstantsValues.LimiteWebhookPagamentoPorMinutoPadrao);
 
                 options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
@@ -70,6 +72,7 @@ namespace AutoVia.Api.Extensions
                 RegistrarPoliticaPorIp(options, ConstantsValues.PoliticaLimiteListaDocumentoEquipe, limiteListaDocumentoEquipe, TimeSpan.FromMinutes(1));
                 RegistrarPoliticaPorIp(options, ConstantsValues.PoliticaLimiteGeracaoPix, limiteGeracaoPix, TimeSpan.FromMinutes(1));
                 RegistrarPoliticaPorIp(options, ConstantsValues.PoliticaLimiteConsultaMultas, limiteConsultaMultas, TimeSpan.FromMinutes(1));
+                RegistrarPoliticaPorIp(options, ConstantsValues.PoliticaLimiteWebhookPagamento, limiteWebhookPagamento, TimeSpan.FromMinutes(1));
 
                 options.OnRejected = async (context, cancellationToken) =>
                 {

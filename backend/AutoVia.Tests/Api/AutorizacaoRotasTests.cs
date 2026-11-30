@@ -1,8 +1,11 @@
 using AutoVia.Api.Controllers;
 using AutoVia.Helpers;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.Metadata;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using System;
 using System.Reflection;
 
 namespace AutoVia.Tests.Api
@@ -220,6 +223,22 @@ namespace AutoVia.Tests.Api
             Assert.NotNull(limiteIp);
             Assert.Equal(ConstantsValues.PoliticaLimiteGeracaoPix, limiteIp!.PolicyName);
             Assert.Equal(ConstantsValues.PoliticaCliente, typeof(PagamentoClienteController).GetCustomAttribute<AuthorizeAttribute>()!.Policy);
+        }
+
+        [Fact]
+        public void PagamentoWebhook_AvisoEAnonimoComLimiteDeIpETetoDeCorpo()
+        {
+            MethodInfo acao = typeof(PagamentoWebhookController).GetMethod(nameof(PagamentoWebhookController.ReceberMercadoPago))!;
+            EnableRateLimitingAttribute? limiteIp = acao.GetCustomAttribute<EnableRateLimitingAttribute>();
+            RequestSizeLimitAttribute? tetoDeCorpo = acao.GetCustomAttribute<RequestSizeLimitAttribute>();
+
+            Assert.True(Attribute.IsDefined(acao, typeof(AllowAnonymousAttribute), true));
+            Assert.False(Attribute.IsDefined(typeof(PagamentoWebhookController), typeof(AuthorizeAttribute), true));
+            Assert.NotNull(limiteIp);
+            Assert.Equal(ConstantsValues.PoliticaLimiteWebhookPagamento, limiteIp!.PolicyName);
+            Assert.NotNull(tetoDeCorpo);
+            IRequestSizeLimitMetadata metadadoTamanho = tetoDeCorpo!;
+            Assert.Equal<long?>(ConstantsValues.TamanhoMaximoCorpoWebhookPagamento, metadadoTamanho.MaxRequestBodySize);
         }
 
         [Fact]

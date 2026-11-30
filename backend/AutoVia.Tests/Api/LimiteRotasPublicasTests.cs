@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Configuration;
 using System.Net;
+using System.Net.Http;
 using System.Reflection;
 using System.Text;
 using System.Text.Json;
@@ -152,6 +153,38 @@ namespace AutoVia.Tests.Api
         }
 
         [Fact]
+        public void ConstantesDoLimiteDoAviso_TemOsValoresDoContrato()
+        {
+            Assert.Equal("AutoViaWebhookPagamento", ConstantsValues.PoliticaLimiteWebhookPagamento);
+            Assert.Equal("Pagamentos:LimiteWebhookPorMinuto", ConstantsValues.ChaveLimiteWebhookPagamento);
+            Assert.Equal(120, ConstantsValues.LimiteWebhookPagamentoPorMinutoPadrao);
+        }
+
+        [Fact]
+        public void PoliticaDoAviso_EhAPropriaDoWebhook_EDiferenteDoLoginEDasLeituras()
+        {
+            EnableRateLimitingAttribute? limite = typeof(PagamentoWebhookController).GetMethod(nameof(PagamentoWebhookController.ReceberMercadoPago))!.GetCustomAttribute<EnableRateLimitingAttribute>();
+
+            Assert.NotNull(limite);
+            Assert.Equal(ConstantsValues.PoliticaLimiteWebhookPagamento, limite!.PolicyName);
+            Assert.NotEqual(ConstantsValues.PoliticaLimitePublico, limite.PolicyName);
+            Assert.NotEqual(ConstantsValues.PoliticaLimiteLeituraPublica, limite.PolicyName);
+        }
+
+        /// <summary>Chave ausente, zero ou negativa: o aviso cai no padrao de 120 por minuto (120 passam, a 121a responde 429).</summary>
+        [Theory]
+        [InlineData(null)]
+        [InlineData(LimiteDeZero)]
+        [InlineData(LimiteNegativo)]
+        public async Task LimiteDoAvisoSemValorValido_CaiNoPadraoDe120(string? valorConfigurado)
+        {
+            using PagamentoWebhookHttpTests.PagamentoWebhookWebFactory fabrica = new PagamentoWebhookHttpTests.PagamentoWebhookWebFactory(valorConfigurado);
+            using HttpClient cliente = fabrica.CreateClient();
+
+            await PagamentoWebhookHttpTests.AssertLimiteAsync(cliente, ConstantsValues.LimiteWebhookPagamentoPorMinutoPadrao);
+        }
+
+        [Fact]
         public async Task LoginNaoRespondeMaisEstourado_DepoisDoEstouroDasLeituras()
         {
             using LimiteLeituraWebFactory fabrica = new LimiteLeituraWebFactory(LimiteDeDoisPorMinuto);
@@ -182,6 +215,57 @@ namespace AutoVia.Tests.Api
             Assert.Equal(HttpStatusCode.TooManyRequests, terceiroLogin.StatusCode);
             Assert.Equal(HttpStatusCode.OK, busca.StatusCode);
             Assert.Equal(HttpStatusCode.OK, catalogo.StatusCode);
+        }
+
+        private const string CaminhoAvisoLimite = "/api/pagamentos/webhook/mercadopago?data.id=123456789&type=payment";
+
+        /// <summary>
+        /// Contrato testes_que_entram: gastar o contador do aviso do Mercado Pago nao afeta o login nem as buscas (politica propria).
+        /// </summary>
+        [Fact]
+        public async Task AvisoEstourado_NaoTiraOLoginNemABusca()
+        {
+            using LimiteLoginEAvisoWebFactory fabrica = new LimiteLoginEAvisoWebFactory(LimiteDoTesteAltoParaNaoInterferir.ToString(), LimiteDeDoisPorMinuto);
+            using HttpClient cliente = fabrica.CreateClient();
+            await EnviarAvisoSemAssinatura(cliente);
+            await EnviarAvisoSemAssinatura(cliente);
+            HttpResponseMessage avisoEstourado = await EnviarAvisoSemAssinatura(cliente);
+
+            HttpResponseMessage login = await PostarLoginVazio(cliente);
+            HttpResponseMessage busca = await cliente.GetAsync(CaminhoBusca);
+
+            Assert.Equal(HttpStatusCode.TooManyRequests, avisoEstourado.StatusCode);
+            Assert.NotEqual(HttpStatusCode.TooManyRequests, login.StatusCode);
+            Assert.Equal(HttpStatusCode.OK, busca.StatusCode);
+        }
+
+        /// <summary>
+        /// Contrato testes_que_entram: o login estourado nao tira o aviso do Mercado Pago (o inverso do teste acima).
+        /// </summary>
+        [Fact]
+        public async Task LoginEstourado_NaoTiraOAviso()
+        {
+            using LimiteLoginEAvisoWebFactory fabrica = new LimiteLoginEAvisoWebFactory(LimiteDeDoisPorMinuto, LimiteDoTesteAltoParaNaoInterferir.ToString());
+            using HttpClient cliente = fabrica.CreateClient();
+            await PostarLoginVazio(cliente);
+            await PostarLoginVazio(cliente);
+            HttpResponseMessage loginEstourado = await PostarLoginVazio(cliente);
+
+            HttpResponseMessage aviso = await EnviarAvisoSemAssinatura(cliente);
+
+            Assert.Equal(HttpStatusCode.TooManyRequests, loginEstourado.StatusCode);
+            Assert.NotEqual(HttpStatusCode.TooManyRequests, aviso.StatusCode);
+        }
+
+        /// <summary>Envia um aviso sem assinatura: a recusa (401) acontece antes de qualquer consulta, e o pedido conta no limite do aviso.</summary>
+        private static async Task<HttpResponseMessage> EnviarAvisoSemAssinatura(HttpClient cliente)
+        {
+            using HttpRequestMessage requisicao = new HttpRequestMessage(HttpMethod.Post, CaminhoAvisoLimite)
+            {
+                Content = new StringContent("{}", Encoding.UTF8, "application/json")
+            };
+
+            return await cliente.SendAsync(requisicao);
         }
 
         [Fact]
@@ -281,6 +365,36 @@ namespace AutoVia.Tests.Api
                 {
                     { ConstantsValues.ChaveLimitePublico, _limiteLogin },
                     { ConstantsValues.ChaveLimiteLeituraPublica, _limiteLeitura }
+                });
+            });
+        }
+    }
+
+    /// <summary>
+    /// Servidor de teste com o limite do login (Autenticacao:LimitePublicoPorMinuto) e o limite do aviso do Mercado Pago
+    /// (Pagamentos:LimiteWebhookPorMinuto), cada um no valor informado. Prova a independencia dos dois contadores.
+    /// </summary>
+    public class LimiteLoginEAvisoWebFactory : VeiculoWebFactory
+    {
+        private readonly string _limiteLogin;
+        private readonly string _limiteAviso;
+
+        public LimiteLoginEAvisoWebFactory(string limiteLogin, string limiteAviso)
+        {
+            _limiteLogin = limiteLogin;
+            _limiteAviso = limiteAviso;
+        }
+
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            base.ConfigureWebHost(builder);
+
+            builder.ConfigureAppConfiguration((contexto, configuracao) =>
+            {
+                configuracao.AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    { ConstantsValues.ChaveLimitePublico, _limiteLogin },
+                    { ConstantsValues.ChaveLimiteWebhookPagamento, _limiteAviso }
                 });
             });
         }

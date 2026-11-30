@@ -34,6 +34,9 @@ namespace AutoVia.Tests.Persistence
         private const string ColunaDeTravaNoSql = "FOR UPDATE";
         private const string ColunaQrCodeNoSql = "qr_code_base64";
         private const string TravaDoClienteNoSql = @"id_pagamento = @(\w+) AND disabled_at IS NULL AND \(EXISTS \(SELECT 1 FROM locacao l WHERE l\.id_locacao = pagamento\.id_locacao AND l\.id_cliente = @(\w+) AND l\.disabled_at IS NULL\) OR EXISTS \(SELECT 1 FROM venda vd WHERE vd\.id_venda = pagamento\.id_venda AND vd\.id_cliente = @(\w+) AND vd\.disabled_at IS NULL\)\) FOR UPDATE";
+        private const string TravaDoAvisoNoSql = @"id_pagamento = @(\w+) AND disabled_at IS NULL AND \(EXISTS \(SELECT 1 FROM locacao l WHERE l\.id_locacao = pagamento\.id_locacao AND l\.disabled_at IS NULL\) OR EXISTS \(SELECT 1 FROM venda vd WHERE vd\.id_venda = pagamento\.id_venda AND vd\.disabled_at IS NULL\)\) FOR UPDATE";
+        private const string ColunaIdEmpresaNoSql = "id_empresa";
+        private const string ColunaIdClienteNoSql = "id_cliente";
         private const string NaoRastreiaNoExpression = "AsNoTracking";
         private const string LinhaInteiraNoSql = "SELECT * FROM pagamento";
         private const string OrdemDaListaDaLocadoraNoSql = @"ORDER BY \S+\.data_vencimento, \S+\.id_pagamento\b";
@@ -196,6 +199,25 @@ namespace AutoVia.Tests.Persistence
             Assert.Equal(IdPagamentoDoTeste.ToString(), ValorDoParametro(sql, trava.Groups[1].Value));
             Assert.Equal(IdClienteDoTeste.ToString(), ValorDoParametro(sql, trava.Groups[2].Value));
             Assert.Equal(IdClienteDoTeste.ToString(), ValorDoParametro(sql, trava.Groups[3].Value));
+        }
+
+        [Fact]
+        public void ConsultaTravaPagamentoDoAviso_ForUpdateComIdSemFiltroDeLocadoraNemIdEmpresaNemIdCliente()
+        {
+            using AutoViaDbContext db = CriarDbSemContexto();
+            PagamentoRepository repositorio = new PagamentoRepository(db, new FakeLogService());
+
+            string sql = repositorio.ConsultaTravaPagamentoDoAviso(IdPagamentoDoTeste).ToQueryString();
+
+            Assert.Contains(ColunaDeTravaNoSql, sql);
+            Assert.EndsWith(ColunaDeTravaNoSql, sql.Trim(), StringComparison.Ordinal);
+            Assert.Contains(DisabledAtNulo, sql);
+            Assert.DoesNotContain(FiltroEmpresa, sql);
+            Assert.DoesNotContain(ColunaIdEmpresaNoSql, sql);
+            Assert.DoesNotContain(ColunaIdClienteNoSql, sql);
+            Match trava = Regex.Match(sql, TravaDoAvisoNoSql);
+            Assert.True(trava.Success, $"A trava do aviso deveria ter disabled_at na cobranca e na origem e FOR UPDATE. SQL: {sql}");
+            Assert.Equal(IdPagamentoDoTeste.ToString(), ValorDoParametro(sql, trava.Groups[1].Value));
         }
 
         [Fact]

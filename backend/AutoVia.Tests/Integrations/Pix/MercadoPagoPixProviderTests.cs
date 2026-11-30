@@ -6,6 +6,7 @@ using AutoVia.Integrations.Communication.Pix;
 using AutoVia.Integrations.Helpers;
 using AutoVia.Integrations.Helpers.Pix;
 using AutoVia.Integrations.Interfaces;
+using AutoVia.Integrations.Requests.Pix;
 using AutoVia.Integrations.Services.Pix;
 using AutoVia.Tests.Fakes;
 using System.Globalization;
@@ -569,6 +570,81 @@ namespace AutoVia.Tests.Integrations.Pix
             MercadoPagoPixProvider provider = CriarProvider(comunicacao, new FakeLogService());
 
             await Assert.ThrowsAsync<OperationCanceledException>(() => provider.CriarAsync(CriarConfiguracao(), CriarSolicitacao(), 3600, cancelamento.Token));
+        }
+
+        // ------------------------------------------------------------------
+        // P7-BE-03 (D1 e O-1 de 30/11/2026): piso de 30 minutos mais 60 s de folga na validade enviada.
+        // ------------------------------------------------------------------
+
+        [Theory]
+        [InlineData(900, 1860)]
+        [InlineData(1800, 1860)]
+        [InlineData(1900, 1900)]
+        [InlineData(3600, 3600)]
+        public async Task CriarAsync_ExpiracaoEnviadaRespeitaOPisoDeTrintaMinutosMaisFolga(int expiracaoPedida, int esperadoSegundos)
+        {
+            ComunicacaoRoteirizada comunicacao = new ComunicacaoRoteirizada();
+            comunicacao.Responder(201, CorpoCriacaoValido);
+            MercadoPagoPixProvider provider = CriarProvider(comunicacao, new FakeLogService());
+
+            DateTimeOffset antes = DateTimeOffset.Now;
+            await provider.CriarAsync(CriarConfiguracao(), CriarSolicitacao(), expiracaoPedida);
+            DateTimeOffset depois = DateTimeOffset.Now;
+
+            MercadoPagoCriarPagamentoRequest corpo = Assert.IsType<MercadoPagoCriarPagamentoRequest>(comunicacao.Requisicoes[0].Body);
+            DateTimeOffset expiraEnviada = DateTimeOffset.ParseExact(corpo.DateOfExpiration, ConstantsPix.MercadoPagoFormatoDataExpiracao, CultureInfo.InvariantCulture);
+
+            // A data sai com milissegundos (fff): aceita ate 1 ms abaixo do instante exato, e nunca acima do limite superior.
+            Assert.True(expiraEnviada >= antes.AddSeconds(esperadoSegundos).AddMilliseconds(-1));
+            Assert.True(expiraEnviada <= depois.AddSeconds(esperadoSegundos));
+        }
+
+        // ------------------------------------------------------------------
+        // P7-BE-03: status do Mercado Pago fora do mapa. Na consulta vira OUTRO (sem log); na criacao e no cancelamento segue 502.
+        // ------------------------------------------------------------------
+
+        [Theory]
+        [InlineData("refunded")]
+        [InlineData("in_process")]
+        [InlineData("charged_back")]
+        [InlineData("authorized")]
+        public async Task ConsultarAsync_StatusForaDoMapa_DevolveOutroSemLogDeRespostaInesperada(string status)
+        {
+            ComunicacaoRoteirizada comunicacao = new ComunicacaoRoteirizada();
+            comunicacao.Responder(200, CorpoStatus(status, null));
+            FakeLogService logService = new FakeLogService();
+            MercadoPagoPixProvider provider = CriarProvider(comunicacao, logService);
+
+            PixCobrancaResultado resultado = await provider.ConsultarAsync(CriarConfiguracao(), "42");
+
+            Assert.Equal(PixStatusCobranca.OUTRO, resultado.Status);
+            Assert.Empty(logService.Entries);
+        }
+
+        [Fact]
+        public async Task CriarAsync_StatusForaDoMapa_ContinuaRespostaInesperada()
+        {
+            ComunicacaoRoteirizada comunicacao = new ComunicacaoRoteirizada();
+            comunicacao.Responder(201, CorpoCriacaoValido.Replace("\"status\":\"pending\"", "\"status\":\"in_process\""));
+            FakeLogService logService = new FakeLogService();
+            MercadoPagoPixProvider provider = CriarProvider(comunicacao, logService);
+
+            IntegrationException excecao = await Assert.ThrowsAsync<IntegrationException>(() => provider.CriarAsync(CriarConfiguracao(), CriarSolicitacao(), 3600));
+
+            Assert.Equal(ConstantsMessage.ErroPixRespostaInesperada, excecao.Message);
+            Assert.Contains(logService.Entries, entrada => entrada.Contains(ConstantsMessage.ErroPixRespostaInesperada));
+        }
+
+        [Fact]
+        public async Task CancelarAsync_StatusForaDoMapa_ContinuaRespostaInesperada()
+        {
+            ComunicacaoRoteirizada comunicacao = new ComunicacaoRoteirizada();
+            comunicacao.Responder(200, CorpoStatus("in_process", null));
+            MercadoPagoPixProvider provider = CriarProvider(comunicacao, new FakeLogService());
+
+            IntegrationException excecao = await Assert.ThrowsAsync<IntegrationException>(() => provider.CancelarAsync(CriarConfiguracao(), "42"));
+
+            Assert.Equal(ConstantsMessage.ErroPixRespostaInesperada, excecao.Message);
         }
     }
 }

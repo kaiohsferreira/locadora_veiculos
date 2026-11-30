@@ -24,6 +24,10 @@ namespace AutoVia.Integrations.Helpers.Pix
         public const int ExpiracaoPadraoSegundos = 900;
         public const int ExpiracaoMaximaSegundos = 2592000;
 
+        // --- Piso da validade no Mercado Pago (D1 e O-1 de 30/11/2026): 30 minutos, com 60 s de folga para o relogio do provedor ---
+        public const int MercadoPagoExpiracaoMinimaSegundos = 1800;
+        public const int MercadoPagoFolgaExpiracaoSegundos = 60;
+
         // --- Limites de validacao da solicitacao ---
         public const int ReferenciaTamanhoMaximo = 64;
         public const int DescricaoTamanhoMaximo = 140;

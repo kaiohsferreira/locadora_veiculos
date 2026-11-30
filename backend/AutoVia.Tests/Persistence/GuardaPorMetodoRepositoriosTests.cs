@@ -84,6 +84,8 @@ namespace AutoVia.Tests.Persistence
                 "ConsultaTravaPagamento" + SeparadorMetodoSimbolo + "FromSql",
                 "ConsultaTravaPagamentoDoCliente" + SeparadorMetodoSimbolo + "SemEscopoEmpresa(",
                 "ConsultaTravaPagamentoDoCliente" + SeparadorMetodoSimbolo + "FromSql",
+                "ConsultaTravaPagamentoDoAviso" + SeparadorMetodoSimbolo + "SemEscopoEmpresa(",
+                "ConsultaTravaPagamentoDoAviso" + SeparadorMetodoSimbolo + "FromSql",
                 "AtualizarAtrasosTodasLocadorasAsync" + SeparadorMetodoSimbolo + "SemEscopoEmpresa(",
                 "AtualizarAtrasosTodasLocadorasAsync" + SeparadorMetodoSimbolo + "ExecuteUpdate",
                 "AtualizarAtrasosDaLocadoraAsync" + SeparadorMetodoSimbolo + "ExecuteUpdate"

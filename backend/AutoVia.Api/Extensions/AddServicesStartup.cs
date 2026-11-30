@@ -106,6 +106,7 @@ namespace AutoVia.Api.Extensions
             // --- Cobranca da locadora e do cliente (RF-31 e RF-36) ---
             services.AddScoped<IPagamentoService, PagamentoService>();
             services.AddScoped<ICobrancaPixService, CobrancaPixService>();
+            services.AddScoped<IPagamentoWebhookService, PagamentoWebhookService>();
             // Rota manual e rotina de atraso (P10, RF-34): Scoped; a rotina do sistema so e chamada pelo servico hospedado.
             services.AddScoped<IPagamentoAtrasoService, PagamentoAtrasoService>();
             services.AddScoped<IPagamentoAtrasoRotinaService, PagamentoAtrasoRotinaService>();

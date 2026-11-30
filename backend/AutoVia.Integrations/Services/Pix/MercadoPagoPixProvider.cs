@@ -37,7 +37,11 @@ namespace AutoVia.Integrations.Services.Pix
             try
             {
                 string accessToken = configuracao.GetRequired(ConstantsPix.ChaveAccessToken);
-                RequestInfo requisicao = MercadoPagoPixRequest.Criar(configuracao, accessToken, solicitacao, expiracaoSegundos, DateTime.Now);
+
+                // Piso de 30 minutos no Mercado Pago, com folga de 60 s para o relogio do provedor (D1 e O-1 de 30/11/2026).
+                // Expiracao maior que o piso segue como configurada.
+                int expiracaoEnviada = Math.Max(expiracaoSegundos, ConstantsPix.MercadoPagoExpiracaoMinimaSegundos + ConstantsPix.MercadoPagoFolgaExpiracaoSegundos);
+                RequestInfo requisicao = MercadoPagoPixRequest.Criar(configuracao, accessToken, solicitacao, expiracaoEnviada, DateTime.Now);
 
                 RequestResponse<MercadoPagoPaymentResponse> resposta = await _comunicacao.SendAsync<MercadoPagoPaymentResponse>(requisicao, cancellationToken);
                 MercadoPagoPaymentResponse pagamento = ObterPagamento(resposta, requisicao, configuracao.Codigo, null);
@@ -48,7 +52,7 @@ namespace AutoVia.Integrations.Services.Pix
                     throw new IntegrationException(configuracao.Codigo, ConstantsMessage.ErroPixRespostaInesperada);
                 }
 
-                PixCobrancaResultado resultado = MapearResultado(pagamento, resposta.StatusCode, requisicao, configuracao.Codigo);
+                PixCobrancaResultado resultado = MapearResultado(pagamento, resposta.StatusCode, requisicao, configuracao.Codigo, false);
 
                 if (string.IsNullOrWhiteSpace(resultado.CopiaECola) || string.IsNullOrWhiteSpace(resultado.QrCodeBase64))
                 {
@@ -91,7 +95,7 @@ namespace AutoVia.Integrations.Services.Pix
                 RequestResponse<MercadoPagoPaymentResponse> resposta = await _comunicacao.SendAsync<MercadoPagoPaymentResponse>(requisicao, cancellationToken);
                 MercadoPagoPaymentResponse pagamento = ObterPagamento(resposta, requisicao, configuracao.Codigo, identificadorProvedor);
 
-                return MapearResultado(pagamento, resposta.StatusCode, requisicao, configuracao.Codigo);
+                return MapearResultado(pagamento, resposta.StatusCode, requisicao, configuracao.Codigo, true);
             }
             catch (BusinessException)
             {
@@ -126,7 +130,7 @@ namespace AutoVia.Integrations.Services.Pix
                 RequestResponse<MercadoPagoPaymentResponse> resposta = await _comunicacao.SendAsync<MercadoPagoPaymentResponse>(requisicao, cancellationToken);
                 MercadoPagoPaymentResponse pagamento = ObterPagamento(resposta, requisicao, configuracao.Codigo, identificadorProvedor);
 
-                return MapearResultado(pagamento, resposta.StatusCode, requisicao, configuracao.Codigo);
+                return MapearResultado(pagamento, resposta.StatusCode, requisicao, configuracao.Codigo, false);
             }
             catch (BusinessException)
             {
@@ -222,7 +226,12 @@ namespace AutoVia.Integrations.Services.Pix
         // Mapeamento para o resultado do gateway
         // ------------------------------------------------------------------
 
-        private PixCobrancaResultado MapearResultado(MercadoPagoPaymentResponse pagamento, int statusHttp, RequestInfo requisicao, string codigo)
+        /// <summary>
+        /// Monta o resultado do gateway. Com aceitaEstadoNaoPix (so na consulta), qualquer status fora de pending, approved,
+        /// cancelled e rejected vira OUTRO, sem log: nao e pago e nao e encerrado. Na criacao e no cancelamento continua
+        /// resposta inesperada (502).
+        /// </summary>
+        private PixCobrancaResultado MapearResultado(MercadoPagoPaymentResponse pagamento, int statusHttp, RequestInfo requisicao, string codigo, bool aceitaEstadoNaoPix)
         {
             string identificador = pagamento.Id.ToString(CultureInfo.InvariantCulture);
 
@@ -233,6 +242,11 @@ namespace AutoVia.Integrations.Services.Pix
             }
 
             PixStatusCobranca? status = MapearStatus(pagamento.Status, pagamento.StatusDetail);
+
+            if (status == null && aceitaEstadoNaoPix)
+            {
+                status = PixStatusCobranca.OUTRO;
+            }
 
             if (status == null)
             {

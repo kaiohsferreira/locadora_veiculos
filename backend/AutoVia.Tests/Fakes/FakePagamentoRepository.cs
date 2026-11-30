@@ -300,6 +300,36 @@ namespace AutoVia.Tests.Fakes
             return Task.CompletedTask;
         }
 
+        /// <summary>Baixas automaticas por aviso pedidas ao repositorio (conta a chamada, mesmo quando a decisao nao grava).</summary>
+        public int BaixasPorAviso { get; private set; }
+
+        /// <summary>Quando verdadeiro, a baixa automatica por aviso falha (excecao generica, como um erro de banco).</summary>
+        public bool FalharBaixaPorAviso { get; set; }
+
+        /// <summary>Baixa automatica por aviso, como o repositorio real: a regra roda dentro da trava e so BAIXAR grava PAGO, PIX, a data e a hora.</summary>
+        public Task<(Pagamento? Pagamento, DecisaoBaixaAviso Decisao)> BaixarPorAvisoAsync(int idPagamento, AvisoPagamentoPixRegistro aviso, DateOnly dataPagamento, DateTime agora)
+        {
+            BaixasPorAviso++;
+
+            if (FalharBaixaPorAviso)
+            {
+                throw new InvalidOperationException("Falha simulada da baixa por aviso.");
+            }
+
+            Pagamento? cobranca = ConsultaBaixa(idPagamento).FirstOrDefault();
+            DecisaoBaixaAviso decisao = RegrasBaixaAutomaticaPix.Decidir(cobranca, aviso);
+
+            if (cobranca != null && decisao == DecisaoBaixaAviso.BAIXAR)
+            {
+                cobranca.Status = StatusPagamento.PAGO;
+                cobranca.DataPagamento = dataPagamento;
+                cobranca.Forma = ConstantsValues.FormaPix;
+                cobranca.UpdatedAt = agora;
+            }
+
+            return Task.FromResult<(Pagamento? Pagamento, DecisaoBaixaAviso Decisao)>((cobranca, decisao));
+        }
+
         /// <summary>Consulta base do cliente, como o repositorio real: nao desativada, origem do cliente e nao desativada.</summary>
         public IQueryable<Pagamento> ConsultaMeusPagamentos(int idCliente)
         {

@@ -469,6 +469,35 @@ namespace AutoVia.Tests.Integrations.Pix
             Assert.Equal(0, provedor.ChamadasCancelar);
         }
 
+        /// <summary>Estado OUTRO (fora do mapeado, P7-BE-03): cancelar lanca resposta inesperada e o provedor nao recebe o cancelamento.</summary>
+        [Fact]
+        public async Task CancelarCobrancaAsync_EstadoOutro_LancaRespostaInesperadaSemChamarOCancelamento()
+        {
+            ProvedorRoteirizado provedor = new ProvedorRoteirizado(ConstantsPix.ProvedorMercadoPago);
+            provedor.StatusConsulta = PixStatusCobranca.OUTRO;
+            FakeLogService logService = new FakeLogService();
+            PixGateway gateway = CriarGateway(CriarRepositorio(CriarIntegracao(ConstantsPix.ProvedorMercadoPago, AmbienteIntegracao.PRODUCAO)), logService, provedor);
+
+            IntegrationException excecao = await Assert.ThrowsAsync<IntegrationException>(() => gateway.CancelarCobrancaAsync("ID-1"));
+
+            Assert.Equal(ConstantsMessage.ErroPixRespostaInesperada, excecao.Message);
+            Assert.Equal(0, provedor.ChamadasCancelar);
+        }
+
+        /// <summary>Contrato A7: a guarda do estado OUTRO registra o estado nao mapeado, com o id do pagamento no provedor, antes do 502.</summary>
+        [Fact]
+        public async Task CancelarCobrancaAsync_EstadoOutro_RegistraOEstadoNaoMapeadoComOIdDoProvedor()
+        {
+            ProvedorRoteirizado provedor = new ProvedorRoteirizado(ConstantsPix.ProvedorMercadoPago);
+            provedor.StatusConsulta = PixStatusCobranca.OUTRO;
+            FakeLogService logService = new FakeLogService();
+            PixGateway gateway = CriarGateway(CriarRepositorio(CriarIntegracao(ConstantsPix.ProvedorMercadoPago, AmbienteIntegracao.PRODUCAO)), logService, provedor);
+
+            await Assert.ThrowsAsync<IntegrationException>(() => gateway.CancelarCobrancaAsync("ID-1"));
+
+            Assert.Contains(logService.Erros, entrada => entrada.Contains(ConstantsMessage.ErroPixRespostaInesperada, StringComparison.Ordinal) && entrada.Contains("ID-1", StringComparison.Ordinal) && entrada.Contains("OUTRO", StringComparison.Ordinal));
+        }
+
         // ------------------------------------------------------------------
         // Pagador e e-mail
         // ------------------------------------------------------------------

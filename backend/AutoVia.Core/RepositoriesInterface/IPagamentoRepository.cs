@@ -1,3 +1,4 @@
+using AutoVia.Communication.Enums;
 using AutoVia.Core.Entities.PgSql;
 using System;
 using System.Collections.Generic;
@@ -23,6 +24,13 @@ namespace AutoVia.Core.RepositoriesInterface
         /// cancelado antes no provedor (409, decisao 2 de 21/11/2026: idTransacaoCancelado, nulo quando nada foi cancelado).
         /// </summary>
         Task<Pagamento> BaixarAtomicamenteAsync(int idPagamento, string forma, DateOnly dataPagamento, DateTime agora, bool confirmarBaixaComPixGerado, string? idTransacaoCancelado);
+
+        /// <summary>
+        /// Baixa automatica por aviso do Mercado Pago (P7-BE-03, RF-33): trava a cobranca e aplica a regra pura DENTRO da trava.
+        /// So a decisao BAIXAR grava PAGO, a forma PIX, a data do pagamento e a hora de agora; qualquer outra decisao faz commit
+        /// sem escrita e so devolve a decisao. Cobranca ausente devolve (nulo, NAO_E_NOSSO), sem excecao.
+        /// </summary>
+        Task<(Pagamento? Pagamento, DecisaoBaixaAviso Decisao)> BaixarPorAvisoAsync(int idPagamento, AvisoPagamentoPixRegistro aviso, DateOnly dataPagamento, DateTime agora);
 
         /// <summary>Lista as cobrancas da locadora do contexto que atendem ao predicado, na ordem de vencimento e id, com a pagina e o total (sem o QR).</summary>
         Task<(List<PagamentoListagemRegistro> Itens, int Total)> ListarPagamentosDaLocadoraAsync(Expression<Func<Pagamento, bool>> predicado, int deslocamento, int tamanho);

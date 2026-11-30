@@ -69,9 +69,30 @@ namespace AutoVia.Tests.Fakes
             return Task.FromResult(Responder(solicitacao));
         }
 
+        /// <summary>Identificadores consultados no provedor, na ordem (o aviso do Mercado Pago consulta por id).</summary>
+        public List<string> Consultas { get; } = new List<string>();
+
+        /// <summary>Retorno da consulta por identificador. Sem ele, a consulta falha como antes (NotSupportedException).</summary>
+        public Func<string, PixCobrancaResultado>? RespostaConsulta { get; set; }
+
+        /// <summary>Excecao que a consulta lanca (ex.: NotFoundException, BusinessException ou IntegrationException do provedor).</summary>
+        public Exception? ExcecaoConsulta { get; set; }
+
         public Task<PixCobrancaResultado> ConsultarCobrancaAsync(string identificadorProvedor, CancellationToken cancellationToken = default)
         {
-            throw new NotSupportedException();
+            Consultas.Add(identificadorProvedor);
+
+            if (ExcecaoConsulta != null)
+            {
+                throw ExcecaoConsulta;
+            }
+
+            if (RespostaConsulta == null)
+            {
+                throw new NotSupportedException();
+            }
+
+            return Task.FromResult(RespostaConsulta(identificadorProvedor));
         }
 
         public Task<PixCobrancaResultado> CancelarCobrancaAsync(string identificadorProvedor, CancellationToken cancellationToken = default)

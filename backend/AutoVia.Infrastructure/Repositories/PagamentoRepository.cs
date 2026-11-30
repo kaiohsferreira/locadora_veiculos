@@ -37,6 +37,12 @@ namespace AutoVia.Infrastructure.Repositories
         /// </summary>
         private const string SqlTravaPagamentoDoCliente = "SELECT * FROM pagamento WHERE id_pagamento = {0} AND disabled_at IS NULL AND (EXISTS (SELECT 1 FROM locacao l WHERE l.id_locacao = pagamento.id_locacao AND l.id_cliente = {1} AND l.disabled_at IS NULL) OR EXISTS (SELECT 1 FROM venda vd WHERE vd.id_venda = pagamento.id_venda AND vd.id_cliente = {1} AND vd.disabled_at IS NULL)) FOR UPDATE";
 
+        /// <summary>
+        /// Trava da cobranca pelo id para o aviso do Mercado Pago (P7-BE-03): disabled_at nulo na cobranca e na origem e FOR UPDATE.
+        /// Sem locadora e sem cliente: a identidade vem do aviso assinado e confirmado no provedor.
+        /// </summary>
+        private const string SqlTravaPagamentoDoAviso = "SELECT * FROM pagamento WHERE id_pagamento = {0} AND disabled_at IS NULL AND (EXISTS (SELECT 1 FROM locacao l WHERE l.id_locacao = pagamento.id_locacao AND l.disabled_at IS NULL) OR EXISTS (SELECT 1 FROM venda vd WHERE vd.id_venda = pagamento.id_venda AND vd.disabled_at IS NULL)) FOR UPDATE";
+
         private readonly AutoViaDbContext _db;
         private readonly ILogService _logService;
 
@@ -141,6 +147,75 @@ namespace AutoVia.Infrastructure.Repositories
                     await transacao.CommitAsync();
 
                     return pagamento;
+                }
+                catch
+                {
+                    await transacao.RollbackAsync();
+                    throw;
+                }
+                finally
+                {
+                    await transacao.DisposeAsync();
+                }
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroBaixarPagamento, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Consulta nomeada da trava da baixa automatica por aviso (P7-BE-03): cobranca pelo id, com disabled_at nulo, origem
+        /// nao desativada e FOR UPDATE. Nao tem locadora no contexto; o filtro de locadora e desligado so nesta consulta,
+        /// porque a identidade vem do aviso assinado e confirmado no provedor (decisao D5 de 30/11/2026).
+        /// </summary>
+        public IQueryable<Pagamento> ConsultaTravaPagamentoDoAviso(int idPagamento)
+        {
+            try
+            {
+                IQueryable<Pagamento> consulta = _db.Pagamentos
+                    .FromSqlRaw(SqlTravaPagamentoDoAviso, idPagamento)
+                    .SemEscopoEmpresa();
+
+                return consulta;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroConsultarPagamento, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Baixa automatica por aviso do Mercado Pago (P7-BE-03, RF-33): em transacao, trava a cobranca e aplica a regra pura
+        /// DENTRO da trava. So a decisao BAIXAR grava PAGO, a forma PIX, a data do pagamento e a hora de agora; qualquer outra
+        /// decisao faz commit sem escrita. Cobranca ausente devolve (nulo, NAO_E_NOSSO), sem excecao.
+        /// </summary>
+        public async Task<(Pagamento? Pagamento, DecisaoBaixaAviso Decisao)> BaixarPorAvisoAsync(int idPagamento, AvisoPagamentoPixRegistro aviso, DateOnly dataPagamento, DateTime agora)
+        {
+            try
+            {
+                IDbContextTransaction transacao = await _db.Database.BeginTransactionAsync();
+
+                try
+                {
+                    Pagamento? cobranca = await ConsultaTravaPagamentoDoAviso(idPagamento).FirstOrDefaultAsync();
+                    DecisaoBaixaAviso decisao = RegrasBaixaAutomaticaPix.Decidir(cobranca, aviso);
+
+                    if (cobranca != null && decisao == DecisaoBaixaAviso.BAIXAR)
+                    {
+                        cobranca.Status = StatusPagamento.PAGO;
+                        cobranca.DataPagamento = dataPagamento;
+                        cobranca.Forma = ConstantsValues.FormaPix;
+                        cobranca.UpdatedAt = agora;
+
+                        await _db.SaveChangesAsync();
+                    }
+
+                    await transacao.CommitAsync();
+
+                    return (cobranca, decisao);
                 }
                 catch
                 {

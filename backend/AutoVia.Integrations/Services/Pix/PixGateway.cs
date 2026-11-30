@@ -121,6 +121,16 @@ namespace AutoVia.Integrations.Services.Pix
                     throw new BusinessException(ConstantsMessage.ErroPixCancelarCobrancaPaga);
                 }
 
+                // Estado fora do mapeado (OUTRO, P7-BE-03): nao e pago nem encerrado. Cancelar nesse estado nao e permitido:
+                // a resposta e a mesma de status nao mapeado de antes do estado novo, e o provedor nao recebe o cancelamento.
+                if (atual.Status == PixStatusCobranca.OUTRO)
+                {
+                    // Registra o estado nao mapeado com o id no provedor, para o diagnostico nao se perder (contrato A7).
+                    _logService.Write(string.Format(CultureInfo.InvariantCulture, ConstantsMessage.LogPixEstadoNaoMapeado, identificadorProvedor, atual.Status), ConstantsMessage.ErroPixRespostaInesperada, GetType().ToString());
+
+                    throw new IntegrationException(configuracao.Codigo, ConstantsMessage.ErroPixRespostaInesperada);
+                }
+
                 // Ja encerrada (cancelada, expirada ou recusada): devolve o estado atual, sem chamar o provedor.
                 if (EstadoEncerrado(atual.Status))
                 {
