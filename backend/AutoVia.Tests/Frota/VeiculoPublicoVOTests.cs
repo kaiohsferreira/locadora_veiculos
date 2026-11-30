@@ -6,7 +6,7 @@ using System.Reflection;
 namespace AutoVia.Tests.Frota
 {
     /// <summary>
-    /// Exposicao publica dos VOs das leituras de veiculo (D-14): por reflexao, os dois VOs publicos nunca ganham placa,
+    /// Exposicao publica dos VOs das leituras de veiculo (D-14): por reflexao, os VOs publicos (disponivel, catalogo e ficha de locacao) nunca ganham placa,
     /// chassi, renavam, idEmpresa, CNPJ nem endereco completo da locadora; a locadora so entra por nome fantasia, cidade e
     /// UF. Falha se alguem acrescentar um desses campos.
     /// </summary>
@@ -40,6 +40,15 @@ namespace AutoVia.Tests.Frota
             Assert.DoesNotContain("KmAtual", nomes);
             Assert.DoesNotContain("ValorVenda", nomes);
             Assert.DoesNotContain("Status", nomes);
+        }
+
+        [Fact]
+        public void ReturnVeiculoLocacaoVO_NaoExpoePlacaChassiRenavamEmpresaNemEnderecoCompleto()
+        {
+            List<string> nomes = NomesPublicos(typeof(ReturnVeiculoLocacaoVO));
+
+            Assert.Empty(NomesQueContem(nomes, NomesProibidosEmQualquerVOPublico));
+            Assert.All(CamposDaLocadora, campo => Assert.Contains(campo, nomes));
         }
 
         [Fact]
@@ -77,6 +86,7 @@ namespace AutoVia.Tests.Frota
             {
                 typeof(ReturnVeiculoDisponivelVO),
                 typeof(ReturnVeiculoCatalogoVO),
+                typeof(ReturnVeiculoLocacaoVO),
                 typeof(ReturnReservaVO),
                 typeof(ReturnReservaCriadaVO)
             };
@@ -88,6 +98,10 @@ namespace AutoVia.Tests.Frota
                 Assert.DoesNotContain(nameof(ReturnVeiculoVO.Fornecedor), nomes);
                 Assert.DoesNotContain(nameof(ReturnVeiculoVO.NumeroNotaFiscalCompra), nomes);
             }
+
+            List<string> nomesDaLocacao = NomesPublicos(typeof(ReturnVeiculoLocacaoVO));
+            Assert.DoesNotContain("KmAtual", nomesDaLocacao);
+            Assert.DoesNotContain("ValorVenda", nomesDaLocacao);
         }
     }
 }

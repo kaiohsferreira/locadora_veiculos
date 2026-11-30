@@ -85,6 +85,16 @@ namespace AutoVia.Tests.Api
         }
 
         [Fact]
+        public void PoliticaDaFichaDeLocacao_EhAPropriaDasLeiturasPublicas_EDiferenteDoLogin()
+        {
+            EnableRateLimitingAttribute? limite = LimiteDaAcao(typeof(VeiculoController).GetMethod(nameof(VeiculoController.GetParaLocacao))!);
+
+            Assert.NotNull(limite);
+            Assert.Equal(ConstantsValues.PoliticaLimiteLeituraPublica, limite.PolicyName);
+            Assert.NotEqual(ConstantsValues.PoliticaLimitePublico, limite.PolicyName);
+        }
+
+        [Fact]
         public void ClasseVeiculoController_NaoTemLimiteNaClasse_SoNaAcaoDoCatalogo()
         {
             Assert.Null(typeof(VeiculoController).GetCustomAttribute<EnableRateLimitingAttribute>());

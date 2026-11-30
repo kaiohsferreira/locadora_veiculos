@@ -34,6 +34,10 @@ namespace AutoVia.Infrastructure.Services
             {
                 throw;
             }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (Exception ex)
             {
                 _logService.Write(ex, ConstantsMessage.ErroConsultarVeiculoLocacao, GetType().ToString());

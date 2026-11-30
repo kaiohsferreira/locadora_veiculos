@@ -154,6 +154,15 @@ namespace AutoVia.Tests.Api
             Assert.True(Attribute.IsDefined(catalogo, typeof(AllowAnonymousAttribute)));
         }
 
+        /// <summary>Ficha publica de locacao (GET /api/veiculos/locacao/{id}): anonima de proposito, como a busca e o catalogo.</summary>
+        [Fact]
+        public void Veiculo_FichaDeLocacaoEAnonima()
+        {
+            MethodInfo ficha = typeof(VeiculoController).GetMethod(nameof(VeiculoController.GetParaLocacao))!;
+
+            Assert.True(Attribute.IsDefined(ficha, typeof(AllowAnonymousAttribute)));
+        }
+
         [Fact]
         public void Manutencao_ExigePoliticaGestorFrotaNaClasse()
         {

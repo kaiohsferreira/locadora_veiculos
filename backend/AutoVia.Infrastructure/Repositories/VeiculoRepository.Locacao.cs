@@ -19,6 +19,10 @@ namespace AutoVia.Infrastructure.Repositories
                     .FirstOrDefaultAsync(cancellationToken);
                 return detalhe;
             }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (Exception ex)
             {
                 _logService.Write(ex, ConstantsMessage.ErroConsultarVeiculoLocacao, GetType().ToString());
