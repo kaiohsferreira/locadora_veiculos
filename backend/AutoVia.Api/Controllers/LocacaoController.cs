@@ -69,6 +69,32 @@ namespace AutoVia.Api.Controllers
             }
         }
 
+        /// <summary>Consulta somente a configuracao publica do cartao de uma retirada elegivel.</summary>
+        [HttpGet("retirada/{idReserva:int}/cartao")]
+        [Authorize(Policy = ConstantsValues.PoliticaVerificadorCadastro)]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        [ProducesResponseType(typeof(ReturnConfiguracaoCartaoRetiradaVO), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status502BadGateway)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> GetConfiguracaoCartaoRetirada(int idReserva)
+        {
+            try
+            {
+                ReturnConfiguracaoCartaoRetiradaVO configuracao = await _locacaoService.GetConfiguracaoCartaoRetiradaAsync(idReserva);
+                return Ok(configuracao);
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroCaucaoObterConfiguracaoCartao, GetType().ToString());
+                throw;
+            }
+        }
+
         /// <summary>Consulta uma locacao ativa pelo identificador.</summary>
         [HttpGet("{id:int}")]
         [ProducesResponseType(typeof(ReturnLocacaoVO), StatusCodes.Status200OK)]

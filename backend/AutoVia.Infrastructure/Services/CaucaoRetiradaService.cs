@@ -159,7 +159,7 @@ namespace AutoVia.Infrastructure.Services
         /// GET igual ao de hoje); com a locacao ja aberta, a configuracao e os dois indicadores falsos, sem consulta e sem log
         /// (CE-5). Senao consulta a configuracao do cartao com CancellationToken.None: o modo de simulacao vem do mesmo predicado
         /// da trava do FAKE (ICaucaoProvider.SimulacaoLiberada, pelo gateway), para o GET e o POST concordarem. A falha da consulta
-        /// e tratada em ConsultarModoSimulacaoAsync e nunca derruba a leitura (degradacao parcial).
+        /// e tratada em ConsultarConfiguracaoAsync e nunca derruba a leitura (degradacao parcial).
         /// </summary>
         public async Task PreencherRetiradaAsync(ReturnRetiradaVO retorno)
         {
@@ -179,10 +179,14 @@ namespace AutoVia.Infrastructure.Services
                     return;
                 }
 
-                bool modoSimulacao = await ConsultarModoSimulacaoAsync(retorno.IdReserva);
-
+                CaucaoConfiguracaoCartao? configuracao = await ConsultarConfiguracaoAsync(retorno.IdReserva);
+                bool modoSimulacao = configuracao != null &&
+                    string.Equals(configuracao.Provedor, ConstantsCaucao.ProvedorFake, StringComparison.OrdinalIgnoreCase) && configuracao.ModoSimulacao;
+                bool cartaoRealDisponivel = configuracao != null &&
+                    string.Equals(configuracao.Provedor, ConstantsCaucao.ProvedorMercadoPago, StringComparison.OrdinalIgnoreCase) &&
+                    !string.IsNullOrWhiteSpace(configuracao.ChavePublica);
                 retorno.CaucaoModoSimulacao = modoSimulacao;
-                retorno.CaucaoDisponivel = RegrasCaucaoRetirada.CaucaoDisponivelNaRetirada(exigida, modoSimulacao);
+                retorno.CaucaoDisponivel = RegrasCaucaoRetirada.CaucaoDisponivelNaRetirada(exigida, modoSimulacao || cartaoRealDisponivel);
             }
             catch (Exception ex)
             {
@@ -192,25 +196,43 @@ namespace AutoVia.Infrastructure.Services
         }
 
         /// <summary>
-        /// Configuracao do cartao no gateway (CancellationToken.None), so para saber se a simulacao esta liberada. Qualquer falha
+        /// Configuracao do cartao no gateway (CancellationToken.None), para saber se ha simulacao liberada ou cartao real. Qualquer falha
         /// (integracao inativa, provedor desconhecido, chave publica do Mercado Pago ausente...) registra so a reserva e devolve
         /// falso: a caucao sai exigida e indisponivel e a leitura continua 200. Nada da configuracao (chave publica, provedor) sai.
         /// </summary>
-        private async Task<bool> ConsultarModoSimulacaoAsync(int idReserva)
+        private async Task<CaucaoConfiguracaoCartao?> ConsultarConfiguracaoAsync(int idReserva)
         {
             try
             {
                 CaucaoConfiguracaoCartao configuracao = await _caucaoGateway.ObterConfiguracaoCartaoAsync(CancellationToken.None);
-                bool modoSimulacao = configuracao.ModoSimulacao;
-
-                return modoSimulacao;
+                return configuracao;
             }
             catch (Exception ex)
             {
                 string registro = string.Format(CultureInfo.InvariantCulture, ConstantsMessage.LogCaucaoRetiradaConfiguracaoIndisponivel, idReserva);
                 _logService.Write(ex, registro, GetType().ToString());
 
-                return false;
+                return null;
+            }
+        }
+
+        /// <summary>Traduz a configuracao do gateway para um VO publico sem dependencia do Core em Integrations.</summary>
+        public async Task<ReturnConfiguracaoCartaoRetiradaVO> ObterConfiguracaoCartaoAsync()
+        {
+            try
+            {
+                CaucaoConfiguracaoCartao configuracao = await _caucaoGateway.ObterConfiguracaoCartaoAsync(CancellationToken.None);
+                return new ReturnConfiguracaoCartaoRetiradaVO
+                {
+                    Provedor = configuracao.Provedor,
+                    ChavePublica = configuracao.ChavePublica,
+                    ModoSimulacao = configuracao.ModoSimulacao
+                };
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroCaucaoObterConfiguracaoCartao, GetType().ToString());
+                throw;
             }
         }
 

@@ -81,3 +81,5 @@ export interface DadosCaucaoAbertura {
 export interface AbrirLocacao { idReserva: number; caucao?: DadosCaucaoAbertura; }
 /** Subconjunto usado de ReturnLocacaoVO. */
 export interface LocacaoAberta { idLocacao: number; idReserva: number; kmSaida: number; status: StatusLocacao; }
+
+export interface ConfiguracaoCartaoRetirada { provedor: string; chavePublica: string; modoSimulacao: boolean; }

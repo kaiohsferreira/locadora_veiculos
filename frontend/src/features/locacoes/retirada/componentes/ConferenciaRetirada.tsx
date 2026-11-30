@@ -22,6 +22,7 @@ const ICONE_ITEM: Readonly<Record<ItemConferencia, string>> = {
 export interface CaucaoConferenciaProps {
   /** Valor pronto do servidor, no título do item. */
   valorCaucaoStr: string;
+  cartaoReal?: ReactNode;
   /**
    * O que fica no lugar do painel (situacaoDaPreAutorizacao): PAINEL, o painel de simulação; INDISPONIVEL, o texto de
    * indisponível inteiro; SEM_PERMISSAO, o aviso de que só atendente ou administrador inicia com caução (ajuste A1).
@@ -136,7 +137,7 @@ function ItemPreAutorizacaoCaucao({ caucao }: { caucao: CaucaoConferenciaProps }
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-corpo-denso font-bold leading-snug text-texto-desenho">{M.preAutorizacaoTitulo(caucao.valorCaucaoStr)}</span>
         <span className="text-apoio text-texto-apoio">{M.preAutorizacaoDescricao}</span>
-        {caucao.situacao === 'PAINEL' ? (
+        {caucao.situacao === 'PAINEL' ? caucao.cartaoReal ?? (
           <SimulacaoCaucaoRetirada escolha={caucao.escolha} aoEscolher={caucao.aoEscolher} />
         ) : (
           <AvisoPreAutorizacao texto={caucao.situacao === 'INDISPONIVEL' ? M.caucaoIndisponivel : M.caucaoCargoSemPermissao} />

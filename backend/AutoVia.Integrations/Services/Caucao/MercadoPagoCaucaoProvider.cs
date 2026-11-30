@@ -50,6 +50,10 @@ namespace AutoVia.Integrations.Services.Caucao
         {
             try
             {
+                if (solicitacao.TokenCartao.StartsWith(ConstantsCaucao.PrefixoTokenFake, StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new BusinessException(ConstantsMessage.ErroCaucaoCartaoInvalido);
+                }
                 string accessToken = configuracao.GetRequired(ConstantsCaucao.ChaveAccessToken);
                 RequestInfo requisicao = MercadoPagoCaucaoRequest.PreAutorizar(configuracao, accessToken, solicitacao, chaveIdempotencia);
 

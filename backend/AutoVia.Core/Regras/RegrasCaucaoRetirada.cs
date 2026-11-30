@@ -92,11 +92,11 @@ namespace AutoVia.Core.Regras
 
         /// <summary>
         /// Leitura da retirada (GET): a abertura com caucao pode ser tentada pela tela quando a caucao e exigida e o provedor de
-        /// simulacao esta liberado (so a simulacao existe na tela; com o Mercado Pago configurado, a caucao aparece indisponivel).
+        /// cartao esta disponivel (simulacao liberada ou configuracao real valida).
         /// </summary>
-        public static bool CaucaoDisponivelNaRetirada(bool caucaoExigida, bool modoSimulacao)
+        public static bool CaucaoDisponivelNaRetirada(bool caucaoExigida, bool capacidadeCartao)
         {
-            bool disponivel = caucaoExigida && modoSimulacao;
+            bool disponivel = caucaoExigida && capacidadeCartao;
 
             return disponivel;
         }

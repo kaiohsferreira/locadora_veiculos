@@ -29,6 +29,21 @@ namespace AutoVia.Core.Entities.PgSql
         [Column("id_apuracao")]
         public int? IdApuracao { get; set; }
 
+        [Column("identificador_provedor")]
+        public string? IdentificadorProvedor { get; set; }
+
+        [Column("provedor_multa")]
+        public string? ProvedorMulta { get; set; }
+
+        [Column("ambiente_multa")]
+        public string? AmbienteMulta { get; set; }
+
+        [Column("data_hora_infracao")]
+        public DateTime? DataHoraInfracao { get; set; }
+
+        [Column("codigo_infracao")]
+        public string? CodigoInfracao { get; set; }
+
         public virtual ApuracaoCobrancaExtra? Apuracao { get; set; }
 
         // --- Navegacao ---

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from './client';
-import { abrirLocacao, buscarContextoRetirada, TEMPO_LIMITE_ABERTURA_COM_CAUCAO_MS } from './locacoes';
+import { abrirLocacao, buscarConfiguracaoCartaoRetirada, buscarContextoRetirada, TEMPO_LIMITE_ABERTURA_COM_CAUCAO_MS } from './locacoes';
 import { ErroApi } from '@/types/api';
 import type { DadosCaucaoAbertura } from '@/types/retirada';
 import { contextoRetiradaComCaucaoTeste, contextoRetiradaTeste } from '@/features/locacoes/retirada/contextoRetirada.fixture';
@@ -79,4 +79,10 @@ describe('contrato da retirada', () => {
     vi.mocked(api.post).mockRejectedValueOnce(erro);
     await expect(abrirLocacao({ idReserva: 8, caucao: CAUCAO })).rejects.toBe(erro);
   });
+});
+
+it('consulta configuração separada e sem cache sem enviar dados do cartão', async () => {
+  vi.mocked(api.get).mockResolvedValueOnce({ data: { provedor: 'MERCADOPAGO', chavePublica: 'TEST-public', modoSimulacao: false } });
+  await buscarConfiguracaoCartaoRetirada(8);
+  expect(api.get).toHaveBeenLastCalledWith('/api/locacoes/retirada/8/cartao', { headers: { 'Cache-Control': 'no-store' } });
 });

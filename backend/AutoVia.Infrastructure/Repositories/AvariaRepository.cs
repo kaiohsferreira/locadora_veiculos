@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace AutoVia.Infrastructure.Repositories
 {
     /// <summary>Persistencia das avarias com filtro de exclusao logica.</summary>
-    public sealed class AvariaRepository : IAvariaRepository
+    public sealed class AvariaRepository : IAvariaRepository, IAvariaPaginacaoRepository
     {
         private readonly AutoViaDbContext _db;
         private readonly ILogService _logService;
@@ -75,6 +75,44 @@ namespace AutoVia.Infrastructure.Repositories
             }
         }
 
+        /// <summary>Conta os ativos da vistoria e materializa somente a pagina solicitada.</summary>
+        public async Task<(List<Avaria> Itens, int Total)> FindPaginaAtivasByVistoriaAsync(int idVistoria, int deslocamento, int tamanhoPagina, CancellationToken cancellationToken = default)
+        {
+            try
+            {
+                IQueryable<Avaria> consulta = ConsultaAvariasAtivasDaVistoria(idVistoria)
+                    .Where(x => x.Vistoria.DisabledAt == null)
+                    .AsNoTracking();
+                int total = await consulta.CountAsync(cancellationToken);
+                List<Avaria> itens = await ConsultaPaginaAvariasAtivasDaVistoria(idVistoria, deslocamento, tamanhoPagina).ToListAsync(cancellationToken);
+                return (itens, total);
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroConsultarAvaria, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>Consulta paginada no banco, exposta para verificar SQL sem abrir conexao.</summary>
+        public IQueryable<Avaria> ConsultaPaginaAvariasAtivasDaVistoria(int idVistoria, int deslocamento, int tamanhoPagina)
+        {
+            try
+            {
+                IQueryable<Avaria> consulta = ConsultaAvariasAtivasDaVistoria(idVistoria)
+                    .Where(x => x.Vistoria.DisabledAt == null)
+                    .AsNoTracking()
+                    .OrderBy(x => x.IdAvaria)
+                    .Skip(deslocamento)
+                    .Take(tamanhoPagina);
+                return consulta;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroConsultarAvaria, GetType().ToString());
+                throw;
+            }
+        }
         public async Task<Avaria> CriarAsync(Avaria avaria, CancellationToken cancellationToken = default)
         {
             try

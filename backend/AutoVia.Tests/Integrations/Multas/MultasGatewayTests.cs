@@ -25,11 +25,13 @@ namespace AutoVia.Tests.Integrations.Multas
             public string Nome { get; }
             public MultasConsultaSolicitacao? SolicitacaoRecebida { get; private set; }
             public Exception? Falha { get; set; }
+            public Action? AoConsultar { get; set; }
             public MultasConsultaResultado Resultado { get; set; } = new MultasConsultaResultado();
 
             public Task<MultasConsultaResultado> ConsultarInfracoesAsync(ConfiguracaoIntegracao configuracao, MultasConsultaSolicitacao solicitacao, CancellationToken cancellationToken = default)
             {
                 SolicitacaoRecebida = solicitacao;
+                AoConsultar?.Invoke();
                 if (Falha != null) { throw Falha; }
                 return Task.FromResult(Resultado);
             }
@@ -42,7 +44,7 @@ namespace AutoVia.Tests.Integrations.Multas
             MultaResultado infracao = CriarInfracao("ID-1", inicio.AddDays(1));
             ProvedorRoteirizado provider = new ProvedorRoteirizado(ConstantsMultas.ProvedorFake)
             {
-                Resultado = new MultasConsultaResultado { Infracoes = new List<MultaResultado> { infracao } }
+                Resultado = new MultasConsultaResultado { Provedor = "OUTRO", Ambiente = "PRODUCAO", Simulacao = false, Infracoes = new List<MultaResultado> { infracao } }
             };
             FakeLogService log = new FakeLogService();
             MultasGateway gateway = CriarGateway(AmbienteIntegracao.SANDBOX, ConstantsMultas.ProvedorFake, log, provider);
@@ -53,6 +55,9 @@ namespace AutoVia.Tests.Integrations.Multas
             });
 
             Assert.Single(resultado.Infracoes);
+            Assert.Equal(ConstantsMultas.ProvedorFake, resultado.Provedor);
+            Assert.Equal(nameof(AmbienteIntegracao.SANDBOX), resultado.Ambiente);
+            Assert.True(resultado.Simulacao);
             Assert.Equal("ABC1231", provider.SolicitacaoRecebida?.Placa);
             Assert.Empty(log.Entries);
         }
@@ -182,7 +187,56 @@ namespace AutoVia.Tests.Integrations.Multas
             });
 
             Assert.Single(resultado.Infracoes);
+            Assert.Equal(ConstantsMultas.ProvedorFake, resultado.Provedor);
+            Assert.Equal(nameof(AmbienteIntegracao.SANDBOX), resultado.Ambiente);
+            Assert.True(resultado.Simulacao);
         }
+        [Fact]
+        public async Task Consultar_ExcecaoExternaNaoExibeTokenPlacaOuUrlNoErroNemNoLog()
+        {
+            const string segredo = "segredo-na-url-ABC1231";
+            FakeLogService log = new FakeLogService();
+            ProvedorRoteirizado provider = new ProvedorRoteirizado(ConstantsMultas.ProvedorFake)
+            { Falha = new IntegrationException(ConstantsIntegration.Multas, segredo) };
+            MultasGateway gateway = CriarGateway(AmbienteIntegracao.SANDBOX, ConstantsMultas.ProvedorFake, log, provider);
+            IntegrationException erro = await Assert.ThrowsAsync<IntegrationException>(() => gateway.ConsultarInfracoesAsync(SolicitacaoValida()));
+            Assert.Equal(ConstantsMessage.ErroMultasConsulta, erro.Message);
+            Assert.Null(erro.InnerException);
+            Assert.DoesNotContain(segredo, string.Join(" ", log.Entries));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task Consultar_CancelamentoExternoNaoExpoeMensagemNemInner(bool cancelamentoSolicitado)
+        {
+            const string segredo = "segredo-sintetico-OCE";
+            using CancellationTokenSource origem = new CancellationTokenSource();
+            FakeLogService log = new FakeLogService();
+            ProvedorRoteirizado provider = new ProvedorRoteirizado(ConstantsMultas.ProvedorFake)
+            {
+                Falha = new OperationCanceledException(segredo, new InvalidOperationException(segredo), origem.Token),
+                AoConsultar = () => { if (cancelamentoSolicitado) origem.Cancel(); }
+            };
+            MultasGateway gateway = CriarGateway(AmbienteIntegracao.SANDBOX, ConstantsMultas.ProvedorFake, log, provider);
+            Exception erro;
+            if (cancelamentoSolicitado)
+            {
+                OperationCanceledException cancelada = await Assert.ThrowsAsync<OperationCanceledException>(
+                    () => gateway.ConsultarInfracoesAsync(SolicitacaoValida(), origem.Token));
+                Assert.Equal(origem.Token, cancelada.CancellationToken);
+                erro = cancelada;
+            }
+            else
+            {
+                erro = await Assert.ThrowsAsync<IntegrationException>(
+                    () => gateway.ConsultarInfracoesAsync(SolicitacaoValida(), origem.Token));
+            }
+            Assert.DoesNotContain(segredo, erro.ToString());
+            Assert.Null(erro.InnerException);
+            Assert.DoesNotContain(segredo, string.Join(" ", log.Entries));
+        }
+
         private static MultasGateway CriarGateway(AmbienteIntegracao ambiente, string? nomeProvider, ILogService log, params IMultasProvider[] providers)
         {
             Integration integration = new Integration

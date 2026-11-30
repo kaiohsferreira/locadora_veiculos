@@ -95,6 +95,7 @@ namespace AutoVia.Integrations.Helpers.Caucao
         public const int TamanhoHashIdentificadorFake = 12;
         public const string ChavePublicaFake = "FAKE-PUBLIC-KEY";
         public const string CartaoFinalFake = "0000";
+        public const string PrefixoTokenFake = "FAKE-";
         public const string TokenFakeRecusado = "FAKE-RECUSADO";
         public const string TokenFakeAnalise = "FAKE-ANALISE";
     }

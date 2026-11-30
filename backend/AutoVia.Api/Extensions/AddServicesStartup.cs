@@ -67,6 +67,7 @@ namespace AutoVia.Api.Extensions
 
             // --- Locacao ---
             services.AddScoped<ILocacaoService, LocacaoService>();
+            services.AddScoped<IMultasLocacaoService, MultasLocacaoService>();
             // Devolucoes pendentes (GET /api/locacoes): leitura, sem trava; usa o relogio e o repositorio da requisicao.
             services.AddScoped<IDevolucoesPendentesService, DevolucoesPendentesService>();
             // Minhas locacoes do cliente (GET /api/locacoes/minhas, tela 27): leitura paginada, com capa pelo servico de capa.
@@ -76,6 +77,7 @@ namespace AutoVia.Api.Extensions
             services.AddScoped<IVistoriaService, VistoriaService>();
             services.AddScoped<IContratoLocacaoService, ContratoLocacaoService>();
             services.AddScoped<IAvariaService, AvariaService>();
+            services.AddScoped<IAvariaPaginacaoService, AvariaPaginacaoService>();
 
             // --- Autenticacao ---
             // Singleton: sem estado (hash, emissao de token); as opcoes sao registradas em AddAuthenticationJwt.

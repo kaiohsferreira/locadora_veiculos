@@ -11,6 +11,7 @@ using FluentValidation;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace AutoVia.Infrastructure.Services
@@ -193,6 +194,62 @@ namespace AutoVia.Infrastructure.Services
             {
                 _logService.Write(ex, ConstantsMessage.ErroBuscarLocacao, GetType().ToString());
                 throw;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroBuscarLocacao, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>Valida o contexto e a elegibilidade antes de consultar qualquer configuracao de cartao.</summary>
+        public async Task<ReturnConfiguracaoCartaoRetiradaVO> GetConfiguracaoCartaoRetiradaAsync(int idReserva)
+        {
+            try
+            {
+                Funcionario? funcionario = await _locacaoRepository.FindActiveFuncionarioByIdAsync(_contextoEmpresa.IdFuncionario);
+                if (funcionario == null || !funcionario.Ativo || funcionario.DisabledAt != null ||
+                    _contextoEmpresa.IdEmpresa <= 0 || funcionario.IdEmpresa != _contextoEmpresa.IdEmpresa ||
+                    !RegrasCaucaoRetirada.CargoPodeAbrirComCaucao(true, funcionario.IdEmpresa, funcionario.Cargo))
+                {
+                    throw new BusinessException(ConstantsMessage.ErroLocacaoFuncionarioNaoEncontrado);
+                }
+
+                Reserva? reserva = await _locacaoRepository.FindReservaParaRetiradaAsync(idReserva);
+                if (reserva == null || reserva.DisabledAt != null || reserva.Cliente == null ||
+                    reserva.Cliente.DisabledAt != null || reserva.Veiculo == null || reserva.Veiculo.DisabledAt != null ||
+                    reserva.Veiculo.IdEmpresa != _contextoEmpresa.IdEmpresa || reserva.Veiculo.Empresa == null ||
+                    reserva.Veiculo.Empresa.IdEmpresa != _contextoEmpresa.IdEmpresa ||
+                    !reserva.Veiculo.Empresa.Ativo || reserva.Veiculo.Empresa.DisabledAt != null)
+                {
+                    throw new NotFoundException(ConstantsMessage.ErroReservaNaoEncontrada);
+                }
+                if (!RegrasLocacao.ReservaPermiteAbrirLocacao(reserva.Status))
+                {
+                    throw new BusinessException(ConstantsMessage.ErroLocacaoReservaEstadoInvalido);
+                }
+                if (!RegrasLocacao.VeiculoPermiteAbrirLocacao(reserva.Veiculo.Status))
+                {
+                    throw new BusinessException(ConstantsMessage.ErroLocacaoVeiculoIndisponivel);
+                }
+                ClienteLocadora? cadastro = reserva.Cliente.Locadoras
+                    .Where(v => v.DisabledAt == null && v.IdCliente == reserva.IdCliente && v.IdEmpresa == _contextoEmpresa.IdEmpresa)
+                    .OrderBy(v => v.IdClienteLocadora).FirstOrDefault();
+                if (cadastro == null || cadastro.Status != StatusCadastroCliente.APROVADO)
+                {
+                    throw new BusinessException(ConstantsMessage.ErroReservaCadastroNaoAprovado);
+                }
+                bool existeLocacao = await _locacaoRepository.ExistsActiveByReservaAsync(idReserva);
+                if (existeLocacao || reserva.Locacoes.Any(l => l.DisabledAt == null && l.IdReserva == idReserva))
+                {
+                    throw new BusinessException(ConstantsMessage.ErroLocacaoReservaDuplicada);
+                }
+                if (!_caucaoRetiradaService.CaucaoExigida)
+                {
+                    throw new BusinessException(ConstantsMessage.ErroCartaoRetiradaSemCaucao);
+                }
+                ReturnConfiguracaoCartaoRetiradaVO configuracao = await _caucaoRetiradaService.ObterConfiguracaoCartaoAsync();
+                return configuracao;
             }
             catch (Exception ex)
             {

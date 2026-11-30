@@ -1,11 +1,11 @@
 import { useRef, useState, useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { enviarFotoAvaria, listarAvarias, registrarAvaria } from '@/api/avarias';
+import { enviarFotoAvaria, listarAvarias, listarAvariasPaginadas, registrarAvaria } from '@/api/avarias';
 import { buscarVeiculo } from '@/api/veiculos';
 import { obterMensagemErro } from '@/lib/erros';
 import { prepararFotoParaEnvio, criarAmbienteReducaoDoNavegador, detectarSuporteReducao, memorizarSuporteReducao } from '@/lib/reducaoFotoVeiculo';
 import { lerCabecalhoDoArquivo } from '@/lib/cabecalhoFoto';
-import { ErroApi } from '@/types/api';
+import { ErroApi, type Pagina } from '@/types/api';
 import type { AvariaRegistrada, DadosNovaAvaria } from '@/types/avarias';
 import type { VeiculoRetorno } from '@/types/veiculos';
 import { marcarAguardandoComoErro, tirarMarcadores, type ItemAvariaLocal } from './avariasVistoria';
@@ -28,6 +28,45 @@ export function useAvariasVistoria(idVistoria: number | null) {
     enabled: idVistoria !== null,
     retry: false,
   });
+}
+
+export const TAMANHO_PAGINA_AVARIAS = 20;
+export const chaveAvariasPaginadas = (idVistoria: number | null, pagina: number) =>
+  [...chaveAvarias(idVistoria), 'paginadas', pagina, TAMANHO_PAGINA_AVARIAS] as const;
+
+interface SelecaoPaginaAvarias {
+  idVistoria: number | null;
+  pagina: number;
+}
+
+/** Página da lista e da grade. O snapshot e a recuperação continuam independentes. */
+export function useAvariasPaginadasVistoria(idVistoria: number | null) {
+  const [selecao, setSelecao] = useState<SelecaoPaginaAvarias>({ idVistoria, pagina: 1 });
+  // Ajustar durante o render evita consultar/exibir a última página da vistoria anterior.
+  const pagina = selecao.idVistoria === idVistoria ? selecao.pagina : 1;
+  if (selecao.idVistoria !== idVistoria) setSelecao({ idVistoria, pagina: 1 });
+  const consulta = useQuery<Pagina<AvariaRegistrada>>({
+    queryKey: chaveAvariasPaginadas(idVistoria, pagina),
+    queryFn: () => listarAvariasPaginadas(idVistoria as number, pagina, TAMANHO_PAGINA_AVARIAS),
+    enabled: idVistoria !== null,
+    retry: false,
+    // Nunca herdar a página anterior enquanto a nova carrega ou falha.
+    placeholderData: undefined,
+  });
+  const ultimaPagina = consulta.data ? Math.max(1, Math.ceil(consulta.data.total / TAMANHO_PAGINA_AVARIAS)) : pagina;
+  const ajustando = !consulta.isError && pagina > ultimaPagina;
+  // A resposta fora da faixa corrige a seleção antes de exibir qualquer item; a próxima consulta usa a chave corrigida.
+  if (ajustando) setSelecao({ idVistoria, pagina: ultimaPagina });
+  return {
+    ...consulta,
+    data: consulta.isError || ajustando ? undefined : consulta.data,
+    isPending: consulta.isPending || ajustando,
+    pagina,
+    tamanhoPagina: TAMANHO_PAGINA_AVARIAS,
+    aoMudarPagina(novaPagina: number): void {
+      setSelecao({ idVistoria, pagina: Math.max(1, Math.trunc(novaPagina)) });
+    },
+  };
 }
 
 /** Veículo da locação, para o nome e a placa da faixa de topo. Falha não bloqueia a tela. */

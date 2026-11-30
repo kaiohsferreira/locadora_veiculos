@@ -159,11 +159,11 @@ namespace AutoVia.Tests.Locacoes
             Assert.False(recebido.CanBeCanceled);
         }
 
-        /// <summary>FAKE com a trava desligada ou Mercado Pago (sem formulario de cartao real na tela): exigida, mas indisponivel; nao e falha, entao nao registra.</summary>
+        /// <summary>FAKE com a trava desligada fica indisponivel; Mercado Pago com configuracao valida permite cartao real, sem simulacao.</summary>
         [Theory]
         [InlineData(ConstantsCaucao.ProvedorFake)]
         [InlineData(ConstantsCaucao.ProvedorMercadoPago)]
-        public async Task ComCaucaoSemSimulacaoLiberada_ExigidaMasIndisponivel_SemLog(string provedor)
+        public async Task ComCaucaoSemSimulacaoLiberada_DisponivelSomenteNoMercadoPago_SemLog(string provedor)
         {
             Cenario cenario = new Cenario(ValorDaCaucao);
             cenario.Gateway.Configuracao = new CaucaoConfiguracaoCartao { Provedor = provedor, ChavePublica = "chave-publica-de-teste", ModoSimulacao = false };
@@ -173,7 +173,7 @@ namespace AutoVia.Tests.Locacoes
             Assert.True(retorno.CaucaoExigida);
             Assert.Equal(ValorDaCaucao, retorno.ValorCaucao);
             Assert.Equal(StaticMethods.FormateToMonetary(ValorDaCaucao), retorno.ValorCaucaoStr);
-            Assert.False(retorno.CaucaoDisponivel);
+            Assert.Equal(provedor == ConstantsCaucao.ProvedorMercadoPago, retorno.CaucaoDisponivel);
             Assert.False(retorno.CaucaoModoSimulacao);
             Assert.Equal(1, cenario.Gateway.ChamadasConfiguracao);
             Assert.Empty(cenario.Log.Entries);
@@ -243,7 +243,7 @@ namespace AutoVia.Tests.Locacoes
         [Fact]
         public async Task ComCaucao_LeituraSemChavePublicaNomeDoProvedorNemIdDoProvedor()
         {
-            const string ProvedorDeTeste = "PROVEDOR-DE-TESTE-X";
+            const string ProvedorDeTeste = ConstantsCaucao.ProvedorFake;
             const string ChavePublicaDeTeste = "CHAVE-PUBLICA-DE-TESTE-X";
             Cenario cenario = new Cenario(ValorDaCaucao);
             cenario.Gateway.Configuracao = new CaucaoConfiguracaoCartao { Provedor = ProvedorDeTeste, ChavePublica = ChavePublicaDeTeste, ModoSimulacao = true };
@@ -258,6 +258,21 @@ namespace AutoVia.Tests.Locacoes
             Assert.DoesNotContain("Provedor", json);
             Assert.DoesNotContain("IdTransacao", json);
             Assert.DoesNotContain(FakeCaucaoGateway.CartaoFinalDeTeste, json);
+        }
+
+        [Fact]
+        public async Task ProvedorDesconhecidoNuncaHabilitaSimulacaoOuCartaoReal()
+        {
+            Cenario cenario = new Cenario(ValorDaCaucao);
+            cenario.Gateway.Configuracao = new CaucaoConfiguracaoCartao
+            {
+                Provedor = "PROVEDOR-DE-TESTE-X", ChavePublica = "CHAVE-PUBLICA-DE-TESTE-X", ModoSimulacao = true
+            };
+
+            ReturnRetiradaVO retorno = await cenario.LerAsync();
+
+            Assert.False(retorno.CaucaoModoSimulacao);
+            Assert.False(retorno.CaucaoDisponivel);
         }
 
         // --- Regras puras da leitura ---

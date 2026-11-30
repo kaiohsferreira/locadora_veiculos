@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { AvariaRegistrada, DadosNovaAvaria } from '@/types/avarias';
 import {
   contarPorAngulo,
+  linhasDaPaginaAvarias,
   decidirFalhaDaImagem,
   kmAcimaDaRetirada,
   numerarAvarias,
@@ -130,5 +131,26 @@ describe('Redefinir Marcadores e falha da imagem', () => {
   it('a primeira falha da imagem pede a lista de novo; a segunda vira o erro aprovado', () => {
     expect(decidirFalhaDaImagem(false)).toBe('recarregar_lista');
     expect(decidirFalhaDaImagem(true)).toBe('mostrar_erro');
+  });
+});
+
+describe('linhasDaPaginaAvarias', () => {
+  it('filtra a página sem renumerar e mantém as pendências, inclusive foto pendente fora da página', () => {
+    const gravadas = Array.from({ length: 23 }, (_, indice) => avaria(indice + 1, 'FRENTE'));
+    const linhas = numerarAvarias(gravadas, [local(1, 'foto_pendente', 2), local(2, 'erro')]);
+    const pagina = linhasDaPaginaAvarias(linhas, gravadas.slice(20), 2, 20, 23);
+    expect(pagina.map(linha => linha.avaria?.idAvaria ?? linha.local?.idAvaria)).toEqual([21, 22, 23, 2, null]);
+    expect(pagina.map(linha => linha.numero)).toEqual([20, 21, 22, 23, 24]);
+    expect(linhasDaPaginaAvarias(linhas, gravadas.slice(0, 20), 1, 20, 23).filter(linha => linha.local?.idAvaria === 2)).toHaveLength(1);
+  });
+  it('não descarta item novo do servidor ausente no snapshot e usa a foto atual da página', () => {
+    const antiga = avaria(1, 'FRENTE');
+    const nova = avaria(21, 'TRASEIRA');
+    const linhas = numerarAvarias([antiga], [local(1, 'erro')]);
+    const pagina = linhasDaPaginaAvarias(linhas, [nova], 2, 20, 21);
+    expect(pagina[0]).toMatchObject({ numero: 21, avaria: nova });
+    expect(pagina[1].numero).toBe(22);
+    const atualizada = { ...antiga, descricao: 'Atualizada' };
+    expect(linhasDaPaginaAvarias(linhas, [atualizada], 1, 20, 1)[0].avaria).toBe(atualizada);
   });
 });

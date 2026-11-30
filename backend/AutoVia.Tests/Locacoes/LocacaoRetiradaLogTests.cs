@@ -71,6 +71,11 @@ namespace AutoVia.Tests.Locacoes
                 throw new NotSupportedException();
             }
 
+            public Task<ReturnConfiguracaoCartaoRetiradaVO> GetConfiguracaoCartaoRetiradaAsync(int idReserva)
+            {
+                throw new NotSupportedException();
+            }
+
             public Task<ReturnRetiradaVO> GetRetiradaAsync(int idReserva)
             {
                 throw new NotFoundException(ConstantsMessage.ErroReservaNaoEncontrada);

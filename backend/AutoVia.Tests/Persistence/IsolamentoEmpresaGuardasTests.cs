@@ -18,7 +18,7 @@ namespace AutoVia.Tests.Persistence
     /// (ReservaRepository, VeiculoRepository.Disponibilidade, VeiculoRepository.Catalogo, LocacaoRepository,
     /// VeiculoRepository.Status, ClienteDocumentoRepository, ManutencaoRepository, PagamentoRepository e ClienteLocadoraRepository), a guarda
     /// esta em GuardaPorMetodoRepositoriosTests, que usa esta mesma lista de simbolos. VistoriaRepository e CobrancasExtrasRepository
-    /// nao tem guarda por metodo: so a contagem por arquivo, nesta classe.
+    /// e MultasLocacaoRepository nao tem guarda por metodo: so a contagem por arquivo, nesta classe.
     /// </summary>
     public class IsolamentoEmpresaGuardasTests
     {
@@ -81,6 +81,8 @@ namespace AutoVia.Tests.Persistence
         /// conexao crua do contexto (GetDbConnection), com consulta sob o filtro Empresa antes e depois da trava; so trava a linha).
         /// CobrancasExtrasRepository (conexao crua do contexto (GetDbConnection) apenas para os locks FOR UPDATE parametrizados
         /// (empresa e locacao), com o escopo validado antes da trava).
+        /// MultasLocacaoRepository (RF24: uma conexao crua para locks parametrizados VEICULO com id_empresa do contexto,
+        /// depois LOCACAO com id_veiculo bloqueado; mesma conexao/transacao e consulta EF com tenant antes/depois).
         /// ClienteLocadoraRepository (trava FOR UPDATE da linha do cliente no teto de pedidos, item 6 de 20/11; SQL provado em
         /// ClienteLocadoraConsultasSqlTests; a tabela cliente nao tem filtro Empresa, e as demais consultas do repositorio seguem pelo DbSet).
         /// PropostaCompraRepository (propostas do proprio cliente, P6-BE-02, com a posse pelo cliente do contexto; SQL provado em
@@ -98,6 +100,9 @@ namespace AutoVia.Tests.Persistence
             ["AutoVia.Infrastructure/Repositories/PropostaCompraRepository.cs"] = 1,
             // Trava por locacao, precedida e seguida de consulta sob o filtro Empresa.
             ["AutoVia.Infrastructure/Repositories/VistoriaRepository.cs"] = 1,
+            // RF24: conexao unica para locks parametrizados VEICULO (empresa do contexto) -> LOCACAO (veiculo bloqueado).
+            // Mesma transacao; consultas EF com tenant antes e depois das travas.
+            ["AutoVia.Infrastructure/Repositories/MultasLocacaoRepository.cs"] = 1,
             // RF-23: uma conexao crua compartilhada apenas pelos locks parametrizados, com escopo validado antes.
             ["AutoVia.Infrastructure/Repositories/CobrancasExtrasRepository.cs"] = 1,
             // Trava do cliente no teto de pedidos de aprovacao (item 6, 20/11): FOR UPDATE da linha do cliente, com o id por parametro.

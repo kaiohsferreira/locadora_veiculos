@@ -14,6 +14,7 @@ import { useDevolucao, useEncerrarLocacao, useRegistrarSaida } from '../hooks/us
 import { useSimulacaoEncerramento } from '../hooks/useSimulacaoEncerramento';
 import CheckoutDevolucaoPagina from './CheckoutDevolucaoPagina';
 
+vi.mock('../componentes/BlocoMultasLocacao', () => ({ BlocoMultasLocacao: () => null }));
 vi.mock('../hooks/useDevolucao', () => ({ useDevolucao: vi.fn(), useRegistrarSaida: vi.fn(), useEncerrarLocacao: vi.fn() }));
 vi.mock('../hooks/useSimulacaoEncerramento', () => ({ useSimulacaoEncerramento: vi.fn() }));
 

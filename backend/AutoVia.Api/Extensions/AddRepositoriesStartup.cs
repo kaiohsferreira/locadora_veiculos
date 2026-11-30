@@ -1,6 +1,7 @@
 using AutoVia.Infrastructure.Repositories;
 using AutoVia.Integrations.Interfaces;
 using AutoVia.Core.RepositoriesInterface;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace AutoVia.Api.Extensions
 {
@@ -51,9 +52,11 @@ namespace AutoVia.Api.Extensions
 
             // --- Locacao ---
             services.AddScoped<ILocacaoRepository, LocacaoRepository>();
+            services.AddScoped<IMultasLocacaoRepository, MultasLocacaoRepository>();
             services.AddScoped<IVistoriaRepository, VistoriaRepository>();
             services.AddScoped<IContratoLocacaoRepository, ContratoLocacaoRepository>();
             services.AddScoped<IAvariaRepository, AvariaRepository>();
+            services.AddScoped<IAvariaPaginacaoRepository>(provider => (IAvariaPaginacaoRepository)provider.GetRequiredService<IAvariaRepository>());
 
             // --- Autenticacao ---
             services.AddScoped<IAutenticacaoRepository, AutenticacaoRepository>();

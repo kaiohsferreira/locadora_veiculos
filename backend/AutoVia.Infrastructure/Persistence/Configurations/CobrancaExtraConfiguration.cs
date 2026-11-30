@@ -36,6 +36,12 @@ namespace AutoVia.Infrastructure.Persistence.Configurations
                 .HasConstraintName("fk_cobranca_locacao")
                 .OnDelete(DeleteBehavior.Cascade);
 
+            builder.Property(x => x.IdentificadorProvedor).IsRequired(false).HasMaxLength(100);
+            builder.Property(x => x.ProvedorMulta).IsRequired(false).HasMaxLength(50);
+            builder.Property(x => x.AmbienteMulta).IsRequired(false).HasMaxLength(20);
+            builder.Property(x => x.DataHoraInfracao).IsRequired(false).HasColumnType("timestamp without time zone");
+            builder.Property(x => x.CodigoInfracao).IsRequired(false).HasMaxLength(50);
+
             builder.Property(x => x.IdApuracao).IsRequired(false);
             builder.HasIndex(x => x.IdApuracao).HasDatabaseName("idx_cobranca_apuracao");
             builder.HasOne(x => x.Apuracao).WithMany(x => x.Cobrancas).HasForeignKey(x => x.IdApuracao)

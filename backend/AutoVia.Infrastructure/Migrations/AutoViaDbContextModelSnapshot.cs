@@ -546,11 +546,25 @@ namespace AutoVia.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseSerialColumn(b.Property<int>("IdCobranca"));
 
+                    b.Property<string>("AmbienteMulta")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("ambiente_multa");
+
+                    b.Property<string>("CodigoInfracao")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("codigo_infracao");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp without time zone")
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<DateTime?>("DataHoraInfracao")
+                        .HasColumnType("timestamp without time zone")
+                        .HasColumnName("data_hora_infracao");
 
                     b.Property<DateOnly>("DataLancamento")
                         .ValueGeneratedOnAdd()
@@ -574,6 +588,16 @@ namespace AutoVia.Infrastructure.Migrations
                     b.Property<int>("IdLocacao")
                         .HasColumnType("integer")
                         .HasColumnName("id_locacao");
+
+                    b.Property<string>("IdentificadorProvedor")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("identificador_provedor");
+
+                    b.Property<string>("ProvedorMulta")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("provedor_multa");
 
                     b.Property<string>("Tipo")
                         .IsRequired()
