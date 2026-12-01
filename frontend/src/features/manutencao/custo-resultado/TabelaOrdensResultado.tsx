@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Esqueleto, Icone, ImagemVeiculo } from '@/components/ui';
 import { urlDaImagem } from '@/lib/fotosVeiculo';
-import { VALOR_AUSENTE, formatarPlaca } from '@/lib/formatters';
+import { VALOR_AUSENTE, formatarPlaca, formatarQuilometragem } from '@/lib/formatters';
 import {
   MENSAGEM_CUSTO_COLUNA_ACOES,
   MENSAGEM_CUSTO_COLUNA_CUSTO,
@@ -135,6 +135,11 @@ function CelulaTipo({ tipo, descricao }: { tipo: TipoManutencao; descricao: stri
   );
 }
 
+/** Quilometragem da ordem só quando é um número finito. Sem ela, o trecho ao lado da placa não aparece. */
+function quilometragemValida(valor: number | null | undefined): valor is number {
+  return typeof valor === 'number' && Number.isFinite(valor);
+}
+
 function LinhaOrdemResultado({
   ordem,
   aoFalharFotoCapa,
@@ -163,6 +168,9 @@ function LinhaOrdemResultado({
               <span className="inline-flex items-center rounded-sm bg-steel-suave px-1.5 py-0.5 text-micro font-bold tracking-widest text-texto-desenho shadow-sm">
                 {formatarPlaca(ordem.placa)}
               </span>
+              {quilometragemValida(ordem.kmRegistrado) && (
+                <span className="whitespace-nowrap text-micro text-texto-apoio">{formatarQuilometragem(ordem.kmRegistrado)}</span>
+              )}
               <span className="text-micro text-contorno">{mensagemManutencaoOs(ordem.idManutencao)}</span>
             </div>
           </div>

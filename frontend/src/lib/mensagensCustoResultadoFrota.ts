@@ -142,6 +142,14 @@ export const MENSAGEM_CUSTO_BUSCA_ROTULO = 'Buscar por placa, OS ou modelo';
 export const MENSAGEM_CUSTO_TIPO_GRUPO = 'Tipo de ordem';
 export const MENSAGEM_CUSTO_TIPO_PREVENTIVAS = 'Preventivas';
 export const MENSAGEM_CUSTO_TIPO_CORRETIVAS = 'Corretivas';
+/**
+ * Rótulo do filtro com o número entre parênteses: "Preventivas (2)", "Todas (1.234)". Sem número (null ou vazio, enquanto a
+ * contagem carrega ou se falhou), só o rótulo. `totalTexto` já vem formatado em pt-BR.
+ */
+export function mensagemCustoFiltroComTotal(rotulo: string, totalTexto: string | null): string {
+  if (totalTexto === null || totalTexto.trim() === '') return rotulo;
+  return `${rotulo} (${totalTexto})`;
+}
 /** Trocado de "Custo Estimado" (desenho): o custo é o real, nulo enquanto a ordem está aberta. */
 export const MENSAGEM_CUSTO_COLUNA_CUSTO = 'Custo';
 /** Oitava coluna da tabela (desenho): botão "Encerrar OS" nas ordens abertas. */

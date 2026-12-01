@@ -11,7 +11,21 @@ import {
   mensagemCustoVeiculosDaFrota,
   mensagemCustoVsAnterior,
   mensagemCustoNumeroOrdem,
+  mensagemCustoFiltroComTotal,
 } from '@/lib/mensagensCustoResultadoFrota';
+
+describe('rótulo do filtro com o número', () => {
+  it('com número, o número entre parênteses depois do rótulo', () => {
+    expect(mensagemCustoFiltroComTotal('Preventivas', '2')).toBe('Preventivas (2)');
+    expect(mensagemCustoFiltroComTotal('Todas', '1.234')).toBe('Todas (1.234)');
+  });
+
+  it('sem número (null ou vazio), só o rótulo', () => {
+    expect(mensagemCustoFiltroComTotal('Corretivas', null)).toBe('Corretivas');
+    expect(mensagemCustoFiltroComTotal('Corretivas', '')).toBe('Corretivas');
+    expect(mensagemCustoFiltroComTotal('Corretivas', '   ')).toBe('Corretivas');
+  });
+});
 
 describe('número da ordem no botão Encerrar OS', () => {
   it('usa o mesmo formato da tela 14: "#8841"', () => {

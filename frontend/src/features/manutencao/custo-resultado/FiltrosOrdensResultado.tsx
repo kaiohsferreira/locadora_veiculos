@@ -1,33 +1,44 @@
 import { Campo, Icone } from '@/components/ui';
+import { formatarNumero } from '@/lib/formatters';
 import {
   MENSAGEM_CUSTO_BUSCA,
   MENSAGEM_CUSTO_BUSCA_ROTULO,
   MENSAGEM_CUSTO_TIPO_CORRETIVAS,
   MENSAGEM_CUSTO_TIPO_GRUPO,
   MENSAGEM_CUSTO_TIPO_PREVENTIVAS,
+  mensagemCustoFiltroComTotal,
 } from '@/lib/mensagensCustoResultadoFrota';
 import { MENSAGEM_MANUTENCAO_TIPO_TODAS } from '@/lib/mensagens';
 import { TAMANHO_MAXIMO_BUSCA_MANUTENCAO } from '@/features/manutencao/listagem/filtrosManutencao';
+import type { ContagemOrdensPorTipo } from '@/features/manutencao/hooks/useContagemOrdensPorTipo';
 import type { TipoManutencao } from '@/types/enums';
 
-const OPCOES_TIPO: readonly { valor: TipoManutencao | ''; rotulo: string }[] = [
-  { valor: '', rotulo: MENSAGEM_MANUTENCAO_TIPO_TODAS },
-  { valor: 'PREVENTIVA', rotulo: MENSAGEM_CUSTO_TIPO_PREVENTIVAS },
-  { valor: 'CORRETIVA', rotulo: MENSAGEM_CUSTO_TIPO_CORRETIVAS },
-];
+interface OpcaoTipo {
+  valor: TipoManutencao | '';
+  rotulo: string;
+  total: number | null;
+}
 
 export interface FiltrosOrdensResultadoProps {
   busca: string;
   aoMudarBusca: (busca: string) => void;
   tipo: TipoManutencao | '';
   aoMudarTipo: (tipo: TipoManutencao | '') => void;
+  /** Números dos filtros (com a busca aplicada). Nulo enquanto carrega ou quando a contagem falhou: o filtro sem número. */
+  contagens: ContagemOrdensPorTipo;
 }
 
 /**
  * Busca e chips de tipo da tabela de ordens (desenho 10): busca por placa, OS ou modelo; chips Todas, Preventivas e
- * Corretivas. Sem os chips de Sinistros e Garantia, que não existem no sistema.
+ * Corretivas, cada um com o número de ordens entre parênteses. Sem os chips de Sinistros e Garantia, que não existem no sistema.
  */
-export function FiltrosOrdensResultado({ busca, aoMudarBusca, tipo, aoMudarTipo }: FiltrosOrdensResultadoProps) {
+export function FiltrosOrdensResultado({ busca, aoMudarBusca, tipo, aoMudarTipo, contagens }: FiltrosOrdensResultadoProps) {
+  const opcoes: readonly OpcaoTipo[] = [
+    { valor: '', rotulo: MENSAGEM_MANUTENCAO_TIPO_TODAS, total: contagens.todas },
+    { valor: 'PREVENTIVA', rotulo: MENSAGEM_CUSTO_TIPO_PREVENTIVAS, total: contagens.preventivas },
+    { valor: 'CORRETIVA', rotulo: MENSAGEM_CUSTO_TIPO_CORRETIVAS, total: contagens.corretivas },
+  ];
+
   return (
     <div className="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-center">
       <div className="w-full md:w-80">
@@ -46,19 +57,20 @@ export function FiltrosOrdensResultado({ busca, aoMudarBusca, tipo, aoMudarTipo 
       </div>
 
       <fieldset aria-label={MENSAGEM_CUSTO_TIPO_GRUPO} className="flex flex-wrap items-center gap-1">
-        {OPCOES_TIPO.map((opcao) => {
+        {opcoes.map((opcao) => {
           const ativo = opcao.valor === tipo;
+          const totalTexto = opcao.total === null ? null : formatarNumero(opcao.total);
           return (
             <button
               key={opcao.rotulo}
               type="button"
               aria-pressed={ativo}
               onClick={() => aoMudarTipo(opcao.valor)}
-              className={`h-9 rounded px-3 text-rotulo transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-acao ${
+              className={`h-9 whitespace-nowrap rounded px-3 text-rotulo transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-acao ${
                 ativo ? 'bg-steel-suave font-semibold text-texto-desenho' : 'font-medium text-texto-apoio hover:bg-steel-fundo'
               }`}
             >
-              {opcao.rotulo}
+              {mensagemCustoFiltroComTotal(opcao.rotulo, totalTexto)}
             </button>
           );
         })}

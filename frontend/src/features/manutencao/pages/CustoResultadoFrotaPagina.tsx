@@ -26,6 +26,7 @@ import type { ManutencaoListaRetorno } from '@/types/manutencao';
 import { ModalEncerrarOrdem } from '@/features/manutencao/componentes/ModalEncerrarOrdem';
 import { useListarManutencoes } from '@/features/manutencao/hooks/useConsultasManutencao';
 import { useCustoResultadoFrota } from '@/features/manutencao/hooks/useCustoResultadoFrota';
+import { useContagemOrdensPorTipo } from '@/features/manutencao/hooks/useContagemOrdensPorTipo';
 import {
   ATRASO_BUSCA_MANUTENCAO_MS,
   ESTADO_FILTROS_MANUTENCAO_INICIAL,
@@ -68,6 +69,8 @@ export default function CustoResultadoFrotaPagina() {
   const buscaAplicada = useDebounce(estado.busca, ATRASO_BUSCA_MANUTENCAO_MS);
   const filtro = montarFiltroManutencao(estado, buscaAplicada);
   const tabela = useListarManutencoes(filtro);
+  // Números dos filtros: contagens por tipo com a mesma busca, sem depender do filtro escolhido nem da página.
+  const contagens = useContagemOrdensPorTipo(buscaAplicada);
   const [controleFotoLista] = useState(criarControleNovaConsultaFoto);
   // Ordem aberta cujo modal de encerrar está aberto (nulo quando fechado), como na tela 14.
   const [encerrando, setEncerrando] = useState<ManutencaoListaRetorno | null>(null);
@@ -139,6 +142,7 @@ export default function CustoResultadoFrotaPagina() {
             aoMudarBusca={(busca) => mudar({ tipo: 'busca', busca })}
             tipo={estado.tipo}
             aoMudarTipo={(valor) => mudar({ tipo: 'tipo', valor })}
+            contagens={contagens}
           />
         </div>
 

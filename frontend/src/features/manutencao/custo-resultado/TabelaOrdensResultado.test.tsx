@@ -108,6 +108,31 @@ describe('TabelaOrdensResultado', () => {
     expect(marcado).toContain('<span class="sr-only">#3</span>');
   });
 
+  it('a quilometragem aparece depois da placa e antes do "OS #N", com milhar em pt-BR', () => {
+    const marcado = renderizar([ABERTA]);
+    const placa = marcado.indexOf('BRA2E19');
+    const km = marcado.indexOf('40.120 km');
+    const os = marcado.indexOf('OS #1');
+    expect(km).toBeGreaterThan(-1);
+    expect(km).toBeGreaterThan(placa);
+    expect(os).toBeGreaterThan(km);
+    // O trecho da quilometragem não quebra por dentro: a classe whitespace-nowrap fica no próprio span.
+    expect(marcado).toMatch(/<span class="[^"]*\bwhitespace-nowrap\b[^"]*">40\.120 km<\/span>/);
+    expect(renderizar([ordem({ kmRegistrado: 38500 })])).toContain('38.500 km');
+  });
+
+  it.each([
+    { rotulo: 'nula', km: null },
+    { rotulo: 'ausente', km: undefined },
+    { rotulo: 'NaN', km: Number.NaN },
+  ])('quilometragem $rotulo: o trecho não aparece, sem "undefined", "NaN" nem traço extra na célula do veículo', ({ km }) => {
+    const marcado = renderizar([ordem({ kmRegistrado: km as unknown as number })]);
+    expect(marcado).not.toContain(' km');
+    expect(marcado).not.toContain('undefined');
+    expect(marcado).not.toContain('NaN');
+    expect(marcado).toContain('BRA2E19</span><span class="text-micro text-contorno">OS #8841</span>');
+  });
+
   it('ordem encerrada não tem botão nenhum: a célula de ações fica vazia', () => {
     const marcado = renderizar([ENCERRADA]);
     expect(marcado).not.toContain('<button');

@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router-dom';
-import { chamadasDe, definirRota, falhaCom, respondeCom, respostasEmSequencia } from '@/test/apiDeMentira';
+import { chamadasDe, definirRota, falhaCom, respondeCom, respostaAdiada, respostasEmSequencia } from '@/test/apiDeMentira';
+import type { ChamadaApi, RespostaRota } from '@/test/apiDeMentira';
 import { renderizarComoFuncionario } from '@/test/clique';
 import { CAMINHOS } from '@/routes/caminhos';
 import { chaveFamiliaManutencao } from '@/features/manutencao/hooks/chavesManutencao';
@@ -25,7 +26,6 @@ import {
   MENSAGEM_MANUTENCAO_LIMPAR_FILTROS,
   MENSAGEM_MANUTENCAO_LISTA_VAZIA,
   MENSAGEM_MANUTENCAO_SUCESSO_ENCERRAR,
-  MENSAGEM_MANUTENCAO_TIPO_TODAS,
   MENSAGEM_REGISTRO_NAO_ENCONTRADO,
   mensagemManutencaoEncerrarTitulo,
 } from '@/lib/mensagens';
@@ -101,6 +101,22 @@ function botaoAplicar(): HTMLElement {
 /** Texto de toda a tela (sem os atributos), para conferir o que aparece e o que não aparece. */
 function textoDaTela(): string {
   return document.body.textContent ?? '';
+}
+
+/** Consultas de contagem dos filtros: são GET de lista com tamanhoPagina 1 (a tabela pede 20). */
+function contagensPedidas(): ChamadaApi[] {
+  return chamadasDe('GET', CAMINHO_LISTA).filter((chamada) => (chamada.parametros as { tamanhoPagina?: number }).tamanhoPagina === 1);
+}
+
+/** Lista que responde às contagens com o total de cada tipo; a tabela (tamanho 20) recebe a lista de sempre. */
+function listaComTotalPorTipo(preventivas: number, corretivas: number): RespostaRota {
+  return (chamada) => {
+    const parametros = chamada.parametros as { tipo?: string; tamanhoPagina?: number };
+    if (parametros.tamanhoPagina === 1) {
+      return { itens: [], total: parametros.tipo === 'CORRETIVA' ? corretivas : preventivas, pagina: 1, tamanhoPagina: 1 };
+    }
+    return listaComTotal(2);
+  };
 }
 
 describe('CustoResultadoFrotaPagina (tela 10) em clique', () => {
@@ -217,12 +233,12 @@ describe('CustoResultadoFrotaPagina (tela 10) em clique', () => {
       expect(chamadasDe('GET', CAMINHO_LISTA).some((chamada) => (chamada.parametros as { busca?: string }).busca === 'bra2e19')).toBe(true),
     );
 
-    await user.click(screen.getByRole('button', { name: 'Corretivas' }));
+    await user.click(screen.getByRole('button', { name: /^Corretivas/ }));
     await waitFor(() =>
       expect(chamadasDe('GET', CAMINHO_LISTA).at(-1)?.parametros).toMatchObject({ tipo: 'CORRETIVA', pagina: 1, busca: 'bra2e19' }),
     );
 
-    await user.click(screen.getByRole('button', { name: MENSAGEM_MANUTENCAO_TIPO_TODAS }));
+    await user.click(screen.getByRole('button', { name: /^Todas/ }));
     await waitFor(() => expect(chamadasDe('GET', CAMINHO_LISTA).at(-1)?.parametros).not.toHaveProperty('tipo'));
 
     await user.click(screen.getByRole('button', { name: 'Próxima página' }));
@@ -290,7 +306,7 @@ describe('CustoResultadoFrotaPagina (tela 10) em clique', () => {
 
     expect(await screen.findByText('Em aberto')).toBeTruthy();
     expect(chamadasDe('GET', CAMINHO_CUSTO)).toHaveLength(1);
-    expect(chamadasDe('GET', CAMINHO_LISTA)).toHaveLength(2);
+    expect(chamadasDe('GET', CAMINHO_LISTA).filter((c) => (c.parametros as { tamanhoPagina?: number }).tamanhoPagina !== 1)).toHaveLength(2);
   });
 
   it('Aplicar com período novo mostra os números novos e NÃO refaz a tabela', async () => {
@@ -592,5 +608,234 @@ describe('CustoResultadoFrotaPagina (tela 10): Encerrar OS na coluna de ações'
     const dialogo = await screen.findByRole('dialog', { name: mensagemManutencaoEncerrarTitulo(8841) });
     expect(within(dialogo).getByText(MENSAGEM_REGISTRO_NAO_ENCONTRADO)).toBeTruthy();
     expect(screen.queryByText(MENSAGEM_MANUTENCAO_SUCESSO_ENCERRAR)).toBeNull();
+  });
+});
+
+describe('CustoResultadoFrotaPagina (tela 10): números nos filtros da tabela', () => {
+  it('cada filtro mostra o seu número, Todas é a soma, e as duas contagens pedem uma linha com tipo fixo', async () => {
+    definirRota('GET', CAMINHO_CUSTO, respondeCom(RESULTADO_ADMIN));
+    definirRota('GET', CAMINHO_LISTA, listaComTotalPorTipo(2, 3));
+    renderizarComoFuncionario(<CustoResultadoFrotaPagina />, { cargo: 'ADMINISTRADOR' });
+
+    expect(await screen.findByRole('button', { name: 'Todas (5)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Preventivas (2)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Corretivas (3)' })).toBeTruthy();
+    const contagens = contagensPedidas();
+    expect(contagens.map((chamada) => (chamada.parametros as { tipo?: string }).tipo).sort()).toEqual(['CORRETIVA', 'PREVENTIVA']);
+    for (const chamada of contagens) expect(chamada.parametros).toMatchObject({ pagina: 1, tamanhoPagina: 1 });
+  });
+
+  it('trocar o filtro selecionado (Preventivas, depois Corretivas) não muda os números nem pede as contagens de novo', async () => {
+    definirRota('GET', CAMINHO_CUSTO, respondeCom(RESULTADO_ADMIN));
+    definirRota('GET', CAMINHO_LISTA, listaComTotalPorTipo(2, 3));
+    renderizarComoFuncionario(<CustoResultadoFrotaPagina />, { cargo: 'ADMINISTRADOR' });
+    await screen.findByRole('button', { name: 'Todas (5)' });
+    const antes = contagensPedidas().length;
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole('button', { name: /^Preventivas/ }));
+
+    await waitFor(() => expect(chamadasDe('GET', CAMINHO_LISTA).at(-1)?.parametros).toMatchObject({ tipo: 'PREVENTIVA' }));
+    expect(screen.getByRole('button', { name: 'Todas (5)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Preventivas (2)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Corretivas (3)' })).toBeTruthy();
+    expect(contagensPedidas()).toHaveLength(antes);
+
+    await user.click(screen.getByRole('button', { name: /^Corretivas/ }));
+
+    await waitFor(() => expect(chamadasDe('GET', CAMINHO_LISTA).at(-1)?.parametros).toMatchObject({ tipo: 'CORRETIVA' }));
+    expect(screen.getByRole('button', { name: 'Todas (5)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Preventivas (2)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Corretivas (3)' })).toBeTruthy();
+    expect(contagensPedidas()).toHaveLength(antes);
+  });
+
+  it('digitar na busca refaz as contagens com o texto novo', async () => {
+    definirRota('GET', CAMINHO_CUSTO, respondeCom(RESULTADO_ADMIN));
+    definirRota('GET', CAMINHO_LISTA, listaComTotalPorTipo(2, 3));
+    renderizarComoFuncionario(<CustoResultadoFrotaPagina />, { cargo: 'ADMINISTRADOR' });
+    await screen.findByRole('button', { name: 'Todas (5)' });
+    const user = userEvent.setup();
+
+    await user.type(screen.getByRole('searchbox', { name: /Buscar por placa/ }), 'bra2e19');
+
+    await waitFor(() =>
+      expect(contagensPedidas().some((chamada) => (chamada.parametros as { busca?: string }).busca === 'bra2e19')).toBe(true),
+    );
+    expect(contagensPedidas().filter((chamada) => (chamada.parametros as { busca?: string }).busca === 'bra2e19')).toHaveLength(2);
+  });
+
+  it('primeira carga com uma contagem que falha: o filtro não mostra "(0)" e a tabela continua', async () => {
+    definirRota('GET', CAMINHO_CUSTO, respondeCom(RESULTADO_ADMIN));
+    definirRota('GET', CAMINHO_LISTA, (chamada) => {
+      const parametros = chamada.parametros as { tipo?: string; tamanhoPagina?: number };
+      if (parametros.tamanhoPagina === 1 && parametros.tipo === 'CORRETIVA') return falhaCom(500, 'erro da contagem')(chamada);
+      return listaComTotalPorTipo(2, 3)(chamada);
+    });
+    renderizarComoFuncionario(<CustoResultadoFrotaPagina />, { cargo: 'ADMINISTRADOR' });
+
+    expect(await screen.findByRole('button', { name: 'Preventivas (2)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Corretivas' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Todas' })).toBeTruthy();
+    expect(await screen.findByText('Em aberto')).toBeTruthy();
+    const texto = textoDaTela();
+    expect(texto).not.toContain('(0)');
+    expect(texto).not.toContain('undefined');
+    expect(texto).not.toContain('NaN');
+  });
+
+  it.each([
+    { rotulo: 'nulo', total: null },
+    { rotulo: 'ausente', total: undefined },
+    { rotulo: 'texto', total: 'abc' },
+    { rotulo: 'NaN', total: Number.NaN },
+  ])('total $rotulo na contagem de Corretivas: o filtro e o Todas ficam sem número, e nunca aparece "(—)"', async ({ total }) => {
+    definirRota('GET', CAMINHO_CUSTO, respondeCom(RESULTADO_ADMIN));
+    definirRota('GET', CAMINHO_LISTA, (chamada) => {
+      const parametros = chamada.parametros as { tipo?: string; tamanhoPagina?: number };
+      if (parametros.tamanhoPagina === 1 && parametros.tipo === 'CORRETIVA') {
+        return { itens: [], total, pagina: 1, tamanhoPagina: 1 };
+      }
+      return listaComTotalPorTipo(2, 3)(chamada);
+    });
+    renderizarComoFuncionario(<CustoResultadoFrotaPagina />, { cargo: 'ADMINISTRADOR' });
+
+    expect(await screen.findByRole('button', { name: 'Preventivas (2)' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Corretivas' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Todas' })).toBeTruthy();
+    const texto = textoDaTela();
+    expect(texto).not.toContain('(—)');
+    expect(texto).not.toContain('undefined');
+    expect(texto).not.toContain('NaN');
+  });
+
+  it('encerrar uma ordem refaz as contagens (a família manutenção é invalidada)', async () => {
+    definirRota('GET', CAMINHO_CUSTO, respondeCom(RESULTADO_ADMIN));
+    definirRota('GET', CAMINHO_LISTA, listaComTotalPorTipo(2, 3));
+    definirRota('PATCH', `${CAMINHO_LISTA}/8841/encerrar`, respondeCom({}));
+    renderizarComoFuncionario(<CustoResultadoFrotaPagina />, { cargo: 'ADMINISTRADOR' });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Encerrar OS #8841' }));
+    await user.type(screen.getByRole('spinbutton', { name: MENSAGEM_MANUTENCAO_CAMPO_KM_SAIDA }), '5200');
+    const antes = contagensPedidas().length;
+
+    await user.click(screen.getByRole('button', { name: MENSAGEM_MANUTENCAO_BOTAO_ENCERRAR_ORDEM }));
+
+    await waitFor(() => expect(contagensPedidas().length).toBeGreaterThan(antes));
+  });
+
+  it('mudar a busca mantém os números anteriores até a contagem nova responder; depois mostra os novos', async () => {
+    const adiada = respostaAdiada();
+    definirRota('GET', CAMINHO_CUSTO, respondeCom(RESULTADO_ADMIN));
+    definirRota('GET', CAMINHO_LISTA, (chamada) => {
+      const parametros = chamada.parametros as { tamanhoPagina?: number; busca?: string };
+      if (parametros.tamanhoPagina === 1 && parametros.busca === 'bra2e19') return adiada.resposta(chamada);
+      return listaComTotalPorTipo(2, 3)(chamada);
+    });
+    renderizarComoFuncionario(<CustoResultadoFrotaPagina />, { cargo: 'ADMINISTRADOR' });
+    await screen.findByRole('button', { name: 'Todas (5)' });
+    const user = userEvent.setup();
+
+    await user.type(screen.getByRole('searchbox', { name: /Buscar por placa/ }), 'bra2e19');
+    await waitFor(() =>
+      expect(contagensPedidas().some((chamada) => (chamada.parametros as { busca?: string }).busca === 'bra2e19')).toBe(true),
+    );
+
+    // A contagem da busca nova ainda não respondeu: os números anteriores continuam na tela, sem rótulo nu.
+    expect(screen.getByRole('button', { name: 'Todas (5)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Preventivas (2)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Corretivas (3)' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Todas' })).toBeNull();
+
+    adiada.liberar({ itens: [], total: 7, pagina: 1, tamanhoPagina: 1 });
+
+    expect(await screen.findByRole('button', { name: 'Todas (14)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Preventivas (7)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Corretivas (7)' })).toBeTruthy();
+  });
+
+  it('falha da contagem na busca nova: o filtro e o Todas ficam sem número, sem voltar o número da busca anterior', async () => {
+    definirRota('GET', CAMINHO_CUSTO, respondeCom(RESULTADO_ADMIN));
+    definirRota('GET', CAMINHO_LISTA, (chamada) => {
+      const parametros = chamada.parametros as { tipo?: string; tamanhoPagina?: number; busca?: string };
+      if (parametros.tamanhoPagina === 1 && parametros.busca === 'bra2e19' && parametros.tipo === 'CORRETIVA') {
+        return falhaCom(500, 'erro da contagem')(chamada);
+      }
+      if (parametros.tamanhoPagina === 1 && parametros.busca === 'bra2e19') {
+        return { itens: [], total: 4, pagina: 1, tamanhoPagina: 1 };
+      }
+      return listaComTotalPorTipo(2, 3)(chamada);
+    });
+    renderizarComoFuncionario(<CustoResultadoFrotaPagina />, { cargo: 'ADMINISTRADOR' });
+    await screen.findByRole('button', { name: 'Todas (5)' });
+    const user = userEvent.setup();
+
+    await user.type(screen.getByRole('searchbox', { name: /Buscar por placa/ }), 'bra2e19');
+
+    expect(await screen.findByRole('button', { name: 'Corretivas' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Preventivas (4)' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Todas' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Corretivas (3)' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Todas (5)' })).toBeNull();
+  });
+
+  it('falha ao refazer uma contagem já carregada: o filtro e o Todas voltam ao rótulo, sem o número antigo', async () => {
+    let preventivas = 2;
+    let corretivas = 3;
+    let corretivaFalha = false;
+    definirRota('GET', CAMINHO_CUSTO, respondeCom(RESULTADO_ADMIN));
+    definirRota('GET', CAMINHO_LISTA, (chamada) => {
+      const parametros = chamada.parametros as { tipo?: string; tamanhoPagina?: number };
+      if (parametros.tamanhoPagina === 1 && parametros.tipo === 'CORRETIVA' && corretivaFalha) {
+        return falhaCom(500, 'erro da contagem')(chamada);
+      }
+      if (parametros.tamanhoPagina === 1) {
+        return { itens: [], total: parametros.tipo === 'CORRETIVA' ? corretivas : preventivas, pagina: 1, tamanhoPagina: 1 };
+      }
+      return listaComTotal(2);
+    });
+    definirRota('PATCH', `${CAMINHO_LISTA}/8841/encerrar`, respondeCom({}));
+    renderizarComoFuncionario(<CustoResultadoFrotaPagina />, { cargo: 'ADMINISTRADOR' });
+    expect(await screen.findByRole('button', { name: 'Corretivas (3)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Preventivas (2)' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Todas (5)' })).toBeTruthy();
+    const user = userEvent.setup();
+
+    // Antes de encerrar, a próxima resposta de Corretivas falha e a de Preventivas muda: o encerramento refaz as contagens.
+    corretivaFalha = true;
+    preventivas = 4;
+    await user.click(await screen.findByRole('button', { name: 'Encerrar OS #8841' }));
+    await user.type(screen.getByRole('spinbutton', { name: MENSAGEM_MANUTENCAO_CAMPO_KM_SAIDA }), '5200');
+    await user.click(screen.getByRole('button', { name: MENSAGEM_MANUTENCAO_BOTAO_ENCERRAR_ORDEM }));
+
+    expect(await screen.findByRole('button', { name: 'Preventivas (4)' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Corretivas' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Todas' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Corretivas (3)' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Todas (5)' })).toBeNull();
+  });
+
+  it('as contagens não pedem os textos parciais da busca: só o texto final, depois do atraso', async () => {
+    definirRota('GET', CAMINHO_CUSTO, respondeCom(RESULTADO_ADMIN));
+    definirRota('GET', CAMINHO_LISTA, listaComTotalPorTipo(2, 3));
+    renderizarComoFuncionario(<CustoResultadoFrotaPagina />, { cargo: 'ADMINISTRADOR' });
+    await screen.findByRole('button', { name: 'Todas (5)' });
+    const campo = screen.getByRole('searchbox', { name: /Buscar por placa/ });
+    const buscasDasContagens = (): string[] =>
+      contagensPedidas()
+        .map((chamada) => (chamada.parametros as { busca?: string }).busca ?? '')
+        .filter((busca) => busca !== '');
+
+    // Sequência de mudanças sem espera entre elas: o atraso da busca ainda não passou.
+    for (const parcial of ['b', 'br', 'bra', 'bra2', 'bra2e', 'bra2e1', 'bra2e19']) {
+      fireEvent.change(campo, { target: { value: parcial } });
+    }
+
+    expect(buscasDasContagens()).not.toContain('bra2e19');
+    expect(buscasDasContagens()).toEqual([]);
+
+    await waitFor(() => expect(buscasDasContagens()).toContain('bra2e19'));
+    expect(buscasDasContagens().every((busca) => busca === 'bra2e19')).toBe(true);
+    expect(buscasDasContagens()).toHaveLength(2);
   });
 });
