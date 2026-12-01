@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AvisoProvider } from '@/components/ui';
@@ -20,8 +20,10 @@ vi.mock('../vistoria/useAvariasVistoria', () => ({
   useVeiculoDaVistoria: vi.fn(),
   useEnvioAvarias: vi.fn(),
 }));
+/** Cargo da sessão de teste (a página lê o cargo para o botão de avançar ao contrato). Muda por teste. */
+const sessao = vi.hoisted(() => ({ cargo: 'ATENDENTE' as string }));
 vi.mock('@/routes/autenticacao/useAutenticacao', () => ({
-  useAutenticacao: () => ({ usuario: { nome: 'Carlos Mendes', perfil: 'ATENDENTE' } }),
+  useAutenticacao: () => ({ usuario: { nome: 'Carlos Mendes', perfil: 'funcionario', cargo: sessao.cargo } }),
 }));
 
 type Consulta = ReturnType<typeof useVistoriaEntrada>;
@@ -83,6 +85,31 @@ function renderizar(parcial: Partial<Consulta>, id = '42', avarias: Partial<Avar
     </MemoryRouter></AvisoProvider>,
   );
 }
+
+describe('tela 19: botão de avançar para o contrato, por cargo', () => {
+  const VISTORIA_REGISTRADA = {
+    idVistoria: 2, idLocacao: 42, idFuncionario: 7, tipo: 'ENTRADA', dataHoraStr: '17/11/2026 10:00',
+    kmRegistrado: 12000, nivelCombustivel: null, observacoes: null,
+  } as unknown as VistoriaEntrada;
+
+  afterEach(() => {
+    sessao.cargo = 'ATENDENTE';
+  });
+
+  it.each(['ATENDENTE', 'ADMINISTRADOR'])('%s vê "Avançar para Emissão de Contrato" (quem emite o contrato)', (cargo) => {
+    sessao.cargo = cargo;
+    const html = renderizar({ data: { ...contexto, vistoria: VISTORIA_REGISTRADA } }, '42', { data: [] });
+    expect(html).toContain('Avançar para Emissão de Contrato');
+  });
+
+  it.each(['VENDEDOR', 'FINANCEIRO', 'GESTOR_FROTA', 'ADMINISTRATIVO'])('%s não vê o botão (a tela de contrato recusaria)', (cargo) => {
+    sessao.cargo = cargo;
+    const html = renderizar({ data: { ...contexto, vistoria: VISTORIA_REGISTRADA } }, '42', { data: [] });
+    expect(html).not.toContain('Avançar para Emissão de Contrato');
+    // O botão de voltar continua: a tela não fica sem saída.
+    expect(html).toContain('href="/back-office/locacoes/retirada/8"');
+  });
+});
 
 describe('tela 19 de vistoria de entrada com avarias', () => {
   beforeEach(() => vi.clearAllMocks());

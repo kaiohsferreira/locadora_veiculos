@@ -274,6 +274,69 @@ namespace AutoVia.Infrastructure.Repositories
             }
         }
 
+        /// <summary>Recebido de locacao (consulta publica para o teste de SQL): a base do recebido com id_locacao preenchido.</summary>
+        public IQueryable<Pagamento> ConsultaRecebidoDeLocacao(DateOnly de, DateOnly ate)
+        {
+            try
+            {
+                IQueryable<Pagamento> consulta = ConsultaIndicadorRecebido(de, ate)
+                    .Where(x => x.IdLocacao != null);
+
+                return consulta;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroLogPainelFinanceiro, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>Recebido de venda (seminovo, consulta publica para o teste de SQL): a base do recebido com id_venda preenchido.</summary>
+        public IQueryable<Pagamento> ConsultaRecebidoDeVenda(DateOnly de, DateOnly ate)
+        {
+            try
+            {
+                IQueryable<Pagamento> consulta = ConsultaIndicadorRecebido(de, ate)
+                    .Where(x => x.IdVenda != null);
+
+                return consulta;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroLogPainelFinanceiro, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>Recebido por origem: soma das locacoes, soma das vendas e locacoes distintas com recebimento (SUM e COUNT DISTINCT no banco).</summary>
+        public async Task<RecebidoPorOrigemRegistro> ObterRecebidoPorOrigemAsync(DateOnly de, DateOnly ate)
+        {
+            try
+            {
+                IQueryable<Pagamento> locacoes = ConsultaRecebidoDeLocacao(de, ate);
+                IQueryable<Pagamento> vendas = ConsultaRecebidoDeVenda(de, ate);
+                IQueryable<int?> idsLocacoes = locacoes.Select(x => x.IdLocacao);
+
+                decimal valorLocacoes = await locacoes.SumAsync(x => x.Valor);
+                decimal valorSeminovos = await vendas.SumAsync(x => x.Valor);
+                int quantidadeLocacoesDistintas = await idsLocacoes.Distinct().CountAsync();
+
+                RecebidoPorOrigemRegistro registro = new RecebidoPorOrigemRegistro
+                {
+                    ValorLocacoes = valorLocacoes,
+                    ValorSeminovos = valorSeminovos,
+                    QuantidadeLocacoesDistintas = quantidadeLocacoesDistintas
+                };
+
+                return registro;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroLogPainelFinanceiro, GetType().ToString());
+                throw;
+            }
+        }
+
         /// <summary>Soma e quantidade de uma consulta (SUM e COUNT no banco).</summary>
         private static async Task<IndicadorFinanceiroRegistro> MontarIndicadorAsync(IQueryable<Pagamento> consulta)
         {

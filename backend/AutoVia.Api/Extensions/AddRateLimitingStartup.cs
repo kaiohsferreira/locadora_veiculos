@@ -31,7 +31,9 @@ namespace AutoVia.Api.Extensions
     /// por IP; numero em Multas:LimiteConsultaPorMinuto, padrao 10) e AutoViaWebhookPagamento (aviso do Mercado Pago que
     /// da a baixa automatica da cobranca PIX, rota anonima; um minuto; por IP; numero em Pagamentos:LimiteWebhookPorMinuto,
     /// padrao 120) e AutoViaEscritaVendas (escrita da venda, efetivar e mudar o estagio da documentacao; um minuto; por IP; numero em
-    /// Vendas:LimiteEscritaPorMinuto, padrao 30). Um valor menor ou igual a zero cai no padrao. O IP vem do cabecalho configurado em Rede:CabecalhoIpCliente (padrao X-Real-IP,
+    /// Vendas:LimiteEscritaPorMinuto, padrao 30) e AutoViaLeituraCnh (leitura da CNH, rota anonima; um minuto; por IP; numero em
+    /// Clientes:LimiteLeituraCnhPorMinuto, padrao 10; o teto geral, por IP e de tempo da leitura fica em TetoLeituraCnh e vale depois deste limite).
+    /// Um valor menor ou igual a zero cai no padrao. O IP vem do cabecalho configurado em Rede:CabecalhoIpCliente (padrao X-Real-IP,
     /// um salto), lido pelo UseForwardedHeaders montado no Program; vazio desliga a leitura e vale o IP do socket.
     /// Um valor que nao e nome de cabecalho HTTP valido impede a subida da API, e com FORWARDEDHEADERS_ENABLED
     /// verdadeira a API tambem nao sobe (o host anularia o controle).
@@ -60,6 +62,7 @@ namespace AutoVia.Api.Extensions
                 int limiteConsultaMultas = LerLimite(configuration, ConstantsValues.ChaveLimiteConsultaMultas, ConstantsValues.LimiteConsultaMultasPorMinutoPadrao);
                 int limiteWebhookPagamento = LerLimite(configuration, ConstantsValues.ChaveLimiteWebhookPagamento, ConstantsValues.LimiteWebhookPagamentoPorMinutoPadrao);
                 int limiteEscritaVendas = LerLimite(configuration, ConstantsValues.ChaveLimiteEscritaVendas, ConstantsValues.LimiteEscritaVendasPorMinutoPadrao);
+                int limiteLeituraCnh = LerLimite(configuration, ConstantsValues.ChaveLimiteLeituraCnh, ConstantsValues.LimiteLeituraCnhPorMinutoPadrao);
 
                 options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
@@ -76,6 +79,7 @@ namespace AutoVia.Api.Extensions
                 RegistrarPoliticaPorIp(options, ConstantsValues.PoliticaLimiteConsultaMultas, limiteConsultaMultas, TimeSpan.FromMinutes(1));
                 RegistrarPoliticaPorIp(options, ConstantsValues.PoliticaLimiteWebhookPagamento, limiteWebhookPagamento, TimeSpan.FromMinutes(1));
                 RegistrarPoliticaPorIp(options, ConstantsValues.PoliticaLimiteEscritaVendas, limiteEscritaVendas, TimeSpan.FromMinutes(1));
+                RegistrarPoliticaPorIp(options, ConstantsValues.PoliticaLimiteLeituraCnh, limiteLeituraCnh, TimeSpan.FromMinutes(1));
 
                 options.OnRejected = async (context, cancellationToken) =>
                 {
@@ -99,6 +103,7 @@ namespace AutoVia.Api.Extensions
             // Teto da rota de leitura de arquivo (contador sem IP, consultado pela acao) e registro agregado do seu 429.
             services.AddSingleton<TetoLeituraArquivo>();
             services.AddSingleton<TetoGeracaoPixPorCliente>();
+            services.AddSingleton<TetoLeituraCnh>();
             services.AddSingleton<RegistroRecusasLimiteLeitura>();
             services.TryAddSingleton(TimeProvider.System);
 

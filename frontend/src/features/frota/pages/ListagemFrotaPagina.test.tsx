@@ -285,6 +285,14 @@ describe('ListagemFrotaPagina: barra de filtros e tabela', () => {
     expect(marcado).not.toContain('>visibility<');
   });
 
+  it('ATENDENTE vê o olho ("Ver detalhes") no lugar do lápis na listagem', () => {
+    const marcado = renderizar({ data: LISTA }, {}, 'ATENDENTE');
+
+    expect(marcado).toContain('>visibility<');
+    expect(marcado).toContain('Ver detalhes');
+    expect(marcado).not.toContain('>edit<');
+  });
+
   it('GESTOR_FROTA vê o menu de três pontos; atendente não vê', () => {
     expect(renderizar({ data: LISTA }, {}, 'GESTOR_FROTA')).toContain('Menu operacional do veículo BRA2E19');
     expect(renderizar({ data: LISTA }, {}, 'ATENDENTE')).not.toContain('Menu operacional do veículo');

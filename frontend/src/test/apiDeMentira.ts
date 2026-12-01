@@ -105,7 +105,9 @@ export function limparApiDeMentira(): void {
 export const apiDeMentira = {
   get: (caminho: string, configuracao?: { params?: unknown }) =>
     despachar('GET', caminho, undefined, configuracao?.params),
-  post: (caminho: string, corpo?: unknown) => despachar('POST', caminho, corpo, undefined),
+  // O sinal de cancelamento (`signal`) fica no histórico: o teste confere se a requisição antiga foi cancelada.
+  post: (caminho: string, corpo?: unknown, configuracao?: { signal?: AbortSignal }) =>
+    despachar('POST', caminho, corpo, configuracao?.signal !== undefined ? { signal: configuracao.signal } : undefined),
   patch: (caminho: string, corpo?: unknown) => despachar('PATCH', caminho, corpo, undefined),
   put: (caminho: string, corpo?: unknown) => despachar('PUT', caminho, corpo, undefined),
   delete: (caminho: string) => despachar('DELETE', caminho, undefined, undefined),

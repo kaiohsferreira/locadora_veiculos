@@ -29,6 +29,8 @@ namespace AutoVia.Tests.Persistence
         private const string DataPagamentoNoWhere = "data_pagamento";
         private const string VencimentoNoWhere = "data_vencimento";
         private const string ColunaQrCodeNoSql = "qr_code_base64";
+        private const string FiltroOrigemLocacao = "p.id_locacao IS NOT NULL";
+        private const string FiltroOrigemVenda = "p.id_venda IS NOT NULL";
         private const string Onde = "WHERE";
         private const string OrdemDescendente = "DESC";
         private const string OrdemPorPagamento = "data_pagamento";
@@ -122,6 +124,28 @@ namespace AutoVia.Tests.Persistence
             Assert.Contains(StatusPago, where);
             Assert.Contains(DataPagamentoNoWhere, where);
             Assert.DoesNotContain(VencimentoNoWhere, where);
+        }
+
+        /// <summary>Recebido por origem (tela 10, lote 4): a locacao e a venda usam a base do recebido, com a condicao da origem de cada uma.</summary>
+        [Fact]
+        public void RecebidoPorOrigem_LocacaoEVendaSobreABaseDoRecebido()
+        {
+            PainelFinanceiroRepository repositorio = CriarRepositorio(EmpresaA);
+            string sqlLocacao = repositorio.ConsultaRecebidoDeLocacao(De, Ate).ToQueryString();
+            string sqlVenda = repositorio.ConsultaRecebidoDeVenda(De, Ate).ToQueryString();
+            string sqlBase = repositorio.ConsultaIndicadorRecebido(De, Ate).ToQueryString();
+
+            Assert.Contains(StatusPago, sqlLocacao);
+            Assert.Contains(TipoSemCaucao, sqlLocacao);
+            Assert.Contains(DataPagamentoNoWhere, sqlLocacao);
+            Assert.Contains(FiltroEmpresa, sqlLocacao);
+            Assert.Contains(StatusPago, sqlVenda);
+            Assert.Contains(TipoSemCaucao, sqlVenda);
+            Assert.Contains(FiltroEmpresa, sqlVenda);
+            Assert.Contains(FiltroOrigemLocacao, sqlLocacao);
+            Assert.Contains(FiltroOrigemVenda, sqlVenda);
+            Assert.DoesNotContain(FiltroOrigemLocacao, sqlBase);
+            Assert.DoesNotContain(FiltroOrigemVenda, sqlBase);
         }
 
         [Fact]

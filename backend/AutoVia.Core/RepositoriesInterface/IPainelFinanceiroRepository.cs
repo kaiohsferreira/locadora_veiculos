@@ -27,5 +27,11 @@ namespace AutoVia.Core.RepositoriesInterface
 
         /// <summary>Tamanho das quatro abas da lista de titulos.</summary>
         Task<ContadoresTitulosFinanceirosRegistro> ContarTitulosAsync(DateOnly de, DateOnly ate, DateOnly hoje);
+
+        /// <summary>
+        /// Recebido por origem (tela 10, lote 4): valor das locacoes e dos seminovos e locacoes distintas, sobre a mesma base do
+        /// recebido de ObterIndicadorRecebidoAsync (PAGO, sem caucao, data de pagamento em [de, ate]).
+        /// </summary>
+        Task<RecebidoPorOrigemRegistro> ObterRecebidoPorOrigemAsync(DateOnly de, DateOnly ate);
     }
 }

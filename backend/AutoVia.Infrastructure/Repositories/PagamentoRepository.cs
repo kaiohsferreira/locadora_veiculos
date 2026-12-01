@@ -759,15 +759,35 @@ namespace AutoVia.Infrastructure.Repositories
 
         /// <summary>
         /// Rotina do sistema (P10 aprovado): marca ATRASADO os pagamentos vencidos de TODAS as locadoras, sem o filtro de locadora
-        /// (bypass nomeado, so esta rotina; nao ha usuario nem locadora no contexto). Atualiza so o status e o horario, nunca le o
-        /// valor, e devolve so o numero de linhas. O WHERE completo protege a baixa simultanea: a linha paga antes nao e tocada.
+        /// (bypass nomeado, so esta rotina; nao ha usuario nem locadora no contexto). Em dois passos: primeiro os ids candidatos
+        /// pela consulta de atrasos; depois a gravacao por id, com o status PENDENTE, o tipo (nao caucao), o vencimento (antes de
+        /// hoje) e a linha nao desativada conferidos na propria linha no momento de gravar. Assim, a baixa que confirmar PAGO antes
+        /// da gravacao faz a linha ser pulada. Atualiza so o status e o horario, nunca le o valor, e devolve so o numero de linhas.
         /// </summary>
         public async Task<int> AtualizarAtrasosTodasLocadorasAsync(DateOnly hoje, DateTime agora)
         {
             try
             {
-                int quantidade = await ConsultaAtrasosVencidos(hoje)
+                List<int> idsVencidos = await ConsultaAtrasosVencidos(hoje)
                     .SemEscopoEmpresa()
+                    .Select(x => x.IdPagamento)
+                    .ToListAsync();
+
+                if (idsVencidos.Count == 0)
+                {
+                    return 0;
+                }
+
+                // S4 (30/11/2026): a propria linha tambem confere tipo (nao caucao) e vencimento. A origem ativa (locacao ou venda
+                // nao desativada) nao cabe na propria linha: se ela for desativada entre os dois passos, a cobranca ainda e marcada
+                // (janela pequena, aceita). Nenhuma guarda muda.
+                int quantidade = await _db.Pagamentos
+                    .SemEscopoEmpresa()
+                    .Where(x => idsVencidos.Contains(x.IdPagamento)
+                        && x.Status == StatusPagamento.PENDENTE
+                        && x.DisabledAt == null
+                        && x.Tipo != TipoPagamento.CAUCAO
+                        && x.DataVencimento < hoje)
                     .ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, StatusPagamento.ATRASADO)
                         .SetProperty(x => x.UpdatedAt, agora));
 
@@ -781,14 +801,34 @@ namespace AutoVia.Infrastructure.Repositories
         }
 
         /// <summary>
-        /// Marca ATRASADO os pagamentos vencidos da locadora do contexto, com o filtro de locadora ligado (sem bypass). Atualiza so
-        /// o status e o horario e devolve so o numero de linhas.
+        /// Marca ATRASADO os pagamentos vencidos da locadora do contexto. Os ids candidatos saem da consulta de atrasos com o filtro
+        /// de locadora ligado; a gravacao vai por id, com o status PENDENTE, o tipo (nao caucao), o vencimento (antes de hoje) e a
+        /// linha nao desativada conferidos na propria linha no momento de gravar (a baixa que confirmar PAGO antes e respeitada).
+        /// Atualiza so o status e o horario e devolve so o numero de linhas.
         /// </summary>
         public async Task<int> AtualizarAtrasosDaLocadoraAsync(DateOnly hoje, DateTime agora)
         {
             try
             {
-                int quantidade = await ConsultaAtrasosVencidos(hoje)
+                List<int> idsVencidos = await ConsultaAtrasosVencidos(hoje)
+                    .Select(x => x.IdPagamento)
+                    .ToListAsync();
+
+                if (idsVencidos.Count == 0)
+                {
+                    return 0;
+                }
+
+                // S4 (30/11/2026): a propria linha tambem confere tipo (nao caucao) e vencimento. A origem ativa (locacao ou venda
+                // nao desativada) nao cabe na propria linha: se ela for desativada entre os dois passos, a cobranca ainda e marcada
+                // (janela pequena, aceita). Nenhuma guarda muda.
+                int quantidade = await _db.Pagamentos
+                    .SemEscopoEmpresa()
+                    .Where(x => idsVencidos.Contains(x.IdPagamento)
+                        && x.Status == StatusPagamento.PENDENTE
+                        && x.DisabledAt == null
+                        && x.Tipo != TipoPagamento.CAUCAO
+                        && x.DataVencimento < hoje)
                     .ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, StatusPagamento.ATRASADO)
                         .SetProperty(x => x.UpdatedAt, agora));
 

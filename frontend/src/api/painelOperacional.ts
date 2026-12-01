@@ -1,14 +1,61 @@
 /**
- * Painel operacional de hoje (contrato painel-operacional v2, GET /api/painel-operacional/hoje). A página de entrada da
+ * Painel operacional de hoje (GET /api/painel-operacional/hoje, contrato painel-operacional v4). A página de entrada da
  * retirada lê a lista `retiradas`. As telas usam esta função pelo hook do TanStack Query, nunca direto.
+ *
+ * Os campos da v4 são aditivos. Um servidor anterior não os manda, então a normalização acontece aqui, num lugar só:
+ * as telas recebem sempre os campos completos (null, zero ou texto vazio) e nunca escrevem "undefined" nem "NaN".
  */
 import { api } from './client';
-import type { RespostaPainelOperacionalHoje } from '@/types/painelOperacional';
+import type {
+  ItemPainelOperacional,
+  RespostaPainelOperacionalHoje,
+} from '@/types/painelOperacional';
 
 const CAMINHO_PAINEL_HOJE = '/api/painel-operacional/hoje';
 
-/** Retiradas e devoluções previstas para hoje da locadora do funcionário (200 ReturnPainelDiarioVO). */
+/** Item como chega: os campos da v4 podem faltar (servidor anterior). */
+type ItemPainelBruto = Omit<ItemPainelOperacional, 'cpfMascarado' | 'categoriaVeiculo' | 'vistoriaPendente'> &
+  Partial<Pick<ItemPainelOperacional, 'cpfMascarado' | 'categoriaVeiculo' | 'vistoriaPendente'>>;
+
+/** Resposta como chega: os campos da v4 podem faltar (servidor anterior). */
+type RespostaPainelBruta = Omit<
+  RespostaPainelOperacionalHoje,
+  'retiradas' | 'devolucoes' | 'taxaOcupacaoPercentual' | 'veiculosLocados' | 'totalVeiculos' | 'devolucoesConcluidasHoje' | 'vistoriasPendentes'
+> &
+  Partial<
+    Pick<
+      RespostaPainelOperacionalHoje,
+      'taxaOcupacaoPercentual' | 'veiculosLocados' | 'totalVeiculos' | 'devolucoesConcluidasHoje' | 'vistoriasPendentes'
+    >
+  > & {
+    retiradas: ItemPainelBruto[];
+    devolucoes: ItemPainelBruto[];
+  };
+
+function normalizarItem(bruto: ItemPainelBruto): ItemPainelOperacional {
+  return {
+    ...bruto,
+    cpfMascarado: bruto.cpfMascarado ?? null,
+    categoriaVeiculo: bruto.categoriaVeiculo ?? '',
+    vistoriaPendente: bruto.vistoriaPendente ?? null,
+  };
+}
+
+function normalizarResposta(bruta: RespostaPainelBruta): RespostaPainelOperacionalHoje {
+  return {
+    ...bruta,
+    retiradas: bruta.retiradas.map(normalizarItem),
+    devolucoes: bruta.devolucoes.map(normalizarItem),
+    taxaOcupacaoPercentual: bruta.taxaOcupacaoPercentual ?? 0,
+    veiculosLocados: bruta.veiculosLocados ?? 0,
+    totalVeiculos: bruta.totalVeiculos ?? 0,
+    devolucoesConcluidasHoje: bruta.devolucoesConcluidasHoje ?? 0,
+    vistoriasPendentes: bruta.vistoriasPendentes ?? 0,
+  };
+}
+
+/** Retiradas e devoluções previstas para hoje da locadora do funcionário (200 ReturnPainelDiarioVO), normalizadas. */
 export async function buscarRetiradasDeHoje(): Promise<RespostaPainelOperacionalHoje> {
-  const resposta = await api.get<RespostaPainelOperacionalHoje>(CAMINHO_PAINEL_HOJE);
-  return resposta.data;
+  const resposta = await api.get<RespostaPainelBruta>(CAMINHO_PAINEL_HOJE);
+  return normalizarResposta(resposta.data);
 }

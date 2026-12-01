@@ -71,8 +71,8 @@ describe('itensMenuNegociacao e menu por cargo (N2, decisões M1 e Z8)', () => {
     expect(chavesDoMenu('ADMINISTRADOR')).toEqual(['detalhes', 'veiculo']);
   });
 
-  it('VENDEDOR (opera, sem alterar veículo) fica só com "Ver detalhes da negociação" (Z8)', () => {
-    expect(chavesDoMenu('VENDEDOR')).toEqual(['detalhes']);
+  it('VENDEDOR (opera, sem alterar veículo) recebe os dois itens: o cadastro do veículo volta, em modo leitura (lote 4)', () => {
+    expect(chavesDoMenu('VENDEDOR')).toEqual(['detalhes', 'veiculo']);
   });
 
   it('os outros cargos e a sessão sem cargo não recebem nenhum item (e nenhum menu)', () => {
@@ -82,8 +82,11 @@ describe('itensMenuNegociacao e menu por cargo (N2, decisões M1 e Z8)', () => {
     expect(chavesDoMenu(null)).toEqual([]);
   });
 
-  it('sem permissão de veículo, o menu do operador não traz "Abrir cadastro do veículo" (mesmo com operação)', () => {
-    expect(itensMenuNegociacao(true, false).map((item) => item.rotulo)).toEqual(['Ver detalhes da negociação']);
+  it('sem permissão de veículo, o item do veículo vira "Ver cadastro do veículo" (leitura), e não "Abrir cadastro do veículo"', () => {
+    expect(itensMenuNegociacao(true, false).map((item) => item.rotulo)).toEqual([
+      'Ver detalhes da negociação',
+      'Ver cadastro do veículo',
+    ]);
   });
 
   it('os rótulos dos dois itens são os textos aprovados, e nenhum item é perigoso', () => {

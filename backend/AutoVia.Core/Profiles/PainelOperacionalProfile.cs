@@ -22,7 +22,10 @@ namespace AutoVia.Core.Profiles
                 .ForMember(destino => destino.NomeCliente, opcoes => opcoes.MapFrom(origem => origem.Cliente.Nome))
                 .ForMember(destino => destino.Placa, opcoes => opcoes.MapFrom(origem => origem.Veiculo.Placa))
                 .ForMember(destino => destino.Marca, opcoes => opcoes.MapFrom(origem => origem.Veiculo.Marca))
-                .ForMember(destino => destino.Modelo, opcoes => opcoes.MapFrom(origem => origem.Veiculo.Modelo));
+                .ForMember(destino => destino.Modelo, opcoes => opcoes.MapFrom(origem => origem.Veiculo.Modelo))
+                .ForMember(destino => destino.CategoriaVeiculo, opcoes => opcoes.MapFrom(origem => origem.Veiculo.Categoria != null ? origem.Veiculo.Categoria.Nome : string.Empty))
+                .ForMember(destino => destino.CpfMascarado, opcoes => opcoes.MapFrom(origem => RegrasPainelFinanceiro.MascararCpf(origem.Cliente.Cpf)))
+                .ForMember(destino => destino.VistoriaPendente, opcoes => opcoes.Ignore());
 
             CreateMap<Locacao, ItemPainelOperacionalVO>()
                 .ForMember(destino => destino.Origem, opcoes => opcoes.MapFrom(_ => nameof(Locacao).ToUpperInvariant()))
@@ -35,7 +38,10 @@ namespace AutoVia.Core.Profiles
                 .ForMember(destino => destino.NomeCliente, opcoes => opcoes.MapFrom(origem => origem.Cliente.Nome))
                 .ForMember(destino => destino.Placa, opcoes => opcoes.MapFrom(origem => origem.Veiculo.Placa))
                 .ForMember(destino => destino.Marca, opcoes => opcoes.MapFrom(origem => origem.Veiculo.Marca))
-                .ForMember(destino => destino.Modelo, opcoes => opcoes.MapFrom(origem => origem.Veiculo.Modelo));
+                .ForMember(destino => destino.Modelo, opcoes => opcoes.MapFrom(origem => origem.Veiculo.Modelo))
+                .ForMember(destino => destino.CategoriaVeiculo, opcoes => opcoes.MapFrom(origem => origem.Veiculo.Categoria != null ? origem.Veiculo.Categoria.Nome : string.Empty))
+                .ForMember(destino => destino.CpfMascarado, opcoes => opcoes.MapFrom(origem => RegrasPainelFinanceiro.MascararCpf(origem.Cliente.Cpf)))
+                .ForMember(destino => destino.VistoriaPendente, opcoes => opcoes.Ignore());
         }
     }
 }

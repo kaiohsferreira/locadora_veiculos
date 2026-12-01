@@ -9,6 +9,7 @@ import {
   MENSAGEM_VEICULO_ROTULO_VALOR_SEMINOVO,
   MENSAGEM_VEICULO_SECAO_COMERCIAL,
 } from '@/lib/mensagensVeiculos';
+import type { StatusVeiculo } from '@/types/enums';
 import { CartaoSecaoVeiculo } from './CartaoSecaoVeiculo';
 import { SeletorStatusInicialVeiculo } from './SeletorStatusInicialVeiculo';
 import type { PropsCamposVeiculo } from './tiposBlocosVeiculo';
@@ -23,6 +24,8 @@ export interface CamposComerciaisVeiculoProps extends PropsCamposVeiculo {
   apoioCategoria?: ReactNode;
   /** Trava o seletor de categoria enquanto a lista não está pronta. */
   categoriaIndisponivel?: boolean;
+  /** Modo leitura: status atual do veículo, no lugar do status inicial de entrada. */
+  statusAtual?: StatusVeiculo;
 }
 
 /**
@@ -36,6 +39,7 @@ export function CamposComerciaisVeiculo({
   opcoesCategoria,
   apoioCategoria,
   categoriaIndisponivel = false,
+  statusAtual,
 }: CamposComerciaisVeiculoProps) {
   return (
     <CartaoSecaoVeiculo
@@ -61,7 +65,7 @@ export function CamposComerciaisVeiculo({
         </div>
 
         <div className="md:col-span-6">
-          <SeletorStatusInicialVeiculo />
+          <SeletorStatusInicialVeiculo statusAtual={statusAtual} />
         </div>
 
         <div className="md:col-span-6">

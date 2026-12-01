@@ -74,10 +74,10 @@ namespace AutoVia.Tests.Persistence
         /// provado em VeiculoPublicoSqlTests); VeiculoRepository.Status (trava FOR UPDATE da troca manual de status, com id_empresa
         /// por parametro e o filtro ligado; SQL provado em VeiculoStatusConsultasSqlTests); ManutencaoRepository (trava FOR UPDATE
         /// da abertura e do encerramento da ordem, o mesmo SQL da troca de status, com id_empresa por parametro e o filtro
-        /// ligado; SQL provado em ManutencaoConsultasSqlTests). PagamentoRepository (nove ocorrencias: a consulta base do cliente,
+        /// ligado; SQL provado em ManutencaoConsultasSqlTests). PagamentoRepository (onze ocorrencias: a consulta base do cliente,
         /// com a posse pelo cliente do contexto, e a trava FOR UPDATE da baixa, com SQL bruto e o filtro ligado; mais a trava
         /// FOR UPDATE do cliente para o PIX (item P7-BE-02, posse dentro do SQL, sem filtro de locadora); e a trava do aviso do Mercado Pago (P7-BE-03, decisao D5, sem locadora no contexto, com FOR UPDATE); SQL provado em
-        /// PagamentoConsultasSqlTests; e as tres da rotina de atraso (pagamento-atraso v1, P10): uma SemEscopoEmpresa e uma ExecuteUpdate na atualizacao de todas as locadoras, e uma ExecuteUpdate na da locadora; SQL em PagamentoAtrasoConsultasSqlTests). VistoriaRepository (trava FOR UPDATE da locacao na vistoria de saida, obtida pela
+        /// PagamentoConsultasSqlTests; e as cinco da rotina de atraso (pagamento-atraso v3, correcao da corrida de 30/11/2026): duas SemEscopoEmpresa e uma ExecuteUpdate na atualizacao de todas as locadoras (ids e gravacao por id), e uma SemEscopoEmpresa e uma ExecuteUpdate na da locadora (gravacao por id, ids vindos do filtro de locadora); SQL em PagamentoAtrasoConsultasSqlTests). VistoriaRepository (trava FOR UPDATE da locacao na vistoria de saida, obtida pela
         /// conexao crua do contexto (GetDbConnection), com consulta sob o filtro Empresa antes e depois da trava; so trava a linha).
         /// CobrancasExtrasRepository (conexao crua do contexto (GetDbConnection) apenas para os locks FOR UPDATE parametrizados
         /// (empresa e locacao), com o escopo validado antes da trava).
@@ -99,7 +99,9 @@ namespace AutoVia.Tests.Persistence
             ["AutoVia.Infrastructure/Repositories/EmpresaRepository.cs"] = 1,
             ["AutoVia.Infrastructure/Repositories/LocacaoRepository.cs"] = 2,
             ["AutoVia.Infrastructure/Repositories/ManutencaoRepository.cs"] = 1,
-            ["AutoVia.Infrastructure/Repositories/PagamentoRepository.cs"] = 9,
+            // Corrida baixa x rotina (pagamento-atraso v3, 30/11/2026): a rotina geral ganhou um SemEscopoEmpresa (ids) e a da
+            // locadora ganhou um SemEscopoEmpresa (gravacao por id, com os ids vindos do filtro de locadora). De 9 para 11.
+            ["AutoVia.Infrastructure/Repositories/PagamentoRepository.cs"] = 11,
             // P6-BE-02: propostas do proprio cliente (ConsultaPropostasDoClienteLogado), com a posse pelo cliente do contexto.
             ["AutoVia.Infrastructure/Repositories/PropostaCompraRepository.cs"] = 1,
             // Trava por locacao, precedida e seguida de consulta sob o filtro Empresa.

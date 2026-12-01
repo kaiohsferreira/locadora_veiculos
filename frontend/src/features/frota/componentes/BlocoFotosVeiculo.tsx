@@ -54,6 +54,11 @@ export interface BlocoFotosVeiculoProps {
   descricaoVeiculo?: string;
   /** Fim de um lote de envio (ver `useFilaEnvioFotos`). Opcional: a tela de cadastro usa para seguir para a edição. */
   aoFimDoLote?: (temFalha: boolean) => void;
+  /**
+   * Modo leitura (lote 4): lista as fotos gravadas, sem enviar nem remover. Some a zona de envio, o botão de adicionar, o
+   * texto de instrução e os botões de remover. O servidor também confere cada envio e remoção.
+   */
+  somenteLeitura?: boolean;
 }
 
 /**
@@ -61,7 +66,7 @@ export interface BlocoFotosVeiculoProps {
  * existir) e na edição (com id: carrega as gravadas, envia ao escolher e remove com confirmação). O servidor decide
  * o limite; aqui ele só evita pedidos que já sabemos que serão recusados.
  */
-export function BlocoFotosVeiculo({ idVeiculo, descricaoVeiculo, aoFimDoLote }: BlocoFotosVeiculoProps) {
+export function BlocoFotosVeiculo({ idVeiculo, descricaoVeiculo, aoFimDoLote, somenteLeitura = false }: BlocoFotosVeiculoProps) {
   const aviso = useAviso();
   const consulta = useFotosVeiculo(idVeiculo);
   const remocao = useRemoverFotoVeiculo();
@@ -109,7 +114,7 @@ export function BlocoFotosVeiculo({ idVeiculo, descricaoVeiculo, aoFimDoLote }: 
   let textoStatus = '';
   if (resumo.emEnvio) textoStatus = mensagemFotoProgressoFila(resumo.atual, resumo.total);
   else if (resumo.concluidas > 0) textoStatus = MENSAGEM_FOTOS_ENVIADA;
-  else if (semVagas) textoStatus = mensagemFotoLimiteAtingido(MAXIMO_FOTOS_POR_VEICULO);
+  else if (semVagas && !somenteLeitura) textoStatus = mensagemFotoLimiteAtingido(MAXIMO_FOTOS_POR_VEICULO);
 
   function abrirSeletor() {
     if (!zonaBloqueada) refEntrada.current?.click();
@@ -183,17 +188,19 @@ export function BlocoFotosVeiculo({ idVeiculo, descricaoVeiculo, aoFimDoLote }: 
       aria-labelledby={idTitulo}
       className="flex flex-col gap-4 rounded-cartao bg-branco p-6 shadow-sm"
     >
-      <input
-        ref={refEntrada}
-        type="file"
-        accept="image/png, image/jpeg"
-        multiple
-        tabIndex={-1}
-        aria-hidden="true"
-        disabled={zonaBloqueada}
-        onChange={aoMudarEntrada}
-        className="sr-only"
-      />
+      {!somenteLeitura && (
+        <input
+          ref={refEntrada}
+          type="file"
+          accept="image/png, image/jpeg"
+          multiple
+          tabIndex={-1}
+          aria-hidden="true"
+          disabled={zonaBloqueada}
+          onChange={aoMudarEntrada}
+          className="sr-only"
+        />
+      )}
 
       <div className="flex items-center justify-between gap-x-4 pb-1">
         <div className="flex min-w-0 items-center gap-2">
@@ -211,8 +218,9 @@ export function BlocoFotosVeiculo({ idVeiculo, descricaoVeiculo, aoFimDoLote }: 
         )}
       </div>
 
-      <p className="text-apoio text-texto-apoio">{MENSAGEM_FOTOS_APOIO}</p>
+      {!somenteLeitura && <p className="text-apoio text-texto-apoio">{MENSAGEM_FOTOS_APOIO}</p>}
 
+      {!somenteLeitura && (
       <button
         type="button"
         disabled={zonaBloqueada}
@@ -237,6 +245,7 @@ export function BlocoFotosVeiculo({ idVeiculo, descricaoVeiculo, aoFimDoLote }: 
           <span>{MENSAGEM_FOTOS_FORMATO}</span>
         </span>
       </button>
+      )}
 
       {recusas.length > 0 && (
         <ul role="alert" className="flex flex-col gap-1 rounded bg-status-perigo-fundo p-2 text-legenda text-status-perigo">
@@ -291,7 +300,7 @@ export function BlocoFotosVeiculo({ idVeiculo, descricaoVeiculo, aoFimDoLote }: 
                     principal={indice === 0}
                     mensagemErro={erroDaFoto}
                     removerSempreVisivel
-                    aoRemover={() => setFotoParaRemover(foto)}
+                    aoRemover={somenteLeitura ? undefined : () => setFotoParaRemover(foto)}
                   />
                 );
               }
@@ -304,7 +313,7 @@ export function BlocoFotosVeiculo({ idVeiculo, descricaoVeiculo, aoFimDoLote }: 
                   estado="gravada"
                   principal={indice === 0}
                   previaAteCarregar={previaDaFoto(foto.idVeiculoFoto)}
-                  aoRemover={() => setFotoParaRemover(foto)}
+                  aoRemover={somenteLeitura ? undefined : () => setFotoParaRemover(foto)}
                 />
               );
             })}
@@ -329,15 +338,17 @@ export function BlocoFotosVeiculo({ idVeiculo, descricaoVeiculo, aoFimDoLote }: 
         {textoStatus}
       </output>
 
-      <button
-        type="button"
-        onClick={abrirSeletor}
-        disabled={zonaBloqueada}
-        className="mt-1 flex h-10 w-full items-center justify-center gap-1 rounded bg-steel-suave text-corpo-denso font-semibold text-texto-desenho transition-colors hover:bg-steel-alto disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        <Icone nome="add_photo_alternate" tamanho={18} />
-        {MENSAGEM_FOTOS_ADICIONAR_MAIS}
-      </button>
+      {!somenteLeitura && (
+        <button
+          type="button"
+          onClick={abrirSeletor}
+          disabled={zonaBloqueada}
+          className="mt-1 flex h-10 w-full items-center justify-center gap-1 rounded bg-steel-suave text-corpo-denso font-semibold text-texto-desenho transition-colors hover:bg-steel-alto disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <Icone nome="add_photo_alternate" tamanho={18} />
+          {MENSAGEM_FOTOS_ADICIONAR_MAIS}
+        </button>
+      )}
 
       <Modal
         aberto={fotoParaRemover !== null}

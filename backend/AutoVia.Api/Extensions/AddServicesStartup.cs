@@ -25,6 +25,7 @@ namespace AutoVia.Api.Extensions
             services.AddScoped<IClienteLocadoraService, ClienteLocadoraService>();
             // Documentos do cliente (RF-08): Scoped, usa o gateway de armazenamento da requisicao.
             services.AddScoped<IClienteDocumentoService, ClienteDocumentoService>();
+            services.AddScoped<ILeituraCnhService, LeituraCnhService>();
             // Fila e detalhe da verificacao pela equipe da locadora (P2-BE-05): Scoped, usa o contexto da requisicao.
             services.AddScoped<IClienteVerificacaoService, ClienteVerificacaoService>();
 
@@ -40,6 +41,7 @@ namespace AutoVia.Api.Extensions
             // --- Painel da locadora (visao geral, P11-BE-01 e P11-BE-02) ---
             services.AddScoped<IPainelService, PainelService>();
             services.AddScoped<IPainelFinanceiroService, PainelFinanceiroService>();
+            services.AddScoped<ICustoResultadoFrotaService, CustoResultadoFrotaService>();
             // Singleton: relogio sem estado (DateTime.Now); os testes trocam por um relogio fixo.
             services.AddSingleton<IRelogio, RelogioSistema>();
 

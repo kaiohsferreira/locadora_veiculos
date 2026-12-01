@@ -9,6 +9,8 @@ export interface SeletorCorVeiculoProps {
   valor: string;
   erro?: string;
   aoMudar: (valor: string) => void;
+  /** Modo leitura: as cores não parecem clicáveis (cursor padrão, sem hover). */
+  somenteLeitura?: boolean;
 }
 
 /** Amostra fora das quatro: valor gravado por outra via, mostrado como opção extra com a cor neutra. */
@@ -21,7 +23,7 @@ const AMOSTRA_FORA_DA_LISTA: Omit<CorVeiculo, 'valor' | 'rotulo'> = {
  * Cor externa da tela 05: quatro amostras em grupo de rádio (navegável pelas setas). Clicar na cor marcada desmarca
  * (a cor é opcional). Cor que veio de fora da lista aparece como opção extra, e fica marcada até o usuário trocá-la.
  */
-export function SeletorCorVeiculo({ valor, erro, aoMudar }: SeletorCorVeiculoProps) {
+export function SeletorCorVeiculo({ valor, erro, aoMudar, somenteLeitura = false }: SeletorCorVeiculoProps) {
   const idRotulo = useId();
   const idErro = `${idRotulo}-erro`;
   const idGrupo = `cor-${idRotulo}`;
@@ -40,12 +42,12 @@ export function SeletorCorVeiculo({ valor, erro, aoMudar }: SeletorCorVeiculoPro
       <div role="radiogroup" aria-labelledby={idRotulo} aria-describedby={erro ? idErro : undefined} className="grid grid-cols-4 gap-1">
         {opcoes.map((cor) => {
           const marcada = atual === cor.valor;
+          const cursor = somenteLeitura ? 'cursor-default' : 'cursor-pointer';
+          const fundo = marcada ? 'bg-steel-alto' : somenteLeitura ? 'bg-steel-fundo' : 'bg-steel-fundo hover:bg-steel-suave';
           return (
             <label
               key={cor.valor}
-              className={`flex cursor-pointer items-center gap-1 rounded p-1.5 transition-all has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-orange-acao ${
-                marcada ? 'bg-steel-alto' : 'bg-steel-fundo hover:bg-steel-suave'
-              }`}
+              className={`flex items-center gap-1 rounded p-1.5 transition-all has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-orange-acao ${cursor} ${fundo}`}
             >
               <input
                 type="radio"

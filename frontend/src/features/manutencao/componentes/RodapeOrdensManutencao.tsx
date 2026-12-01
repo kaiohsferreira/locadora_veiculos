@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { Paginacao } from '@/components/ui';
-import { MENSAGEM_MANUTENCAO_LINHAS_POR_PAGINA, MENSAGEM_MANUTENCAO_RODAPE_ITENS } from '@/lib/mensagens';
+import { MENSAGEM_MANUTENCAO_LINHAS_POR_PAGINA, mensagemManutencaoRodapeItens } from '@/lib/mensagens';
 import { OPCOES_LINHAS_POR_PAGINA_MANUTENCAO } from '@/features/manutencao/listagem/filtrosManutencao';
 
 export interface RodapeOrdensManutencaoProps {
@@ -34,7 +34,7 @@ export function RodapeOrdensManutencao({
       total={total}
       aoMudarPagina={aoMudarPagina}
       desabilitada={desabilitada}
-      rotuloItens={MENSAGEM_MANUTENCAO_RODAPE_ITENS}
+      rotuloItens={mensagemManutencaoRodapeItens(total)}
       complemento={
         <div className="flex items-center gap-1">
           <label htmlFor={idLinhas} className="text-rotulo text-texto-apoio">

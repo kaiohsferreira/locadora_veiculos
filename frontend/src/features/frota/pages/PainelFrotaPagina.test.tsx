@@ -380,7 +380,7 @@ describe('PainelFrotaPagina: menu de troca de status por cargo (etapa 2)', () =>
     }
   });
 
-  it('Z8: criar e editar veículo só para GESTOR_FROTA e ADMINISTRADOR; os outros cargos não veem o botão novo nem o Detalhes', () => {
+  it('lote 4: criar veículo só para GESTOR_FROTA e ADMINISTRADOR; o Detalhes abre para todos (em modo leitura para quem não edita)', () => {
     for (const cargo of ['GESTOR_FROTA', 'ADMINISTRADOR'] as const) {
       const marcado = renderizar({ data: LISTA }, {}, cargo);
 
@@ -391,18 +391,18 @@ describe('PainelFrotaPagina: menu de troca de status por cargo (etapa 2)', () =>
       const marcado = renderizar({ data: LISTA }, {}, cargo);
 
       expect(marcado, cargo).not.toContain('/back-office/frota/veiculos/novo');
-      expect(marcado, cargo).not.toContain('/back-office/frota/veiculos/7/editar');
-      expect(marcado, cargo).not.toContain('>Detalhes<');
-      // A frota para leitura segue aberta: a linha do veículo continua na tela.
+      // Mudou de sentido (lote 4): o Detalhes volta para todos e abre o mesmo caminho, em modo leitura.
+      expect(marcado, cargo).toContain('href="/back-office/frota/veiculos/7/editar"');
+      expect(marcado, cargo).toContain('>Detalhes<');
       expect(marcado, cargo).toContain('Fiat Argo Drive 1.0');
     }
   });
 
-  it('Z8: sem sessão de cargo, não há botão de cadastro nem edição', () => {
+  it('sem sessão de cargo não há botão de cadastro; o Detalhes segue na linha (a rota exige login, não cargo)', () => {
     const marcado = renderizar({ data: LISTA }, {}, null);
 
     expect(marcado).not.toContain('/back-office/frota/veiculos/novo');
-    expect(marcado).not.toContain('/back-office/frota/veiculos/7/editar');
+    expect(marcado).toContain('>Detalhes<');
   });
 
   it('sessão sem cargo não vê o botão', () => {

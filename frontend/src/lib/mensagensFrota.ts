@@ -185,7 +185,12 @@ export function mensagemFrotaAnoEChassi(ano: number, chassi: string): string {
   return `${ano} • ${MENSAGEM_FROTA_CHASSI_ROTULO} ${chassi}`;
 }
 
-/** Botão de lápis: abre o cadastro do veículo (só GESTOR_FROTA e ADMINISTRADOR, Z8). Nome acessível com a placa. */
+/** Olho da tela 12 para quem só consulta: abre o mesmo cadastro em modo leitura. */
+export const MENSAGEM_FROTA_VER_DETALHES = 'Ver detalhes';
+export function mensagemFrotaVerDetalhesDoVeiculo(placa: string): string {
+  return `Ver detalhes do veículo ${placa}`;
+}
+/** Botão de lápis: abre o cadastro do veículo para edição (só GESTOR_FROTA e ADMINISTRADOR, Z8). Nome acessível com a placa. */
 export const MENSAGEM_FROTA_EDITAR = 'Editar';
 export function mensagemFrotaEditarDoVeiculo(placa: string): string {
   return `Editar veículo ${placa}`;

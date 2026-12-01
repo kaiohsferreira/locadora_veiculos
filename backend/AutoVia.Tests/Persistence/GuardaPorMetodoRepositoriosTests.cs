@@ -88,7 +88,9 @@ namespace AutoVia.Tests.Persistence
                 "ConsultaTravaPagamentoDoAviso" + SeparadorMetodoSimbolo + "SemEscopoEmpresa(",
                 "ConsultaTravaPagamentoDoAviso" + SeparadorMetodoSimbolo + "FromSql",
                 "AtualizarAtrasosTodasLocadorasAsync" + SeparadorMetodoSimbolo + "SemEscopoEmpresa(",
+                "AtualizarAtrasosTodasLocadorasAsync" + SeparadorMetodoSimbolo + "SemEscopoEmpresa(",
                 "AtualizarAtrasosTodasLocadorasAsync" + SeparadorMetodoSimbolo + "ExecuteUpdate",
+                "AtualizarAtrasosDaLocadoraAsync" + SeparadorMetodoSimbolo + "SemEscopoEmpresa(",
                 "AtualizarAtrasosDaLocadoraAsync" + SeparadorMetodoSimbolo + "ExecuteUpdate"
             },
             [CaminhoPropostaCompraRepository] = new string[]

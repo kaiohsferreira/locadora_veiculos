@@ -4,7 +4,7 @@ import { acaoDaLinha, ehStatusConhecido, textoColunaReserva } from './regrasEntr
 
 const daReserva: ItemPainelOperacional = {
   origem: 'RESERVA', idReserva: 31, idLocacao: null, codigoReserva: 'AV-00031', dataHora: '24/11/2026 00:00',
-  status: 'CONFIRMADA', idCliente: 5, nomeCliente: 'Ana Souza', idVeiculo: 2, placa: 'ABC1D23', marca: 'Jeep', modelo: 'Renegade',
+  status: 'CONFIRMADA', idCliente: 5, nomeCliente: 'Ana Souza', idVeiculo: 2, placa: 'ABC1D23', marca: 'Jeep', modelo: 'Renegade', cpfMascarado: null, categoriaVeiculo: 'Grupo B', vistoriaPendente: null,
 };
 const daLocacao: ItemPainelOperacional = {
   ...daReserva, origem: 'LOCACAO', idReserva: null, idLocacao: 37, codigoReserva: 'AV-00037', status: 'EM_ANDAMENTO',

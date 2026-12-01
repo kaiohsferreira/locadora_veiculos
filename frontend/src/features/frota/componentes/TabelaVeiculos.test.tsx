@@ -2,11 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { ImagemVeiculo } from '@/components/ui';
-import {
-  MENSAGEM_FROTA_BOTAO_DETALHES,
-  MENSAGEM_FROTA_MENU_TITULO,
-  mensagemFrotaMenuDoVeiculo,
-} from '@/lib/mensagens';
 import type { VeiculoRetorno } from '@/types/veiculos';
 import { TabelaVeiculos } from './TabelaVeiculos';
 
@@ -50,11 +45,11 @@ const VEICULO: VeiculoRetorno = {
   erroFotoCapa: null,
 };
 
-/** Padrão: com permissão de edição (o desenho de GESTOR_FROTA e ADMINISTRADOR), com a coluna de ações. */
+/** Padrão: a tabela da tela 11, com a coluna de ações (Detalhes para todos, lote 4). */
 function renderizar(parcial: Partial<Parameters<typeof TabelaVeiculos>[0]> = {}): string {
   return renderToStaticMarkup(
     <MemoryRouter>
-      <TabelaVeiculos itens={[VEICULO]} carregando={false} vazio={<p>vazio da tela</p>} podeEditar {...parcial} />
+      <TabelaVeiculos itens={[VEICULO]} carregando={false} vazio={<p>vazio da tela</p>} {...parcial} />
     </MemoryRouter>,
   );
 }
@@ -156,25 +151,25 @@ describe('TabelaVeiculos: dados da linha', () => {
   });
 });
 
-describe('TabelaVeiculos: botão Detalhes', () => {
-  it('com permissão de edição, abre a edição do veículo (caminho da rota com o id) e tem nome acessível com a placa', () => {
-    const marcado = renderizar({ podeEditar: true });
+describe('TabelaVeiculos: botão Detalhes (lote 4: para todos, em modo leitura para quem não edita)', () => {
+  it('Detalhes abre o cadastro do veículo (caminho da rota com o id) e tem nome acessível com a placa', () => {
+    const marcado = renderizar();
 
     expect(marcado).toContain('href="/back-office/frota/veiculos/7/editar"');
-    expect(marcado).toContain('Detalhes');
+    expect(marcado).toContain('>Detalhes<');
     expect(marcado).toContain('do veículo BRA2E19');
   });
 
-  it('sem permissão de edição (Z8), a linha não tem o botão Detalhes nem o link de edição, e a frota segue na tela', () => {
-    const marcado = renderizar({ podeEditar: false });
+  it('sem permissão de edição (Z8), o botão Detalhes continua e abre o mesmo caminho (modo leitura)', () => {
+    const marcado = renderizar();
 
-    expect(marcado).not.toContain('/editar');
-    expect(marcado).not.toContain('>Detalhes<');
+    expect(marcado).toContain('href="/back-office/frota/veiculos/7/editar"');
+    expect(marcado).toContain('>Detalhes<');
     expect(marcado).toContain('BRA2E19');
   });
 
-  it('sem a propriedade acoesStatus (ex.: tela 12), não tem menu de três pontos e a coluna fica como antes', () => {
-    const marcado = renderizar({ podeEditar: true });
+  it('sem a propriedade acoesStatus (ex.: tela 12), não tem menu de três pontos e o Detalhes segue na linha', () => {
+    const marcado = renderizar();
 
     expect(marcado).not.toContain('more_vert');
     expect(marcado).not.toContain('Menu Operacional');
@@ -192,7 +187,7 @@ describe('TabelaVeiculos: menu de troca de status (etapa 2)', () => {
   }
 
   it('com acoesStatus, cada linha tem o botão ao lado do Detalhes, com o título e o nome com a placa', () => {
-    const marcado = renderizar({ acoesStatus: ACOES_LIVRES, podeEditar: true });
+    const marcado = renderizar({ acoesStatus: ACOES_LIVRES });
 
     expect(botoesDoMenu(marcado)).toHaveLength(1);
     expect(marcado).toContain('aria-label="Menu operacional do veículo BRA2E19"');
@@ -227,14 +222,14 @@ describe('TabelaVeiculos: menu de troca de status (etapa 2)', () => {
   });
 
   it('sem pedido em curso, o botão está habilitado e fechado (aria-expanded false)', () => {
-    const marcado = renderizar({ acoesStatus: ACOES_LIVRES, podeEditar: true });
+    const marcado = renderizar({ acoesStatus: ACOES_LIVRES });
 
     expect(botoesDoMenu(marcado)[0]).not.toContain('aria-disabled');
     expect(botoesDoMenu(marcado)[0]).toContain('aria-expanded="false"');
   });
 
   it('o menu fechado não aparece no HTML (só abre por clique)', () => {
-    const marcado = renderizar({ acoesStatus: ACOES_LIVRES, podeEditar: true });
+    const marcado = renderizar({ acoesStatus: ACOES_LIVRES });
 
     expect(marcado).not.toContain('role="menu"');
     expect(marcado).not.toContain('Enviar para manutenção');
@@ -277,48 +272,31 @@ describe('TabelaVeiculos: capa com e sem foto', () => {
   });
 });
 
-describe('TabelaVeiculos: coluna de ações (sem permissão, some inteira)', () => {
-  it('sem permissão nenhuma, não existe o cabeçalho Ações e cada linha tem o mesmo número de células que o cabeçalho', () => {
-    const marcado = renderizar({ podeEditar: false });
-
-    expect(marcado).not.toContain('Ações');
-    expect(cabecalhos(marcado)).toBe(5);
-    expect(celulasDoCorpo(marcado)).toEqual([5]);
-  });
-
-  it('sem permissão, a linha de esqueleto e o estado vazio acompanham as 5 colunas', () => {
-    const carregando = renderizar({ podeEditar: false, itens: [], carregando: true });
-    const vazio = renderizar({ podeEditar: false, itens: [] });
-
-    expect(carregando.match(/animate-pulse/g)?.length).toBe(5 * 5);
-    expect(celulasDoCorpo(carregando)).toEqual([5, 5, 5, 5, 5]);
-    expect(vazio).toContain('colSpan="5"');
-  });
-
-  it('com permissão de edição, o cabeçalho Ações existe e cada linha tem as 6 células', () => {
-    const marcado = renderizar({ podeEditar: true });
+describe('TabelaVeiculos: coluna de ações (lote 4: existe sempre, com Detalhes para todos)', () => {
+  it('sem permissão nenhuma, o cabeçalho Ações existe e cada linha tem o mesmo número de células que o cabeçalho (6)', () => {
+    const marcado = renderizar();
 
     expect(marcado).toContain('Ações');
     expect(cabecalhos(marcado)).toBe(6);
     expect(celulasDoCorpo(marcado)).toEqual([6]);
   });
 
-  it('só com o menu de troca de status (sem permissão de edição), o cabeçalho Ações existe e cada linha tem as 6 células', () => {
-    const marcado = renderizar({ podeEditar: false, acoesStatus: { idEmAndamento: null, aoEscolher: () => undefined } });
+  it('esqueleto e estado vazio acompanham as 6 colunas, também sem permissão', () => {
+    const carregando = renderizar({ itens: [], carregando: true });
+    const vazio = renderizar({ itens: [] });
+
+    expect(celulasDoCorpo(carregando)).toEqual([6, 6, 6, 6, 6]);
+    expect(vazio).toContain('colSpan="6"');
+  });
+
+  it('só com o menu de troca de status (sem permissão de edição), o cabeçalho Ações, o Detalhes e o menu existem', () => {
+    const marcado = renderizar({ acoesStatus: { idEmAndamento: null, aoEscolher: () => undefined } });
 
     expect(marcado).toContain('Ações');
     expect(cabecalhos(marcado)).toBe(6);
     expect(celulasDoCorpo(marcado)).toEqual([6]);
-  });
-
-  it('sem permissão de edição, com o menu: a coluna de ações e o menu existem, e o botão Detalhes não existe', () => {
-    const marcado = renderizar({ podeEditar: false, acoesStatus: { idEmAndamento: null, aoEscolher: () => undefined } });
-
-    expect(marcado).toContain('Ações');
-    expect(marcado).toContain(`title="${MENSAGEM_FROTA_MENU_TITULO}"`);
-    expect(marcado).toContain(`aria-label="${mensagemFrotaMenuDoVeiculo('BRA2E19')}"`);
-    expect(marcado).not.toContain(`>${MENSAGEM_FROTA_BOTAO_DETALHES}<`);
-    expect(marcado).not.toContain('/editar');
+    expect(marcado).toContain('>Detalhes<');
+    expect(marcado).toContain('title="Menu Operacional"');
   });
 });
 

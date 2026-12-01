@@ -106,8 +106,11 @@ export default function GestaoVendasPagina() {
   const { usuario } = useAutenticacao();
   const { cargo } = usePermissoes();
   const podeOperar = podeOperarVendas(cargo);
-  /** "Abrir cadastro do veículo" no menu: só quem cadastra e altera veículo (Z8). O servidor confere de novo. */
-  const podeAbrirVeiculo = podeCadastrarEditarVeiculo(cargo);
+  /**
+   * Item "Veículo" do menu: quem edita abre o cadastro (Z8); os demais abrem o mesmo cadastro em modo leitura (lote 4).
+   * O servidor confere as escritas de novo.
+   */
+  const podeEditarVeiculo = podeCadastrarEditarVeiculo(cargo);
   /** Trimestre pela data do navegador, lido uma vez ao abrir a tela: "Q4 Operacional" em 30/11/2026 (N3). */
   const [seloOperacional] = useState(() => textoSeloOperacional(trimestreDoAno(new Date())));
   const [parametros, setParametros] = useSearchParams();
@@ -284,7 +287,7 @@ export default function GestaoVendasPagina() {
                 vazio={vazio}
                 avancandoVenda={avancandoVenda}
                 podeOperar={podeOperar}
-                podeAbrirVeiculo={podeAbrirVeiculo}
+                podeEditarVeiculo={podeEditarVeiculo}
                 aoEfetivar={abrirEfetivacao}
                 aoAvancarDocumentacao={avancarDocumentacao}
                 aoEscolherItemMenu={escolherItemMenu}

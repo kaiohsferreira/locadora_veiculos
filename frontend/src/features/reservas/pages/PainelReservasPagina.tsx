@@ -1,14 +1,154 @@
-import { PaginaEsqueleto } from '@/components/PaginaEsqueleto';
+import { BotaoLink, Esqueleto, EstadoErro, EstadoVazio, Icone } from '@/components/ui';
+import { useTituloDocumento } from '@/hooks/useTituloDocumento';
+import { obterMensagemErro } from '@/lib/erros';
+import { formatarDiaEMes, formatarHora } from '@/lib/formatters';
+import {
+  MENSAGEM_RESERVAS_PAINEL_BOTAO_BUSCAR,
+  MENSAGEM_RESERVAS_PAINEL_FILA_ORDEM,
+  MENSAGEM_RESERVAS_PAINEL_FILA_TITULO,
+  MENSAGEM_RESERVAS_PAINEL_SELO,
+  MENSAGEM_RESERVAS_PAINEL_SUBTITULO,
+  MENSAGEM_RESERVAS_PAINEL_TITULO,
+  MENSAGEM_RESERVAS_PAINEL_TITULO_DOCUMENTO,
+  MENSAGEM_RESERVAS_PAINEL_VAZIO_RETIRADAS,
+  mensagemReservasPainelAbaHoje,
+  mensagemReservasPainelPendentes,
+} from '@/lib/mensagens';
+import { useRetiradasDeHoje } from '@/features/locacoes/hooks/useRetiradasDeHoje';
+import { ColunaDevolucoesHoje } from '@/features/reservas/painel/ColunaDevolucoesHoje';
+import { CartaoRetiradaHoje } from '@/features/reservas/painel/CartaoRetiradaHoje';
+import { ResumoDoDia } from '@/features/reservas/painel/ResumoDoDia';
+import {
+  chaveDoItem,
+  devolucoesDeLocacao,
+  resumirPainelReservas,
+  retiradasOrdenadas,
+} from '@/features/reservas/painel/regrasPainelReservas';
+import { CAMINHOS } from '@/routes/caminhos';
+import { useAutenticacao } from '@/routes/autenticacao/useAutenticacao';
+import { usePermissoes } from '@/routes/autenticacao/usePermissoes';
+import type { CargoFuncionario } from '@/types/enums';
+import type { RespostaPainelOperacionalHoje } from '@/types/painelOperacional';
 
-/** P3-FE-06 · Painel de reservas e locações. Esqueleto: a tela real será implementada a partir do protótipo. */
-export default function PainelReservasPagina() {
+interface ConteudoPainelProps {
+  resposta: RespostaPainelOperacionalHoje;
+  nomeLocadora: string | undefined;
+  cargo: CargoFuncionario | null;
+  /** Momento da última consulta bem-sucedida (ms), para "Atualizado às HH:mm". */
+  atualizadoEm: number;
+}
+
+/** Os blocos da tela com os dados da consulta: faixa e cartões, fila de retiradas e devoluções. */
+function ConteudoPainel({ resposta, nomeLocadora, cargo, atualizadoEm }: ConteudoPainelProps) {
+  const retiradas = retiradasOrdenadas(resposta.retiradas);
+  const devolucoes = devolucoesDeLocacao(resposta.devolucoes);
+  const resumo = resumirPainelReservas(resposta);
   return (
-    <PaginaEsqueleto
-      area="back-office"
-      titulo="Painel de reservas e locações"
-      descricao="Painel de reservas e locações, no back office."
-      codigoTarefa="P3-FE-06"
-      prototipo="15_back_office_painel_de_reservas_e_loca_es.png"
-    />
+    <>
+      <ResumoDoDia
+        nomeLocadora={nomeLocadora}
+        resumo={resumo}
+        dataStr={resposta.dataStr}
+        atualizadoAs={formatarHora(atualizadoEm)}
+      />
+
+      <div className="inline-flex w-fit items-center rounded-lg bg-steel-suave p-1">
+        <span className="flex h-9 items-center gap-2 rounded bg-branco px-4 text-corpo-denso font-bold text-navy shadow-sm">
+          <span className="h-2 w-2 rounded-full bg-orange" aria-hidden="true" />
+          {mensagemReservasPainelAbaHoje(formatarDiaEMes(resposta.dataStr))}
+        </span>
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-12">
+        <section className="flex flex-col gap-3 xl:col-span-7">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="h-2.5 w-2.5 rounded-full bg-orange" aria-hidden="true" />
+            <h2 className="text-nome-veiculo text-texto-desenho">{MENSAGEM_RESERVAS_PAINEL_FILA_TITULO}</h2>
+            <span className="rounded-full bg-steel-alto px-2 py-0.5 text-dado-tabular font-bold tabular-nums text-navy">
+              {mensagemReservasPainelPendentes(resumo.pendentes)}
+            </span>
+            <span className="ml-auto inline-flex items-center gap-1 text-legenda text-texto-suave">
+              <Icone nome="sort" tamanho={16} />
+              {MENSAGEM_RESERVAS_PAINEL_FILA_ORDEM}
+            </span>
+          </div>
+          {retiradas.length === 0 ? (
+            <EstadoVazio titulo={MENSAGEM_RESERVAS_PAINEL_VAZIO_RETIRADAS} icone="key" />
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {retiradas.map((item) => (
+                <CartaoRetiradaHoje key={chaveDoItem(item)} item={item} cargo={cargo} />
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <div className="xl:col-span-5">
+          <ColunaDevolucoesHoje devolucoes={devolucoes} cargo={cargo} />
+        </div>
+      </div>
+    </>
+  );
+}
+
+/** Carregamento da primeira consulta: blocos de esqueleto no lugar da faixa, dos cartões e das listas. */
+function EsqueletoPainel() {
+  return (
+    <div className="flex flex-col gap-6" aria-busy="true">
+      <Esqueleto className="h-24 w-full" />
+      <div className="grid gap-4 md:grid-cols-2">
+        <Esqueleto className="h-40 w-full" />
+        <Esqueleto className="h-40 w-full" />
+      </div>
+      <Esqueleto className="h-64 w-full" />
+    </div>
+  );
+}
+
+/** P3-FE-06 · Painel de reservas e locações (tela 15): as retiradas e as devoluções previstas para hoje. */
+export default function PainelReservasPagina() {
+  useTituloDocumento(MENSAGEM_RESERVAS_PAINEL_TITULO_DOCUMENTO);
+  const consulta = useRetiradasDeHoje();
+  const { usuario } = useAutenticacao();
+  const { cargo } = usePermissoes();
+  const dados = consulta.data;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+        <div className="flex flex-col gap-1">
+          <span className="inline-flex items-center gap-1 text-micro font-semibold uppercase tracking-wider text-orange">
+            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-orange" aria-hidden="true" />
+            {MENSAGEM_RESERVAS_PAINEL_SELO}
+          </span>
+          <h1 className="text-titulo-hero text-texto-desenho">{MENSAGEM_RESERVAS_PAINEL_TITULO}</h1>
+          <p className="text-corpo-denso text-texto-apoio">{MENSAGEM_RESERVAS_PAINEL_SUBTITULO}</p>
+        </div>
+        <BotaoLink to={CAMINHOS.retiradas} variante="secundario" icone="search">
+          {MENSAGEM_RESERVAS_PAINEL_BOTAO_BUSCAR}
+        </BotaoLink>
+      </header>
+
+      {dados === undefined ? (
+        // Sem dado ainda: esqueleto na primeira carga; erro só quando a primeira consulta falha. Uma falha depois de
+        // ter dados na tela não apaga a tela (a consulta refaz ao voltar o foco).
+        consulta.isError ? (
+          <EstadoErro
+            mensagem={obterMensagemErro(consulta.error)}
+            aoTentarNovamente={() => void consulta.refetch()}
+            tentando={consulta.isFetching}
+          />
+        ) : (
+          <EsqueletoPainel />
+        )
+      ) : (
+        <ConteudoPainel
+          resposta={dados}
+          nomeLocadora={usuario?.empresaNomeFantasia}
+          cargo={cargo}
+          atualizadoEm={consulta.dataUpdatedAt}
+        />
+      )}
+    </div>
   );
 }

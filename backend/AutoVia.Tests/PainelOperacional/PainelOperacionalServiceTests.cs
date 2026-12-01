@@ -2,6 +2,7 @@ using AutoMapper;
 using AutoVia.Communication.Enums;
 using AutoVia.Communication.ViewObjects.PainelOperacional;
 using AutoVia.Core.Entities.PgSql;
+using AutoVia.Core.RepositoriesInterface;
 using AutoVia.Core.Profiles;
 using AutoVia.Helpers;
 using AutoVia.Infrastructure.Services;
@@ -281,11 +282,15 @@ namespace AutoVia.Tests.PainelOperacional
             return CriarServico(repositorio, log, AgoraFixa);
         }
 
-        private static PainelOperacionalService CriarServico(FakePainelOperacionalRepository repositorio, FakeLogService log, DateTime agora)
+        private static PainelOperacionalService CriarServico(FakePainelOperacionalRepository repositorio, FakeLogService log, DateTime agora, List<FrotaSituacaoContagem>? frota = null)
         {
             MapperConfiguration configuracao = new MapperConfiguration(opcoes => opcoes.AddProfile<PainelOperacionalProfile>(), NullLoggerFactory.Instance);
             IMapper mapper = configuracao.CreateMapper();
-            return new PainelOperacionalService(repositorio, new FakeRelogio(agora), mapper, log);
+            DadosPainelFake dados = new DadosPainelFake { Frota = frota ?? new List<FrotaSituacaoContagem>() };
+            FakePainelRepository painelFrota = new FakePainelRepository(ContextoEmpresaDeTeste.Criar(EmpresaDoTeste), new Dictionary<int, DadosPainelFake> { [EmpresaDoTeste] = dados });
+            return new PainelOperacionalService(repositorio, painelFrota, new FakeRelogio(agora), mapper, log);
         }
+
+        private const int EmpresaDoTeste = 1;
     }
 }

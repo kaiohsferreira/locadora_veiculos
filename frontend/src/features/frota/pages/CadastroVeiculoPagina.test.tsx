@@ -24,6 +24,15 @@ vi.mock('@/features/frota/hooks/useCadastrarVeiculo', () => ({ useCadastrarVeicu
 vi.mock('@/features/frota/hooks/useEditarVeiculo', () => ({ useEditarVeiculo: vi.fn() }));
 vi.mock('@/features/frota/hooks/useRascunhoVeiculo', () => ({ useRascunhoVeiculo: vi.fn() }));
 vi.mock('@/features/frota/componentes/BlocoFotosVeiculo', () => ({ BlocoFotosVeiculo: () => null }));
+// Cargo da sessão de teste: GESTOR_FROTA (quem edita), como antes do modo leitura. A página lê as permissões desta sessão.
+const sessaoCargo = vi.hoisted(() => ({ cargo: 'GESTOR_FROTA' as import('@/types/enums').CargoFuncionario | null }));
+vi.mock('@/routes/autenticacao/usePermissoes', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/routes/autenticacao/usePermissoes')>();
+  return {
+    ...original,
+    usePermissoes: () => ({ cargo: sessaoCargo.cargo, ehAdministrador: false, podeVerValores: false, ehOperadora: false }),
+  };
+});
 
 type Categorias = ReturnType<typeof useCategorias>;
 type Veiculo = ReturnType<typeof useVeiculo>;

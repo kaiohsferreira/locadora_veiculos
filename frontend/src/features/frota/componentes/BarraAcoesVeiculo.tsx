@@ -7,6 +7,7 @@ import {
   MENSAGEM_VEICULO_BOTAO_RASCUNHO,
   MENSAGEM_VEICULO_BOTAO_SALVAR_ATIVAR,
   MENSAGEM_VEICULO_BOTAO_SALVAR_EDICAO,
+  MENSAGEM_VEICULO_BOTAO_VOLTAR_LEITURA,
 } from '@/lib/mensagensVeiculos';
 import type { ModoFormularioVeiculo } from './tiposBlocosVeiculo';
 
@@ -21,11 +22,14 @@ export interface BarraAcoesVeiculoProps {
   aoCancelar: () => void;
   /** Só no cadastro: não existe rascunho no servidor; o rascunho fica neste navegador (quem chama decide). */
   aoSalvarRascunho?: () => void;
+  /** Modo leitura (lote 4): sem Salvar, sem rascunho; fica só o botão de voltar. */
+  somenteLeitura?: boolean;
 }
 
 /**
- * Barra fixa inferior da tela 05, com três botões alinhados à direita (o texto de auditoria saiu). No cadastro há
- * "Salvar como Rascunho"; na edição, o principal vira "Salvar Alterações" e o rascunho some.
+ * Barra fixa inferior da tela 05, com botões alinhados à direita (o texto de auditoria saiu). No cadastro há
+ * "Salvar como Rascunho"; na edição, o principal vira "Salvar Alterações" e o rascunho some. No modo leitura (lote 4)
+ * fica só "Voltar".
  */
 export function BarraAcoesVeiculo({
   modo,
@@ -34,12 +38,26 @@ export function BarraAcoesVeiculo({
   concluido = false,
   aoCancelar,
   aoSalvarRascunho,
+  somenteLeitura = false,
 }: BarraAcoesVeiculoProps) {
   const cadastro = modo === 'cadastro';
   let rotuloPrincipal = MENSAGEM_VEICULO_BOTAO_SALVAR_EDICAO;
   if (cadastro) rotuloPrincipal = MENSAGEM_VEICULO_BOTAO_SALVAR_ATIVAR;
   if (concluido) rotuloPrincipal = MENSAGEM_VEICULO_BOTAO_ATIVADO;
   if (enviando) rotuloPrincipal = MENSAGEM_VEICULO_BOTAO_GRAVANDO;
+
+  if (somenteLeitura) {
+    return (
+      <aside
+        aria-label={MENSAGEM_VEICULO_ACOES_ARIA}
+        className="sticky bottom-0 z-10 -mx-8 flex items-center justify-end bg-superficie/95 px-8 py-4 shadow-barra-inferior backdrop-blur-md"
+      >
+        <Botao variante="cinzaAzulado" icone="arrow_back" onClick={aoCancelar}>
+          {MENSAGEM_VEICULO_BOTAO_VOLTAR_LEITURA}
+        </Botao>
+      </aside>
+    );
+  }
 
   return (
     <aside

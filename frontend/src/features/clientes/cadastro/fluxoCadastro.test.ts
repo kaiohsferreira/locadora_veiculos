@@ -166,11 +166,11 @@ describe('acaoAposEnvio (o que a página faz com o resultado)', () => {
     expect(acaoAposEnvio(concluido, true)).toBe('ir-inicio');
   });
 
-  it('F2 e F4 (só enviar) que terminaram ficam na tela, com o aviso, e não vão para o início', () => {
+  it('depois da conta e só enviar que terminaram ficam na tela, com o aviso, e não vão para o início', () => {
     expect(acaoAposEnvio(concluido, false)).toBe('avisar-concluido');
   });
 
-  it('falha de um documento fica na tela (F2), inclusive no cadastro novo: não manda para o início', () => {
+  it('falha de um documento fica na tela, inclusive no cadastro novo: não manda para o início', () => {
     expect(acaoAposEnvio(falhaDocumento, true)).toBe('ficar-com-falha');
     expect(acaoAposEnvio(falhaDocumento, false)).toBe('ficar-com-falha');
   });

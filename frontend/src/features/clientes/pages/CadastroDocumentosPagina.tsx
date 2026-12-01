@@ -11,6 +11,17 @@ import { useEntrar } from '@/features/clientes/hooks/useEntrar';
 import { useVerificarCadastro } from '@/features/clientes/hooks/useVerificarCadastro';
 import { BlocoEndereco, BlocoHabilitacao, BlocoSenha } from '@/features/clientes/cadastro/CamposCadastro';
 import { CartaoDocumento } from '@/features/clientes/cadastro/CartaoDocumento';
+import { AvisoLeituraCnh } from '@/features/clientes/cadastro/AvisoLeituraCnh';
+import {
+  decidirLeituraCnh,
+  estadoDaLeitura,
+  mensagemFalhaLeituraCnh,
+  planejarLeitura,
+  rastroDaLeitura,
+  type EstadoLeituraCnh,
+  type PreenchimentoCnh,
+} from '@/features/clientes/cadastro/regrasLeituraCnh';
+import { useLerCnh } from '@/features/clientes/hooks/useLerCnh';
 import { IndicadorEtapasProgresso } from '@/features/clientes/cadastro/IndicadorEtapas';
 import {
   DOCUMENTOS_INICIAL,
@@ -143,10 +154,10 @@ function documentosPorTipo(lista: readonly DocumentoClienteGravado[] | undefined
 
 /**
  * P2-FE-02 e P2-FE-03 · Documentos do cadastro (tela 21). Três modos:
- * - cadastro (F1): visitante com os dados da etapa 1 em memória; a CNH, o endereço e a senha estão aqui e o
+ * - cadastro: visitante com os dados da etapa 1 em memória; a CNH, o endereço e a senha estão aqui e o
  *   botão final cria a conta, entra e envia os dois arquivos;
- * - depois de criar a conta (F2): a página fica nela; só os cartões e o botão de envio (sem refazer o cadastro);
- * - só enviar (F4): cliente logado que chegou direto aqui; a lista do servidor mostra o que já existe.
+ * - depois de criar a conta: a página fica nela; só os cartões e o botão de envio (sem refazer o cadastro);
+ * - só enviar: cliente logado que chegou direto aqui; a lista do servidor mostra o que já existe.
  */
 export default function CadastroDocumentosPagina() {
   useTituloDocumento(MENSAGEM_CADASTRO_TITULO_PAGINA_DOCUMENTOS);
@@ -166,17 +177,24 @@ export default function CadastroDocumentosPagina() {
   const cadastro = useCadastrarCliente();
   const entrar = useEntrar();
   const enviarDocumento = useEnviarDocumentoCliente();
+  const lerCnh = useLerCnh();
   const { verificar } = useVerificarCadastro();
+  // Faixa da leitura da CNH. `ultimaCnh` guarda o arquivo mais novo: a resposta de uma leitura antiga não preenche nada.
+  const [leituraCnh, setLeituraCnh] = useState<EstadoLeituraCnh>({ tipo: 'nada' });
+  const ultimaCnh = useRef<File | null>(null);
+  // O que a última leitura pôs em cada campo (só troca o campo que a pessoa não mexeu) e o cancelamento da leitura em curso.
+  const rastroRef = useRef<PreenchimentoCnh>({});
+  const controleLeitura = useRef<AbortController | null>(null);
   const { reset: resetarCadastro } = cadastro;
   const { reset: resetarLogin } = entrar;
 
   // Cliente logado (perfil cliente) é quem envia os documentos. Funcionário continua sendo mandado embora.
   const clienteLogado = autenticado && usuario?.perfil === 'cliente';
-  // Quem abriu a página já logado (F4) fica no modo só enviar. Quem entrou sem sessão (F1) só muda de modo
+  // Quem abriu a página já logado fica no modo só enviar. Quem entrou sem sessão só muda de modo
   // depois que a conta foi criada nesta visita (`idCriado`): o login automático não troca a tela no meio do envio.
   const [abriuSoEnviar] = useState(() => clienteLogado);
 
-  // Id do cliente criado nesta visita (F1 → F2). Sem ele, o id vem da sessão (F4).
+  // Id do cliente criado nesta visita (cadastro, depois da conta). Sem ele, o id vem da sessão.
   const [idCriado, setIdCriado] = useState<number | null>(null);
   const idCliente = idCriado ?? (clienteLogado ? (usuario?.idUsuario ?? null) : null);
   const soEnviar = clienteLogado && (abriuSoEnviar || idCriado !== null) && idCliente !== null;
@@ -209,6 +227,8 @@ export default function CadastroDocumentosPagina() {
     setError,
     setFocus,
     getValues,
+    setValue,
+    trigger,
     subscribe,
     getFieldState,
     clearErrors,
@@ -233,6 +253,9 @@ export default function CadastroDocumentosPagina() {
       resetarLogin();
     };
   }, [getValues, salvarDocumentos, resetarCadastro, resetarLogin]);
+
+  // Sair da tela cancela a leitura da CNH em curso. Efeito próprio, só na desmontagem: não roda a cada mudança de dependência.
+  useEffect(() => () => controleLeitura.current?.abort(), []);
 
   // Editar um campo com erro vindo da API (ou de duplicidade) limpa o erro daquele campo (a validação normal segue valendo).
   useEffect(() => {
@@ -380,7 +403,7 @@ export default function CadastroDocumentosPagina() {
   );
 
   /**
-   * Sequência do envio: com `valores` (F1) cria a conta, entra e envia os documentos; sem `valores` (F2 e F4)
+   * Sequência do envio: com `valores` (cadastro) cria a conta, entra e envia os documentos; sem `valores` (modo só enviar)
    * só envia o que falta, sem refazer o cadastro. Nunca manda o que já subiu.
    */
   async function executarEnvio(valores: FormularioCadastro | null) {
@@ -413,7 +436,7 @@ export default function CadastroDocumentosPagina() {
     }
 
     if (acao === 'ir-entrar') {
-      // O cadastro já existe; não se refaz o POST. Nenhum documento foi enviado: o usuário entra e volta aqui (F3 → F4).
+      // O cadastro já existe; não se refaz o POST. Nenhum documento foi enviado: o usuário entra e volta aqui, em só enviar.
       aviso.sucesso(MENSAGEM_CADASTRO_SUCESSO_SEM_LOGIN);
       navigate(CAMINHOS.entrar, { replace: true, state: { de: CAMINHOS.cadastroDocumentos } });
       return;
@@ -472,7 +495,7 @@ export default function CadastroDocumentosPagina() {
     await executarEnvio(validacao.formulario);
   }
 
-  /** Envio em modo só enviar (F2 e F4): só o que foi escolhido e ainda não subiu. */
+  /** Envio sem refazer o cadastro: só os documentos escolhidos que ainda não subiram. */
   async function enviarPendentes() {
     if (emEnvio.current) return;
     if (documentosFaltando(arquivosDocumentos, noServidor).length > 0) {
@@ -502,6 +525,55 @@ export default function CadastroDocumentosPagina() {
     if (motivo !== null) return;
     setFalhas((atual) => semTipo(atual, tipo));
     salvarArquivosDocumentos((atual) => ({ ...atual, [tipo]: arquivo }));
+    if (tipo === 'CNH') void tratarLeituraCnh(arquivo);
+  }
+
+  /**
+   * Leitura da CNH ao escolher a imagem: PDF ou acima de 4 MB não chama a rota e mostra o aviso para digitar; no modo só
+   * enviar não há leitura. A rota preenche só os campos vazios. Não trava o formulário.
+   */
+  async function tratarLeituraCnh(arquivo: File) {
+    ultimaCnh.current = arquivo;
+    // Escolheu outra imagem: a leitura anterior, se ainda corre, é cancelada (o servidor tem limite de leituras simultâneas).
+    controleLeitura.current?.abort();
+    const controle = new AbortController();
+    controleLeitura.current = controle;
+    const decisao = decidirLeituraCnh({ arquivo, modoSoEnviar: soEnviar });
+    if (decisao.tipo === 'nada') return;
+    if (decisao.tipo === 'avisar') {
+      setLeituraCnh({ tipo: 'formato' });
+      return;
+    }
+    setLeituraCnh({ tipo: 'lendo' });
+    try {
+      const lido = await lerCnh.mutateAsync({ arquivo, sinal: controle.signal });
+      if (!montada.current || ultimaCnh.current !== arquivo) return;
+      const valores = getValues();
+      const plano = planejarLeitura(
+        { cnhNumero: valores.cnhNumero, cnhCategoria: valores.cnhCategoria, cnhValidade: valores.cnhValidade },
+        rastroRef.current,
+        lido,
+        new Date(),
+      );
+      const { aplicar } = plano;
+      // Valida na hora: um erro antigo do campo (como "Informe o número da CNH.") sai quando a leitura preenche.
+      if (aplicar.cnhNumero !== undefined) setValue('cnhNumero', aplicar.cnhNumero, { shouldDirty: true, shouldValidate: true });
+      if (aplicar.cnhCategoria !== undefined) setValue('cnhCategoria', aplicar.cnhCategoria, { shouldDirty: true, shouldValidate: true });
+      if (aplicar.cnhValidade !== undefined) setValue('cnhValidade', aplicar.cnhValidade, { shouldDirty: true, shouldValidate: true });
+      rastroRef.current = rastroDaLeitura(rastroRef.current, plano.rastro, getValues());
+      setLeituraCnh(estadoDaLeitura(lido, plano.rastro));
+      // Número novo preenchido: confere já se a CNH é repetida, sem esperar a saída do campo.
+      // A validação do campo termina depois do setValue e apagaria o erro de CNH repetida: a verificação roda depois dela.
+      // Se a tela saiu nesse meio-tempo, não confere. Se a validação lançar erro, a conferência fica para a saída do campo.
+      if (aplicar.cnhNumero !== undefined) {
+        void trigger('cnhNumero')
+          .then(() => (montada.current ? verificarCnh() : undefined))
+          .catch(() => undefined);
+      }
+    } catch (erro) {
+      if (controle.signal.aborted || !montada.current || ultimaCnh.current !== arquivo) return;
+      setLeituraCnh({ tipo: 'falhou', mensagem: mensagemFalhaLeituraCnh(erro) });
+    }
   }
 
   /** Arquivo escolhido que ainda não subiu (o que aparece como "Selecionado"). */
@@ -608,6 +680,7 @@ export default function CadastroDocumentosPagina() {
               desabilitado={enviando}
               aoEscolher={(arquivo) => void escolherArquivo('CNH', arquivo)}
               aoTentarNovamente={() => void enviarPendentes()}
+              rodape={soEnviar ? undefined : <AvisoLeituraCnh estado={leituraCnh} />}
             />
             <CartaoDocumento
               tipo="COMPROVANTE_RESIDENCIA"

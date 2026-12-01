@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react';
+import { useEffect, useId, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { Botao, Icone } from '@/components/ui';
 import {
   ehImagemDocumento,
@@ -48,6 +48,8 @@ export interface CartaoDocumentoProps {
   agora?: Date;
   aoEscolher: (arquivo: File) => void;
   aoTentarNovamente: () => void;
+  /** Conteúdo extra no fim do cartão (a faixa da leitura da CNH). Opcional: sem ele, o cartão fica igual. */
+  rodape?: ReactNode;
 }
 
 interface SeloEstado {
@@ -122,6 +124,7 @@ export function CartaoDocumento({
   agora,
   aoEscolher,
   aoTentarNovamente,
+  rodape,
 }: CartaoDocumentoProps) {
   const idBase = useId();
   const idTitulo = `${idBase}-titulo`;
@@ -282,6 +285,7 @@ export function CartaoDocumento({
             )}
           </>
         )}
+        {rodape}
       </div>
 
       <input

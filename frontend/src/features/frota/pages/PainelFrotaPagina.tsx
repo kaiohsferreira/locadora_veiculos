@@ -108,7 +108,6 @@ export default function PainelFrotaPagina() {
                 carregando={consulta.isPending}
                 aoFalharFotoCapa={aoFalharFoto}
                 categorias={categorias.data?.itens}
-                podeEditar={podeCadastrar}
                 vazio={<EstadoVazioFrota comFiltro={temFiltroNaLista} aoLimpar={filtros.limparFiltros} podeCadastrar={podeCadastrar} />}
                 acoesStatus={
                   podeTrocar ? { idEmAndamento: troca.idEmAndamento, aoEscolher: troca.aoEscolherItem } : undefined

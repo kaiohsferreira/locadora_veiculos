@@ -76,3 +76,4 @@ export * from './mensagensPainelFinanceiro';
 export * from './mensagensVistoriaAvarias';
 export * from './mensagensContratoLocacao';
 export * from './mensagensLocacoesCliente';
+export * from './mensagensPainelReservas';

@@ -2,9 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { isValidElement } from 'react';
 import { Navigate, type RouteObject } from 'react-router-dom';
 import type { CargoFuncionario } from '@/types/enums';
+import { CARGOS_CONTRATO_LOCACAO } from '@/features/locacoes/contrato/permissoesContrato';
 import { CAMINHOS } from './caminhos';
 import { rotas } from './rotas';
-import { EntradaRetiradaPagina, PainelReservasPagina } from './paginas';
+import { CadastroVeiculoPagina, EntradaRetiradaPagina, PainelReservasPagina } from './paginas';
 
 // A árvore de rotas é lida como ela é montada no app. O roteador do navegador não existe no ambiente de teste (sem DOM),
 // então é trocado por um dublê; a API também não é chamada (a camada HTTP usa `window` ao ser importada).
@@ -79,7 +80,7 @@ describe('retirada: página de entrada e menu Locações (locacao v3, pagina_de_
 });
 
 describe('rotas das telas 10 e 14 (manutenção) em rotas.tsx', () => {
-  it('a tela 10 (custos e resultado, esqueleto) é só de GESTOR_FROTA e ADMINISTRADOR', () => {
+  it('a tela 10 (custos e resultado) é só de GESTOR_FROTA e ADMINISTRADOR', () => {
     const cargos = cargosDaRota(CAMINHOS.custoResultadoFrota, rotas);
 
     expect(cargos).toBeDefined();
@@ -91,6 +92,16 @@ describe('rotas das telas 10 e 14 (manutenção) em rotas.tsx', () => {
 
     expect(cargos).toBeDefined();
     expect([...(cargos ?? [])].sort()).toEqual(['ADMINISTRADOR', 'GESTOR_FROTA']);
+  });
+});
+
+describe('rota do contrato (tela 08) em rotas.tsx: mesma fonte de cargos da tela 15', () => {
+  it('o contrato abre para os cargos de CARGOS_CONTRATO_LOCACAO (ATENDENTE e ADMINISTRADOR), nem mais nem menos', () => {
+    const cargos = cargosDaRota(CAMINHOS.contratoLocacao, rotas);
+
+    expect(cargos).toBeDefined();
+    expect([...(cargos ?? [])].sort()).toEqual([...CARGOS_CONTRATO_LOCACAO].sort());
+    expect([...(cargos ?? [])].sort()).toEqual(['ADMINISTRADOR', 'ATENDENTE']);
   });
 });
 
@@ -114,14 +125,21 @@ describe('rotas de seguros (tela 13 e tela 07, Z7) em rotas.tsx', () => {
   });
 });
 
-describe('rotas de novo veículo e de edição (Z8) em rotas.tsx', () => {
-  it('criar e editar veículo abrem só para GESTOR_FROTA e ADMINISTRADOR (a frota para leitura segue aberta)', () => {
-    for (const caminho of [CAMINHOS.frotaNovoVeiculo, CAMINHOS.frotaEditarVeiculo]) {
-      const cargos = cargosDaRota(caminho, rotas);
+describe('rotas de novo veículo e de edição em rotas.tsx (lote 4: edição em modo leitura)', () => {
+  it('só o novo veículo é restrito a GESTOR_FROTA e ADMINISTRADOR (Z8)', () => {
+    const cargos = cargosDaRota(CAMINHOS.frotaNovoVeiculo, rotas);
 
-      expect(cargos, caminho).toBeDefined();
-      expect([...(cargos ?? [])].sort(), caminho).toEqual(['ADMINISTRADOR', 'GESTOR_FROTA']);
-    }
+    expect(cargos).toBeDefined();
+    expect([...(cargos ?? [])].sort()).toEqual(['ADMINISTRADOR', 'GESTOR_FROTA']);
+  });
+
+  it('a edição não tem lista de cargos: qualquer funcionário abre o veículo (quem não edita vê o modo leitura)', () => {
+    expect(cargosDaRota(CAMINHOS.frotaEditarVeiculo, rotas)).toBeUndefined();
     expect(cargosDaRota(CAMINHOS.frotaVeiculos, rotas)).toBeUndefined();
+  });
+
+  it('a rota de edição existe e abre CadastroVeiculoPagina (sem isto, apagar a rota também deixaria o teste acima verde)', () => {
+    const elemento = elementoDaRota(CAMINHOS.frotaEditarVeiculo, rotas);
+    expect(isValidElement(elemento) ? elemento.type : null).toBe(CadastroVeiculoPagina);
   });
 });

@@ -41,7 +41,12 @@ function EmblemaBrasil() {
  * Seção 1 da tela 05, "Identificação Técnica do Veículo": placa, chassi, renavam, marca, modelo, anos e cor, na grade
  * de 12 colunas do desenho (4, 4, 4, 4, 8, 3, 3 e 6). Os textos de apoio que o sistema não cumpre saíram (decisão 5).
  */
-export function CamposIdentificacaoVeiculo({ valores, erros, aoMudar }: PropsCamposVeiculo) {
+export interface CamposIdentificacaoVeiculoProps extends PropsCamposVeiculo {
+  /** Modo leitura: o seletor de cor não parece clicável. */
+  somenteLeitura?: boolean;
+}
+
+export function CamposIdentificacaoVeiculo({ valores, erros, aoMudar, somenteLeitura = false }: CamposIdentificacaoVeiculoProps) {
   return (
     <CartaoSecaoVeiculo
       icone="badge"
@@ -176,6 +181,7 @@ export function CamposIdentificacaoVeiculo({ valores, erros, aoMudar }: PropsCam
             valor={valores.cor}
             erro={erros.cor}
             aoMudar={(cor) => aoMudar('cor', cor)}
+            somenteLeitura={somenteLeitura}
           />
         </div>
       </div>

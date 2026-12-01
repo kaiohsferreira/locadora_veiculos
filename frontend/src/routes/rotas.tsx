@@ -11,6 +11,7 @@ import { CARGOS_OPERAR_MANUTENCAO } from '@/features/manutencao/permissoes';
 import { CARGOS_VER_PAINEL_FINANCEIRO } from '@/features/financeiro/permissoes';
 import { CARGOS_VER_VENDAS } from '@/features/vendas/permissoes';
 import { CARGOS_CADASTRAR_E_EDITAR_VEICULO } from '@/features/frota/permissoes';
+import { CARGOS_CONTRATO_LOCACAO } from '@/features/locacoes/contrato/permissoesContrato';
 import { CARGOS_VER_SEGUROS } from '@/features/seguros/permissoes';
 import { CAMINHOS } from './caminhos';
 import { ErroInesperado } from './ErroInesperado';
@@ -149,15 +150,14 @@ export const rotas: RouteObject[] = [
               { path: CAMINHOS.frotaVeiculos, element: <ListagemFrotaPagina /> },
             ],
           },
-          // Novo veículo e edição: só GESTOR_FROTA e ADMINISTRADOR (Z8). O servidor confere de novo.
-          // A edição usa a mesma página até a tela de edição existir (P1-FE-03: o formulário é o mesmo).
+          // Novo veículo: só GESTOR_FROTA e ADMINISTRADOR (Z8). O servidor confere de novo.
           {
             element: <RotaPorCargo cargosPermitidos={CARGOS_CADASTRAR_E_EDITAR_VEICULO} />,
-            children: [
-              { path: CAMINHOS.frotaNovoVeiculo, element: <CadastroVeiculoPagina /> },
-              { path: CAMINHOS.frotaEditarVeiculo, element: <CadastroVeiculoPagina /> },
-            ],
+            children: [{ path: CAMINHOS.frotaNovoVeiculo, element: <CadastroVeiculoPagina /> }],
           },
+          // Edição: qualquer funcionário (lote 4). Quem não cadastra nem edita vê o veículo em modo leitura, dentro da própria
+          // página; o servidor confere cada chamada de escrita.
+          { path: CAMINHOS.frotaEditarVeiculo, element: <CadastroVeiculoPagina /> },
 
           // Clientes: verificação de cadastros só para ATENDENTE e ADMINISTRADOR (o servidor também confere a política).
           { path: CAMINHOS.clientes, element: <Navigate to={CAMINHOS.verificacaoCadastros} replace /> },
@@ -174,7 +174,7 @@ export const rotas: RouteObject[] = [
           { path: CAMINHOS.retiradaVeiculo, element: <RetiradaVeiculoPagina /> },
           // Contrato (tela 08): emitir e assinar só ATENDENTE e ADMINISTRADOR (D6). O servidor confere de novo.
           {
-            element: <RotaPorCargo cargosPermitidos={['ATENDENTE', 'ADMINISTRADOR']} />,
+            element: <RotaPorCargo cargosPermitidos={CARGOS_CONTRATO_LOCACAO} />,
             children: [{ path: CAMINHOS.contratoLocacao, element: <ContratoDigitalPagina /> }],
           },
           // Vistoria (tela 19) e devolução (tela 06): abertas a qualquer funcionário (sem cargo nesta rota). A devolução
@@ -195,7 +195,7 @@ export const rotas: RouteObject[] = [
           },
 
           // Manutenção: abrir e encerrar ordem só GESTOR_FROTA e ADMINISTRADOR (P13). O servidor confere de novo.
-          // A tela 10 (custos e resultado, esqueleto, cortada na P12) segue os mesmos cargos.
+          // A tela 10 (custos e resultado, lote 4) segue os mesmos cargos. O servidor confere de novo; o faturamento só vem para quem vê valores.
           {
             element: <RotaPorCargo cargosPermitidos={CARGOS_OPERAR_MANUTENCAO} />,
             children: [

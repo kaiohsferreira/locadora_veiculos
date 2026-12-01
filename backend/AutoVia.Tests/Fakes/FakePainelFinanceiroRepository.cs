@@ -104,6 +104,24 @@ namespace AutoVia.Tests.Fakes
             return Task.FromResult(contadores);
         }
 
+        /// <summary>Recebido por origem: mesma base e predicado do recebido; separa locacoes (id_locacao) e vendas (id_venda).</summary>
+        public Task<RecebidoPorOrigemRegistro> ObterRecebidoPorOrigemAsync(DateOnly de, DateOnly ate)
+        {
+            Func<Pagamento, bool> predicado = RegrasPainelFinanceiro.PredicadoRecebido(de, ate).Compile();
+            List<Pagamento> recebidos = Base().Where(predicado).ToList();
+            List<Pagamento> deLocacao = recebidos.Where(x => x.IdLocacao != null).ToList();
+            List<Pagamento> deVenda = recebidos.Where(x => x.IdVenda != null).ToList();
+
+            RecebidoPorOrigemRegistro registro = new RecebidoPorOrigemRegistro
+            {
+                ValorLocacoes = deLocacao.Sum(x => x.Valor),
+                ValorSeminovos = deVenda.Sum(x => x.Valor),
+                QuantidadeLocacoesDistintas = deLocacao.Select(x => x.IdLocacao).Distinct().Count()
+            };
+
+            return Task.FromResult(registro);
+        }
+
         private static IndicadorFinanceiroRegistro Indicador(IEnumerable<Pagamento> itens)
         {
             List<Pagamento> lista = itens.ToList();

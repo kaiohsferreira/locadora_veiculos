@@ -152,6 +152,11 @@ export default {
         neutro: '#4D5F7C',
         /** Ícone de km do cartão de alerta azul-cinza (neutro). */
         'neutro-icone': '#A5CAF5',
+        /**
+         * Custo de manutenção (tela 10, desenho 10_back_office_financeiro_e_manuten_o.html, linha 97): fundo do ícone do
+         * cartão de custo, usado a 40% (bg-tertiary-fixed/40 do desenho). Valor exato do desenho.
+         */
+        'custo-icone-fundo': '#D0E4FF',
       },
       /**
        * Pagamentos do cliente (tela 30): cores do desenho que não existiam no tema. Valores novos da tela 30, listados

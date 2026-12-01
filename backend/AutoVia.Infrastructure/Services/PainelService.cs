@@ -1,6 +1,7 @@
 using AutoVia.Communication.CustomExceptions;
 using AutoVia.Communication.Enums;
 using AutoVia.Communication.ViewObjects.Painel;
+using AutoVia.Core.Regras;
 using AutoVia.Core.RepositoriesInterface;
 using AutoVia.Core.ServicesInterface;
 using AutoVia.Helpers;
@@ -53,9 +54,9 @@ namespace AutoVia.Infrastructure.Services
                 int totalCadastrados = contagens.Sum(x => x.Quantidade);
                 bool primeiroAcesso = totalCadastrados == 0;
 
-                int totalVeiculos = frota.Where(x => EmOperacao(x.Situacao)).Sum(x => x.Quantidade);
+                int totalVeiculos = frota.Where(x => RegrasOcupacaoFrota.EmOperacao(x.Situacao)).Sum(x => x.Quantidade);
                 int veiculosLocados = frota.Where(x => x.Situacao == StatusVeiculo.LOCADO).Sum(x => x.Quantidade);
-                decimal taxaOcupacao = CalcularTaxaOcupacao(veiculosLocados, totalVeiculos);
+                decimal taxaOcupacao = RegrasOcupacaoFrota.CalcularTaxaOcupacao(veiculosLocados, totalVeiculos);
 
                 int quantidadeAReceber = await _painelRepository.ContarAReceberAsync(hoje);
                 int quantidadeEmAtraso = await _painelRepository.ContarEmAtrasoAsync(hoje);
@@ -177,25 +178,6 @@ namespace AutoVia.Infrastructure.Services
             }
 
             return frota;
-        }
-
-        /// <summary>Veiculos em operacao: todos os status, menos VENDIDO e BAIXADO.</summary>
-        private static bool EmOperacao(StatusVeiculo situacao)
-        {
-            return situacao != StatusVeiculo.VENDIDO && situacao != StatusVeiculo.BAIXADO;
-        }
-
-        /// <summary>Locados sobre os em operacao, em percentual com uma casa decimal. Zero quando o denominador e zero.</summary>
-        private static decimal CalcularTaxaOcupacao(int veiculosLocados, int totalVeiculos)
-        {
-            if (totalVeiculos <= 0)
-            {
-                return 0m;
-            }
-
-            decimal taxa = (decimal)veiculosLocados * 100m / totalVeiculos;
-
-            return Math.Round(taxa, ConstantsValues.CasasDecimaisPercentualVisaoGeral, MidpointRounding.AwayFromZero);
         }
 
         /// <summary>Variacao da receita contra o periodo anterior, em percentual com uma casa. Nulo quando a base e zero.</summary>

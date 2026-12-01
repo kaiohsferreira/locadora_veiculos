@@ -83,7 +83,7 @@ function renderizarPagina(opcoes: {
   );
 }
 
-describe('CadastroDocumentosPagina, modo cadastro (F1)', () => {
+describe('CadastroDocumentosPagina, modo cadastro', () => {
   const html = renderizarPagina({ usuario: null, dados: DADOS });
 
   it('mostra os dois cartões, a CNH digitada, endereço e senha, e o botão que cria a conta', () => {
@@ -134,7 +134,7 @@ describe('CadastroDocumentosPagina, modo cadastro (F1)', () => {
   });
 });
 
-describe('CadastroDocumentosPagina, modo só enviar (F4)', () => {
+describe('CadastroDocumentosPagina, modo só enviar', () => {
   const html = renderizarPagina({
     usuario: { nome: 'Mariana', perfil: 'cliente', idUsuario: 7 },
     dados: null,
@@ -183,7 +183,7 @@ const COMPROVANTE_GRAVADO: DocumentoClienteGravado = {
   dataEnvio: '19/11/2026 09:01',
 };
 
-describe('CadastroDocumentosPagina, só enviar com os dois documentos já enviados (F4)', () => {
+describe('CadastroDocumentosPagina, só enviar com os dois documentos já enviados', () => {
   const usuario: UsuarioSessao = { nome: 'Mariana', perfil: 'cliente', idUsuario: 7 };
 
   it('mostra o aviso de já enviados e esconde o botão de enviar quando nada foi escolhido', () => {

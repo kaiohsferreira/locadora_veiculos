@@ -4,6 +4,8 @@ import { Botao, BotaoLink, EstadoErro, Icone, Paginacao, useAviso } from '@/comp
 import { CarregandoPagina } from '@/components/CarregandoPagina';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { useAutenticacao } from '@/routes/autenticacao/useAutenticacao';
+import { usePermissoes } from '@/routes/autenticacao/usePermissoes';
+import { podeEmitirContratoLocacao } from '@/features/locacoes/contrato/permissoesContrato';
 import { obterMensagemErro } from '@/lib/erros';
 import { formatarMoeda, formatarPlaca } from '@/lib/formatters';
 import { MENSAGENS_VISTORIA as M } from '@/lib/mensagensVistoria';
@@ -71,6 +73,7 @@ export default function VistoriaAvariasPagina() {
   const id = lerIdLocacao(locacaoId);
   const consulta = useVistoriaEntrada(id);
   const usuario = useAutenticacao().usuario;
+  const { cargo } = usePermissoes();
   const aviso = useAviso();
   useTituloDocumento(M.titulo);
 
@@ -328,12 +331,13 @@ export default function VistoriaAvariasPagina() {
                 >
                   {MENSAGEM_VISTORIA_REGISTRAR}
                 </Botao>
-              ) : (
+              ) : podeEmitirContratoLocacao(cargo) ? (
                 // Avança também com avaria local não enviada: o aviso de envio parcial fica no cartão das avarias.
+                // Só quem emite o contrato vê o botão (tela 08: ATENDENTE e ADMINISTRADOR); os demais não têm para onde ir.
                 <BotaoLink to={generatePath(CAMINHOS.contratoLocacao, { locacaoId: String(id) })} iconeDireita="arrow_forward">
                   {MENSAGEM_VISTORIA_AVANCAR}
                 </BotaoLink>
-              )}
+              ) : null}
             </footer>
           </>
         )}

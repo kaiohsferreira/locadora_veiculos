@@ -80,7 +80,13 @@ export const MENSAGEM_MANUTENCAO_ENCERRAR_OS = 'Encerrar OS';
 export const MENSAGEM_MANUTENCAO_LISTA_VAZIA = 'Nenhuma ordem de manutenção encontrada.';
 export const MENSAGEM_MANUTENCAO_ERRO_LISTA = 'Não foi possível carregar as ordens de manutenção.';
 export const MENSAGEM_MANUTENCAO_LINHAS_POR_PAGINA = 'Linhas por página:';
-export const MENSAGEM_MANUTENCAO_RODAPE_ITENS = 'ordens de serviço';
+/**
+ * Nome dos itens no resumo do rodapé ("Exibindo 1 de 1 ordem de serviço"). G1c: o singular vale só para exatamente uma
+ * ordem. Usado pela tela 14 e pela tela 10.
+ */
+export function mensagemManutencaoRodapeItens(quantidade: number): string {
+  return quantidade === 1 ? 'ordem de serviço' : 'ordens de serviço';
+}
 
 // Modal de abrir ordem -------------------------------------------------------
 

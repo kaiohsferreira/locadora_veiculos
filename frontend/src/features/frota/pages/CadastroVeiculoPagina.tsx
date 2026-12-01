@@ -55,8 +55,11 @@ import {
   MENSAGEM_VEICULO_TENTAR_DE_NOVO,
   MENSAGEM_VEICULO_TITULO_CADASTRAR,
   MENSAGEM_VEICULO_TITULO_EDITAR,
+  MENSAGEM_VEICULO_TITULO_LEITURA,
 } from '@/lib/mensagensVeiculos';
 import { CAMINHOS } from '@/routes/caminhos';
+import { usePermissoes } from '@/routes/autenticacao/usePermissoes';
+import { podeCadastrarEditarVeiculo } from '@/features/frota/permissoes';
 import type { VeiculoRetorno } from '@/types/veiculos';
 
 /** Erros de validação do formulário (Zod), no formato que a tela aplica nos campos. */
@@ -93,6 +96,8 @@ interface TelaVeiculoProps {
   veiculo: VeiculoRetorno | null;
   /** Se a pessoa chegou a esta tela navegando dentro do sistema (decide o "Cancelar / Voltar"). */
   veioDoSistema: boolean;
+  /** Modo leitura (quem não cadastra nem edita): calculado uma vez, na página, e passado para baixo. */
+  somenteLeitura: boolean;
 }
 
 /**
@@ -101,7 +106,7 @@ interface TelaVeiculoProps {
  * as fotos; a URL só passa para a edição quando nenhuma foto está pendente (lote sem falha, ou as com erro reenviadas
  * ou removidas).
  */
-function TelaVeiculo({ idVeiculo, veiculo, veioDoSistema }: TelaVeiculoProps) {
+function TelaVeiculo({ idVeiculo, veiculo, veioDoSistema, somenteLeitura }: TelaVeiculoProps) {
   const edicao = idVeiculo !== null;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -159,6 +164,8 @@ function TelaVeiculo({ idVeiculo, veiculo, veioDoSistema }: TelaVeiculoProps) {
   }
 
   function aoEnviar(dados: ValoresFormularioVeiculo) {
+    // Modo leitura não grava: a tela já não tem o botão, e isto segura qualquer envio que chegue assim mesmo.
+    if (somenteLeitura) return;
     if (!podeEnviarCadastro({ enviando: enviandoRef.current, criado: !edicao && idCriado !== null })) return;
     enviandoRef.current = true;
     if (idVeiculo !== null) {
@@ -262,7 +269,7 @@ function TelaVeiculo({ idVeiculo, veiculo, veioDoSistema }: TelaVeiculoProps) {
 
   return (
     <>
-      <CabecalhoCadastroVeiculo modo={edicao ? 'edicao' : 'cadastro'} caminhoFrota={CAMINHOS.frota} />
+      <CabecalhoCadastroVeiculo modo={edicao ? 'edicao' : 'cadastro'} caminhoFrota={CAMINHOS.frota} somenteLeitura={somenteLeitura} />
 
       {avisoRascunho && (
         <output className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-cartao bg-steel-fundo p-4">
@@ -281,8 +288,8 @@ function TelaVeiculo({ idVeiculo, veiculo, veioDoSistema }: TelaVeiculoProps) {
           onSubmit={(evento) => void handleSubmit(aoEnviar, aoInvalido)(evento)}
           className="flex min-w-0 flex-col gap-6 lg:col-span-8"
         >
-          <fieldset disabled={bloqueado} className="contents">
-            <CamposIdentificacaoVeiculo valores={valores} erros={errosValidacao} aoMudar={aoMudar} />
+          <fieldset disabled={bloqueado || somenteLeitura} className="contents">
+            <CamposIdentificacaoVeiculo valores={valores} erros={errosValidacao} aoMudar={aoMudar} somenteLeitura={somenteLeitura} />
             <CamposComerciaisVeiculo
               valores={valores}
               erros={errosValidacao}
@@ -290,6 +297,7 @@ function TelaVeiculo({ idVeiculo, veiculo, veioDoSistema }: TelaVeiculoProps) {
               opcoesCategoria={opcoesCategoria}
               apoioCategoria={apoioCategoria}
               categoriaIndisponivel={situacaoCategorias !== 'pronto'}
+              statusAtual={somenteLeitura ? veiculo?.status : undefined}
             />
             <CamposAquisicaoVeiculo valores={valores} erros={errosValidacao} aoMudar={aoMudar} />
           </fieldset>
@@ -300,6 +308,7 @@ function TelaVeiculo({ idVeiculo, veiculo, veioDoSistema }: TelaVeiculoProps) {
             idVeiculo={idBloco}
             descricaoVeiculo={descricaoVeiculo || undefined}
             aoFimDoLote={edicao ? undefined : tratarFimDoLote}
+            somenteLeitura={somenteLeitura}
           />
         </div>
       </div>
@@ -311,6 +320,7 @@ function TelaVeiculo({ idVeiculo, veiculo, veioDoSistema }: TelaVeiculoProps) {
         concluido={jaCriado}
         aoCancelar={cancelar}
         aoSalvarRascunho={edicao ? undefined : salvarRascunho}
+        somenteLeitura={somenteLeitura}
       />
     </>
   );
@@ -319,25 +329,28 @@ function TelaVeiculo({ idVeiculo, veiculo, veioDoSistema }: TelaVeiculoProps) {
 interface EdicaoVeiculoPaginaProps {
   idVeiculo: number;
   veioDoSistema: boolean;
+  somenteLeitura: boolean;
 }
 
 /**
  * Edição: carrega o veículo e só então monta o formulário com ele. Enquanto carrega, ou quando a consulta falha antes
  * de qualquer dado, mostra o estado da tela no lugar do formulário.
  */
-function EdicaoVeiculoPagina({ idVeiculo, veioDoSistema }: EdicaoVeiculoPaginaProps) {
+function EdicaoVeiculoPagina({ idVeiculo, veioDoSistema, somenteLeitura }: EdicaoVeiculoPaginaProps) {
   const consulta = useVeiculo(idVeiculo);
   const veiculo = consulta.data;
 
   if (veiculo !== undefined) {
-    return <TelaVeiculo idVeiculo={idVeiculo} veiculo={veiculo} veioDoSistema={veioDoSistema} />;
+    return (
+      <TelaVeiculo idVeiculo={idVeiculo} veiculo={veiculo} veioDoSistema={veioDoSistema} somenteLeitura={somenteLeitura} />
+    );
   }
 
   if (consulta.isError) {
     if (interpretarErroVeiculo(consulta.error).veiculoNaoEncontrado) return <VeiculoNaoEncontrado />;
     return (
       <>
-        <CabecalhoCadastroVeiculo modo="edicao" caminhoFrota={CAMINHOS.frota} />
+        <CabecalhoCadastroVeiculo modo="edicao" caminhoFrota={CAMINHOS.frota} somenteLeitura={somenteLeitura} />
         <EstadoErro mensagem={obterMensagemErro(consulta.error)} aoTentarNovamente={() => void consulta.refetch()} />
       </>
     );
@@ -345,7 +358,7 @@ function EdicaoVeiculoPagina({ idVeiculo, veioDoSistema }: EdicaoVeiculoPaginaPr
 
   return (
     <>
-      <CabecalhoCadastroVeiculo modo="edicao" caminhoFrota={CAMINHOS.frota} />
+      <CabecalhoCadastroVeiculo modo="edicao" caminhoFrota={CAMINHOS.frota} somenteLeitura={somenteLeitura} />
       <output className="block text-corpo-denso text-texto-apoio">{MENSAGEM_CARREGANDO}</output>
     </>
   );
@@ -361,14 +374,24 @@ export default function CadastroVeiculoPagina() {
   const localizacao = useLocation();
   const rota = identificarRotaVeiculo(idVeiculo);
   const veioDoSistema = origemDaTelaVeiculo(localizacao);
+  // Lote 4: quem não cadastra nem edita abre o veículo em modo leitura (o cadastro novo continua só para GESTOR_FROTA e ADMINISTRADOR).
+  const { cargo } = usePermissoes();
+  const somenteLeitura = rota.tipo === 'edicao' && !podeCadastrarEditarVeiculo(cargo);
   let titulo = MENSAGEM_VEICULO_NAO_ENCONTRADO;
   if (rota.tipo === 'cadastro') titulo = MENSAGEM_VEICULO_TITULO_CADASTRAR;
-  if (rota.tipo === 'edicao') titulo = MENSAGEM_VEICULO_TITULO_EDITAR;
+  if (rota.tipo === 'edicao') titulo = somenteLeitura ? MENSAGEM_VEICULO_TITULO_LEITURA : MENSAGEM_VEICULO_TITULO_EDITAR;
   useTituloDocumento(titulo);
 
   if (rota.tipo === 'invalido') return <VeiculoNaoEncontrado />;
   if (rota.tipo === 'cadastro') {
-    return <TelaVeiculo key="cadastro" idVeiculo={null} veiculo={null} veioDoSistema={veioDoSistema} />;
+    return <TelaVeiculo key="cadastro" idVeiculo={null} veiculo={null} veioDoSistema={veioDoSistema} somenteLeitura={false} />;
   }
-  return <EdicaoVeiculoPagina key={`edicao-${rota.idVeiculo}`} idVeiculo={rota.idVeiculo} veioDoSistema={veioDoSistema} />;
+  return (
+    <EdicaoVeiculoPagina
+      key={`edicao-${rota.idVeiculo}`}
+      idVeiculo={rota.idVeiculo}
+      veioDoSistema={veioDoSistema}
+      somenteLeitura={somenteLeitura}
+    />
+  );
 }

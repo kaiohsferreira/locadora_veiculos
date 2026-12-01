@@ -1,9 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
 import { CabecalhoManutencao } from './CabecalhoManutencao';
 
+function renderizar(): string {
+  return renderToStaticMarkup(
+    <MemoryRouter>
+      <CabecalhoManutencao aoAbrirOrdem={vi.fn()} />
+    </MemoryRouter>,
+  );
+}
+
 describe('CabecalhoManutencao', () => {
-  const marcado = renderToStaticMarkup(<CabecalhoManutencao aoAbrirOrdem={vi.fn()} />);
+  const marcado = renderizar();
 
   it('a trilha usa a cor de contorno do desenho (html:8), não o texto de apoio', () => {
     expect(marcado).toMatch(/<p class="flex flex-wrap[^"]*text-contorno/);
@@ -16,5 +25,10 @@ describe('CabecalhoManutencao', () => {
     expect(marcado).not.toContain('preditivos');
     expect(marcado).not.toContain('Exportar Relatório');
     expect(marcado).not.toContain('Agendar manutenção');
+  });
+
+  it('o link "Custos e resultado" leva à tela 10 (L12), ao lado de Abrir ordem', () => {
+    expect(marcado).toMatch(/<a [^>]*href="\/back-office\/manutencao\/custos-e-resultado"[^>]*>[\s\S]*Custos e resultado/);
+    expect(marcado.indexOf('Custos e resultado')).toBeLessThan(marcado.indexOf('Abrir ordem'));
   });
 });

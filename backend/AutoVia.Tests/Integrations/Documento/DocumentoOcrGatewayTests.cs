@@ -307,6 +307,62 @@ namespace AutoVia.Tests.Integrations.Documento
             Assert.Equal(ConstantsMessage.ErroDocumentoImagemIlegivel, excecao.Message);
         }
 
+        /// <summary>Lote 4 (30/11/2026): o nome do arquivo que o provedor cita na excecao nao sai nem no log nem na excecao que sobe.</summary>
+        [Fact]
+        public async Task LerCnhAsync_ExcecaoComNomeDoArquivo_NaoVazaNemNoLogNemNaExcecao()
+        {
+            const string NomeComDadoPessoal = "qx7k2m silva.jpg";
+            string nomeCodificado = Uri.EscapeDataString(NomeComDadoPessoal);
+            FakeLogService log = new FakeLogService();
+            ProvedorRoteirizado provedor = new ProvedorRoteirizado(
+                ProvedorRoteiro,
+                null,
+                new InvalidOperationException("arquivo " + NomeComDadoPessoal + " e " + nomeCodificado + " nao lido"));
+            DocumentoOcrGateway gateway = CriarGateway(CriarRepositorio(ValoresRoteiro()), log, provedor);
+            CnhImagem imagem = CriarImagem(JpegValido, ConstantsDocumento.TipoJpeg, NomeComDadoPessoal);
+
+            IntegrationException excecao = await Assert.ThrowsAsync<IntegrationException>(() => gateway.LerCnhAsync(imagem));
+
+            Assert.DoesNotContain(NomeComDadoPessoal, excecao.InnerException!.Message);
+            Assert.Contains(ConstantsMessage.ErroDocumentoLerCnh, log.Entries[0]);
+            foreach (string entrada in log.Entries)
+            {
+                Assert.DoesNotContain(NomeComDadoPessoal, entrada);
+            }
+            foreach (string erro in log.Erros)
+            {
+                Assert.DoesNotContain(NomeComDadoPessoal, erro);
+                Assert.DoesNotContain(nomeCodificado, erro);
+            }
+        }
+
+        /// <summary>
+        /// E4 (30/11/2026): com o nome neutro ("cnh", usado quando o envio vem sem nome), a mascara nao entra. O texto do log e
+        /// da excecao sai inteiro, sem pedacos trocados por "***" (como "LerCnhAsync" virando "Ler***Async").
+        /// </summary>
+        [Fact]
+        public async Task LerCnhAsync_NomeNeutroNaoEhMascarado_TextoDoLogSaiSemPedacosMascarados()
+        {
+            FakeLogService log = new FakeLogService();
+            ProvedorRoteirizado provedor = new ProvedorRoteirizado(
+                ProvedorRoteiro,
+                null,
+                new InvalidOperationException("falha ao chamar LerCnhAsync"));
+            DocumentoOcrGateway gateway = CriarGateway(CriarRepositorio(ValoresRoteiro()), log, provedor);
+            CnhImagem imagem = CriarImagem(JpegValido, ConstantsDocumento.TipoJpeg, ConstantsValues.NomeArquivoLeituraCnhPadrao);
+
+            IntegrationException excecao = await Assert.ThrowsAsync<IntegrationException>(() => gateway.LerCnhAsync(imagem));
+
+            Assert.Contains("LerCnhAsync", excecao.InnerException!.Message, StringComparison.Ordinal);
+            Assert.DoesNotContain("***", excecao.InnerException.Message, StringComparison.Ordinal);
+            Assert.NotEmpty(log.Erros);
+            foreach (string erro in log.Erros)
+            {
+                Assert.Contains("LerCnhAsync", erro, StringComparison.Ordinal);
+                Assert.DoesNotContain("***", erro, StringComparison.Ordinal);
+            }
+        }
+
         [Fact]
         public async Task LerCnhAsync_ExcecaoInesperada_VireIntegrationExceptionESLogaSemDadosDaCnh()
         {
@@ -322,7 +378,10 @@ namespace AutoVia.Tests.Integrations.Documento
 
             Assert.Equal(ConstantsIntegration.Documento, excecao.CodigoIntegracao);
             Assert.Equal(ConstantsMessage.ErroDocumentoLerCnh, excecao.Message);
-            Assert.IsType<InvalidOperationException>(excecao.InnerException);
+            // Lote 4 (30/11/2026): a excecao que sobe leva so o texto mascarado, nao a excecao original por dentro.
+            Assert.NotNull(excecao.InnerException);
+            Assert.IsNotType<InvalidOperationException>(excecao.InnerException);
+            Assert.Contains("falha interna do provedor", excecao.InnerException!.Message);
 
             Assert.Single(log.Entries);
             string bytesEmBase64 = Convert.ToBase64String(JpegValido);

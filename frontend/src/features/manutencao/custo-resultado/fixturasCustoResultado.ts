@@ -1,0 +1,101 @@
+/**
+ * Respostas de exemplo de GET /api/painel/custo-resultado-frota (ReturnCustoResultadoFrotaVO), só para os testes.
+ * Os nomes, os tipos e os nulos seguem o contrato custo-resultado-frota v1: datas AAAA-MM-DD, textos Str já formatados
+ * pelo servidor. Com valoresVisiveis falso, faturamento, ticket, composição, variação e percentual sobre a receita vêm nulos
+ * (com Str vazio); custo e imobilização seguem com valor.
+ */
+import type { ReturnCustoResultadoFrotaVO } from '@/types/custoResultadoFrota';
+
+/** Administrador: vê faturamento, variação, composição e ticket. Números batem entre si (locações + seminovos = faturamento). */
+export const RESULTADO_ADMIN: ReturnCustoResultadoFrotaVO = {
+  de: '2026-11-01',
+  ate: '2026-11-30',
+  deStr: '01/11/2026',
+  ateStr: '30/11/2026',
+  diasPeriodo: 30,
+  deAnterior: '2026-10-02',
+  ateAnterior: '2026-10-31',
+  deAnteriorStr: '02/10/2026',
+  ateAnteriorStr: '31/10/2026',
+  valoresVisiveis: true,
+  faturamento: 1842650,
+  faturamentoStr: 'R$ 1.842.650,00',
+  faturamentoAnterior: 1613500,
+  faturamentoAnteriorStr: 'R$ 1.613.500,00',
+  variacaoFaturamentoPercentual: 14.2,
+  faturamentoLocacoes: 1280400,
+  faturamentoLocacoesStr: 'R$ 1.280.400,00',
+  faturamentoSeminovos: 562250,
+  faturamentoSeminovosStr: 'R$ 562.250,00',
+  percentualLocacoes: 69.5,
+  percentualSeminovos: 30.5,
+  ticketMedioLocacao: 1146.16,
+  ticketMedioLocacaoStr: 'R$ 1.146,16',
+  quantidadeLocacoesFaturadas: 1117,
+  custoTotal: 142800,
+  custoTotalStr: 'R$ 142.800,00',
+  custoPreventiva: 81300,
+  custoPreventivaStr: 'R$ 81.300,00',
+  custoCorretiva: 61500,
+  custoCorretivaStr: 'R$ 61.500,00',
+  quantidadeOrdensEncerradas: 42,
+  percentualCustoSobreFaturamento: 7.8,
+  veiculosEmManutencao: 38,
+  totalVeiculosEmOperacao: 1357,
+  percentualFrotaEmManutencao: 2.8,
+  ordensAbertas: 38,
+  ordensAbertasPreventivas: 22,
+  ordensAbertasCorretivas: 16,
+  tempoMedioOficinaDias: 3.4,
+  tempoMedioOficinaStr: '3,4',
+};
+
+/** Gestor de frota: sem valores. Campos de valor nulos e Str vazios; custo, frota e ordens continuam. */
+export const RESULTADO_GESTOR: ReturnCustoResultadoFrotaVO = {
+  ...RESULTADO_ADMIN,
+  valoresVisiveis: false,
+  faturamento: null,
+  faturamentoStr: '',
+  faturamentoAnterior: null,
+  faturamentoAnteriorStr: '',
+  variacaoFaturamentoPercentual: null,
+  faturamentoLocacoes: null,
+  faturamentoLocacoesStr: '',
+  faturamentoSeminovos: null,
+  faturamentoSeminovosStr: '',
+  percentualLocacoes: null,
+  percentualSeminovos: null,
+  ticketMedioLocacao: null,
+  ticketMedioLocacaoStr: '',
+  quantidadeLocacoesFaturadas: null,
+  percentualCustoSobreFaturamento: null,
+};
+
+/** Período sem ordem encerrada e sem receita (administrador). A frota e as ordens abertas não dependem do período. */
+export const RESULTADO_VAZIO_ADMIN: ReturnCustoResultadoFrotaVO = {
+  ...RESULTADO_ADMIN,
+  faturamento: 0,
+  faturamentoStr: 'R$ 0,00',
+  faturamentoLocacoes: 0,
+  faturamentoLocacoesStr: 'R$ 0,00',
+  faturamentoSeminovos: 0,
+  faturamentoSeminovosStr: 'R$ 0,00',
+  percentualLocacoes: null,
+  percentualSeminovos: null,
+  variacaoFaturamentoPercentual: null,
+  faturamentoAnterior: 0,
+  faturamentoAnteriorStr: 'R$ 0,00',
+  ticketMedioLocacao: null,
+  ticketMedioLocacaoStr: '',
+  quantidadeLocacoesFaturadas: 0,
+  custoTotal: 0,
+  custoTotalStr: 'R$ 0,00',
+  custoPreventiva: 0,
+  custoPreventivaStr: 'R$ 0,00',
+  custoCorretiva: 0,
+  custoCorretivaStr: 'R$ 0,00',
+  quantidadeOrdensEncerradas: 0,
+  percentualCustoSobreFaturamento: null,
+  tempoMedioOficinaDias: null,
+  tempoMedioOficinaStr: '',
+};

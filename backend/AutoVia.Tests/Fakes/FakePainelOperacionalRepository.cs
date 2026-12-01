@@ -51,5 +51,28 @@ namespace AutoVia.Tests.Fakes
                 .ToList();
             return Task.FromResult(resultado);
         }
+
+        /// <summary>Ids de locacoes que TEM vistoria ENTRADA ativa (o que o fake considera ja vistoriado).</summary>
+        public HashSet<int> IdsComVistoriaEntrada { get; } = new HashSet<int>();
+
+        /// <summary>Locacoes finalizadas com devolucao efetiva no intervalo, sem desativadas.</summary>
+        public Task<int> ContarDevolucoesConcluidasAsync(DateTime inicioDoDia, DateTime inicioDoProximoDia)
+        {
+            int quantidade = Locacoes.Count(locacao => locacao.DisabledAt == null
+                && locacao.Status == StatusLocacao.FINALIZADA
+                && locacao.DataDevolucaoEfetiva != null
+                && locacao.DataDevolucaoEfetiva >= inicioDoDia
+                && locacao.DataDevolucaoEfetiva < inicioDoProximoDia);
+
+            return Task.FromResult(quantidade);
+        }
+
+        /// <summary>Dos ids informados, os que nao estao em IdsComVistoriaEntrada.</summary>
+        public Task<List<int>> FindIdsLocacoesSemVistoriaEntradaAsync(IReadOnlyCollection<int> idsLocacoes)
+        {
+            List<int> ids = idsLocacoes.Where(id => !IdsComVistoriaEntrada.Contains(id)).ToList();
+
+            return Task.FromResult(ids);
+        }
     }
 }

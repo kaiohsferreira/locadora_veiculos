@@ -23,13 +23,13 @@ const SESSAO_ATENDENTE: AutenticacaoContextoValor = {
 
 const daReserva: ItemPainelOperacional = {
   origem: 'RESERVA', idReserva: 31, idLocacao: null, codigoReserva: 'AV-00031', dataHora: '24/11/2026 00:00',
-  status: 'CONFIRMADA', idCliente: 5, nomeCliente: 'Ana Souza', idVeiculo: 2, placa: 'ABC1D23', marca: 'Jeep', modelo: 'Renegade',
+  status: 'CONFIRMADA', idCliente: 5, nomeCliente: 'Ana Souza', idVeiculo: 2, placa: 'ABC1D23', marca: 'Jeep', modelo: 'Renegade', cpfMascarado: null, categoriaVeiculo: 'Grupo B', vistoriaPendente: null,
 };
 const daLocacao: ItemPainelOperacional = {
   ...daReserva, origem: 'LOCACAO', idReserva: null, idLocacao: 37, codigoReserva: 'AV-00037', status: 'EM_ANDAMENTO',
-  nomeCliente: 'Bruno Lima', placa: 'DEF2G34', marca: 'Fiat', modelo: 'Toro',
+  nomeCliente: 'Bruno Lima', placa: 'DEF2G34', marca: 'Fiat', modelo: 'Toro', cpfMascarado: null, categoriaVeiculo: 'Grupo B', vistoriaPendente: null,
 };
-const RESPOSTA: RespostaPainelOperacionalHoje = { data: '2026-11-24', dataStr: '24/11/2026', retiradas: [daReserva, daLocacao], devolucoes: [] };
+const RESPOSTA: RespostaPainelOperacionalHoje = { data: '2026-11-24', dataStr: '24/11/2026', retiradas: [daReserva, daLocacao], devolucoes: [], taxaOcupacaoPercentual: 0, veiculosLocados: 0, totalVeiculos: 0, devolucoesConcluidasHoje: 0, vistoriasPendentes: 0 };
 
 /** Abertura da tag do link com o endereço dado (o aria-label vem antes do href). */
 function linkComEndereco(html: string, endereco: string): string {

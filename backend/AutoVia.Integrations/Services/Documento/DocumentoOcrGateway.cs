@@ -35,11 +35,14 @@ namespace AutoVia.Integrations.Services.Documento
         /// </summary>
         public async Task<CnhLeituraResultado> LerCnhAsync(CnhImagem imagem, CancellationToken cancellationToken = default)
         {
+            // Fora do try: o catch precisa dos valores protegidos da integracao para mascarar o log e a excecao que sobe.
+            ConfiguracaoIntegracao? configuracao = null;
+
             try
             {
                 ValidarImagem(imagem);
 
-                ConfiguracaoIntegracao configuracao = await _integrationResolver.ResolveAsync(ConstantsIntegration.Documento, cancellationToken);
+                configuracao = await _integrationResolver.ResolveAsync(ConstantsIntegration.Documento, cancellationToken);
 
                 string provedor = configuracao.GetRequired(ConstantsDocumento.ChaveProvedor).Trim().ToUpperInvariant();
                 string modeloOcr = configuracao.GetRequired(ConstantsDocumento.ChaveModeloOcr);
@@ -87,9 +90,40 @@ namespace AutoVia.Integrations.Services.Documento
             }
             catch (Exception ex)
             {
-                _logService.Write(ex, ConstantsMessage.ErroDocumentoLerCnh, GetType().ToString());
-                throw new IntegrationException(ConstantsIntegration.Documento, ConstantsMessage.ErroDocumentoLerCnh, ex);
+                // Lote 4 (30/11/2026): nem o log nem a excecao que sobe levam o nome do arquivo nem os valores protegidos.
+                Exception mascarada = SensitiveDataMasker.MaskException(ex, ValoresSensiveis(imagem, configuracao));
+                _logService.Write(mascarada, ConstantsMessage.ErroDocumentoLerCnh, GetType().ToString());
+                throw new IntegrationException(ConstantsIntegration.Documento, ConstantsMessage.ErroDocumentoLerCnh, mascarada);
             }
+        }
+
+        /// <summary>Valores que nunca podem sair no log: o nome do arquivo enviado e os valores protegidos da integracao.</summary>
+        private static List<string> ValoresSensiveis(CnhImagem? imagem, ConfiguracaoIntegracao? configuracao)
+        {
+            List<string> valores = new List<string>();
+
+            // Forma crua e codificada em URL (M4, 30/11/2026): o provedor pode citar o nome de qualquer uma das duas maneiras.
+            // E4 (30/11/2026): o nome neutro ("cnh", usado quando o envio vem sem nome) nao entra na mascara; senao o log
+            // trocaria pedacos de texto como "LerCnhAsync" por "Ler***Async".
+            SensitiveDataMasker.AdicionarVariantes(valores, NomeSensivel(imagem?.NomeArquivo));
+
+            if (configuracao != null)
+            {
+                valores.AddRange(configuracao.ProtectedValues);
+            }
+
+            return valores;
+        }
+
+        /// <summary>Nome do arquivo que deve ser mascarado: nulo quando e o nome neutro (ConstantsValues.NomeArquivoLeituraCnhPadrao).</summary>
+        internal static string? NomeSensivel(string? nomeArquivo)
+        {
+            if (string.Equals(nomeArquivo, ConstantsValues.NomeArquivoLeituraCnhPadrao, StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            return nomeArquivo;
         }
 
         /// <summary>Imagem obrigatoria, ate 4 MB, JPG ou PNG, e com bytes que batem com o ContentType.</summary>

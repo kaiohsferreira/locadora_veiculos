@@ -15,5 +15,8 @@ namespace AutoVia.Helpers
         public const string ErroDocumentoFakeForaDoSandbox = "O provedor de teste de documentos só pode ser usado no ambiente SANDBOX.";
         public const string ErroDocumentoImagemIlegivel = "Não foi possível ler a CNH. Envie uma imagem mais nítida.";
         public const string ErroDocumentoLerCnh = "Não foi possível ler a CNH.";
+        public const string ErroDocumentoAbortarLeituraCnh = "Não foi possível encerrar a conexão da leitura da CNH.";
+        public const string LogLeituraCnhRecusaLimite = "Leitura da CNH recusada: limite de requisições (vaga, teto por minuto ou concorrência por IP). Recusas desde o último registro: {0}.";
+        public const string LogLeituraCnhEstouroTempo = "Leitura da CNH encerrada: tempo máximo estourado (conexão cortada pelo teto). Estouros desde o último registro: {0}.";
     }
 }

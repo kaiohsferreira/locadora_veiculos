@@ -21,6 +21,7 @@ import {
   GESTAO_VENDAS_LEGENDA_TABELA,
   GESTAO_VENDAS_MENU_DETALHES,
   GESTAO_VENDAS_MENU_VEICULO,
+  GESTAO_VENDAS_MENU_VEICULO_LEITURA,
   GESTAO_VENDAS_ROTULO_NOTA,
   GESTAO_VENDAS_SUCESSO_DOCUMENTACAO,
   GESTAO_VENDAS_SUCESSO_EFETIVAR,
@@ -176,18 +177,30 @@ describe('GestaoVendasPagina (tela 17) em clique', () => {
     await waitFor(() => expect(tela.caminhoAtual()).toBe(caminhoEditarVeiculo(proposta.idVeiculo)));
   });
 
-  it('VENDEDOR: o menu tem só "Ver detalhes da negociação", e esse item abre a janela de detalhes', async () => {
+  it('VENDEDOR (lote 4): o menu tem "Ver detalhes da negociação" e "Ver cadastro do veículo"; este abre o cadastro em modo leitura', async () => {
+    definirRota('GET', CAMINHO_NEGOCIACOES, respondeCom(pagina([proposta])));
+    definirRota('GET', CAMINHO_RESUMO, respondeCom(resumo()));
+    const tela = renderizarComoFuncionario(<GestaoVendasPagina />, { rota: ROTA_VENDAS, cargo: 'VENDEDOR' });
+    const user = userEvent.setup();
+
+    await user.click(await botaoDaTabela(textoBotaoMenuLinha('Jeep', 'Renegade', 'João Pereira')));
+
+    expect(screen.getAllByRole('menuitem')).toHaveLength(2);
+    expect(screen.getByRole('menuitem', { name: GESTAO_VENDAS_MENU_DETALHES })).toBeTruthy();
+    expect(screen.getByRole('menuitem', { name: GESTAO_VENDAS_MENU_VEICULO_LEITURA })).toBeTruthy();
+    expect(screen.queryByRole('menuitem', { name: GESTAO_VENDAS_MENU_VEICULO })).toBeNull();
+
+    await user.click(screen.getByRole('menuitem', { name: GESTAO_VENDAS_MENU_VEICULO_LEITURA }));
+    await waitFor(() => expect(tela.caminhoAtual()).toBe(caminhoEditarVeiculo(proposta.idVeiculo)));
+  });
+
+  it('VENDEDOR: o item "Ver detalhes da negociação" abre a janela de detalhes', async () => {
     definirRota('GET', CAMINHO_NEGOCIACOES, respondeCom(pagina([proposta])));
     definirRota('GET', CAMINHO_RESUMO, respondeCom(resumo()));
     renderizarComoFuncionario(<GestaoVendasPagina />, { rota: ROTA_VENDAS, cargo: 'VENDEDOR' });
     const user = userEvent.setup();
 
     await user.click(await botaoDaTabela(textoBotaoMenuLinha('Jeep', 'Renegade', 'João Pereira')));
-
-    expect(screen.getAllByRole('menuitem')).toHaveLength(1);
-    expect(screen.getByRole('menuitem', { name: GESTAO_VENDAS_MENU_DETALHES })).toBeTruthy();
-    expect(screen.queryByRole('menuitem', { name: GESTAO_VENDAS_MENU_VEICULO })).toBeNull();
-
     await user.click(screen.getByRole('menuitem', { name: GESTAO_VENDAS_MENU_DETALHES }));
 
     const janelaDetalhe = screen.getByRole('dialog', { name: GESTAO_VENDAS_DETALHE_TITULO });

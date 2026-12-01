@@ -328,7 +328,7 @@ describe('GestaoVendasPagina (P6-FE-03, desenho 17)', () => {
 
   it('cartão do celular: o rótulo "Data Proposta", a data e a hora aparecem (F4)', () => {
     const html = renderToStaticMarkup(
-      <TabelaNegociacoes itens={[negociacao(1)]} carregando={false} vazio={null} avancandoVenda={null} podeOperar={false} podeAbrirVeiculo={false} aoEfetivar={vi.fn()} aoAvancarDocumentacao={vi.fn()} aoEscolherItemMenu={vi.fn()} />,
+      <TabelaNegociacoes itens={[negociacao(1)]} carregando={false} vazio={null} avancandoVenda={null} podeOperar={false} podeEditarVeiculo={false} aoEfetivar={vi.fn()} aoAvancarDocumentacao={vi.fn()} aoEscolherItemMenu={vi.fn()} />,
     );
     // Os cartões são a lista com o rótulo da tabela; a tabela também tem "Data Proposta", então o trecho vem só da lista.
     const inicioCartoes = html.indexOf('<ul ');
@@ -624,7 +624,7 @@ describe('regras da gestão de vendas', () => {
 
   it('data da proposta (R1): sai do instante ISO, não do texto do servidor', () => {
     const html = renderToStaticMarkup(
-      <TabelaNegociacoes itens={[negociacao(1, { dataPropostaStr: 'texto antigo qualquer' })]} carregando={false} vazio={null} avancandoVenda={null} podeOperar={false} podeAbrirVeiculo={false} aoEfetivar={vi.fn()} aoAvancarDocumentacao={vi.fn()} aoEscolherItemMenu={vi.fn()} />,
+      <TabelaNegociacoes itens={[negociacao(1, { dataPropostaStr: 'texto antigo qualquer' })]} carregando={false} vazio={null} avancandoVenda={null} podeOperar={false} podeEditarVeiculo={false} aoEfetivar={vi.fn()} aoAvancarDocumentacao={vi.fn()} aoEscolherItemMenu={vi.fn()} />,
     );
 
     expect(html).toMatch(/<span[^>]*>28\/11\/2026<\/span><span[^>]*>10:00<\/span>/);

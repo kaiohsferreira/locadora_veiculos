@@ -46,7 +46,10 @@ export default function ListagemFrotaPagina() {
 
   /** Só GESTOR_FROTA e ADMINISTRADOR veem o menu de três pontos (o servidor confere de novo). */
   const podeTrocar = podeTrocarStatusVeiculo(cargo);
-  /** Cadastrar e editar veículo: só GESTOR_FROTA e ADMINISTRADOR (Z8). Sem isso, não há "Novo veículo" nem o lápis. */
+  /**
+   * Cadastrar e editar veículo: só GESTOR_FROTA e ADMINISTRADOR (Z8). Sem isso, não há "Novo veículo" nem o lápis: quem não
+   * edita vê o olho (abre o veículo em modo leitura).
+   */
   const podeCadastrar = podeCadastrarEditarVeiculo(cargo);
   const resumo = montarResumoCartoesFrota(painel.data);
   const opcoesCategoria = montarOpcoesCategoriaFrota(categorias.data?.itens);

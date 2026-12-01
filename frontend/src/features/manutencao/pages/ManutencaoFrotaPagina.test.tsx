@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
 import { AvisoProvider } from '@/components/ui';
 import { ErroApi, type Pagina } from '@/types/api';
 import type {
@@ -124,9 +125,11 @@ function consulta<T>(parcial: Record<string, unknown>): T {
 
 function renderizar(): string {
   return renderToStaticMarkup(
-    <AvisoProvider>
-      <ManutencaoFrotaPagina />
-    </AvisoProvider>,
+    <MemoryRouter>
+      <AvisoProvider>
+        <ManutencaoFrotaPagina />
+      </AvisoProvider>
+    </MemoryRouter>,
   );
 }
 

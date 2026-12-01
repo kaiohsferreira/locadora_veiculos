@@ -36,6 +36,7 @@ namespace AutoVia.Infrastructure.Repositories
                             || (reserva.DataDevolucaoPrevista >= inicioDoDia && reserva.DataDevolucaoPrevista < inicioDoProximoDia)))
                     .Include(reserva => reserva.Cliente)
                     .Include(reserva => reserva.Veiculo)
+                    .ThenInclude(veiculo => veiculo.Categoria)
                     .ToListAsync();
                 return reservas;
             }
@@ -53,8 +54,97 @@ namespace AutoVia.Infrastructure.Repositories
                 List<Locacao> locacoes = await ConsultaLocacoesDoDia(inicioDoDia, inicioDoProximoDia)
                     .Include(locacao => locacao.Cliente)
                     .Include(locacao => locacao.Veiculo)
+                    .ThenInclude(veiculo => veiculo.Categoria)
                     .ToListAsync();
                 return locacoes;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroConsultarPainelOperacional, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>Conta as devolucoes concluidas do dia (lote 4, tela 15). Filtro da locadora do contexto; falha e registrada e relancada.</summary>
+        public async Task<int> ContarDevolucoesConcluidasAsync(DateTime inicioDoDia, DateTime inicioDoProximoDia)
+        {
+            try
+            {
+                int quantidade = await ConsultaDevolucoesConcluidas(inicioDoDia, inicioDoProximoDia).CountAsync();
+
+                return quantidade;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroConsultarPainelOperacional, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Consulta nomeada: locacoes nao desativadas FINALIZADAS com data_devolucao_efetiva em [inicioDoDia, inicioDoProximoDia).
+        /// Publica para o teste de SQL por ToQueryString; quem executa e ContarDevolucoesConcluidasAsync.
+        /// </summary>
+        public IQueryable<Locacao> ConsultaDevolucoesConcluidas(DateTime inicioDoDia, DateTime inicioDoProximoDia)
+        {
+            try
+            {
+                IQueryable<Locacao> consulta = _db.Locacoes
+                    .AsNoTracking()
+                    .Where(locacao => locacao.DisabledAt == null
+                        && locacao.Status == StatusLocacao.FINALIZADA
+                        && locacao.DataDevolucaoEfetiva != null
+                        && locacao.DataDevolucaoEfetiva >= inicioDoDia
+                        && locacao.DataDevolucaoEfetiva < inicioDoProximoDia);
+
+                return consulta;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroConsultarPainelOperacional, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>Ids das locacoes informadas que nao tem vistoria ENTRADA ativa. Sem locacao, nao consulta o banco.</summary>
+        public async Task<List<int>> FindIdsLocacoesSemVistoriaEntradaAsync(IReadOnlyCollection<int> idsLocacoes)
+        {
+            try
+            {
+                if (idsLocacoes.Count == 0)
+                {
+                    return new List<int>();
+                }
+
+                List<int> ids = await ConsultaLocacoesSemVistoriaEntrada(idsLocacoes).ToListAsync();
+
+                return ids;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroConsultarPainelOperacional, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Consulta nomeada: ids das locacoes informadas (nao desativadas) SEM vistoria ENTRADA ativa (NOT EXISTS sobre vistoria, com
+        /// o filtro da locadora). Publica para o teste de SQL por ToQueryString; quem executa e FindIdsLocacoesSemVistoriaEntradaAsync.
+        /// </summary>
+        public IQueryable<int> ConsultaLocacoesSemVistoriaEntrada(IReadOnlyCollection<int> idsLocacoes)
+        {
+            try
+            {
+                IQueryable<int> consulta = _db.Locacoes
+                    .AsNoTracking()
+                    .Where(locacao => idsLocacoes.Contains(locacao.IdLocacao)
+                        && locacao.DisabledAt == null
+                        && !_db.Vistorias.Any(vistoria => vistoria.IdLocacao == locacao.IdLocacao
+                            && vistoria.DisabledAt == null
+                            && vistoria.Tipo == TipoVistoria.ENTRADA))
+                    .Select(locacao => locacao.IdLocacao);
+
+                return consulta;
             }
             catch (Exception ex)
             {

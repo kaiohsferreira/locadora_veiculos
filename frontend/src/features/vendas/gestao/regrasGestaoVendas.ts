@@ -1,5 +1,9 @@
 /** Funções puras da gestão de vendas (P6-FE-03): endereço dos filtros, próxima etapa da documentação e sugestões. */
-import { GESTAO_VENDAS_MENU_DETALHES, GESTAO_VENDAS_MENU_VEICULO } from '@/lib/mensagensGestaoVendas';
+import {
+  GESTAO_VENDAS_MENU_DETALHES,
+  GESTAO_VENDAS_MENU_VEICULO,
+  GESTAO_VENDAS_MENU_VEICULO_LEITURA,
+} from '@/lib/mensagensGestaoVendas';
 import type {
   EtapaNegociacao,
   FiltroNegociacoes,
@@ -54,20 +58,23 @@ export interface ItemMenuNegociacao {
   perigoso: boolean;
 }
 
-const ITENS_MENU_NEGOCIACAO: readonly ItemMenuNegociacao[] = [
-  { chave: 'detalhes', rotulo: GESTAO_VENDAS_MENU_DETALHES, perigoso: false },
-  { chave: 'veiculo', rotulo: GESTAO_VENDAS_MENU_VEICULO, perigoso: false },
-];
-
 /**
  * Itens do menu de uma linha. Só quem opera a tela tem menu (M1, e o FINANCEIRO não vê nem o botão). Quem opera vê
- * "Ver detalhes da negociação"; "Abrir cadastro do veículo" só quem pode cadastrar e alterar veículo (Z8: GESTOR_FROTA e
- * ADMINISTRADOR). Na prática, o VENDEDOR fica só com os detalhes. `podeOperar` vem de `podeOperarVendas(cargo)` e
- * `podeAbrirVeiculo` de `podeCadastrarEditarVeiculo(cargo)`.
+ * "Ver detalhes da negociação" e o cadastro do veículo: "Abrir cadastro do veículo" para quem pode cadastrar e alterar
+ * (Z8: GESTOR_FROTA e ADMINISTRADOR), e "Ver cadastro do veículo" para os demais, que abre em modo leitura (lote 4). Assim
+ * o VENDEDOR volta a ter o item. `podeOperar` vem de `podeOperarVendas(cargo)` e `podeEditarVeiculo` de
+ * `podeCadastrarEditarVeiculo(cargo)`.
  */
-export function itensMenuNegociacao(podeOperar: boolean, podeAbrirVeiculo: boolean): readonly ItemMenuNegociacao[] {
+export function itensMenuNegociacao(podeOperar: boolean, podeEditarVeiculo: boolean): readonly ItemMenuNegociacao[] {
   if (!podeOperar) return [];
-  return ITENS_MENU_NEGOCIACAO.filter((item) => item.chave !== 'veiculo' || podeAbrirVeiculo);
+  return [
+    { chave: 'detalhes', rotulo: GESTAO_VENDAS_MENU_DETALHES, perigoso: false },
+    {
+      chave: 'veiculo',
+      rotulo: podeEditarVeiculo ? GESTAO_VENDAS_MENU_VEICULO : GESTAO_VENDAS_MENU_VEICULO_LEITURA,
+      perigoso: false,
+    },
+  ];
 }
 
 /** Lista onde a linha aparece: a tabela (desktop) ou os cartões (celular). A mesma negociação aparece nas duas. */

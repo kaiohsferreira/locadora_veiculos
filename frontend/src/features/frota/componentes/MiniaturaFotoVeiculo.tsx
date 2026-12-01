@@ -41,7 +41,8 @@ export interface MiniaturaFotoVeiculoProps {
    * Padrão falso: as demais miniaturas seguem com o botão escondido fora do hover.
    */
   removerSempreVisivel?: boolean;
-  aoRemover: () => void;
+  /** Remover a foto. Sem a função (modo leitura, lote 4), a miniatura não tem o botão de remover. */
+  aoRemover?: () => void;
   aoTentarDeNovo?: () => void;
 }
 
@@ -67,7 +68,7 @@ export function MiniaturaFotoVeiculo({
   aoRemover,
   aoTentarDeNovo,
 }: MiniaturaFotoVeiculoProps) {
-  const podeRemover = estado !== 'enviando';
+  const podeRemover = estado !== 'enviando' && aoRemover !== undefined;
   const comErro = estado === 'erro';
   // A prévia fica guardada aqui: a fila a libera depois do fim do lote, mas a miniatura só a deixa ao carregar a imagem do servidor.
   const [previaVisivel, setPreviaVisivel] = useState<string | null>(previaAteCarregar);

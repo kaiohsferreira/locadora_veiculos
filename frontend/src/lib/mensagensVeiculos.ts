@@ -110,6 +110,12 @@ export const MENSAGEM_VEICULO_APOIO_CADASTRAR =
 /** Texto de apoio na edição. Texto novo do front (decisão do Kaio, 17/11/2026): entra na lista de textos para aprovação. */
 export const MENSAGEM_VEICULO_APOIO_EDITAR = 'Atualize os dados técnicos, comerciais e de aquisição do veículo.';
 
+/** Modo leitura (lote 4, decisão do Kaio em 30/11/2026): quem não cadastra nem edita vê o veículo sem poder alterar. */
+export const MENSAGEM_VEICULO_TRILHA_LEITURA = 'Detalhes do Veículo';
+export const MENSAGEM_VEICULO_TITULO_LEITURA = 'Detalhes do Veículo';
+export const MENSAGEM_VEICULO_APOIO_LEITURA = 'Dados e fotos do veículo, somente para consulta.';
+export const MENSAGEM_VEICULO_BOTAO_VOLTAR_LEITURA = 'Voltar';
+
 export const MENSAGEM_VEICULO_SECAO_IDENTIFICACAO = '1. Identificação Técnica do Veículo';
 export const MENSAGEM_VEICULO_SECAO_COMERCIAL = '2. Parâmetros Comerciais e Tarifação';
 export const MENSAGEM_VEICULO_SECAO_AQUISICAO = '3. Registro de Aquisição e Fornecedor';
@@ -130,6 +136,8 @@ export const MENSAGEM_VEICULO_ROTULO_ANO_MODELO = 'Ano Modelo';
 export const MENSAGEM_VEICULO_ROTULO_COR = 'Cor Externa / Acabamento';
 export const MENSAGEM_VEICULO_ROTULO_CATEGORIA = 'Grupo Operacional / Categoria';
 export const MENSAGEM_VEICULO_ROTULO_STATUS_INICIAL = 'Status Inicial de Entrada';
+/** Modo leitura: o campo mostra o status atual do veículo (não o inicial de entrada). */
+export const MENSAGEM_VEICULO_ROTULO_STATUS_ATUAL = 'Status Atual';
 export const MENSAGEM_VEICULO_ROTULO_DIARIA = 'Valor Base da Diária (Locação)';
 export const MENSAGEM_VEICULO_ROTULO_VALOR_SEMINOVO = 'Valor Referência Seminovos (Desmobilização)';
 export const MENSAGEM_VEICULO_ROTULO_DATA_COMPRA = 'Data da Compra';

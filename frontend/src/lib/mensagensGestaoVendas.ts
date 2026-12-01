@@ -110,6 +110,8 @@ export const ROTULO_AVANCAR_DOCUMENTACAO: Readonly<Record<Exclude<StatusDocument
 export const GESTAO_VENDAS_MENU_DICA = 'Mais ações';
 export const GESTAO_VENDAS_MENU_DETALHES = 'Ver detalhes da negociação';
 export const GESTAO_VENDAS_MENU_VEICULO = 'Abrir cadastro do veículo';
+/** Quem não edita o veículo: o mesmo item abre o cadastro em modo leitura. */
+export const GESTAO_VENDAS_MENU_VEICULO_LEITURA = 'Ver cadastro do veículo';
 
 /** Nome acessível do botão de três pontos de uma linha: "Mais ações da negociação: Jeep Renegade, João Pereira". */
 export function textoBotaoMenuLinha(marca: string, modelo: string, cliente: string): string {
