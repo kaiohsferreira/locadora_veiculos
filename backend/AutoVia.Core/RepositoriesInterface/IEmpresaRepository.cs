@@ -26,6 +26,9 @@ namespace AutoVia.Core.RepositoriesInterface
         /// <summary>Indica se existe funcionario ativo (DisabledAt nulo, com ou sem Ativo) com o CPF informado, de QUALQUER empresa (bypass do escopo, declarado).</summary>
         Task<bool> ExistsFuncionarioByCpfAsync(string cpf);
 
+        /// <summary>Indica se existe funcionario ativo (DisabledAt nulo, com ou sem Ativo) com o e-mail informado, de QUALQUER empresa. Funcionario sem e-mail nunca casa. Compara sem diferenciar maiusculas.</summary>
+        Task<bool> ExistsFuncionarioByEmailAsync(string email);
+
         /// <summary>Grava a empresa e o responsavel na MESMA gravacao (um unico SaveChangesAsync) e devolve a empresa com os ids gerados.</summary>
         Task<Empresa> InsertComResponsavelAsync(Empresa empresa, Funcionario responsavel);
     }

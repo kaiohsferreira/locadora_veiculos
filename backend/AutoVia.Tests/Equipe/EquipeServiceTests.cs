@@ -34,6 +34,8 @@ namespace AutoVia.Tests.Equipe
         private const string SenhaValida = "SenhaNova1";
         private const string SenhaTeste = "SenhaSemente1";
         private const string EmailPadrao = "pessoa@locadora.exemplo.com";
+        private const string EmailNovo = "ana.nova@locadora.exemplo.com";
+        private const string EmailOutraLocadora = "vendedor.b@locadora.exemplo.com";
 
         private static readonly DateOnly DataAdmissaoValida = new DateOnly(2024, 3, 5);
 
@@ -344,6 +346,151 @@ namespace AutoVia.Tests.Equipe
         }
 
         [Fact]
+        public async Task Insert_EmailDeFuncionarioInativoComDisabledAtNulo_Conflito409DeEmail()
+        {
+            CenarioEquipe cenario = CenarioComAdministradorLogado();
+            Funcionario inativo = cenario.Semear("Vendedor Inativo", CpfVendedorB, "B-009", CargoFuncionario.VENDEDOR, EmpresaB, ativo: false);
+            inativo.Email = EmailOutraLocadora;
+
+            BusinessException ex = await Assert.ThrowsAsync<BusinessException>(() => cenario.Servico.InsertAsync(VoCadastro(email: EmailOutraLocadora)));
+
+            Assert.Equal(ConstantsMessage.ErroEquipeEmailDuplicado, ex.Message);
+        }
+
+        [Fact]
+        public async Task Insert_EmailDeClienteAtivo_Conflito409DeEmail()
+        {
+            CenarioEquipe cenario = CenarioComAdministradorLogado();
+            cenario.Clientes.Adicionar(CriarClienteComEmail(EmailNovo));
+
+            BusinessException ex = await Assert.ThrowsAsync<BusinessException>(() => cenario.Servico.InsertAsync(VoCadastro(email: EmailNovo)));
+
+            Assert.Equal(ConstantsMessage.ErroEquipeEmailDuplicado, ex.Message);
+            Assert.DoesNotContain(cenario.Armazenamento.Funcionarios, funcionario => funcionario.Cpf == CpfNovo);
+        }
+
+        [Fact]
+        public async Task Insert_EmailDeFuncionarioDeOutraLocadora_Conflito409DeEmail()
+        {
+            CenarioEquipe cenario = CenarioComAdministradorLogado();
+            Funcionario outra = cenario.Semear("Vendedor B", CpfVendedorB, "B-009", CargoFuncionario.VENDEDOR, EmpresaB);
+            outra.Email = EmailOutraLocadora;
+
+            BusinessException ex = await Assert.ThrowsAsync<BusinessException>(() => cenario.Servico.InsertAsync(VoCadastro(email: EmailOutraLocadora)));
+
+            Assert.Equal(ConstantsMessage.ErroEquipeEmailDuplicado, ex.Message);
+        }
+
+        [Fact]
+        public async Task Insert_EmailEmMaiusculasEComEspacos_Conflito409DeEmail()
+        {
+            CenarioEquipe cenario = CenarioComAdministradorLogado();
+            Funcionario outra = cenario.Semear("Vendedor B", CpfVendedorB, "B-009", CargoFuncionario.VENDEDOR, EmpresaB);
+            outra.Email = EmailOutraLocadora;
+
+            BusinessException ex = await Assert.ThrowsAsync<BusinessException>(() => cenario.Servico.InsertAsync(VoCadastro(email: "  VENDEDOR.B@Locadora.exemplo.com ")));
+
+            Assert.Equal(ConstantsMessage.ErroEquipeEmailDuplicado, ex.Message);
+        }
+
+        [Fact]
+        public async Task Insert_EmailSoDeFuncionarioDesativado_NaoConflita()
+        {
+            CenarioEquipe cenario = CenarioComAdministradorLogado();
+            Funcionario excluido = cenario.Semear("Excluido", CpfVendedorB, "B-009", CargoFuncionario.VENDEDOR, EmpresaB, desativadoEm: DateTime.Now);
+            excluido.Email = EmailOutraLocadora;
+
+            ReturnFuncionarioVO retorno = await cenario.Servico.InsertAsync(VoCadastro(email: EmailOutraLocadora));
+
+            Assert.True(retorno.IdFuncionario > 0);
+        }
+
+        [Fact]
+        public async Task Update_SemMudarOEmail_PassaMesmoComEmailRepetidoAntigo()
+        {
+            CenarioEquipe cenario = CenarioComAdministradorLogado();
+            Funcionario atendente = cenario.Semear("Ana Souza", CpfAtendente, "A-002", CargoFuncionario.ATENDENTE, EmpresaA);
+            cenario.Semear("Carla Dias", CpfVendedorB, "B-009", CargoFuncionario.VENDEDOR, EmpresaB);
+            cenario.Clientes.Adicionar(CriarClienteComEmail(EmailPadrao));
+
+            await cenario.Servico.UpdateAsync(atendente.IdFuncionario, EdicaoComEmail(EmailPadrao, "A-002"));
+
+            Assert.Equal(EmailPadrao, cenario.Armazenamento.Funcionarios.Single(x => x.IdFuncionario == atendente.IdFuncionario).Email);
+        }
+
+        [Fact]
+        public async Task Update_TrocandoParaEmailEmUsoPorCliente_Conflito409DeEmail()
+        {
+            CenarioEquipe cenario = CenarioComAdministradorLogado();
+            Funcionario atendente = cenario.Semear("Ana Souza", CpfAtendente, "A-002", CargoFuncionario.ATENDENTE, EmpresaA);
+            cenario.Clientes.Adicionar(CriarClienteComEmail(EmailNovo));
+
+            BusinessException ex = await Assert.ThrowsAsync<BusinessException>(() => cenario.Servico.UpdateAsync(atendente.IdFuncionario, EdicaoComEmail(EmailNovo, "A-002")));
+
+            Assert.Equal(ConstantsMessage.ErroEquipeEmailDuplicado, ex.Message);
+            Assert.Equal(EmailPadrao, cenario.Armazenamento.Funcionarios.Single(x => x.IdFuncionario == atendente.IdFuncionario).Email);
+        }
+
+        [Fact]
+        public async Task Update_SoMaiusculasEEspacos_NaoReconfere()
+        {
+            CenarioEquipe cenario = CenarioComAdministradorLogado();
+            Funcionario atendente = cenario.Semear("Ana Souza", CpfAtendente, "A-002", CargoFuncionario.ATENDENTE, EmpresaA);
+            cenario.Clientes.Adicionar(CriarClienteComEmail(EmailPadrao));
+
+            await cenario.Servico.UpdateAsync(atendente.IdFuncionario, EdicaoComEmail("  PESSOA@locadora.exemplo.com ", "A-002"));
+
+            Assert.Equal(EmailPadrao, cenario.Armazenamento.Funcionarios.Single(x => x.IdFuncionario == atendente.IdFuncionario).Email);
+        }
+
+        [Fact]
+        public async Task Insert_RegistraLogComOsDoisIdsSemEmailCpfNemNome()
+        {
+            CenarioEquipe cenario = CenarioComAdministradorLogado();
+
+            ReturnFuncionarioVO retorno = await cenario.Servico.InsertAsync(VoCadastro(email: EmailNovo));
+
+            List<string> entradas = cenario.Log.Snapshot();
+            string registro = Assert.Single(entradas, entrada => entrada.Contains("cadastrou o funcionario"));
+            Assert.Equal($"Administrador {cenario.Contexto.IdFuncionario} cadastrou o funcionario {retorno.IdFuncionario}.", registro);
+            AssertSemDadosPessoais(entradas, EmailNovo, CpfNovo, "Ana Souza");
+        }
+
+        [Fact]
+        public async Task Update_TrocaDeEmailRegistraLogComOsDoisIdsSemEmail()
+        {
+            CenarioEquipe cenario = CenarioComAdministradorLogado();
+            Funcionario atendente = cenario.Semear("Ana Souza", CpfAtendente, "A-002", CargoFuncionario.ATENDENTE, EmpresaA);
+
+            await cenario.Servico.UpdateAsync(atendente.IdFuncionario, EdicaoComEmail(EmailNovo, "A-002"));
+
+            List<string> entradas = cenario.Log.Snapshot();
+            string registro = Assert.Single(entradas, entrada => entrada.Contains("trocou o e-mail"));
+            Assert.Equal($"Administrador {cenario.Contexto.IdFuncionario} trocou o e-mail do funcionario {atendente.IdFuncionario}.", registro);
+            AssertSemDadosPessoais(entradas, EmailNovo, EmailPadrao, CpfAtendente, "Ana Souza");
+        }
+
+        [Fact]
+        public async Task Update_SemTrocarOEmail_NaoRegistraTroca()
+        {
+            CenarioEquipe cenario = CenarioComAdministradorLogado();
+            Funcionario atendente = cenario.Semear("Ana Souza", CpfAtendente, "A-002", CargoFuncionario.ATENDENTE, EmpresaA);
+
+            await cenario.Servico.UpdateAsync(atendente.IdFuncionario, EdicaoComEmail(EmailPadrao, "A-002"));
+
+            Assert.DoesNotContain(cenario.Log.Snapshot(), entrada => entrada.Contains("trocou o e-mail"));
+        }
+
+        /// <summary>Confere que nenhum dos dados pessoais informados aparece em nenhuma entrada do log.</summary>
+        private static void AssertSemDadosPessoais(List<string> entradas, params string[] proibidos)
+        {
+            foreach (string dado in proibidos)
+            {
+                Assert.DoesNotContain(entradas, entrada => entrada.Contains(dado, StringComparison.OrdinalIgnoreCase));
+            }
+        }
+
+        [Fact]
         public async Task Update_CopiaCamposEditaveisSemAlterarCpfNemSenha()
         {
             CenarioEquipe cenario = CenarioComAdministradorLogado();
@@ -625,6 +772,37 @@ namespace AutoVia.Tests.Equipe
             };
         }
 
+        private static FuncionarioEdicaoVO EdicaoComEmail(string email, string matricula)
+        {
+            return new FuncionarioEdicaoVO
+            {
+                Nome = "Ana Souza",
+                Matricula = matricula,
+                Email = email,
+                DataAdmissao = DataAdmissaoValida,
+                Cargo = CargoFuncionario.ATENDENTE
+            };
+        }
+
+        /// <summary>Cliente ativo (APROVADO) com o e-mail informado, para o teste de unicidade da equipe.</summary>
+        private static Cliente CriarClienteComEmail(string email)
+        {
+            Cliente cliente = new Cliente
+            {
+                Nome = "Cliente existente",
+                Cpf = "98765432100",
+                DataNascimento = new DateOnly(1980, 1, 1),
+                Email = email,
+                Telefone = "11911112222",
+                CnhNumero = "98765432100",
+                CnhCategoria = CategoriaCnh.B,
+                CnhValidade = new DateOnly(2031, 1, 1),
+                StatusCadastro = StatusCadastroCliente.APROVADO
+            };
+
+            return cliente;
+        }
+
         private static FuncionarioEdicaoVO EdicaoComMatricula(string matricula)
         {
             return new FuncionarioEdicaoVO
@@ -653,8 +831,10 @@ namespace AutoVia.Tests.Equipe
                 Contexto.Definir(idEmpresaLogada, idFuncionarioLogado, CargoFuncionario.ADMINISTRADOR, false);
                 Funcionarios = new FakeFuncionarioRepository(Armazenamento, Contexto);
                 Empresas = new FakeEmpresaRepository(Armazenamento);
+                Clientes = new FakeClienteRepository();
+                Unicidade = new UnicidadeUsuarioService(Clientes, Empresas, Log);
                 Sessao = new FakeSessaoService();
-                Servico = new EquipeService(Funcionarios, Empresas, HasherDeTeste, Sessao, Contexto, ConfiguracaoMapper.CreateMapper(), Log);
+                Servico = new EquipeService(Funcionarios, Empresas, Unicidade, HasherDeTeste, Sessao, Contexto, ConfiguracaoMapper.CreateMapper(), Log);
             }
 
             public FakeAutenticacaoRepository Armazenamento { get; }
@@ -662,6 +842,11 @@ namespace AutoVia.Tests.Equipe
             public FakeFuncionarioRepository Funcionarios { get; }
 
             public FakeEmpresaRepository Empresas { get; }
+
+            /// <summary>Clientes do teste (o e-mail em uso tambem e conferido contra eles pelo servico unico).</summary>
+            public FakeClienteRepository Clientes { get; }
+
+            public IUnicidadeUsuarioService Unicidade { get; }
 
             public FakeSessaoService Sessao { get; }
 

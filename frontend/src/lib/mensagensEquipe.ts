@@ -154,6 +154,8 @@ export function mensagemEquipeCampoTamanho(campo: string, maximo: number): strin
 
 export const MENSAGEM_EQUIPE_CPF_JA_CADASTRADO = 'Já existe um funcionário cadastrado com este CPF.';
 export const MENSAGEM_EQUIPE_MATRICULA_JA_CADASTRADA = 'Já existe um funcionário com esta matrícula nesta locadora.';
+/** Mesmo texto de ErroEquipeEmailDuplicado (equipe v2, e-mail de usuário único na plataforma). */
+export const MENSAGEM_EQUIPE_EMAIL_JA_CADASTRADO = 'Já existe um usuário cadastrado com este e-mail.';
 export const MENSAGEM_EQUIPE_ULTIMO_ADMINISTRADOR = 'A locadora precisa manter pelo menos um administrador ativo.';
 export const MENSAGEM_EQUIPE_FUNCIONARIO_NAO_ENCONTRADO = 'O funcionário informado não foi encontrado.';
 export const MENSAGEM_EQUIPE_ACESSO_NEGADO = 'Somente administradores podem gerenciar a equipe da locadora.';

@@ -115,8 +115,8 @@ describe('escolherCampoDoConflito', () => {
     expect(escolherCampoDoConflito('Já existe um cliente ativo com este número de CNH.')).toBe('cnhNumero');
   });
 
-  it('aponta email com a mensagem exata do backend', () => {
-    expect(escolherCampoDoConflito('Já existe um cliente ativo com este e-mail.')).toBe('email');
+  it('aponta email com a mensagem exata do backend (e-mail de usuário único, 01/12/2026)', () => {
+    expect(escolherCampoDoConflito('Já existe um usuário cadastrado com este e-mail.')).toBe('email');
   });
 
   it('reconhece e-mail com ou sem hífen e em qualquer caixa', () => {
@@ -136,7 +136,7 @@ describe('escolherCampoDoConflito', () => {
 
   it('as mensagens de duplicidade têm o texto exato do backend', () => {
     expect(MENSAGEM_CADASTRO_CPF_JA_CADASTRADO).toBe('Já existe um cliente ativo com este CPF.');
-    expect(MENSAGEM_CADASTRO_EMAIL_JA_CADASTRADO).toBe('Já existe um cliente ativo com este e-mail.');
+    expect(MENSAGEM_CADASTRO_EMAIL_JA_CADASTRADO).toBe('Já existe um usuário cadastrado com este e-mail.');
     expect(MENSAGEM_CADASTRO_CNH_JA_CADASTRADA).toBe('Já existe um cliente ativo com este número de CNH.');
   });
 });

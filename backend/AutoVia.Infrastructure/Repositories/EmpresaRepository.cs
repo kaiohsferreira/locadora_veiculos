@@ -14,9 +14,9 @@ namespace AutoVia.Infrastructure.Repositories
 {
     /// <summary>
     /// Persistência do cadastro público de locadoras e consulta das cidades com locadoras ativas.
-    /// Empresa é global: as consultas de cidade/UF e de unicidade de CNPJ e e-mail acessam toda a plataforma. A checagem de CPF do responsavel e na plataforma
-    /// inteira, por isso e a unica consulta que desliga o filtro "Empresa" (SemEscopoEmpresa, declarado na lista
-    /// fechada da guarda de testes). Leituras sem rastreamento e filtradas por DisabledAt nulo. Nenhum metodo
+    /// Empresa é global: as consultas de cidade/UF e de unicidade de CNPJ e e-mail acessam toda a plataforma. A checagem de CPF e de e-mail
+    /// de funcionario e na plataforma inteira; as duas passam pela unica consulta que desliga o filtro "Empresa"
+    /// (ConsultaFuncionariosDaPlataforma, SemEscopoEmpresa, declarado na lista fechada da guarda de testes). Leituras sem rastreamento e filtradas por DisabledAt nulo. Nenhum metodo
     /// remove a linha fisicamente.
     /// </summary>
     public class EmpresaRepository : IEmpresaRepository
@@ -129,10 +129,8 @@ namespace AutoVia.Infrastructure.Repositories
         {
             try
             {
-                bool existe = await _db.Funcionarios
-                    .SemEscopoEmpresa()
-                    .AsNoTracking()
-                    .AnyAsync(x => x.Cpf == cpf && x.DisabledAt == null);
+                bool existe = await ConsultaFuncionariosDaPlataforma()
+                    .AnyAsync(x => x.Cpf == cpf);
 
                 return existe;
             }
@@ -141,6 +139,48 @@ namespace AutoVia.Infrastructure.Repositories
                 _logService.Write(ex, ConstantsMessage.ErroConsultarLocadora, GetType().ToString());
                 throw;
             }
+        }
+
+        /// <summary>
+        /// Indica se existe funcionario ativo (DisabledAt nulo, com ou sem Ativo) com o e-mail, de QUALQUER empresa (bypass declarado,
+        /// o mesmo da consulta do CPF). A comparacao ignora maiusculas (lower no SQL); funcionario sem e-mail nunca casa.
+        /// O e-mail nunca vai para o log: so o erro tecnico e registrado.
+        /// </summary>
+        public async Task<bool> ExistsFuncionarioByEmailAsync(string email)
+        {
+            try
+            {
+                string emailNormalizado = StaticMethods.NormalizarEmail(email);
+
+                bool existe = await ConsultaFuncionariosComEmail(emailNormalizado)
+                    .AnyAsync();
+
+                return existe;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroConsultarLocadora, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Consulta unica da plataforma para funcionarios: DisabledAt nulo, sem o filtro de locadora (bypass nomeado, declarado
+        /// no topo da classe), sem rastreamento. E a base do CPF e do e-mail, para que a regra de busca seja uma so.
+        /// </summary>
+        private IQueryable<Funcionario> ConsultaFuncionariosDaPlataforma()
+        {
+            return _db.Funcionarios
+                .SemEscopoEmpresa()
+                .AsNoTracking()
+                .Where(x => x.DisabledAt == null);
+        }
+
+        /// <summary>Funcionarios da plataforma cujo e-mail, sem diferenciar maiusculas, e o informado (ja normalizado pelo chamador).</summary>
+        internal IQueryable<Funcionario> ConsultaFuncionariosComEmail(string emailNormalizado)
+        {
+            return ConsultaFuncionariosDaPlataforma()
+                .Where(x => x.Email != null && x.Email.ToLower() == emailNormalizado);
         }
 
         /// <summary>

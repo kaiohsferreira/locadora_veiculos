@@ -32,13 +32,13 @@ namespace AutoVia.Tests.Postgres.Arcabouco
         public RelogioAvancavel Relogio => Fabrica.Relogio;
 
         /// <summary>Cria o banco do cenario a partir do modelo migrado e sobe o servidor ligado a ele.</summary>
-        public static async Task<CenarioPostgres> CriarAsync(DateTime agora, bool provedorPixDeMentira = false, bool identificadorUnicoPorChamada = false)
+        public static async Task<CenarioPostgres> CriarAsync(DateTime agora, bool provedorPixDeMentira = false, bool identificadorUnicoPorChamada = false, bool cadastroLocadoraHabilitado = false)
         {
             string modelo = await BancosPostgres.GarantirModeloAsync();
             string banco = await BancosPostgres.CriarBancoDeTesteAsync(modelo);
             string conexao = ConfiguracaoPostgres.MontarConexaoDoBanco(banco);
 
-            FabricaAutoVia fabrica = new FabricaAutoVia(banco, agora, provedorPixDeMentira, identificadorUnicoPorChamada);
+            FabricaAutoVia fabrica = new FabricaAutoVia(banco, agora, provedorPixDeMentira, identificadorUnicoPorChamada, cadastroLocadoraHabilitado);
 
             return new CenarioPostgres(banco, fabrica, conexao);
         }

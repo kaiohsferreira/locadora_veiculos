@@ -77,6 +77,15 @@ namespace AutoVia.Helpers
             return builder.ToString();
         }
 
+        /// <summary>
+        /// E-mail aparado e em minusculas (invariante), a forma gravada e consultada pelo cadastro de cliente, de locadora (responsavel e e-mail da empresa),
+        /// de equipe e pelo servico de unicidade (UnicidadeUsuarioService) e pelo repositorio de empresa. AutenticacaoGoogleService tem copia propria.
+        /// </summary>
+        public static string NormalizarEmail(string email)
+        {
+            return email.Trim().ToLowerInvariant();
+        }
+
         // ------------------------------------------------------------------
         // CPF
         // ------------------------------------------------------------------

@@ -43,7 +43,8 @@ namespace AutoVia.Communication.Validators.Empresas
                     .WithMessage(ConstantsMessage.ErroLocadoraCnpjInvalido);
             });
 
-            When(x => x.Campo == CampoVerificacaoEmpresa.EMAIL, () =>
+            // EMAIL (da empresa) e RESPONSAVEL_EMAIL passam pela mesma validacao de formato e tamanho, com as mensagens de e-mail que ja existem.
+            When(x => x.Campo == CampoVerificacaoEmpresa.EMAIL || x.Campo == CampoVerificacaoEmpresa.RESPONSAVEL_EMAIL, () =>
             {
                 RuleFor(x => x.Valor)
                     .Cascade(CascadeMode.Stop)

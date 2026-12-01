@@ -25,13 +25,15 @@ namespace AutoVia.Infrastructure.Services
     public class EmpresaService : IEmpresaService
     {
         private readonly IEmpresaRepository _empresaRepository;
+        private readonly IUnicidadeUsuarioService _unicidadeUsuarioService;
         private readonly ISenhaHasher _senhaHasher;
         private readonly IMapper _mapper;
         private readonly ILogService _logService;
 
-        public EmpresaService(IEmpresaRepository empresaRepository, ISenhaHasher senhaHasher, IMapper mapper, ILogService logService)
+        public EmpresaService(IEmpresaRepository empresaRepository, IUnicidadeUsuarioService unicidadeUsuarioService, ISenhaHasher senhaHasher, IMapper mapper, ILogService logService)
         {
             _empresaRepository = empresaRepository;
+            _unicidadeUsuarioService = unicidadeUsuarioService;
             _senhaHasher = senhaHasher;
             _mapper = mapper;
             _logService = logService;
@@ -68,7 +70,7 @@ namespace AutoVia.Infrastructure.Services
 
         /// <summary>
         /// Cadastra a locadora e o responsavel. Ordem: normalizacao, CNPJ da operadora (400), CNPJ (409), e-mail da
-        /// empresa (409), CPF do responsavel (409) e uma unica gravacao. O responsavel nasce ADMINISTRADOR, ativo,
+        /// empresa (409), CPF do responsavel (409), e-mail do responsavel em uso na plataforma (409) e uma unica gravacao. O responsavel nasce ADMINISTRADOR, ativo,
         /// com matricula MAT-0001; a empresa nasce ativa e nao operadora.
         /// </summary>
         public async Task<ReturnEmpresaVO> InsertAsync(CadastroLocadoraVO cadastroVO)
@@ -80,7 +82,7 @@ namespace AutoVia.Infrastructure.Services
                 cadastroVO.NomeFantasia = cadastroVO.NomeFantasia.Trim();
                 cadastroVO.Cnpj = StaticMethods.OnlyDigits(cadastroVO.Cnpj);
                 cadastroVO.Telefone = StaticMethods.OnlyDigits(cadastroVO.Telefone);
-                cadastroVO.Email = NormalizarEmail(cadastroVO.Email);
+                cadastroVO.Email = StaticMethods.NormalizarEmail(cadastroVO.Email);
                 cadastroVO.Cep = StaticMethods.OnlyDigits(cadastroVO.Cep);
                 cadastroVO.Logradouro = cadastroVO.Logradouro.Trim();
                 cadastroVO.Numero = cadastroVO.Numero.Trim();
@@ -90,7 +92,7 @@ namespace AutoVia.Infrastructure.Services
                 cadastroVO.Uf = cadastroVO.Uf.Trim().ToUpperInvariant();
                 cadastroVO.ResponsavelNome = cadastroVO.ResponsavelNome.Trim();
                 cadastroVO.ResponsavelCpf = StaticMethods.OnlyDigits(cadastroVO.ResponsavelCpf);
-                cadastroVO.ResponsavelEmail = NormalizarEmail(cadastroVO.ResponsavelEmail);
+                cadastroVO.ResponsavelEmail = StaticMethods.NormalizarEmail(cadastroVO.ResponsavelEmail);
 
                 // 2. CNPJ da empresa operadora: recusado como invalido (400), antes das checagens de duplicidade.
                 bool cnpjDaOperadora = await _empresaRepository.ExistsOperadoraByCnpjAsync(cadastroVO.Cnpj);
@@ -122,7 +124,15 @@ namespace AutoVia.Infrastructure.Services
                     throw new BusinessException(ConstantsMessage.ErroLocadoraResponsavelCpfDuplicado);
                 }
 
-                // 4. Montagem: a empresa e o responsavel saem do VO; o servico define as flags, o cargo, a matricula e o hash.
+                // 4. E-mail do responsavel em uso por qualquer usuario da plataforma (cliente ou funcionario, de qualquer locadora). Nada foi gravado.
+                bool responsavelEmailEmUso = await _unicidadeUsuarioService.EmailEmUsoAsync(cadastroVO.ResponsavelEmail);
+
+                if (responsavelEmailEmUso)
+                {
+                    throw new BusinessException(ConstantsMessage.ErroLocadoraResponsavelEmailDuplicado);
+                }
+
+                // 5. Montagem: a empresa e o responsavel saem do VO; o servico define as flags, o cargo, a matricula e o hash.
                 Empresa empresa = _mapper.Map<Empresa>(cadastroVO);
                 empresa.Ativo = true;
                 empresa.Operadora = false;
@@ -134,7 +144,7 @@ namespace AutoVia.Infrastructure.Services
                 responsavel.DataAdmissao = DateOnly.FromDateTime(DateTime.Now);
                 responsavel.SenhaHash = _senhaHasher.Hash(cadastroVO.Senha);
 
-                // 5. Gravacao unica: empresa e responsavel no mesmo SaveChanges (repositorio).
+                // 6. Gravacao unica: empresa e responsavel no mesmo SaveChanges (repositorio).
                 Empresa gravada = await _empresaRepository.InsertComResponsavelAsync(empresa, responsavel);
                 ReturnEmpresaVO retorno = _mapper.Map<ReturnEmpresaVO>(gravada);
 
@@ -159,7 +169,10 @@ namespace AutoVia.Infrastructure.Services
             }
         }
 
-        /// <summary>Informa se existe empresa ativa com o CNPJ (so digitos) ou o e-mail (aparado e em minusculas) informado. Nao grava nada.</summary>
+        /// <summary>
+        /// Informa a existencia: CNPJ (empresa ativa com o CNPJ), EMAIL (empresa ativa com o e-mail da empresa) ou
+        /// RESPONSAVEL_EMAIL (e-mail em uso por cliente ou funcionario de qualquer locadora, pelo servico unico). Nao grava nada e nao informa o perfil.
+        /// </summary>
         public async Task<ReturnVerificacaoCadastroEmpresaVO> VerificarCadastroAsync(VerificarCadastroEmpresaVO verificarCadastroVO)
         {
             try
@@ -174,8 +187,13 @@ namespace AutoVia.Infrastructure.Services
                 }
                 else if (campo == CampoVerificacaoEmpresa.EMAIL)
                 {
-                    string email = NormalizarEmail(verificarCadastroVO.Valor);
+                    string email = StaticMethods.NormalizarEmail(verificarCadastroVO.Valor);
                     existe = await _empresaRepository.ExistsByEmailAsync(email);
+                }
+                else if (campo == CampoVerificacaoEmpresa.RESPONSAVEL_EMAIL)
+                {
+                    string emailResponsavel = StaticMethods.NormalizarEmail(verificarCadastroVO.Valor);
+                    existe = await _unicidadeUsuarioService.EmailEmUsoAsync(emailResponsavel);
                 }
                 else
                 {
@@ -315,14 +333,6 @@ namespace AutoVia.Infrastructure.Services
             string chave = new string(letras);
 
             return chave;
-        }
-
-        /// <summary>E-mail gravado e consultado aparado e em minusculas.</summary>
-        private static string NormalizarEmail(string email)
-        {
-            string normalizado = email.Trim().ToLowerInvariant();
-
-            return normalizado;
         }
 
         /// <summary>Monta a excecao de validacao (400 pelo ErrorHandlingMiddleware) com um erro de campo; a mensagem e a constante informada.</summary>

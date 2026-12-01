@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   MENSAGEM_EQUIPE_ACESSO_NEGADO,
   MENSAGEM_EQUIPE_CPF_JA_CADASTRADO,
+  MENSAGEM_EQUIPE_EMAIL_JA_CADASTRADO,
   MENSAGEM_EQUIPE_FUNCIONARIO_NAO_ENCONTRADO,
   MENSAGEM_EQUIPE_MATRICULA_JA_CADASTRADA,
   MENSAGEM_EQUIPE_PROPRIO_ACESSO,
@@ -113,6 +114,24 @@ describe('interpretarErroFuncionario: 409', () => {
     expect(interpretarErroFuncionario(erro, OUTRO_USUARIO)).toEqual({
       campos: { matricula: MENSAGEM_EQUIPE_MATRICULA_JA_CADASTRADA },
       aviso: null,
+    });
+  });
+
+  it('ErroEquipeEmailDuplicado vai para o campo e-mail, sem aviso geral, em qualquer conta (01/12/2026)', () => {
+    const erro = new ErroApi({ status: 409, mensagem: 'Já existe um usuário cadastrado com este e-mail.' });
+    const esperado = { campos: { email: MENSAGEM_EQUIPE_EMAIL_JA_CADASTRADO }, aviso: null };
+
+    expect(interpretarErroFuncionario(erro, OUTRO_USUARIO)).toEqual(esperado);
+    expect(interpretarErroFuncionario(erro, PROPRIA_CONTA)).toEqual(esperado);
+  });
+
+  it('o texto de e-mail não toma o lugar do CPF nem da matrícula (ordem dos ramos)', () => {
+    const cpf = new ErroApi({ status: 409, mensagem: MENSAGEM_EQUIPE_CPF_JA_CADASTRADO });
+    const matricula = new ErroApi({ status: 409, mensagem: MENSAGEM_EQUIPE_MATRICULA_JA_CADASTRADA });
+
+    expect(interpretarErroFuncionario(cpf, OUTRO_USUARIO).campos).toEqual({ cpf: MENSAGEM_EQUIPE_CPF_JA_CADASTRADO });
+    expect(interpretarErroFuncionario(matricula, OUTRO_USUARIO).campos).toEqual({
+      matricula: MENSAGEM_EQUIPE_MATRICULA_JA_CADASTRADA,
     });
   });
 

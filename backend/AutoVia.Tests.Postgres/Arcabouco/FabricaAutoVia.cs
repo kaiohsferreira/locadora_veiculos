@@ -25,11 +25,13 @@ namespace AutoVia.Tests.Postgres.Arcabouco
     {
         private readonly string _conexao;
         private readonly string _pastaVazia;
+        private readonly bool _cadastroLocadoraHabilitado;
 
-        /// <summary>Cria a fabrica do banco informado, com o relogio na data inicial.</summary>
-        public FabricaAutoVia(string nomeBanco, DateTime agoraInicial, bool provedorPixDeMentira = false, bool identificadorUnicoPorChamada = false)
+        /// <summary>Cria a fabrica do banco informado, com o relogio na data inicial. O cadastro publico de locadora fica desligado, como no padrao da API, salvo se pedido.</summary>
+        public FabricaAutoVia(string nomeBanco, DateTime agoraInicial, bool provedorPixDeMentira = false, bool identificadorUnicoPorChamada = false, bool cadastroLocadoraHabilitado = false)
         {
             NomeBanco = nomeBanco;
+            _cadastroLocadoraHabilitado = cadastroLocadoraHabilitado;
             _conexao = ConfiguracaoPostgres.MontarConexaoDoBanco(nomeBanco);
             _pastaVazia = Path.Combine(Path.GetTempPath(), "autovia-pg-conteudo-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_pastaVazia);
@@ -66,6 +68,15 @@ namespace AutoVia.Tests.Postgres.Arcabouco
             builder.ConfigureAppConfiguration((contexto, configuracao) =>
             {
                 configuracao.AddInMemoryCollection(ConfiguracaoDeTeste.Valores(_conexao, ChaveJwt));
+
+                if (_cadastroLocadoraHabilitado)
+                {
+                    Dictionary<string, string?> cadastroLigado = new Dictionary<string, string?>
+                    {
+                        [AutoVia.Helpers.ConstantsValues.ChaveCadastroPublicoHabilitado] = "true"
+                    };
+                    configuracao.AddInMemoryCollection(cadastroLigado);
+                }
             });
 
             builder.ConfigureTestServices(services =>

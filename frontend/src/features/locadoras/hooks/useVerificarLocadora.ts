@@ -9,7 +9,7 @@ import {
 } from '@/features/locadoras/cadastro/verificacaoLocadora';
 import type { CampoVerificacaoEmpresa, RespostaVerificarEmpresa } from '@/types/empresas';
 
-/** Pergunta à API se já existe empresa com o valor (já normalizado) do campo. Nunca lança. */
+/** Pergunta à API se o valor (já normalizado) do campo já está em uso (CNPJ, e-mail da empresa ou do responsável). Nunca lança. */
 export type VerificarEmpresa = (
   campo: CampoVerificacaoEmpresa,
   valorNormalizado: string,

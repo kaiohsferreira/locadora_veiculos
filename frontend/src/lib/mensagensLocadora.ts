@@ -160,6 +160,12 @@ export const MENSAGEM_LOCADORA_ACEITE_TERMOS_OBRIGATORIO =
 /** 409 do CPF do responsável (o texto do backend, ErroLocadoraResponsavelCpfDuplicado). */
 export const MENSAGEM_LOCADORA_RESPONSAVEL_CPF_JA_CADASTRADO = 'Este CPF já está em uso.';
 
+/**
+ * E-mail do responsável já usado por um usuário da plataforma (campo da tela 37). Serve ao 409 do envio
+ * (ErroLocadoraResponsavelEmailDuplicado) e à verificação ao sair do campo (RESPONSAVEL_EMAIL).
+ */
+export const MENSAGEM_LOCADORA_RESPONSAVEL_EMAIL_JA_CADASTRADO = 'Este e-mail já está em uso.';
+
 // Envio e avisos gerais (404, 429, rede) -----------------------------------------
 
 export const MENSAGEM_LOCADORA_CADASTRO_INDISPONIVEL =

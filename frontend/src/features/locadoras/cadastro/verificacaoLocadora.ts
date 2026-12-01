@@ -10,6 +10,7 @@ import { somenteDigitos } from '@/lib/formatters';
 import { MENSAGEM_LOCADORA_CNPJ_JA_CADASTRADO, MENSAGEM_LOCADORA_EMAIL_JA_CADASTRADO } from '@/lib/mensagens';
 import type { CampoVerificacaoEmpresa, RespostaVerificarEmpresa } from '@/types/empresas';
 import { ESQUEMA_EMPRESA } from './esquemaLocadora';
+import { ESQUEMA_RESPONSAVEL } from './esquemaResponsavel';
 
 /** Campos do formulário que a verificação cobre (CNPJ e e-mail comercial). */
 export type CampoVerificavelLocadora = 'cnpj' | 'email';
@@ -66,6 +67,19 @@ export function normalizarValorVerificacaoLocadora(campo: CampoVerificavelLocado
 export function valorVerificavelLocadora(campo: CampoVerificavelLocadora, valor: string): string | null {
   if (!ESQUEMA_EMPRESA.shape[campo].safeParse(valor).success) return null;
   return normalizarValorVerificacaoLocadora(campo, valor);
+}
+
+/** Campo da API do e-mail do responsável (contrato empresa v3, bloco email_unico_01_12_2026). */
+export const CAMPO_API_RESPONSAVEL_EMAIL: CampoVerificacaoEmpresa = 'RESPONSAVEL_EMAIL';
+
+/**
+ * E-mail do responsável já normalizado como o backend grava (sem espaços nas pontas, em minúsculas), ou null quando
+ * o valor ainda não passa no esquema do próprio campo (vazio, sem formato, acima do limite). Valor malformado nunca
+ * vai para a API.
+ */
+export function valorVerificavelEmailResponsavel(valor: string): string | null {
+  if (!ESQUEMA_RESPONSAVEL.shape.email.safeParse(valor).success) return null;
+  return valor.trim().toLowerCase();
 }
 
 /**

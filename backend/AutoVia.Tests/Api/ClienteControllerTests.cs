@@ -318,7 +318,8 @@ namespace AutoVia.Tests.Api
             IMapper mapper = configuracao.CreateMapper();
             FakeLogService logService = new FakeLogService();
             IContextoEmpresa contextoEmpresa = ContextoEmpresaDeTeste.Criar(EmpresaDoContexto);
-            ClienteService servico = new ClienteService(repositorio, new FakeSenhaHasher(), mapper, logService, contextoEmpresa);
+            IUnicidadeUsuarioService unicidade = new UnicidadeUsuarioService(repositorio, new FakeEmpresaRepository(), logService);
+            ClienteService servico = new ClienteService(repositorio, unicidade, new FakeSenhaHasher(), mapper, logService, contextoEmpresa);
             FakeClienteLocadoraRepository repositorioLocadora = new FakeClienteLocadoraRepository(contextoEmpresa, new ArmazenamentoClienteLocadora());
             ClienteLocadoraService servicoLocadora = new ClienteLocadoraService(repositorioLocadora, contextoEmpresa, new FakeRelogio(DateTime.Now), mapper, logService, new ClientesOptions());
             ClienteController controller = new ClienteController(servico, servicoLocadora, logService);

@@ -3,7 +3,7 @@
  *
  * - 400: cada chave de `errors` que é campo do formulário vai para o campo (sem diferença de maiúsculas).
  * - 409: o contrato não traz o campo, então a leitura é pelo texto (mesmo padrão do cadastro da locadora).
- *   CPF e matrícula vão para o campo; último administrador e alteração do próprio acesso viram aviso.
+ *   CPF, matrícula e e-mail vão para o campo; último administrador e alteração do próprio acesso viram aviso.
  * - 403 e 404: aviso com texto próprio. Rede, tempo esgotado e 500 já chegam com a mensagem pronta do cliente HTTP.
  * - Nunca mostra a mensagem técnica do backend: o texto só é usado se for uma das mensagens da equipe ou a
  *   mensagem já convertida pelo cliente HTTP.
@@ -12,6 +12,7 @@ import { aplicarErrosDeCampo } from '@/lib/erros';
 import {
   MENSAGEM_EQUIPE_ACESSO_NEGADO,
   MENSAGEM_EQUIPE_CPF_JA_CADASTRADO,
+  MENSAGEM_EQUIPE_EMAIL_JA_CADASTRADO,
   MENSAGEM_EQUIPE_FUNCIONARIO_NAO_ENCONTRADO,
   MENSAGEM_EQUIPE_MATRICULA_JA_CADASTRADA,
   MENSAGEM_EQUIPE_PROPRIO_ACESSO,
@@ -64,6 +65,10 @@ function interpretarConflito(erro: ErroApi, contexto: ContextoErroFuncionario): 
   }
   if (/matr[ií]cula/i.test(mensagem)) {
     return { campos: { matricula: MENSAGEM_EQUIPE_MATRICULA_JA_CADASTRADA }, aviso: null };
+  }
+  // E-mail em uso por qualquer usuário da plataforma (ErroEquipeEmailDuplicado): vai para o campo, sem aviso geral.
+  if (/\be-?mail\b/i.test(mensagem)) {
+    return { campos: { email: MENSAGEM_EQUIPE_EMAIL_JA_CADASTRADO }, aviso: null };
   }
   if (/pelo menos um administrador ativo/i.test(mensagem)) {
     return avisoGeral(MENSAGEM_EQUIPE_ULTIMO_ADMINISTRADOR);

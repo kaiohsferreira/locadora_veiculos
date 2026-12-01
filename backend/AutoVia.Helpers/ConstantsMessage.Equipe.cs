@@ -20,6 +20,9 @@ namespace AutoVia.Helpers
         /// <summary>409: ja existe funcionario com DisabledAt nulo com a matricula, na mesma locadora.</summary>
         public const string ErroEquipeMatriculaDuplicada = "Já existe um funcionário com esta matrícula nesta locadora.";
 
+        /// <summary>409: ja existe usuario (cliente ou funcionario, de qualquer locadora) com o e-mail informado. Texto generico: nao diz o perfil.</summary>
+        public const string ErroEquipeEmailDuplicado = "Já existe um usuário cadastrado com este e-mail.";
+
         /// <summary>409: a troca de cargo ou a desativacao deixaria a locadora sem administrador ativo.</summary>
         public const string ErroEquipeUltimoAdministrador = "A locadora precisa manter pelo menos um administrador ativo.";
 
@@ -62,6 +65,14 @@ namespace AutoVia.Helpers
 
         /// <summary>Regra da senha inicial: ao menos uma letra maiuscula e um numero.</summary>
         public const string ErroEquipeSenhaInicialFraca = "A senha inicial deve ter ao menos uma letra maiúscula e um número.";
+
+        // --- Registro de auditoria (so log, nunca o e-mail, o CPF ou o nome). {0} = id do administrador, {1} = id do funcionario ---
+
+        /// <summary>Log informativo: o administrador cadastrou um funcionario na locadora.</summary>
+        public const string LogEquipeFuncionarioCadastrado = "Administrador {0} cadastrou o funcionario {1}.";
+
+        /// <summary>Log informativo: o administrador trocou o e-mail de um funcionario existente.</summary>
+        public const string LogEquipeEmailAlterado = "Administrador {0} trocou o e-mail do funcionario {1}.";
 
         // --- Falhas internas (500, detalhe so no log) ------------------------------------------
 

@@ -76,6 +76,30 @@ namespace AutoVia.Tests.Empresas
         }
 
         [Fact]
+        public void ResponsavelEmail_ValidoEAteOLimite_Aceita()
+        {
+            VerificarCadastroEmpresaVO vo = new VerificarCadastroEmpresaVO { Campo = CampoVerificacaoEmpresa.RESPONSAVEL_EMAIL, Valor = "  Ana@RotaSul.exemplo.com " };
+
+            ValidationResult resultado = _validador.Validate(vo);
+
+            Assert.True(resultado.IsValid);
+        }
+
+        [Fact]
+        public void ResponsavelEmail_InvalidoVazioOuAcimaDe120_UsaAsMensagensDeEmailJaExistentes()
+        {
+            VerificarCadastroEmpresaVO invalido = new VerificarCadastroEmpresaVO { Campo = CampoVerificacaoEmpresa.RESPONSAVEL_EMAIL, Valor = "ana@" };
+            VerificarCadastroEmpresaVO vazio = new VerificarCadastroEmpresaVO { Campo = CampoVerificacaoEmpresa.RESPONSAVEL_EMAIL, Valor = string.Empty };
+            VerificarCadastroEmpresaVO longo = new VerificarCadastroEmpresaVO { Campo = CampoVerificacaoEmpresa.RESPONSAVEL_EMAIL, Valor = new string('a', 115) + "@x.com" };
+
+            Assert.Contains(ConstantsMessage.ErroLocadoraEmailInvalido, _validador.Validate(invalido).Errors.Select(erro => erro.ErrorMessage));
+            Assert.Contains(ConstantsMessage.ErroLocadoraEmailObrigatorio, _validador.Validate(vazio).Errors.Select(erro => erro.ErrorMessage));
+            Assert.Contains(
+                string.Format(ConstantsMessage.ErroLocadoraCampoTamanho, ConstantsMessage.RotuloEmailLocadora, ConstantsValues.TamanhoMaximoEmailLocadora),
+                _validador.Validate(longo).Errors.Select(erro => erro.ErrorMessage));
+        }
+
+        [Fact]
         public void Campo_AusenteOuForaDoEnum_PedeOCampo()
         {
             VerificarCadastroEmpresaVO semCampo = new VerificarCadastroEmpresaVO { Campo = null, Valor = "11222333000181" };

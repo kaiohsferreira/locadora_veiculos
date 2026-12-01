@@ -58,8 +58,11 @@ export interface RespostaEmpresa {
   responsavelEmail?: string;
 }
 
-/** Campo que a verificação consulta (enum texto `CampoVerificacaoEmpresa` do backend). */
-export type CampoVerificacaoEmpresa = 'CNPJ' | 'EMAIL';
+/**
+ * Campo que a verificação consulta (enum texto `CampoVerificacaoEmpresa` do backend, contrato empresa v3).
+ * `EMAIL` é o e-mail da empresa; `RESPONSAVEL_EMAIL` é o e-mail do responsável (usuário da plataforma).
+ */
+export type CampoVerificacaoEmpresa = 'CNPJ' | 'EMAIL' | 'RESPONSAVEL_EMAIL';
 
 /** Corpo do POST /api/empresas/verificar-cadastro. O valor vai SEMPRE no corpo, nunca na URL. */
 export interface RequisicaoVerificarEmpresa {

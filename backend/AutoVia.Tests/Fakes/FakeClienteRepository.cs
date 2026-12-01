@@ -124,14 +124,17 @@ namespace AutoVia.Tests.Fakes
             return Task.FromResult(existe);
         }
 
-        /// <summary>Verifica se existe cliente ativo com o mesmo e-mail, sem diferenciar maiusculas nem bordas (como o banco faz com lower(email)).</summary>
+        /// <summary>
+        /// Verifica se existe cliente ativo com o mesmo e-mail. Como o SQL real (lower(email) = valor): o valor informado vai aparado e em
+        /// minusculas; o valor gravado so e posto em minusculas, sem Trim.
+        /// </summary>
         public Task<bool> ExistsByEmailAsync(string email)
         {
             RegistrarConsultaDeExistencia();
             UltimoEmailConsultado = email;
 
             string emailNormalizado = email.Trim().ToLowerInvariant();
-            bool existe = Armazenados.Any(x => x.DisabledAt == null && x.Email.Trim().ToLowerInvariant() == emailNormalizado);
+            bool existe = Armazenados.Any(x => x.DisabledAt == null && x.Email.ToLowerInvariant() == emailNormalizado);
 
             return Task.FromResult(existe);
         }

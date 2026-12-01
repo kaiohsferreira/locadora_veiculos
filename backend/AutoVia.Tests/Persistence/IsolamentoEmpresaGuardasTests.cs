@@ -62,8 +62,9 @@ namespace AutoVia.Tests.Persistence
         /// da lista ou com outra quantidade reprova. Motivos: EscopoEmpresa (definicao do filtro e do bypass nomeado);
         /// AutenticacaoRepository (login, sessao e administrador inicial, antes de haver contexto); RedefinicaoSenhaRepository
         /// (titular do link, sem contexto); VeiculoRepository.Cadastro (unicidade de placa, chassi e renavam na plataforma);
-        /// EmpresaRepository (CPF na plataforma inteira: do responsavel no cadastro publico de locadora, sem contexto, e do
-        /// funcionario novo na equipe, P10-BE-03, que reaproveita o mesmo metodo; a equipe nao cria bypass proprio);
+        /// EmpresaRepository (CPF e e-mail de funcionario na plataforma inteira, pela consulta base ConsultaFuncionariosDaPlataforma: do
+        /// responsavel no cadastro publico de locadora, sem contexto, e do funcionario novo ou editado na equipe, P10-BE-03, que reaproveita
+        /// a mesma consulta; a equipe nao cria bypass proprio. O e-mail e a regra de unicidade do servico unico, email_unico_01_12_2026);
         /// ReservaRepository (quatro consultas nomeadas fora do filtro Empresa: reservas do proprio cliente, com a posse pelo
         /// cliente do contexto; reservas do veiculo, para o conflito de periodo; veiculo de locadora ativa; e a trava unica
         /// FOR UPDATE do veiculo, cujo SQL bruto conta mais uma ocorrencia; SQL provado em ReservaConsultasSqlTests);

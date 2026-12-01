@@ -19,6 +19,9 @@ namespace AutoVia.Helpers
         /// <summary>409: ja existe funcionario ativo (DisabledAt nulo) com o CPF do responsavel, de qualquer locadora.</summary>
         public const string ErroLocadoraResponsavelCpfDuplicado = "Já existe um funcionário cadastrado com este CPF.";
 
+        /// <summary>409: ja existe usuario (cliente ou funcionario, de qualquer locadora) com o e-mail do responsavel. Texto generico: nao diz o perfil.</summary>
+        public const string ErroLocadoraResponsavelEmailDuplicado = "Já existe um usuário cadastrado com o e-mail do responsável.";
+
         public const string ErroLocadoraRazaoSocialObrigatoria = "Informe a razão social da locadora.";
 
         public const string ErroLocadoraNomeFantasiaObrigatorio = "Informe o nome fantasia da locadora.";
@@ -71,7 +74,7 @@ namespace AutoVia.Helpers
 
         public const string ErroLocadoraAceiteTermosObrigatorio = "É preciso aceitar os termos de uso e a política de privacidade.";
 
-        public const string ErroLocadoraVerificacaoCampoInvalido = "Informe qual campo verificar: CNPJ ou EMAIL.";
+        public const string ErroLocadoraVerificacaoCampoInvalido = "Informe qual campo verificar: CNPJ, EMAIL ou RESPONSAVEL_EMAIL.";
 
         public const string ErroLocadoraVerificacaoValorInvalido = "O valor informado para verificação é inválido.";
 

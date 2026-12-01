@@ -130,6 +130,25 @@ namespace AutoVia.Tests.Fakes
             return Task.FromResult(existe);
         }
 
+        /// <summary>Quantas vezes ExistsFuncionarioByEmailAsync foi chamado (os testes conferem que o servico unico consulta as duas fontes).</summary>
+        public int ConsultasDeEmailDeFuncionario { get; private set; }
+
+        /// <summary>
+        /// Indica se existe funcionario com DisabledAt nulo e o e-mail informado, de qualquer empresa. Como o SQL real (lower(email) = valor):
+        /// o valor informado chega aparado e em minusculas (StaticMethods.NormalizarEmail, feito pelo repositorio real), e o valor gravado so e
+        /// posto em minusculas, sem Trim. Funcionario sem e-mail nunca casa.
+        /// </summary>
+        public Task<bool> ExistsFuncionarioByEmailAsync(string email)
+        {
+            ConsultasDeEmailDeFuncionario++;
+            Lancar();
+
+            string emailNormalizado = StaticMethods.NormalizarEmail(email);
+            bool existe = _armazenamento.Funcionarios.Any(x => x.DisabledAt == null && x.Email != null && x.Email.ToLowerInvariant() == emailNormalizado);
+
+            return Task.FromResult(existe);
+        }
+
         /// <summary>Grava empresa e responsavel como o repositorio real: mesmo DateTime.Now nos dois, empresa levando o responsavel.</summary>
         public Task<Empresa> InsertComResponsavelAsync(Empresa empresa, Funcionario responsavel)
         {

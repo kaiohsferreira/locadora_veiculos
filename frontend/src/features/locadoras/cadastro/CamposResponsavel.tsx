@@ -43,8 +43,18 @@ export interface CamposResponsavelProps {
   erros: FieldErrors<FormularioResponsavel>;
 }
 
+export interface CamposIdentidadeResponsavelProps extends CamposResponsavelProps {
+  /** Chamado ao sair do campo de e-mail de acesso (verificação de e-mail já em uso). */
+  aoSairEmail?: () => void;
+}
+
+/** Opções do `register` com o gancho de saída do campo, quando a tela passou um. */
+function opcoesAoSair(aoSair: (() => void) | undefined): { onBlur: () => void } | undefined {
+  return aoSair === undefined ? undefined : { onBlur: () => aoSair() };
+}
+
 /** Nome e CPF lado a lado; e-mail de acesso na linha inteira, com a ajuda corrigida (acesso por CPF). */
-export function CamposIdentidadeResponsavel({ registrar, erros }: CamposResponsavelProps) {
+export function CamposIdentidadeResponsavel({ registrar, erros, aoSairEmail }: CamposIdentidadeResponsavelProps) {
   return (
     <div className="grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2">
       <Campo
@@ -81,7 +91,7 @@ export function CamposIdentidadeResponsavel({ registrar, erros }: CamposResponsa
           type="email"
           autoComplete="email"
           erro={erros.email?.message}
-          {...registrar('email')}
+          {...registrar('email', opcoesAoSair(aoSairEmail))}
         />
       </div>
     </div>

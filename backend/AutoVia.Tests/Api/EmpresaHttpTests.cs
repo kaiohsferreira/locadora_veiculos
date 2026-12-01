@@ -1,4 +1,5 @@
 using AutoVia.Api.Controllers;
+using AutoVia.Communication.Enums;
 using AutoVia.Communication.ViewObjects.Empresas;
 using AutoVia.Communication.ViewObjects.Frota;
 using AutoVia.Core.Entities.PgSql;
@@ -44,6 +45,13 @@ namespace AutoVia.Tests.Api
         private const string CpfResponsavelDigitos = "39053344705";
         private const string CpfJaSemeadoNoLogin = "111.444.777-35";
         private const string SenhaValida = "SenhaForte1";
+        private const string EmailResponsavelPadrao = "ana@rotasul.exemplo.com";
+        private const string EmailDoClienteExistente = "cliente.responsavel@exemplo.com";
+        private const string EmailDoFuncionarioDeOutraLocadora = "funcionario.outra@exemplo.com";
+        private const string CpfClienteSemeado = "00000011111";
+        private const string CpfFuncionarioDeOutraLocadora = "00000022222";
+        private const string CnhClienteSemeado = "99988877766";
+        private const string CnpjCadastradoDigitos = "11222333000181";
 
         private static readonly JsonSerializerOptions OpcoesJson = new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
@@ -324,6 +332,107 @@ namespace AutoVia.Tests.Api
             Assert.Equal(HttpStatusCode.BadRequest, semCampo.StatusCode);
         }
 
+        [Fact]
+        public async Task Post_EmailDoResponsavelDeCliente_Devolve409DoResponsavelSemGravarNada()
+        {
+            _fabrica.RepositorioClientes.Adicionar(CriarClienteSemeado(EmailDoClienteExistente));
+
+            HttpResponseMessage resposta = await _cliente.SendAsync(Json(HttpMethod.Post, RotaEmpresas, SerializarVO(CriarVOValido(emailResponsavel: EmailDoClienteExistente))));
+
+            Assert.Equal(HttpStatusCode.Conflict, resposta.StatusCode);
+            Assert.Equal(MediaProblema, resposta.Content.Headers.ContentType?.MediaType);
+            JsonElement corpo = await LerJsonAsync(resposta);
+            Assert.Equal(ConstantsMessage.ErroLocadoraResponsavelEmailDuplicado, corpo.GetProperty("detail").GetString());
+            Assert.DoesNotContain(_fabrica.RepositorioEmpresas.Empresas, empresa => empresa.Cnpj == CnpjCadastradoDigitos);
+            Assert.DoesNotContain(_fabrica.RepositorioEmpresas.Funcionarios, funcionario => funcionario.Cpf == CpfResponsavelDigitos);
+        }
+
+        [Fact]
+        public async Task Post_EmailDoResponsavelDeFuncionarioDeOutraLocadora_Devolve409DoResponsavel()
+        {
+            _fabrica.RepositorioEmpresas.AdicionarFuncionario(new Funcionario
+            {
+                Nome = "Vendedor de Outra Locadora",
+                Cpf = CpfFuncionarioDeOutraLocadora,
+                Matricula = "OUT-001",
+                Cargo = CargoFuncionario.VENDEDOR,
+                Email = EmailDoFuncionarioDeOutraLocadora,
+                DataAdmissao = DateOnly.FromDateTime(DateTime.Now),
+                Ativo = true,
+                IdEmpresa = 999
+            });
+
+            HttpResponseMessage resposta = await _cliente.SendAsync(Json(HttpMethod.Post, RotaEmpresas, SerializarVO(CriarVOValido(emailResponsavel: "  FUNCIONARIO.Outra@Exemplo.com "))));
+
+            Assert.Equal(HttpStatusCode.Conflict, resposta.StatusCode);
+            JsonElement corpo = await LerJsonAsync(resposta);
+            Assert.Equal(ConstantsMessage.ErroLocadoraResponsavelEmailDuplicado, corpo.GetProperty("detail").GetString());
+        }
+
+        [Fact]
+        public async Task Verificacao_ResponsavelEmailDeClienteOuFuncionario_DevolveExisteVerdadeiro()
+        {
+            _fabrica.RepositorioClientes.Adicionar(CriarClienteSemeado(EmailDoClienteExistente));
+            _fabrica.RepositorioEmpresas.AdicionarFuncionario(new Funcionario
+            {
+                Nome = "Vendedor de Outra Locadora",
+                Cpf = CpfFuncionarioDeOutraLocadora,
+                Matricula = "OUT-001",
+                Cargo = CargoFuncionario.VENDEDOR,
+                Email = EmailDoFuncionarioDeOutraLocadora,
+                DataAdmissao = DateOnly.FromDateTime(DateTime.Now),
+                Ativo = true,
+                IdEmpresa = 999
+            });
+
+            HttpResponseMessage doCliente = await _cliente.SendAsync(Json(HttpMethod.Post, RotaVerificacao, "{\"campo\":\"RESPONSAVEL_EMAIL\",\"valor\":\"  CLIENTE.Responsavel@exemplo.com \"}"));
+            HttpResponseMessage doFuncionario = await _cliente.SendAsync(Json(HttpMethod.Post, RotaVerificacao, "{\"campo\":\"RESPONSAVEL_EMAIL\",\"valor\":\"funcionario.outra@exemplo.com\"}"));
+
+            Assert.Equal(HttpStatusCode.OK, doCliente.StatusCode);
+            Assert.True((await LerJsonAsync(doCliente)).GetProperty("existe").GetBoolean());
+            Assert.Equal(HttpStatusCode.OK, doFuncionario.StatusCode);
+            Assert.True((await LerJsonAsync(doFuncionario)).GetProperty("existe").GetBoolean());
+        }
+
+        [Fact]
+        public async Task Verificacao_ResponsavelEmailLivre_DevolveExisteFalso()
+        {
+            HttpResponseMessage resposta = await _cliente.SendAsync(Json(HttpMethod.Post, RotaVerificacao, "{\"campo\":\"RESPONSAVEL_EMAIL\",\"valor\":\"livre@exemplo.com\"}"));
+
+            Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+            Assert.False((await LerJsonAsync(resposta)).GetProperty("existe").GetBoolean());
+        }
+
+        [Fact]
+        public async Task Verificacao_ResponsavelEmailMalformado_Devolve400SemConsultarOBanco()
+        {
+            int consultasClientesAntes = _fabrica.RepositorioClientes.ConsultasDeExistencia;
+            int consultasEmpresasAntes = _fabrica.RepositorioEmpresas.ConsultasDeEmailDeFuncionario;
+
+            HttpResponseMessage resposta = await _cliente.SendAsync(Json(HttpMethod.Post, RotaVerificacao, "{\"campo\":\"RESPONSAVEL_EMAIL\",\"valor\":\"ana@\"}"));
+
+            Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
+            Assert.Equal(MediaProblema, resposta.Content.Headers.ContentType?.MediaType);
+            Assert.Equal(consultasClientesAntes, _fabrica.RepositorioClientes.ConsultasDeExistencia);
+            Assert.Equal(consultasEmpresasAntes, _fabrica.RepositorioEmpresas.ConsultasDeEmailDeFuncionario);
+        }
+
+        private static Cliente CriarClienteSemeado(string email)
+        {
+            return new Cliente
+            {
+                Nome = "Cliente Semeado",
+                Cpf = CpfClienteSemeado,
+                DataNascimento = new DateOnly(1980, 1, 1),
+                Email = email,
+                Telefone = "11911112222",
+                CnhNumero = CnhClienteSemeado,
+                CnhCategoria = CategoriaCnh.B,
+                CnhValidade = new DateOnly(2031, 1, 1),
+                StatusCadastro = StatusCadastroCliente.APROVADO
+            };
+        }
+
         /// <summary>Requisicao com corpo JSON bruto (usada para os corpos invalidos e para as verificacoes).</summary>
         private static HttpRequestMessage Json(HttpMethod metodo, string rota, string json)
         {
@@ -351,7 +460,7 @@ namespace AutoVia.Tests.Api
         }
 
         /// <summary>VO valido do cadastro. Os parametros trocam so o campo que o teste precisa diferente.</summary>
-        private static CadastroLocadoraVO CriarVOValido(string cnpj = CnpjCadastrado, string email = EmailEmpresa, string cpf = CpfResponsavel)
+        private static CadastroLocadoraVO CriarVOValido(string cnpj = CnpjCadastrado, string email = EmailEmpresa, string cpf = CpfResponsavel, string emailResponsavel = EmailResponsavelPadrao)
         {
             CadastroLocadoraVO vo = new CadastroLocadoraVO
             {
@@ -369,7 +478,7 @@ namespace AutoVia.Tests.Api
                 Uf = "SP",
                 ResponsavelNome = "Ana Responsável",
                 ResponsavelCpf = cpf,
-                ResponsavelEmail = "ana@rotasul.exemplo.com",
+                ResponsavelEmail = emailResponsavel,
                 Senha = SenhaValida,
                 AceiteTermos = true
             };

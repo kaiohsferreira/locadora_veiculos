@@ -412,14 +412,93 @@ namespace AutoVia.Tests.Api
             return new TokenService(opcoes, new FakeLogService());
         }
 
-        private static object CorpoCadastro(string cpf = CpfNovo, string matricula = "A-003", string senha = SenhaNova, string cargo = "VENDEDOR")
+        [Fact]
+        public async Task Cadastro_EmailDeClienteAtivo_Conflito409DeEmail()
+        {
+            using EquipeWebFactory fabrica = new EquipeWebFactory();
+            using HttpClient cliente = fabrica.CreateClient();
+            string token = TokenDeFuncionario(fabrica, fabrica.AdminA);
+            fabrica.RepositorioClientes.Adicionar(CriarClienteComEmail("cliente.equipe@exemplo.com"));
+
+            HttpResponseMessage resposta = await cliente.SendAsync(RequisicaoComCorpo(HttpMethod.Post, RotaEquipe, token, CorpoCadastro(email: "cliente.equipe@exemplo.com")));
+
+            Assert.Equal(HttpStatusCode.Conflict, resposta.StatusCode);
+            JsonElement corpo = await LerJsonAsync(resposta);
+            Assert.Equal(ConstantsMessage.ErroEquipeEmailDuplicado, corpo.GetProperty("detail").GetString());
+            Assert.DoesNotContain(fabrica.Repositorio.Funcionarios, funcionario => funcionario.Cpf == CpfNovo);
+        }
+
+        [Fact]
+        public async Task Cadastro_EmailDeFuncionarioDeOutraLocadora_Conflito409DeEmail()
+        {
+            using EquipeWebFactory fabrica = new EquipeWebFactory();
+            using HttpClient cliente = fabrica.CreateClient();
+            string token = TokenDeFuncionario(fabrica, fabrica.AdminA);
+            fabrica.Repositorio.AdicionarFuncionario(new Funcionario
+            {
+                Nome = "Vendedor de Outra Locadora",
+                Cpf = "00000033333",
+                Matricula = "OUT-002",
+                Cargo = CargoFuncionario.VENDEDOR,
+                Email = "vendedor.outra@exemplo.com",
+                DataAdmissao = DateOnly.FromDateTime(DateTime.Now),
+                Ativo = true,
+                IdEmpresa = fabrica.LocadoraB.IdEmpresa
+            });
+
+            HttpResponseMessage resposta = await cliente.SendAsync(RequisicaoComCorpo(HttpMethod.Post, RotaEquipe, token, CorpoCadastro(email: "  VENDEDOR.outra@Exemplo.com ")));
+
+            Assert.Equal(HttpStatusCode.Conflict, resposta.StatusCode);
+            JsonElement corpo = await LerJsonAsync(resposta);
+            Assert.Equal(ConstantsMessage.ErroEquipeEmailDuplicado, corpo.GetProperty("detail").GetString());
+        }
+
+        [Fact]
+        public async Task Atualizacao_TrocarEmailParaEmailDeClienteAtivo_Conflito409DeEmail()
+        {
+            using EquipeWebFactory fabrica = new EquipeWebFactory();
+            using HttpClient cliente = fabrica.CreateClient();
+            string token = TokenDeFuncionario(fabrica, fabrica.AdminA);
+            fabrica.RepositorioClientes.Adicionar(CriarClienteComEmail("editar.cliente@exemplo.com"));
+
+            HttpResponseMessage resposta = await cliente.SendAsync(RequisicaoComCorpo(HttpMethod.Put, RotaEquipe + "/" + fabrica.AtendenteA.IdFuncionario, token, new
+            {
+                nome = "Atendente Locadora A",
+                matricula = "A-002",
+                email = "editar.cliente@exemplo.com",
+                dataAdmissao = "2024-01-10",
+                cargo = CargoFuncionario.ATENDENTE.ToString()
+            }));
+
+            Assert.Equal(HttpStatusCode.Conflict, resposta.StatusCode);
+            JsonElement corpo = await LerJsonAsync(resposta);
+            Assert.Equal(ConstantsMessage.ErroEquipeEmailDuplicado, corpo.GetProperty("detail").GetString());
+        }
+
+        private static Cliente CriarClienteComEmail(string email)
+        {
+            return new Cliente
+            {
+                Nome = "Cliente Semeado",
+                Cpf = "00000044444",
+                DataNascimento = new DateOnly(1980, 1, 1),
+                Email = email,
+                Telefone = "11911112222",
+                CnhNumero = "99988877766",
+                CnhCategoria = CategoriaCnh.B,
+                CnhValidade = new DateOnly(2031, 1, 1),
+                StatusCadastro = StatusCadastroCliente.APROVADO
+            };
+        }
+
+        private static object CorpoCadastro(string cpf = CpfNovo, string matricula = "A-003", string senha = SenhaNova, string cargo = "VENDEDOR", string email = "novo@locadora.exemplo.com")
         {
             return new
             {
                 nome = "Novo Funcionario",
                 cpf,
                 matricula,
-                email = "novo@locadora.exemplo.com",
+                email,
                 dataAdmissao = "2024-01-10",
                 cargo,
                 senhaInicial = senha

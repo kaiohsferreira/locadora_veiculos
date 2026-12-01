@@ -11,7 +11,8 @@ namespace AutoVia.Helpers
         public const string ErroClienteNaoEncontrada = "O cliente informado não foi encontrado.";
         public const string ErroClienteCpfDuplicado = "Já existe um cliente ativo com este CPF.";
         public const string ErroClienteCnhDuplicada = "Já existe um cliente ativo com este número de CNH.";
-        public const string ErroClienteEmailDuplicado = "Já existe um cliente ativo com este e-mail.";
+        /// <summary>409: ja existe usuario (cliente ou funcionario, de qualquer locadora) com o e-mail informado. Texto generico: nao diz o perfil.</summary>
+        public const string ErroClienteEmailDuplicado = "Já existe um usuário cadastrado com este e-mail.";
 
         // --- Cliente: verificacao de cadastro (POST /api/clientes/verificar-cadastro) ---
         public const string ErroClienteVerificacaoCampoInvalido = "Informe qual campo verificar: CPF, EMAIL ou CNH.";

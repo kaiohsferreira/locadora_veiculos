@@ -1098,8 +1098,15 @@ namespace AutoVia.Tests.Api
             _limitePublico = limitePublico;
             ChaveJwt = chaveJwt ?? Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
             Repositorio = new FakeAutenticacaoRepository();
+            RepositorioEmpresasDoLogin = new FakeEmpresaRepository(Repositorio);
             SemearContas();
         }
+
+        /// <summary>
+        /// Repositorio de empresas em memoria sobre o armazenamento do login. O servico unico de e-mail (clientes e
+        /// funcionarios) consulta empresas: sem este fake, a consulta iria ao banco real. As fabricas de empresa e de equipe trocam por o proprio.
+        /// </summary>
+        public FakeEmpresaRepository RepositorioEmpresasDoLogin { get; }
 
         /// <summary>Hash PBKDF2 da senha do cliente semeado; a versao da sessao (sv) dos tokens de teste sai dele.</summary>
         public string HashSenhaCliente { get; private set; } = string.Empty;
@@ -1148,6 +1155,8 @@ namespace AutoVia.Tests.Api
                 services.AddSingleton<IAutenticacaoRepository>(Repositorio);
                 services.RemoveAll<IClienteRepository>();
                 services.AddSingleton<IClienteRepository>(RepositorioClientes);
+                services.RemoveAll<IEmpresaRepository>();
+                services.AddSingleton<IEmpresaRepository>(RepositorioEmpresasDoLogin);
                 services.AddControllers().AddApplicationPart(typeof(ProbeAutorizacaoController).Assembly);
             });
         }

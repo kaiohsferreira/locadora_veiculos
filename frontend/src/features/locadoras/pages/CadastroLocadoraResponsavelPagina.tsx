@@ -15,6 +15,7 @@ import {
   MENSAGEM_LOCADORA_ETIQUETA_PESSOA_JURIDICA,
   MENSAGEM_LOCADORA_FAIXA_ETAPA_2,
   MENSAGEM_LOCADORA_FAIXA_SEGURANCA_RESPONSAVEL,
+  MENSAGEM_LOCADORA_RESPONSAVEL_EMAIL_JA_CADASTRADO,
   MENSAGEM_LOCADORA_SUBTITULO_RESPONSAVEL,
   MENSAGEM_LOCADORA_TITULO_PAGINA_RESPONSAVEL,
   MENSAGEM_LOCADORA_TITULO_RESPONSAVEL,
@@ -40,8 +41,17 @@ import {
   extrairDadosResponsavel,
   type FormularioResponsavel,
 } from '@/features/locadoras/cadastro/esquemaResponsavel';
-import { TIPO_ERRO_DUPLICADO_LOCADORA } from '@/features/locadoras/cadastro/verificacaoLocadora';
+import {
+  CAMPO_API_RESPONSAVEL_EMAIL,
+  deveBloquearContinuarLocadora,
+  precisaConsultarLocadora,
+  TIPO_ERRO_DUPLICADO_LOCADORA,
+  valorVerificavelEmailResponsavel,
+  type RegistroVerificacaoLocadora,
+  type ResultadoVerificacaoLocadora,
+} from '@/features/locadoras/cadastro/verificacaoLocadora';
 import { useCadastrarLocadora } from '@/features/locadoras/hooks/useCadastrarLocadora';
+import { useVerificarLocadora } from '@/features/locadoras/hooks/useVerificarLocadora';
 import type { RequisicaoCadastroLocadora } from '@/types/empresas';
 
 const FOCO_LINK =
@@ -96,6 +106,7 @@ export default function CadastroLocadoraResponsavelPagina() {
   } = useCadastroLocadora();
   const cadastro = useCadastrarLocadora();
   const entrar = useEntrar();
+  const { verificar } = useVerificarLocadora();
   const { reset: resetarCadastro } = cadastro;
   const { reset: resetarLogin } = entrar;
 
@@ -106,6 +117,11 @@ export default function CadastroLocadoraResponsavelPagina() {
   const emEnvio = useRef(false);
   const montada = useRef(false);
   const alertaRef = useRef<HTMLDivElement>(null);
+
+  // Verificação do e-mail do responsável (RESPONSAVEL_EMAIL). O registro guarda para qual valor (normalizado) a
+  // resposta vale, e resposta de valor antigo é descartada. É separado da verificação do e-mail da empresa (etapa 1).
+  const registroEmail = useRef<RegistroVerificacaoLocadora | undefined>(undefined);
+  const emAndamentoEmail = useRef<Promise<ResultadoVerificacaoLocadora> | null>(null);
 
   const {
     register,
@@ -173,6 +189,51 @@ export default function CadastroLocadoraResponsavelPagina() {
     removerErrosServidor(2);
   }, [errosServidor, removerErrosServidor, aplicarErrosNoFormulario]);
 
+  /** Mostra o erro de e-mail em uso, se o valor digitado ainda é o que foi verificado. */
+  const marcarEmailEmUso = useCallback(
+    (valor: string) => {
+      if (valorVerificavelEmailResponsavel(getValues('email')) !== valor) return;
+      setError('email', { type: TIPO_ERRO_DUPLICADO_LOCADORA, message: MENSAGEM_LOCADORA_RESPONSAVEL_EMAIL_JA_CADASTRADO });
+    },
+    [getValues, setError],
+  );
+
+  /**
+   * Verifica o e-mail do responsável se ele passa no esquema do campo e se ainda não foi verificado: o mesmo valor
+   * não se repete, e uma verificação em andamento do mesmo valor é aproveitada. Devolve o resultado (ou null quando
+   * o valor não é verificável). Nunca lança: falha vira `indisponivel`, que não bloqueia.
+   */
+  const verificarEmailResponsavel = useCallback(
+    async (valorDigitado: string, tentarNovamenteIndisponivel = false): Promise<ResultadoVerificacaoLocadora | null> => {
+      const valor = valorVerificavelEmailResponsavel(valorDigitado);
+      if (valor === null) return null;
+
+      const registro = registroEmail.current;
+      if (!precisaConsultarLocadora(registro, valor, tentarNovamenteIndisponivel)) {
+        if (registro?.estado === 'verificando') return emAndamentoEmail.current ?? null;
+        if (registro?.estado === 'existe') marcarEmailEmUso(valor);
+        return registro?.estado ?? null;
+      }
+
+      registroEmail.current = { valor, estado: 'verificando' };
+      const promessa = verificar(CAMPO_API_RESPONSAVEL_EMAIL, valor).then((resultado) => {
+        if (registroEmail.current?.valor === valor) {
+          registroEmail.current = { valor, estado: resultado };
+          if (resultado === 'existe') marcarEmailEmUso(valor);
+        }
+        return resultado;
+      });
+      emAndamentoEmail.current = promessa;
+      return promessa;
+    },
+    [verificar, marcarEmailEmUso],
+  );
+
+  /** Ao sair do campo de e-mail: verifica se o valor já está em uso (sem bloquear nada aqui). */
+  const aoSairEmailResponsavel = useCallback(() => {
+    void verificarEmailResponsavel(getValues('email'));
+  }, [verificarEmailResponsavel, getValues]);
+
   /**
    * Erro do envio. Campo da etapa 1 (CNPJ, e-mail da empresa, dados da sede): volta para a etapa 1 com o erro
    * no campo. CPF do responsável: mostra aqui. Sem campo: alerta geral (404, 429, rede, 500).
@@ -180,6 +241,12 @@ export default function CadastroLocadoraResponsavelPagina() {
   function tratarErroCadastro(erro: unknown, requisicao: RequisicaoCadastroLocadora) {
     const plano = interpretarErroCadastroLocadora(erro);
     registrarConflitos(conflitosDoEnvio(plano, requisicao));
+
+    // 409 do e-mail do responsável: o valor enviado fica registrado como em uso, até a pessoa editar o campo. Assim
+    // o mesmo valor não vai de novo ao servidor (limite de envios por hora). O 409 continua sendo a autoridade.
+    if (plano.emUso && plano.erros.some((item) => item.etapa === 2 && item.campo === 'email')) {
+      registroEmail.current = { valor: requisicao.responsavelEmail.trim().toLowerCase(), estado: 'existe' };
+    }
 
     if (plano.erros.some((item) => item.etapa === 1)) {
       definirErrosServidor(plano.erros);
@@ -208,6 +275,19 @@ export default function CadastroLocadoraResponsavelPagina() {
     emEnvio.current = true;
     setAlertaGeral(null);
     setEnviando(true);
+
+    // Antes do POST: se o e-mail atual já está em uso, não envia e o foco vai para o campo. Falha da verificação
+    // não bloqueia (o 409 do envio continua sendo a autoridade).
+    const resultadoEmail = await verificarEmailResponsavel(dados.email, true);
+    if (!montada.current) return;
+    const emailMudou =
+      valorVerificavelEmailResponsavel(getValues('email')) !== valorVerificavelEmailResponsavel(dados.email);
+    if (emailMudou || deveBloquearContinuarLocadora(resultadoEmail)) {
+      emEnvio.current = false;
+      flushSync(() => setEnviando(false));
+      if (!emailMudou) setFocus('email');
+      return;
+    }
 
     const requisicao = montarRequisicaoCadastroLocadora(dadosEmpresa, dados);
     const resultadoEnvio = await executarCadastroLocadora(
@@ -296,7 +376,7 @@ export default function CadastroLocadoraResponsavelPagina() {
             className="space-y-6"
           >
             <fieldset disabled={enviando} className="min-w-0 space-y-6 border-0 p-0">
-              <CamposIdentidadeResponsavel registrar={register} erros={errors} />
+              <CamposIdentidadeResponsavel registrar={register} erros={errors} aoSairEmail={aoSairEmailResponsavel} />
               <BlocoSenhaResponsavel
                 registrar={register}
                 erros={errors}

@@ -24,7 +24,8 @@ export async function cadastrarLocadora(requisicao: RequisicaoCadastroLocadora):
 }
 
 /**
- * Pergunta se já existe empresa com o CNPJ ou o e-mail (200 `{ existe }`). Endpoint público.
+ * Pergunta se o valor já está em uso: CNPJ ou e-mail da empresa, ou e-mail do responsável (200 `{ existe }`).
+ * Endpoint público.
  * O valor vai só no corpo, nunca em `params` nem na URL. Erros 400, 429 e 500 chegam como ErroApi;
  * quem chama decide ignorá-los (a verificação falha aberta).
  */

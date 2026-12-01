@@ -459,6 +459,116 @@ namespace AutoVia.Tests.Clientes
         }
 
         [Fact]
+        public async Task InsertComEmailDeFuncionarioAtivoDeOutraLocadora_LancaEmailDuplicadoERegistraNada()
+        {
+            FakeClienteRepository repositorio = new FakeClienteRepository();
+            FakeEmpresaRepository empresas = new FakeEmpresaRepository();
+            empresas.AdicionarFuncionario(CriarFuncionario(EmpresaOutra, CpfBSemMascara, "maria.silva@exemplo.com"));
+            ClienteService servico = CriarServico(repositorio, empresas, new FakeLogService(), new FakeSenhaHasher(), ContextoEmpresaDeTeste.Criar(EmpresaDoContexto));
+
+            BusinessException excecao = await Assert.ThrowsAsync<BusinessException>(() => servico.InsertAsync(CriarVOValido()));
+
+            Assert.Equal(ConstantsMessage.ErroClienteEmailDuplicado, excecao.Message);
+            Assert.Empty(repositorio.Armazenados);
+        }
+
+        [Fact]
+        public async Task InsertComEmailDeFuncionarioGravadoEmMaiusculas_LancaEmailDuplicado()
+        {
+            FakeClienteRepository repositorio = new FakeClienteRepository();
+            FakeEmpresaRepository empresas = new FakeEmpresaRepository();
+            empresas.AdicionarFuncionario(CriarFuncionario(EmpresaOutra, CpfBSemMascara, "MARIA.Silva@EXEMPLO.com"));
+            ClienteService servico = CriarServico(repositorio, empresas, new FakeLogService(), new FakeSenhaHasher(), ContextoEmpresaDeTeste.Criar(EmpresaDoContexto));
+
+            BusinessException excecao = await Assert.ThrowsAsync<BusinessException>(() => servico.InsertAsync(CriarVOValido()));
+
+            Assert.Equal(ConstantsMessage.ErroClienteEmailDuplicado, excecao.Message);
+        }
+
+        [Fact]
+        public async Task InsertComEmailDeFuncionarioInativoComDisabledAtNulo_LancaEmailDuplicado()
+        {
+            FakeClienteRepository repositorio = new FakeClienteRepository();
+            FakeEmpresaRepository empresas = new FakeEmpresaRepository();
+            Funcionario inativo = CriarFuncionario(EmpresaOutra, CpfBSemMascara, "maria.silva@exemplo.com");
+            inativo.Ativo = false;
+            empresas.AdicionarFuncionario(inativo);
+            ClienteService servico = CriarServico(repositorio, empresas, new FakeLogService(), new FakeSenhaHasher(), ContextoEmpresaDeTeste.Criar(EmpresaDoContexto));
+
+            BusinessException excecao = await Assert.ThrowsAsync<BusinessException>(() => servico.InsertAsync(CriarVOValido()));
+
+            Assert.Equal(ConstantsMessage.ErroClienteEmailDuplicado, excecao.Message);
+            Assert.Empty(repositorio.Armazenados);
+        }
+
+        [Fact]
+        public async Task InsertComEmailDeFuncionarioDesativado_NaoBloqueia()
+        {
+            FakeClienteRepository repositorio = new FakeClienteRepository();
+            FakeEmpresaRepository empresas = new FakeEmpresaRepository();
+            Funcionario desativado = CriarFuncionario(EmpresaOutra, CpfBSemMascara, "maria.silva@exemplo.com");
+            desativado.Disable();
+            empresas.AdicionarFuncionario(desativado);
+            ClienteService servico = CriarServico(repositorio, empresas, new FakeLogService(), new FakeSenhaHasher(), ContextoEmpresaDeTeste.Criar(EmpresaDoContexto));
+
+            ReturnClienteVO retorno = await servico.InsertAsync(CriarVOValido());
+
+            Assert.True(retorno.IdCliente > 0);
+        }
+
+        [Fact]
+        public async Task InsertComEmailDeFuncionarioSemEmail_NaoBloqueia()
+        {
+            FakeClienteRepository repositorio = new FakeClienteRepository();
+            FakeEmpresaRepository empresas = new FakeEmpresaRepository();
+            empresas.AdicionarFuncionario(CriarFuncionario(EmpresaOutra, CpfBSemMascara, null));
+            ClienteService servico = CriarServico(repositorio, empresas, new FakeLogService(), new FakeSenhaHasher(), ContextoEmpresaDeTeste.Criar(EmpresaDoContexto));
+
+            ReturnClienteVO retorno = await servico.InsertAsync(CriarVOValido());
+
+            Assert.True(retorno.IdCliente > 0);
+        }
+
+        [Fact]
+        public async Task InsertComCpfDeFuncionario_NaoConflita()
+        {
+            FakeClienteRepository repositorio = new FakeClienteRepository();
+            FakeEmpresaRepository empresas = new FakeEmpresaRepository();
+            empresas.AdicionarFuncionario(CriarFuncionario(EmpresaOutra, CpfASemMascara, "outra.pessoa@exemplo.com"));
+            ClienteService servico = CriarServico(repositorio, empresas, new FakeLogService(), new FakeSenhaHasher(), ContextoEmpresaDeTeste.Criar(EmpresaDoContexto));
+
+            ReturnClienteVO retorno = await servico.InsertAsync(CriarVOValido());
+
+            Assert.True(retorno.IdCliente > 0);
+        }
+
+        [Fact]
+        public async Task VerificarCadastro_EmailDeFuncionarioAtivo_DevolveExiste()
+        {
+            FakeClienteRepository repositorio = new FakeClienteRepository();
+            FakeEmpresaRepository empresas = new FakeEmpresaRepository();
+            empresas.AdicionarFuncionario(CriarFuncionario(EmpresaOutra, CpfBSemMascara, "maria.silva@exemplo.com"));
+            ClienteService servico = CriarServico(repositorio, empresas, new FakeLogService(), new FakeSenhaHasher(), ContextoEmpresaDeTeste.Criar(EmpresaDoContexto));
+
+            ReturnVerificacaoCadastroVO retorno = await servico.VerificarCadastroAsync(CriarVerificacao(CampoVerificacaoCadastro.EMAIL, "  Maria.SILVA@exemplo.com "));
+
+            Assert.True(retorno.Existe);
+        }
+
+        [Fact]
+        public async Task VerificarCadastro_CpfDeFuncionarioAtivo_DevolveNaoExiste()
+        {
+            FakeClienteRepository repositorio = new FakeClienteRepository();
+            FakeEmpresaRepository empresas = new FakeEmpresaRepository();
+            empresas.AdicionarFuncionario(CriarFuncionario(EmpresaOutra, CpfASemMascara, "outra.pessoa@exemplo.com"));
+            ClienteService servico = CriarServico(repositorio, empresas, new FakeLogService(), new FakeSenhaHasher(), ContextoEmpresaDeTeste.Criar(EmpresaDoContexto));
+
+            ReturnVerificacaoCadastroVO retorno = await servico.VerificarCadastroAsync(CriarVerificacao(CampoVerificacaoCadastro.CPF, CpfA));
+
+            Assert.False(retorno.Existe);
+        }
+
+        [Fact]
         public async Task VerificarCadastro_CpfComMascaraDeClienteExistente_DevolveExiste()
         {
             FakeClienteRepository repositorio = new FakeClienteRepository();
@@ -722,11 +832,36 @@ namespace AutoVia.Tests.Clientes
 
         private static ClienteService CriarServico(FakeClienteRepository repositorio, ILogService log, FakeSenhaHasher hasher, IContextoEmpresa contexto)
         {
+            return CriarServico(repositorio, new FakeEmpresaRepository(), log, hasher, contexto);
+        }
+
+        /// <summary>Servico com o unicidade real (UnicidadeUsuarioService) sobre os dois fakes: clientes e funcionarios compartilhados com o teste.</summary>
+        private static ClienteService CriarServico(FakeClienteRepository repositorio, FakeEmpresaRepository empresas, ILogService log, FakeSenhaHasher hasher, IContextoEmpresa contexto)
+        {
             MapperConfiguration configuracao = new MapperConfiguration(cfg => cfg.AddProfile<ClienteProfile>(), NullLoggerFactory.Instance);
             IMapper mapper = configuracao.CreateMapper();
-            ClienteService servico = new ClienteService(repositorio, hasher, mapper, log, contexto);
+            IUnicidadeUsuarioService unicidade = new UnicidadeUsuarioService(repositorio, empresas, log);
+            ClienteService servico = new ClienteService(repositorio, unicidade, hasher, mapper, log, contexto);
 
             return servico;
+        }
+
+        /// <summary>Funcionario semeado para o teste de unicidade do e-mail (ativo, DisabledAt nulo, de uma locadora informada).</summary>
+        private static Funcionario CriarFuncionario(int idEmpresa, string cpf, string? email)
+        {
+            Funcionario funcionario = new Funcionario
+            {
+                Nome = "Funcionario existente",
+                Cpf = cpf,
+                Matricula = "MAT-0002",
+                Cargo = CargoFuncionario.ATENDENTE,
+                Email = email,
+                DataAdmissao = new DateOnly(2020, 1, 1),
+                Ativo = true,
+                IdEmpresa = idEmpresa
+            };
+
+            return funcionario;
         }
 
         /// <summary>Adiciona o cliente ja vinculado a empresa do contexto padrao do teste (reserva, locacao ou venda nela).</summary>

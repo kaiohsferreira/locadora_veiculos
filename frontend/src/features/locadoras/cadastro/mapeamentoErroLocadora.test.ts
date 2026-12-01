@@ -8,6 +8,7 @@ import {
   MENSAGEM_LOCADORA_FALHA_ENVIO,
   MENSAGEM_LOCADORA_LIMITE_TENTATIVAS,
   MENSAGEM_LOCADORA_RESPONSAVEL_CPF_JA_CADASTRADO,
+  MENSAGEM_LOCADORA_RESPONSAVEL_EMAIL_JA_CADASTRADO,
 } from '@/lib/mensagens';
 import { ErroApi } from '@/types/api';
 import type { RequisicaoCadastroLocadora } from '@/types/empresas';
@@ -223,5 +224,43 @@ describe('errosDaEtapaLocadora: a etapa 2 espera a etapa 1', () => {
 
   it('a etapa 2 aplica os seus quando não resta erro da etapa 1', () => {
     expect(errosDaEtapaLocadora(2, [pendentes[1]])).toEqual([pendentes[1]]);
+  });
+});
+
+describe('interpretarErroCadastroLocadora: e-mail do responsável em uso (01/12/2026) fica na etapa 2', () => {
+  const TEXTO_RESPONSAVEL = 'Já existe um usuário cadastrado com o e-mail do responsável.';
+
+  it('o texto do responsável vai para o campo e-mail da etapa 2, com o texto "já está em uso"', () => {
+    const resultado = interpretarErroCadastroLocadora(erroApi(409, TEXTO_RESPONSAVEL));
+    expect(resultado.erros).toEqual([
+      { etapa: 2, campo: 'email', mensagem: MENSAGEM_LOCADORA_RESPONSAVEL_EMAIL_JA_CADASTRADO },
+    ]);
+    expect(resultado.mensagemGeral).toBeNull();
+    expect(resultado.emUso).toBe(true);
+  });
+
+  it('o texto do responsável nunca cai no e-mail da empresa (etapa 1)', () => {
+    const resultado = interpretarErroCadastroLocadora(erroApi(409, TEXTO_RESPONSAVEL));
+    expect(resultado.erros.some((erro) => erro.etapa === 1)).toBe(false);
+  });
+
+  it('o e-mail da empresa continua na etapa 1 e nunca vai para a etapa 2', () => {
+    const resultado = interpretarErroCadastroLocadora(
+      erroApi(409, 'Já existe uma locadora cadastrada com este e-mail.'),
+    );
+    expect(resultado.erros.every((erro) => erro.etapa === 1)).toBe(true);
+  });
+
+  it('não guarda conflito da etapa 2 (igual ao CPF do responsável): o 409 do envio segue sendo a autoridade', () => {
+    const resultado = interpretarErroCadastroLocadora(erroApi(409, TEXTO_RESPONSAVEL));
+    expect(conflitosDoEnvio(resultado, REQUISICAO)).toEqual({});
+  });
+
+  it('com erro da etapa 1 pendente, a etapa 2 espera (o e-mail do responsável aparece depois)', () => {
+    const pendentes = [
+      { etapa: 1 as const, campo: 'email', mensagem: 'x' },
+      { etapa: 2 as const, campo: 'email', mensagem: MENSAGEM_LOCADORA_RESPONSAVEL_EMAIL_JA_CADASTRADO },
+    ];
+    expect(errosDaEtapaLocadora(2, pendentes)).toEqual([]);
   });
 });

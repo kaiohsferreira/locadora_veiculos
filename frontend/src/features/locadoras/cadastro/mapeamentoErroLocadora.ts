@@ -3,7 +3,7 @@
  * em qual campo mostrar, ou um aviso geral. Sem React e sem Axios.
  *
  * - 400: cada chave de `errors` (nome do CadastroLocadoraVO) vai para o campo do formulário, na etapa certa.
- * - 409: o texto diz qual conflito foi (CNPJ e e-mail da empresa são da etapa 1; CPF do responsável é da 2).
+ * - 409: o texto diz qual conflito foi (CNPJ e e-mail da empresa são da etapa 1; CPF e e-mail do responsável são da 2).
  *   O contrato não traz o campo em `errors` para o 409, então a leitura é pelo texto (ver relatório).
  * - 404 (cadastro público desligado), 429 (limite), falha de rede e demais: aviso geral com texto próprio.
  */
@@ -17,6 +17,7 @@ import {
   MENSAGEM_LOCADORA_FALHA_ENVIO,
   MENSAGEM_LOCADORA_LIMITE_TENTATIVAS,
   MENSAGEM_LOCADORA_RESPONSAVEL_CPF_JA_CADASTRADO,
+  MENSAGEM_LOCADORA_RESPONSAVEL_EMAIL_JA_CADASTRADO,
 } from '@/lib/mensagens';
 import { ErroApi } from '@/types/api';
 import type { RequisicaoCadastroLocadora } from '@/types/empresas';
@@ -84,7 +85,10 @@ function resultadoGeral(mensagem: string): ResultadoErroCadastroLocadora {
   return { erros: [], mensagemGeral: mensagem, emUso: false };
 }
 
-/** 409: pelo texto do conflito (CNPJ, CPF do responsável ou e-mail da empresa). */
+/**
+ * 409: pelo texto do conflito (CNPJ, CPF do responsável, e-mail do responsável ou e-mail da empresa). O e-mail do
+ * responsável ("...e-mail do responsável.") é lido ANTES do e-mail genérico, senão cairia na etapa 1.
+ */
 function interpretarConflito(mensagem: string): ResultadoErroCadastroLocadora {
   if (mensagem.includes('CNPJ')) {
     return resultadoComCampos([{ etapa: 1, campo: 'cnpj', mensagem: MENSAGEM_LOCADORA_CNPJ_JA_CADASTRADO }], true);
@@ -92,6 +96,12 @@ function interpretarConflito(mensagem: string): ResultadoErroCadastroLocadora {
   if (mensagem.includes('CPF')) {
     return resultadoComCampos(
       [{ etapa: 2, campo: 'cpf', mensagem: MENSAGEM_LOCADORA_RESPONSAVEL_CPF_JA_CADASTRADO }],
+      true,
+    );
+  }
+  if (/e-?mail/i.test(mensagem) && /respons[aá]vel/i.test(mensagem)) {
+    return resultadoComCampos(
+      [{ etapa: 2, campo: 'email', mensagem: MENSAGEM_LOCADORA_RESPONSAVEL_EMAIL_JA_CADASTRADO }],
       true,
     );
   }

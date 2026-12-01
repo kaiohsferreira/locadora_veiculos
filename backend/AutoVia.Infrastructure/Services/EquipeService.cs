@@ -23,6 +23,7 @@ namespace AutoVia.Infrastructure.Services
     {
         private readonly IFuncionarioRepository _funcionarioRepository;
         private readonly IEmpresaRepository _empresaRepository;
+        private readonly IUnicidadeUsuarioService _unicidadeUsuarioService;
         private readonly ISenhaHasher _senhaHasher;
         private readonly ISessaoService _sessaoService;
         private readonly IContextoEmpresa _contextoEmpresa;
@@ -32,6 +33,7 @@ namespace AutoVia.Infrastructure.Services
         public EquipeService(
             IFuncionarioRepository funcionarioRepository,
             IEmpresaRepository empresaRepository,
+            IUnicidadeUsuarioService unicidadeUsuarioService,
             ISenhaHasher senhaHasher,
             ISessaoService sessaoService,
             IContextoEmpresa contextoEmpresa,
@@ -40,6 +42,7 @@ namespace AutoVia.Infrastructure.Services
         {
             _funcionarioRepository = funcionarioRepository;
             _empresaRepository = empresaRepository;
+            _unicidadeUsuarioService = unicidadeUsuarioService;
             _senhaHasher = senhaHasher;
             _sessaoService = sessaoService;
             _contextoEmpresa = contextoEmpresa;
@@ -133,8 +136,8 @@ namespace AutoVia.Infrastructure.Services
         }
 
         /// <summary>
-        /// Cadastra o funcionario na locadora do contexto. Ordem: CPF na plataforma (409), matricula na locadora (409) e
-        /// gravacao com a senha inicial como hash. Ativo nasce verdadeiro.
+        /// Cadastra o funcionario na locadora do contexto. Ordem: CPF na plataforma (409), matricula na locadora (409), e-mail
+        /// em uso por qualquer usuario da plataforma (409) e gravacao com a senha inicial como hash. Ativo nasce verdadeiro.
         /// </summary>
         public async Task<ReturnFuncionarioVO> InsertAsync(FuncionarioVO funcionarioVO)
         {
@@ -142,6 +145,7 @@ namespace AutoVia.Infrastructure.Services
             {
                 string cpf = StaticMethods.OnlyDigits(funcionarioVO.Cpf);
                 string matricula = funcionarioVO.Matricula.Trim();
+                string email = StaticMethods.NormalizarEmail(funcionarioVO.Email);
 
                 bool cpfUsado = await _empresaRepository.ExistsFuncionarioByCpfAsync(cpf);
 
@@ -155,6 +159,13 @@ namespace AutoVia.Infrastructure.Services
                 if (matriculaUsada)
                 {
                     throw new BusinessException(ConstantsMessage.ErroEquipeMatriculaDuplicada);
+                }
+
+                bool emailUsado = await _unicidadeUsuarioService.EmailEmUsoAsync(email);
+
+                if (emailUsado)
+                {
+                    throw new BusinessException(ConstantsMessage.ErroEquipeEmailDuplicado);
                 }
 
                 CargoFuncionario? cargo = funcionarioVO.Cargo;
@@ -176,7 +187,7 @@ namespace AutoVia.Infrastructure.Services
                     Nome = funcionarioVO.Nome.Trim(),
                     Cpf = cpf,
                     Matricula = matricula,
-                    Email = NormalizarEmail(funcionarioVO.Email),
+                    Email = email,
                     DataAdmissao = funcionarioVO.DataAdmissao,
                     Cargo = cargo.Value,
                     Ativo = true,
@@ -186,6 +197,9 @@ namespace AutoVia.Infrastructure.Services
 
                 Funcionario gravado = await _funcionarioRepository.InsertAsync(novo);
                 ReturnFuncionarioVO retorno = MapearRetorno(gravado);
+
+                string registroCadastro = string.Format(ConstantsMessage.LogEquipeFuncionarioCadastrado, _contextoEmpresa.IdFuncionario, gravado.IdFuncionario);
+                _logService.WriteInfo(registroCadastro, GetType().ToString());
 
                 return retorno;
             }
@@ -206,8 +220,9 @@ namespace AutoVia.Infrastructure.Services
 
         /// <summary>
         /// Edita o funcionario da locadora. Ordem: existe na locadora (404); ADMINISTRADOR nao troca o proprio cargo (409);
-        /// matricula de outro funcionario (409); ultimo administrador ativo (409). Se o cargo mudou, invalida a sessao do
-        /// funcionario para a proxima requisicao ja valer o cargo novo. O CPF nunca e alterado.
+        /// matricula de outro funcionario (409); e-mail em uso por outro usuario, so quando o e-mail mudou (409); ultimo
+        /// administrador ativo (409). Se o cargo mudou, invalida a sessao do funcionario para a proxima requisicao ja valer
+        /// o cargo novo. O CPF nunca e alterado.
         /// </summary>
         public async Task UpdateAsync(int idFuncionario, FuncionarioEdicaoVO funcionarioVO)
         {
@@ -243,6 +258,20 @@ namespace AutoVia.Infrastructure.Services
                     throw new BusinessException(ConstantsMessage.ErroEquipeMatriculaDuplicada);
                 }
 
+                string emailNovo = StaticMethods.NormalizarEmail(funcionarioVO.Email);
+                string emailAtual = StaticMethods.NormalizarEmail(atual.Email ?? string.Empty);
+
+                // So confere quando o e-mail mudou: contas antigas com e-mail repetido podem ser editadas sem o 409.
+                if (emailNovo != emailAtual)
+                {
+                    bool emailUsado = await _unicidadeUsuarioService.EmailEmUsoAsync(emailNovo);
+
+                    if (emailUsado)
+                    {
+                        throw new BusinessException(ConstantsMessage.ErroEquipeEmailDuplicado);
+                    }
+                }
+
                 if (mudouCargo && atual.Ativo && atual.Cargo == CargoFuncionario.ADMINISTRADOR)
                 {
                     await GarantirOutroAdministradorAtivo(idFuncionario);
@@ -253,7 +282,7 @@ namespace AutoVia.Infrastructure.Services
                     IdFuncionario = idFuncionario,
                     Nome = funcionarioVO.Nome.Trim(),
                     Matricula = matricula,
-                    Email = NormalizarEmail(funcionarioVO.Email),
+                    Email = emailNovo,
                     DataAdmissao = funcionarioVO.DataAdmissao,
                     Cargo = cargoNovo
                 };
@@ -263,6 +292,12 @@ namespace AutoVia.Infrastructure.Services
                 if (!atualizado)
                 {
                     throw new NotFoundException(ConstantsMessage.ErroEquipeFuncionarioNaoEncontrado);
+                }
+
+                if (emailNovo != emailAtual)
+                {
+                    string registroEmail = string.Format(ConstantsMessage.LogEquipeEmailAlterado, _contextoEmpresa.IdFuncionario, idFuncionario);
+                    _logService.WriteInfo(registroEmail, GetType().ToString());
                 }
 
                 if (mudouCargo)
@@ -404,10 +439,5 @@ namespace AutoVia.Infrastructure.Services
             return semMascara;
         }
 
-        /// <summary>E-mail gravado e comparado aparado e em minusculas.</summary>
-        private static string NormalizarEmail(string email)
-        {
-            return email.Trim().ToLowerInvariant();
-        }
     }
 }

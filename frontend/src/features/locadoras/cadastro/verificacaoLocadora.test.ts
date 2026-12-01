@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   CAMPO_API_POR_CAMPO_LOCADORA,
+  CAMPO_API_RESPONSAVEL_EMAIL,
+  valorVerificavelEmailResponsavel,
   camposBloqueadosAoAvancar,
   cnpjConferidoPelaVerificacao,
   CHAVE_VERIFICACAO_LOCADORA,
@@ -14,7 +16,33 @@ import {
   verificarComFalhaAbertaLocadora,
   type RegistroVerificacaoLocadora,
 } from './verificacaoLocadora';
-import { MENSAGEM_LOCADORA_CNPJ_JA_CADASTRADO, MENSAGEM_LOCADORA_EMAIL_JA_CADASTRADO } from '@/lib/mensagens';
+import {
+  MENSAGEM_LOCADORA_CNPJ_JA_CADASTRADO,
+  MENSAGEM_LOCADORA_EMAIL_JA_CADASTRADO,
+  MENSAGEM_LOCADORA_RESPONSAVEL_EMAIL_JA_CADASTRADO,
+} from '@/lib/mensagens';
+
+describe('e-mail do responsável (RESPONSAVEL_EMAIL, contrato empresa v3, 01/12/2026)', () => {
+  it('o campo da API é RESPONSAVEL_EMAIL e o e-mail da empresa continua EMAIL', () => {
+    expect(CAMPO_API_RESPONSAVEL_EMAIL).toBe('RESPONSAVEL_EMAIL');
+    expect(CAMPO_API_POR_CAMPO_LOCADORA).toEqual({ cnpj: 'CNPJ', email: 'EMAIL' });
+  });
+
+  it('valor malformado (vazio, só espaços, sem formato, acima de 120) não vai para a API', () => {
+    expect(valorVerificavelEmailResponsavel('')).toBeNull();
+    expect(valorVerificavelEmailResponsavel('   ')).toBeNull();
+    expect(valorVerificavelEmailResponsavel('marina.rotasul.com.br')).toBeNull();
+    expect(valorVerificavelEmailResponsavel(`${'a'.repeat(115)}@rotasul.com.br`)).toBeNull();
+  });
+
+  it('valor bom vai sem espaços nas pontas e em minúsculas, como o backend grava', () => {
+    expect(valorVerificavelEmailResponsavel('  Marina@RotaSul.com.br ')).toBe('marina@rotasul.com.br');
+  });
+
+  it('a mensagem de e-mail do responsável em uso é a do desenho', () => {
+    expect(MENSAGEM_LOCADORA_RESPONSAVEL_EMAIL_JA_CADASTRADO).toBe('Este e-mail já está em uso.');
+  });
+});
 
 describe('normalização e valor verificável', () => {
   it('CNPJ vai só com dígitos; e-mail sem espaços e em minúsculas', () => {

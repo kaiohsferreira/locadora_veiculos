@@ -8,7 +8,7 @@ namespace AutoVia.Communication.ViewObjects.Empresas
     /// </summary>
     public class VerificarCadastroEmpresaVO
     {
-        /// <summary>Campo a consultar: CNPJ ou EMAIL (obrigatorio).</summary>
+        /// <summary>Campo a consultar: CNPJ, EMAIL (e-mail da empresa) ou RESPONSAVEL_EMAIL (e-mail do responsavel, unico na plataforma) (obrigatorio).</summary>
         public CampoVerificacaoEmpresa? Campo { get; set; }
 
         /// <summary>Valor do campo, com ou sem mascara (CNPJ), ate 200 caracteres no corpo.</summary>

@@ -65,7 +65,7 @@ export const MENSAGEM_CADASTRO_SENHAS_NAO_CONFEREM = 'As senhas não conferem.';
 // o 409 do envio é reconhecido por estes textos (`escolherCampoDoConflito`).
 
 export const MENSAGEM_CADASTRO_CPF_JA_CADASTRADO = 'Já existe um cliente ativo com este CPF.';
-export const MENSAGEM_CADASTRO_EMAIL_JA_CADASTRADO = 'Já existe um cliente ativo com este e-mail.';
+export const MENSAGEM_CADASTRO_EMAIL_JA_CADASTRADO = 'Já existe um usuário cadastrado com este e-mail.';
 export const MENSAGEM_CADASTRO_CNH_JA_CADASTRADA = 'Já existe um cliente ativo com este número de CNH.';
 
 // Textos comuns às duas etapas ------------------------------------------------

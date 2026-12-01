@@ -55,7 +55,9 @@ namespace AutoVia.Tests.ClienteLocadora
             repositorio.Adicionar(cliente);
             repositorio.VincularAEmpresa(cliente.IdCliente, EmpresaDoContexto);
 
-            ClienteService servico = new ClienteService(repositorio, new FakeSenhaHasher(), CriarMapper(), new FakeLogService(), ContextoEmpresaDeTeste.Criar(EmpresaDoContexto, cargo));
+            FakeLogService log = new FakeLogService();
+            IUnicidadeUsuarioService unicidade = new UnicidadeUsuarioService(repositorio, new FakeEmpresaRepository(), log);
+            ClienteService servico = new ClienteService(repositorio, unicidade, new FakeSenhaHasher(), CriarMapper(), log, ContextoEmpresaDeTeste.Criar(EmpresaDoContexto, cargo));
 
             return (repositorio, servico);
         }

@@ -14,8 +14,8 @@ using System.Threading.Tasks;
 namespace AutoVia.Infrastructure.Services
 {
     /// <summary>
-    /// Regras de negocio do cliente (RF-07): normaliza a entrada, impede CPF, e-mail e CNH
-    /// repetidos entre os ativos (409), grava o cadastro PENDENTE com o hash da senha e devolve
+    /// Regras de negocio do cliente (RF-07): normaliza a entrada, impede CPF e CNH repetidos entre os clientes
+    /// ativos e o e-mail em uso por qualquer usuario da plataforma (409), grava o cadastro PENDENTE com o hash da senha e devolve
     /// so o VO de retorno, sem senha. Tambem responde a verificacao publica de cadastro, so com
     /// a existencia, usando a mesma normalizacao do cadastro. A senha e o valor consultado nunca
     /// vao para o log nem para a excecao. O VO de entrada chega validado pelo validador antes.
@@ -23,14 +23,16 @@ namespace AutoVia.Infrastructure.Services
     public class ClienteService : IClienteService
     {
         private readonly IClienteRepository _clienteRepository;
+        private readonly IUnicidadeUsuarioService _unicidadeUsuarioService;
         private readonly ISenhaHasher _senhaHasher;
         private readonly IMapper _mapper;
         private readonly ILogService _logService;
         private readonly IContextoEmpresa _contextoEmpresa;
 
-        public ClienteService(IClienteRepository clienteRepository, ISenhaHasher senhaHasher, IMapper mapper, ILogService logService, IContextoEmpresa contextoEmpresa)
+        public ClienteService(IClienteRepository clienteRepository, IUnicidadeUsuarioService unicidadeUsuarioService, ISenhaHasher senhaHasher, IMapper mapper, ILogService logService, IContextoEmpresa contextoEmpresa)
         {
             _clienteRepository = clienteRepository;
+            _unicidadeUsuarioService = unicidadeUsuarioService;
             _senhaHasher = senhaHasher;
             _mapper = mapper;
             _logService = logService;
@@ -116,7 +118,7 @@ namespace AutoVia.Infrastructure.Services
             }
         }
 
-        /// <summary>Cadastra um cliente PENDENTE; lanca BusinessException se o CPF, o e-mail ou a CNH ja existem entre os ativos (nessa ordem).</summary>
+        /// <summary>Cadastra um cliente PENDENTE; lanca BusinessException se o CPF (entre clientes), o e-mail (em uso por cliente ou funcionario da plataforma) ou a CNH (entre clientes) ja existem, nessa ordem.</summary>
         public async Task<ReturnClienteVO> InsertAsync(ClienteVO clienteVO)
         {
             try
@@ -126,7 +128,7 @@ namespace AutoVia.Infrastructure.Services
                 clienteVO.Cpf = NormalizarCpf(clienteVO.Cpf);
                 clienteVO.Telefone = StaticMethods.OnlyDigits(clienteVO.Telefone);
                 clienteVO.CnhNumero = NormalizarCnh(clienteVO.CnhNumero);
-                clienteVO.Email = NormalizarEmail(clienteVO.Email);
+                clienteVO.Email = StaticMethods.NormalizarEmail(clienteVO.Email);
                 clienteVO.Logradouro = string.IsNullOrWhiteSpace(clienteVO.Logradouro) ? null : clienteVO.Logradouro.Trim();
                 clienteVO.Numero = string.IsNullOrWhiteSpace(clienteVO.Numero) ? null : clienteVO.Numero.Trim();
                 clienteVO.Complemento = string.IsNullOrWhiteSpace(clienteVO.Complemento) ? null : clienteVO.Complemento.Trim();
@@ -144,8 +146,8 @@ namespace AutoVia.Infrastructure.Services
                     throw new BusinessException(ConstantsMessage.ErroClienteCpfDuplicado);
                 }
 
-                // 3. E-mail unico entre os ativos (sem diferenciar maiusculas; checado antes da CNH).
-                bool emailDuplicado = await _clienteRepository.ExistsByEmailAsync(clienteVO.Email);
+                // 3. E-mail unico na plataforma: cliente ou funcionario de qualquer locadora (sem diferenciar maiusculas; checado antes da CNH).
+                bool emailDuplicado = await _unicidadeUsuarioService.EmailEmUsoAsync(clienteVO.Email);
 
                 if (emailDuplicado)
                 {
@@ -197,8 +199,8 @@ namespace AutoVia.Infrastructure.Services
         }
 
         /// <summary>
-        /// Verifica se existe cliente ativo com o valor do campo (CPF, EMAIL ou CNH), normalizado como no cadastro.
-        /// Consulta so a tabela de clientes ativos (PENDENTE e RECUSADO contam). Nao grava nada e devolve so a existencia.
+        /// Verifica se existe o valor do campo (CPF e CNH entre clientes ativos; EMAIL em uso por cliente ou funcionario da plataforma),
+        /// normalizado como no cadastro. PENDENTE e RECUSADO contam. Nao grava nada e devolve so a existencia, sem dizer o perfil.
         /// </summary>
         public async Task<ReturnVerificacaoCadastroVO> VerificarCadastroAsync(VerificarCadastroVO verificarCadastroVO)
         {
@@ -214,8 +216,8 @@ namespace AutoVia.Infrastructure.Services
                 }
                 else if (campo == CampoVerificacaoCadastro.EMAIL)
                 {
-                    string email = NormalizarEmail(verificarCadastroVO.Valor);
-                    existe = await _clienteRepository.ExistsByEmailAsync(email);
+                    string email = StaticMethods.NormalizarEmail(verificarCadastroVO.Valor);
+                    existe = await _unicidadeUsuarioService.EmailEmUsoAsync(email);
                 }
                 else if (campo == CampoVerificacaoCadastro.CNH)
                 {
@@ -276,12 +278,5 @@ namespace AutoVia.Infrastructure.Services
             return digitos;
         }
 
-        /// <summary>E-mail gravado e consultado aparado e em minusculas.</summary>
-        private static string NormalizarEmail(string email)
-        {
-            string normalizado = email.Trim().ToLowerInvariant();
-
-            return normalizado;
-        }
     }
 }

@@ -31,6 +31,8 @@ namespace AutoVia.Tests.Empresas
         private const string SenhaValida = "SenhaForte1";
         private const string EmailEmpresa = "contato@rotasul.exemplo.com";
         private const string EmailResponsavel = "ana@rotasul.exemplo.com";
+        private const string CpfOutroUsuario = "11144477735";
+        private const int EmpresaOutra = 2;
 
         [Fact]
         public async Task InsertValido_GravaEmpresaEResponsavelNumaUnicaGravacao()
@@ -467,14 +469,237 @@ namespace AutoVia.Tests.Empresas
             Assert.Empty(repositorio.Empresas);
         }
 
-        /// <summary>Monta o servico real com o repositorio em memoria, o hash PBKDF2 real, o mapeamento real e o log em memoria.</summary>
-        private static EmpresaService CriarServico(FakeEmpresaRepository repositorio, FakeLogService log)
+        /// <summary>
+        /// Monta o servico real com o repositorio em memoria, o hash PBKDF2 real, o mapeamento real e o log em memoria.
+        /// A unicidade do e-mail e a real (UnicidadeUsuarioService) sobre os clientes informados (vazio por padrao) e os funcionarios do repositorio.
+        /// </summary>
+        private static EmpresaService CriarServico(FakeEmpresaRepository repositorio, FakeLogService log, FakeClienteRepository? clientes = null)
         {
             MapperConfiguration configuracao = new MapperConfiguration(cfg => cfg.AddProfile<EmpresaProfile>(), NullLoggerFactory.Instance);
             IMapper mapper = configuracao.CreateMapper();
             SenhaHasher hasher = new SenhaHasher(log);
+            FakeClienteRepository clientesDoTeste = clientes ?? new FakeClienteRepository();
+            IUnicidadeUsuarioService unicidade = new UnicidadeUsuarioService(clientesDoTeste, repositorio, log);
 
-            return new EmpresaService(repositorio, hasher, mapper, log);
+            return new EmpresaService(repositorio, unicidade, hasher, mapper, log);
+        }
+
+        private static Cliente CriarClienteComEmail(string email, bool desativado = false)
+        {
+            Cliente cliente = new Cliente
+            {
+                Nome = "Cliente existente",
+                Cpf = CpfOutroUsuario,
+                DataNascimento = new DateOnly(1980, 1, 1),
+                Email = email,
+                Telefone = "11911112222",
+                CnhNumero = "98765432100",
+                CnhCategoria = CategoriaCnh.B,
+                CnhValidade = new DateOnly(2031, 1, 1),
+                StatusCadastro = StatusCadastroCliente.APROVADO
+            };
+
+            if (desativado)
+            {
+                cliente.Disable();
+            }
+
+            return cliente;
+        }
+
+        private static Funcionario CriarFuncionarioComEmail(string? email, string cpf, int idEmpresa, bool desativado = false)
+        {
+            Funcionario funcionario = new Funcionario
+            {
+                Nome = "Funcionario de outra locadora",
+                Cpf = cpf,
+                Matricula = "M-9",
+                Cargo = CargoFuncionario.ATENDENTE,
+                Email = email,
+                DataAdmissao = DateOnly.FromDateTime(DateTime.Now),
+                Ativo = true,
+                IdEmpresa = idEmpresa
+            };
+
+            if (desativado)
+            {
+                funcionario.Disable();
+            }
+
+            return funcionario;
+        }
+
+        [Fact]
+        public async Task ResponsavelComEmailDeCliente_LancaEmailDuplicadoSemGravarNada()
+        {
+            FakeEmpresaRepository repositorio = new FakeEmpresaRepository();
+            FakeClienteRepository clientes = new FakeClienteRepository();
+            clientes.Adicionar(CriarClienteComEmail(EmailResponsavel));
+            EmpresaService servico = CriarServico(repositorio, new FakeLogService(), clientes);
+
+            BusinessException excecao = await Assert.ThrowsAsync<BusinessException>(() => servico.InsertAsync(CriarVOValido()));
+
+            Assert.Equal(ConstantsMessage.ErroLocadoraResponsavelEmailDuplicado, excecao.Message);
+            Assert.Equal(0, repositorio.Insercoes);
+            Assert.Empty(repositorio.Empresas);
+            Assert.Empty(repositorio.Funcionarios);
+        }
+
+        [Fact]
+        public async Task ResponsavelComEmailDeFuncionarioDeOutraLocadora_LancaEmailDuplicado()
+        {
+            FakeEmpresaRepository repositorio = new FakeEmpresaRepository();
+            repositorio.AdicionarFuncionario(CriarFuncionarioComEmail(EmailResponsavel, CpfOutroUsuario, EmpresaOutra));
+            EmpresaService servico = CriarServico(repositorio, new FakeLogService());
+
+            BusinessException excecao = await Assert.ThrowsAsync<BusinessException>(() => servico.InsertAsync(CriarVOValido()));
+
+            Assert.Equal(ConstantsMessage.ErroLocadoraResponsavelEmailDuplicado, excecao.Message);
+            Assert.Equal(0, repositorio.Insercoes);
+        }
+
+        [Fact]
+        public async Task EmailComMaiusculasEEspacos_CasaComOFuncionarioEDaErro()
+        {
+            FakeEmpresaRepository repositorio = new FakeEmpresaRepository();
+            repositorio.AdicionarFuncionario(CriarFuncionarioComEmail("ANA@ROTASUL.exemplo.com", CpfOutroUsuario, EmpresaOutra));
+            EmpresaService servico = CriarServico(repositorio, new FakeLogService());
+            CadastroLocadoraVO vo = CriarVOValido();
+            vo.ResponsavelEmail = "  Ana@RotaSul.Exemplo.COM ";
+
+            BusinessException excecao = await Assert.ThrowsAsync<BusinessException>(() => servico.InsertAsync(vo));
+
+            Assert.Equal(ConstantsMessage.ErroLocadoraResponsavelEmailDuplicado, excecao.Message);
+        }
+
+        [Fact]
+        public async Task FuncionarioSemEmail_NaoCasaComOResponsavel()
+        {
+            FakeEmpresaRepository repositorio = new FakeEmpresaRepository();
+            repositorio.AdicionarFuncionario(CriarFuncionarioComEmail(null, CpfOutroUsuario, EmpresaOutra));
+            EmpresaService servico = CriarServico(repositorio, new FakeLogService());
+
+            ReturnEmpresaVO retorno = await servico.InsertAsync(CriarVOValido());
+
+            Assert.True(retorno.IdEmpresa > 0);
+        }
+
+        [Fact]
+        public async Task ResponsavelComEmailDeFuncionarioInativoComDisabledAtNulo_LancaEmailDuplicado()
+        {
+            FakeEmpresaRepository repositorio = new FakeEmpresaRepository();
+            Funcionario inativo = CriarFuncionarioComEmail(EmailResponsavel, CpfOutroUsuario, EmpresaOutra);
+            inativo.Ativo = false;
+            repositorio.AdicionarFuncionario(inativo);
+            EmpresaService servico = CriarServico(repositorio, new FakeLogService());
+
+            BusinessException excecao = await Assert.ThrowsAsync<BusinessException>(() => servico.InsertAsync(CriarVOValido()));
+
+            Assert.Equal(ConstantsMessage.ErroLocadoraResponsavelEmailDuplicado, excecao.Message);
+            Assert.Equal(0, repositorio.Insercoes);
+        }
+
+        [Fact]
+        public async Task FuncionarioDesativadoComEmail_NaoBloqueia()
+        {
+            FakeEmpresaRepository repositorio = new FakeEmpresaRepository();
+            repositorio.AdicionarFuncionario(CriarFuncionarioComEmail(EmailResponsavel, CpfOutroUsuario, EmpresaOutra, desativado: true));
+            EmpresaService servico = CriarServico(repositorio, new FakeLogService());
+
+            ReturnEmpresaVO retorno = await servico.InsertAsync(CriarVOValido());
+
+            Assert.True(retorno.IdEmpresa > 0);
+        }
+
+        [Fact]
+        public async Task ClienteDesativadoComEmail_NaoBloqueia()
+        {
+            FakeClienteRepository clientes = new FakeClienteRepository();
+            clientes.Adicionar(CriarClienteComEmail(EmailResponsavel, desativado: true));
+            EmpresaService servico = CriarServico(new FakeEmpresaRepository(), new FakeLogService(), clientes);
+
+            ReturnEmpresaVO retorno = await servico.InsertAsync(CriarVOValido());
+
+            Assert.True(retorno.IdEmpresa > 0);
+        }
+
+        [Fact]
+        public async Task EmailDaEmpresaIgualAoDoResponsavel_NaoConflita()
+        {
+            FakeEmpresaRepository repositorio = new FakeEmpresaRepository();
+            EmpresaService servico = CriarServico(repositorio, new FakeLogService());
+            CadastroLocadoraVO vo = CriarVOValido();
+            vo.Email = EmailResponsavel;
+
+            ReturnEmpresaVO retorno = await servico.InsertAsync(vo);
+
+            Assert.True(retorno.IdEmpresa > 0);
+            Assert.Equal(1, repositorio.Insercoes);
+        }
+
+        [Fact]
+        public async Task Ordem409_EmailDaEmpresaAntesDoEmailDoResponsavel()
+        {
+            FakeEmpresaRepository repositorio = new FakeEmpresaRepository();
+            repositorio.AdicionarEmpresa(new Empresa { Cnpj = CnpjOutro, Email = EmailEmpresa, RazaoSocial = "Outra", NomeFantasia = "Outra" });
+            FakeClienteRepository clientes = new FakeClienteRepository();
+            clientes.Adicionar(CriarClienteComEmail(EmailResponsavel));
+            EmpresaService servico = CriarServico(repositorio, new FakeLogService(), clientes);
+
+            BusinessException excecao = await Assert.ThrowsAsync<BusinessException>(() => servico.InsertAsync(CriarVOValido()));
+
+            Assert.Equal(ConstantsMessage.ErroLocadoraEmailDuplicado, excecao.Message);
+        }
+
+        [Fact]
+        public async Task Ordem409_CpfAntesDoEmailDoResponsavel()
+        {
+            FakeEmpresaRepository repositorio = new FakeEmpresaRepository();
+            repositorio.AdicionarFuncionario(new Funcionario { Cpf = CpfDigitos, Nome = "Outro", Matricula = "M-1", Cargo = CargoFuncionario.ATENDENTE, DataAdmissao = DateOnly.FromDateTime(DateTime.Now), Email = "outra.pessoa@exemplo.com" });
+            FakeClienteRepository clientes = new FakeClienteRepository();
+            clientes.Adicionar(CriarClienteComEmail(EmailResponsavel));
+            EmpresaService servico = CriarServico(repositorio, new FakeLogService(), clientes);
+
+            BusinessException excecao = await Assert.ThrowsAsync<BusinessException>(() => servico.InsertAsync(CriarVOValido()));
+
+            Assert.Equal(ConstantsMessage.ErroLocadoraResponsavelCpfDuplicado, excecao.Message);
+        }
+
+        [Fact]
+        public async Task VerificarResponsavelEmail_EmailDeClienteOuFuncionario_DevolveExiste()
+        {
+            FakeEmpresaRepository repositorio = new FakeEmpresaRepository();
+            repositorio.AdicionarFuncionario(CriarFuncionarioComEmail("ana@rotasul.exemplo.com", CpfOutroUsuario, EmpresaOutra));
+            EmpresaService servico = CriarServico(repositorio, new FakeLogService());
+
+            ReturnVerificacaoCadastroEmpresaVO retorno = await servico.VerificarCadastroAsync(new VerificarCadastroEmpresaVO { Campo = CampoVerificacaoEmpresa.RESPONSAVEL_EMAIL, Valor = EmailResponsavel });
+
+            Assert.True(retorno.Existe);
+        }
+
+        [Fact]
+        public async Task VerificarResponsavelEmail_EmailSoDeEmpresa_DevolveNaoExiste()
+        {
+            FakeEmpresaRepository repositorio = new FakeEmpresaRepository();
+            repositorio.AdicionarEmpresa(new Empresa { Cnpj = CnpjOutro, Email = EmailResponsavel, RazaoSocial = "Outra", NomeFantasia = "Outra" });
+            EmpresaService servico = CriarServico(repositorio, new FakeLogService());
+
+            ReturnVerificacaoCadastroEmpresaVO retorno = await servico.VerificarCadastroAsync(new VerificarCadastroEmpresaVO { Campo = CampoVerificacaoEmpresa.RESPONSAVEL_EMAIL, Valor = EmailResponsavel });
+
+            Assert.False(retorno.Existe);
+            Assert.Equal(0, repositorio.Insercoes);
+        }
+
+        [Fact]
+        public async Task VerificarResponsavelEmail_ComMaiusculasEBordas_NormalizaEDevolveExiste()
+        {
+            FakeClienteRepository clientes = new FakeClienteRepository();
+            clientes.Adicionar(CriarClienteComEmail(EmailResponsavel));
+            EmpresaService servico = CriarServico(new FakeEmpresaRepository(), new FakeLogService(), clientes);
+
+            ReturnVerificacaoCadastroEmpresaVO retorno = await servico.VerificarCadastroAsync(new VerificarCadastroEmpresaVO { Campo = CampoVerificacaoEmpresa.RESPONSAVEL_EMAIL, Valor = "  ANA@ROTASUL.exemplo.com " });
+
+            Assert.True(retorno.Existe);
         }
 
         private static CadastroLocadoraVO CriarVOValido()
