@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { chamadasDe, definirRota, limparApiDeMentira, respondeCom } from '@/test/apiDeMentira';
-import { alterarSituacaoCategoria, listarCategoriasPlataforma, montarParametrosCategoriasPlataforma } from './plataformaCategorias';
+import {
+  alterarSituacaoCategoria,
+  enviarFotoCategoria,
+  listarCategoriasPlataforma,
+  montarParametrosCategoriasPlataforma,
+  removerFotoCategoria,
+} from './plataformaCategorias';
 import { criarCategoria, editarCategoria } from './categorias';
 
 vi.mock('@/api/client', async () => ({ api: (await import('@/test/apiDeMentira')).apiDeMentira }));
@@ -54,6 +60,37 @@ describe('alterarSituacaoCategoria', () => {
     await alterarSituacaoCategoria(7, true);
 
     expect(chamadasDe('PATCH', CAMINHO_SITUACAO)[0].corpo).toEqual({ ativo: true });
+  });
+});
+
+describe('enviarFotoCategoria e removerFotoCategoria (contrato plataforma-categorias, parte 2)', () => {
+  const CAMINHO_FOTO = `${CAMINHO_LISTA}/5/foto`;
+
+  it('envia PUT multipart com o arquivo no campo foto e devolve a categoria', async () => {
+    const categoria = { idCategoria: 5, nome: 'SUV', descricao: null, valorDiariaBase: 180, valorDiariaBaseStr: 'R$ 180,00', fotoCategoria: { url: 'https://arq/5.jpg', expiraEm: '2026-12-01T10:00:00' }, erroFotoCategoria: null };
+    definirRota('PUT', CAMINHO_FOTO, respondeCom(categoria));
+    const arquivo = new File(['imagem'], 'capa.jpg', { type: 'image/jpeg' });
+
+    const resposta = await enviarFotoCategoria(5, arquivo);
+
+    expect(resposta).toEqual(categoria);
+    const chamadas = chamadasDe('PUT', CAMINHO_FOTO);
+    expect(chamadas).toHaveLength(1);
+    const formulario = chamadas[0].corpo as FormData;
+    expect(formulario).toBeInstanceOf(FormData);
+    const enviado = formulario.get('foto') as File;
+    expect(enviado.name).toBe('capa.jpg');
+    expect(enviado.type).toBe('image/jpeg');
+  });
+
+  it('remove com DELETE na rota da foto, sem corpo', async () => {
+    definirRota('DELETE', CAMINHO_FOTO, respondeCom(undefined));
+
+    await removerFotoCategoria(5);
+
+    const chamadas = chamadasDe('DELETE', CAMINHO_FOTO);
+    expect(chamadas).toHaveLength(1);
+    expect(chamadas[0].corpo).toBeUndefined();
   });
 });
 

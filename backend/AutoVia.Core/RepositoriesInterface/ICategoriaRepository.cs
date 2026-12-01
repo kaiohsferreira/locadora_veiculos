@@ -25,5 +25,12 @@ namespace AutoVia.Core.RepositoriesInterface
         // Contagem de veiculos ativos (DisabledAt nulo) de TODAS as locadoras; so numeros.
         Task<int> ContarVeiculosAtivosAsync(int idCategoria);
         Task<Dictionary<int, int>> ContarVeiculosAtivosPorCategoriaAsync(List<int> idsCategorias);
+
+        // Foto da categoria (uma por categoria): grava a chave nova so se a chave atual for a esperada (nulo = sem foto).
+        // Devolve true somente quando alterou a linha da categoria ativa.
+        Task<bool> AtualizarChaveFotoSeIgualAsync(int idCategoria, string? chaveEsperada, string? chaveNova);
+
+        // Zeragem da foto removida: so o id e a chave removida (nao exige categoria ativa). Devolve true se alterou 1 linha.
+        Task<bool> ZerarChaveFotoSeIgualWithDisabledsAsync(int idCategoria, string chaveRemovida);
     }
 }

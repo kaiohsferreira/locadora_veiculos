@@ -174,7 +174,7 @@ namespace AutoVia.Tests.Api
         {
             MapperConfiguration configuracao = new MapperConfiguration(cfg => cfg.AddProfile<CategoriaProfile>(), NullLoggerFactory.Instance);
             IMapper mapper = configuracao.CreateMapper();
-            CategoriaService servico = new CategoriaService(repositorio, mapper, logService, new ContextoEmpresa(logService));
+            CategoriaService servico = new CategoriaService(repositorio, mapper, logService, new ContextoEmpresa(logService), new FotoCategoriaService(new FakeArmazenamentoGateway(), logService));
             CategoriaController controller = new CategoriaController(servico, logService);
 
             return controller;

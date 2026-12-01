@@ -59,6 +59,9 @@ namespace AutoVia.Api.Extensions
             services.AddSingleton<IProcessadorFotoService, ProcessadorFotoService>();
             // Scoped: a capa das listas (frota e reservas) usa o gateway de armazenamento da requisicao.
             services.AddScoped<IFotoCapaVeiculoService, FotoCapaVeiculoService>();
+            // Foto da categoria (uma por categoria): Scoped, usa o gateway de armazenamento e o processador (Singleton) da requisicao.
+            services.AddScoped<IFotoCategoriaService, FotoCategoriaService>();
+            services.AddScoped<ICategoriaFotoService, CategoriaFotoService>();
 
             // --- Reserva ---
             services.AddScoped<IReservaService, ReservaService>();

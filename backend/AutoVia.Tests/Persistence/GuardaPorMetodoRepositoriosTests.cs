@@ -106,6 +106,10 @@ namespace AutoVia.Tests.Persistence
             },
             [CaminhoCategoriaRepository] = new string[]
             {
+                // Gravacao condicionada da chave da foto: UPDATE so na categoria (sem filtro de locadora), pela chave esperada. Nenhuma linha de outra locadora.
+                "AtualizarChaveFotoSeIgualAsync" + SeparadorMetodoSimbolo + "ExecuteUpdate",
+                // Zeragem da chave na remocao: UPDATE so pelo id e pela chave removida (categoria sem filtro de locadora).
+                "ZerarChaveFotoSeIgualWithDisabledsAsync" + SeparadorMetodoSimbolo + "ExecuteUpdate",
                 "ConsultaVeiculosAtivosDaCategoria" + SeparadorMetodoSimbolo + "SemEscopoEmpresa(",
                 "ConsultaVeiculosAtivosPorCategoria" + SeparadorMetodoSimbolo + "SemEscopoEmpresa("
             }

@@ -6,6 +6,7 @@
     created_at timestamp without time zone NOT NULL DEFAULT (CURRENT_TIMESTAMP),
     updated_at timestamp without time zone NOT NULL DEFAULT (CURRENT_TIMESTAMP),
     disabled_at timestamp without time zone,
+    chave_foto character varying(200),
     CONSTRAINT categoria_pkey PRIMARY KEY (id_categoria),
     CONSTRAINT ck_categoria_valor CHECK (valor_diaria_base > 0)
 );

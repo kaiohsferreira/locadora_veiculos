@@ -18,6 +18,10 @@ namespace AutoVia.Core.Entities.PgSql
         [Column("valor_diaria_base")]
         public decimal ValorDiariaBase { get; set; }
 
+        /// <summary>Chave do objeto da foto da categoria no armazenamento (uma foto por categoria; nulo sem foto). Nunca sai em resposta.</summary>
+        [Column("chave_foto")]
+        public string? ChaveFoto { get; set; }
+
         // --- Navegacao ---
         public virtual List<Veiculo> Veiculos { get; set; } = new List<Veiculo>();
     }

@@ -27,16 +27,23 @@ namespace AutoVia.Infrastructure.Services
         private readonly IMapper _mapper;
         private readonly ILogService _logService;
         private readonly IContextoEmpresa _contextoEmpresa;
+        private readonly IFotoCategoriaService _fotoCategoriaService;
 
-        public CategoriaService(ICategoriaRepository categoriaRepository, IMapper mapper, ILogService logService, IContextoEmpresa contextoEmpresa)
+        public CategoriaService(
+            ICategoriaRepository categoriaRepository,
+            IMapper mapper,
+            ILogService logService,
+            IContextoEmpresa contextoEmpresa,
+            IFotoCategoriaService fotoCategoriaService)
         {
             _categoriaRepository = categoriaRepository;
             _mapper = mapper;
             _logService = logService;
             _contextoEmpresa = contextoEmpresa;
+            _fotoCategoriaService = fotoCategoriaService;
         }
 
-        /// <summary>Lista as categorias ativas, paginadas e ordenadas por nome.</summary>
+        /// <summary>Lista as categorias ativas, paginadas e ordenadas por nome, cada uma com a foto assinada quando houver.</summary>
         public async Task<PaginaVO<ReturnCategoriaVO>> GetAllAsync(FiltroPaginacaoVO filtro)
         {
             try
@@ -44,6 +51,7 @@ namespace AutoVia.Infrastructure.Services
                 int total = await _categoriaRepository.CountAsync();
                 List<Categoria> categorias = await _categoriaRepository.FindAllAsync(filtro.Deslocamento, filtro.TamanhoPagina);
                 List<ReturnCategoriaVO> itens = _mapper.Map<List<ReturnCategoriaVO>>(categorias);
+                await _fotoCategoriaService.PreencherAsync(categorias, itens);
                 PaginaVO<ReturnCategoriaVO> pagina = new PaginaVO<ReturnCategoriaVO>(itens, total, filtro.Pagina, filtro.TamanhoPagina);
 
                 return pagina;
@@ -76,6 +84,7 @@ namespace AutoVia.Infrastructure.Services
                 }
 
                 ReturnCategoriaVO retorno = _mapper.Map<ReturnCategoriaVO>(categoria);
+                await _fotoCategoriaService.PreencherAsync(new List<Categoria> { categoria }, new List<ReturnCategoriaVO> { retorno });
 
                 return retorno;
             }
@@ -224,6 +233,8 @@ namespace AutoVia.Infrastructure.Services
                     item.TotalVeiculosAtivos = veiculosAtivos.ContainsKey(categoria.IdCategoria) ? veiculosAtivos[categoria.IdCategoria] : 0;
                     itens.Add(item);
                 }
+
+                await _fotoCategoriaService.PreencherAsync(categorias, itens);
 
                 PaginaVO<ReturnCategoriaPlataformaVO> pagina = new PaginaVO<ReturnCategoriaPlataformaVO>(itens, total, filtro.Pagina, filtro.TamanhoPagina);
 

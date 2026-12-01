@@ -242,6 +242,102 @@ namespace AutoVia.Tests.Fakes
             return Task.FromResult(true);
         }
 
+        /// <summary>Quando verdadeiro, AtualizarChaveFotoAsync lanca falha (simula o banco recusando a gravacao da foto).</summary>
+        public bool FalharAtualizacaoChaveFoto { get; set; }
+
+        /// <summary>Chaves gravadas por AtualizarChaveFotoAsync, na ordem (null = zerou a foto).</summary>
+        public List<string?> ChavesGravadas { get; } = new List<string?>();
+
+        /// <summary>
+        /// Gravacao condicionada, como a do repositorio real: so grava se a categoria ativa tem a chave esperada (nulo = sem foto).
+        /// AoIniciarGravacaoChaveFoto roda uma vez antes de conferir (simula outro envio que muda a chave no meio).
+        /// </summary>
+        public Task<bool> AtualizarChaveFotoSeIgualAsync(int idCategoria, string? chaveEsperada, string? chaveNova)
+        {
+            TentativasDeGravacao++;
+            if (TentativasDeGravacao > LimiteDeChamadasDeGravacao)
+            {
+                throw new InvalidOperationException("Laco sem fim: mais gravacoes que o limite do teste");
+            }
+
+            ExecutarGancho();
+
+            if (FalharAtualizacaoChaveFoto)
+            {
+                throw new InvalidOperationException("Banco indisponivel no teste");
+            }
+
+            Categoria? salva = _categorias.FirstOrDefault(x => x.IdCategoria == idCategoria && x.DisabledAt == null);
+
+            if (salva == null || salva.ChaveFoto != chaveEsperada)
+            {
+                return Task.FromResult(false);
+            }
+
+            salva.ChaveFoto = chaveNova;
+            salva.UpdatedAt = DateTime.Now;
+            ChavesGravadas.Add(chaveNova);
+
+            if (GravarEDepoisFalhar)
+            {
+                throw new InvalidOperationException("Falha depois da gravacao (teste)");
+            }
+
+            return Task.FromResult(true);
+        }
+
+        /// <summary>Zeragem da remocao, como a do repositorio real: so o id e a chave removida (sem exigir categoria ativa).</summary>
+        public Task<bool> ZerarChaveFotoSeIgualWithDisabledsAsync(int idCategoria, string chaveRemovida)
+        {
+            ExecutarGancho();
+
+            Categoria? salva = _categorias.FirstOrDefault(x => x.IdCategoria == idCategoria);
+
+            if (salva == null || salva.ChaveFoto != chaveRemovida)
+            {
+                return Task.FromResult(false);
+            }
+
+            salva.ChaveFoto = null;
+            salva.UpdatedAt = DateTime.Now;
+            ChavesGravadas.Add(null);
+
+            return Task.FromResult(true);
+        }
+
+        /// <summary>Quantas gravacoes condicionadas (envio) foram tentadas.</summary>
+        public int TentativasDeGravacao { get; private set; }
+
+        /// <summary>Quando verdadeiro, a gravacao grava a chave e depois lanca (falha depois da gravacao, como um erro ao confirmar).</summary>
+        public bool GravarEDepoisFalhar { get; set; }
+
+        /// <summary>Limite de gravacoes do duplo: passar dele lanca (um laco sem fim falha o teste em vez de travar).</summary>
+        public const int LimiteDeChamadasDeGravacao = 50;
+
+        private void ExecutarGancho()
+        {
+            if (AoIniciarGravacaoChaveFoto != null)
+            {
+                Action<FakeCategoriaRepository> gancho = AoIniciarGravacaoChaveFoto;
+                AoIniciarGravacaoChaveFoto = null;
+                gancho(this);
+            }
+        }
+
+        /// <summary>Gancho de uma vez: roda antes da proxima gravacao condicionada (a chave pode mudar la dentro, como num envio concorrente).</summary>
+        public Action<FakeCategoriaRepository>? AoIniciarGravacaoChaveFoto { get; set; }
+
+        /// <summary>Muda a chave guardada da categoria, como outro envio ou remocao faria (sem passar pelo servico).</summary>
+        public void DefinirChaveFoto(int idCategoria, string? chave)
+        {
+            Categoria? salva = _categorias.FirstOrDefault(x => x.IdCategoria == idCategoria);
+
+            if (salva != null)
+            {
+                salva.ChaveFoto = chave;
+            }
+        }
+
         /// <summary>Quantidade de veiculos ativos semeada para a categoria (0 se nao semeada).</summary>
         public Task<int> ContarVeiculosAtivosAsync(int idCategoria)
         {
@@ -291,6 +387,7 @@ namespace AutoVia.Tests.Fakes
                 Nome = origem.Nome,
                 Descricao = origem.Descricao,
                 ValorDiariaBase = origem.ValorDiariaBase,
+                ChaveFoto = origem.ChaveFoto,
                 CreatedAt = origem.CreatedAt,
                 UpdatedAt = origem.UpdatedAt,
                 DisabledAt = origem.DisabledAt

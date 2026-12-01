@@ -1,4 +1,5 @@
 using AutoVia.Core.ServicesInterface;
+using AutoVia.Helpers;
 using AutoVia.Integrations.Helpers.Armazenamento;
 
 namespace AutoVia.Tests.Fakes
@@ -21,10 +22,19 @@ namespace AutoVia.Tests.Fakes
         /// <summary>Excecao a lancar em toda chamada; nula = devolve a foto fixa.</summary>
         public Exception? Falha { get; set; }
 
+        /// <summary>Lado maior pedido na ultima chamada (padrao do veiculo ou o da foto da categoria).</summary>
+        public int UltimoLadoMaximo { get; private set; }
+
         public Task<FotoProcessada> ProcessarAsync(byte[]? conteudo, string? contentType, CancellationToken cancellationToken)
+        {
+            return ProcessarAsync(conteudo, contentType, ConstantsValues.LadoMaximoFotoVeiculoPixels, cancellationToken);
+        }
+
+        public Task<FotoProcessada> ProcessarAsync(byte[]? conteudo, string? contentType, int ladoMaximoPixels, CancellationToken cancellationToken)
         {
             ChamadasCount++;
             UltimoToken = cancellationToken;
+            UltimoLadoMaximo = ladoMaximoPixels;
 
             if (Falha != null)
             {

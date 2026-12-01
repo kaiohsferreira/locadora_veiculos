@@ -16,5 +16,11 @@ namespace AutoVia.Core.ServicesInterface
         /// (sem log); falhas inesperadas sao registradas e relancadas. O cancellationToken e obrigatorio.
         /// </summary>
         Task<FotoProcessada> ProcessarAsync(byte[]? conteudo, string? contentType, CancellationToken cancellationToken);
+
+        /// <summary>
+        /// Mesmo processamento, com o lado maior da imagem gravada informado (foto da categoria usa ConstantsValues.LadoMaximoFotoCategoriaPixels).
+        /// As mesmas recusas e o mesmo limite de processamentos simultaneos valem.
+        /// </summary>
+        Task<FotoProcessada> ProcessarAsync(byte[]? conteudo, string? contentType, int ladoMaximoPixels, CancellationToken cancellationToken);
     }
 }

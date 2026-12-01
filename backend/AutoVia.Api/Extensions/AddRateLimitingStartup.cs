@@ -54,6 +54,8 @@ namespace AutoVia.Api.Extensions
                 int limiteCadastroEmpresa = LerLimite(configuration, ConstantsValues.ChaveLimiteCadastroPorHora, ConstantsValues.LimiteCadastroEmpresaPorHoraPadrao);
                 int limiteLeituraPublica = LerLimite(configuration, ConstantsValues.ChaveLimiteLeituraPublica, ConstantsValues.LimiteLeituraPublicaPorMinutoPadrao);
                 int limiteEnvioFoto = LerLimite(configuration, ConstantsValues.ChaveLimiteEnvioFotoVeiculo, ConstantsValues.LimiteEnvioFotoVeiculoPorMinutoPadrao);
+                int limiteEnvioFotoCategoria = LerLimite(configuration, ConstantsValues.ChaveLimiteEnvioFotoCategoria, ConstantsValues.LimiteEnvioFotoCategoriaPorMinutoPadrao);
+                int limiteLeituraPublicaCategorias = LerLimite(configuration, ConstantsValues.ChaveLimiteLeituraPublicaCategorias, ConstantsValues.LimiteLeituraPublicaCategoriasPorMinutoPadrao);
                 int limiteLeituraArquivo = LerLimite(configuration, ConstantsValues.ChaveLimiteLeituraArquivo, ConstantsValues.LimiteLeituraArquivoPorMinutoPadrao);
                 int limiteEnvioDocumento = LerLimite(configuration, ConstantsValues.ChaveLimiteEnvioDocumentoCliente, ConstantsValues.LimiteEnvioDocumentoClientePorMinutoPadrao);
                 int limiteListaDocumento = LerLimite(configuration, ConstantsValues.ChaveLimiteListaDocumentoCliente, ConstantsValues.LimiteListaDocumentoClientePorMinutoPadrao);
@@ -71,6 +73,8 @@ namespace AutoVia.Api.Extensions
                 RegistrarPoliticaPorIp(options, ConstantsValues.PoliticaLimiteCadastroEmpresa, limiteCadastroEmpresa, TimeSpan.FromHours(1));
                 RegistrarPoliticaPorIp(options, ConstantsValues.PoliticaLimiteLeituraPublica, limiteLeituraPublica, TimeSpan.FromMinutes(1));
                 RegistrarPoliticaPorIp(options, ConstantsValues.PoliticaLimiteEnvioFotoVeiculo, limiteEnvioFoto, TimeSpan.FromMinutes(1));
+                RegistrarPoliticaPorIp(options, ConstantsValues.PoliticaLimiteEnvioFotoCategoria, limiteEnvioFotoCategoria, TimeSpan.FromMinutes(1));
+                RegistrarPoliticaPorIp(options, ConstantsValues.PoliticaLimiteLeituraPublicaCategorias, limiteLeituraPublicaCategorias, TimeSpan.FromMinutes(1));
                 RegistrarPoliticaPorIp(options, ConstantsValues.PoliticaLimiteLeituraArquivo, limiteLeituraArquivo, TimeSpan.FromMinutes(1));
                 RegistrarPoliticaPorIp(options, ConstantsValues.PoliticaLimiteEnvioDocumentoCliente, limiteEnvioDocumento, TimeSpan.FromMinutes(1));
                 RegistrarPoliticaPorIp(options, ConstantsValues.PoliticaLimiteListaDocumentoCliente, limiteListaDocumento, TimeSpan.FromMinutes(1));

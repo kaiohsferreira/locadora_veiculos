@@ -63,8 +63,6 @@ export function Modal({
   const idDescricao = useId();
   const refDialogo = useRef<HTMLDialogElement>(null);
   const refConteudo = useRef<HTMLDivElement>(null);
-  /** Marca o fechamento feito pelo próprio componente, para não chamar aoFechar duas vezes. */
-  const refFechandoPeloComponente = useRef(false);
 
   useEffect(() => {
     const dialogo = refDialogo.current;
@@ -81,10 +79,7 @@ export function Modal({
     primeiroDoConteudo?.focus();
 
     return () => {
-      if (dialogo.open) {
-        refFechandoPeloComponente.current = true;
-        dialogo.close();
-      }
+      if (dialogo.open) dialogo.close();
       document.body.style.overflow = overflowAnterior;
       elementoAnterior?.focus();
     };
@@ -106,24 +101,25 @@ export function Modal({
     return () => dialogo.removeEventListener('click', aoClicarNoFundo);
   }, [aberto, fecharAoClicarFora, fechamentoBloqueado, aoFechar]);
 
-  /** Esc dispara "cancel" no diálogo nativo: quem fecha é o React, via aoFechar (salvo com o fechamento travado). */
+  /** Esc dispara "cancel" no diálogo nativo: quem fecha é o React, via aoFechar (salvo com o fechamento travado). Um "cancel" de diálogo aninhado não é deste modal e é ignorado. */
   function aoCancelar(evento: SyntheticEvent<HTMLDialogElement>) {
+    if (evento.target !== evento.currentTarget) return;
     evento.preventDefault();
     if (decidirFechamentoDialogo('esc', { fechamentoBloqueado, fecharAoClicarFora }) === 'fechar') aoFechar();
   }
 
   /**
-   * Fechamento feito pelo navegador: mantém o estado do React em sincronia. Com a trava ligada, o diálogo é reaberto em vez de
-   * avisar o fechamento (a ação em andamento não pode ser interrompida pela janela).
+   * "close" do diálogo. Decide pelo estado real na hora do evento: um "close" de diálogo aninhado, um diálogo que já saiu da
+   * página ou que está aberto (um fechamento atrasado que o próprio código já desfez) são ignorados; o que sobra foi o navegador
+   * que fechou, e então o diálogo reabre (com a trava) ou o aoFechar é chamado.
    */
-  function aoFecharNativo() {
-    if (refFechandoPeloComponente.current) {
-      refFechandoPeloComponente.current = false;
-      return;
-    }
+  function aoFecharNativo(evento: SyntheticEvent<HTMLDialogElement>) {
+    if (evento.target !== evento.currentTarget) return;
+    const dialogo = refDialogo.current;
+    if (!dialogo || !dialogo.isConnected || dialogo.open) return;
     const decisao = decidirFechamentoDialogo('nativo', { fechamentoBloqueado, fecharAoClicarFora });
     if (decisao === 'reabrir') {
-      refDialogo.current?.showModal();
+      dialogo.showModal();
       return;
     }
     aoFechar();

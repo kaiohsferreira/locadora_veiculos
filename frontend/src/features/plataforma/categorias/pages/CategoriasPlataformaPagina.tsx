@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Botao, EstadoErro, EstadoVazio, Modal, Paginacao, useAviso } from '@/components/ui';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { obterMensagemErro } from '@/lib/erros';
+import { aoFalharFotoCapa, criarControleNovaConsultaFoto } from '@/lib/fotosVeiculo';
+import { ErroApi } from '@/types/api';
 import {
   MENSAGEM_PLATAFORMA_ACAO_DESATIVAR,
   MENSAGEM_PLATAFORMA_BOTAO_CANCELAR,
@@ -11,12 +13,14 @@ import {
   MENSAGEM_PLATAFORMA_CONFIRMAR_TITULO,
   MENSAGEM_PLATAFORMA_DESCRICAO_CATEGORIAS,
   MENSAGEM_PLATAFORMA_ERRO_LISTA,
+  MENSAGEM_PLATAFORMA_ERRO_REATIVAR_NOME_DUPLICADO,
   MENSAGEM_PLATAFORMA_MENU,
   MENSAGEM_PLATAFORMA_SUCESSO_DESATIVADA,
   MENSAGEM_PLATAFORMA_SUCESSO_REATIVADA,
   MENSAGEM_PLATAFORMA_TITULO_CATEGORIAS,
   MENSAGEM_PLATAFORMA_VAZIO,
   MENSAGEM_PLATAFORMA_VAZIO_COM_FILTRO,
+  TEXTO_SERVIDOR_CATEGORIA_NOME_DUPLICADO,
 } from '@/lib/mensagens';
 import type { CategoriaPlataforma, SituacaoFiltroCategoria } from '@/types/plataforma';
 import { FiltroSituacaoCategorias } from '../componentes/FiltroSituacaoCategorias';
@@ -29,6 +33,17 @@ import {
   TAMANHO_PAGINA_CATEGORIAS,
   temFiltroCategorias,
 } from '../listagem/parametros';
+
+/**
+ * Aviso da reativação recusada. O 409 de nome repetido ganha a frase própria da reativação (a leitura é pelo texto do
+ * servidor); os demais erros seguem a mensagem pronta de `obterMensagemErro`.
+ */
+function mensagemErroReativar(erro: unknown): string {
+  if (erro instanceof ErroApi && erro.status === 409 && erro.mensagem === TEXTO_SERVIDOR_CATEGORIA_NOME_DUPLICADO) {
+    return MENSAGEM_PLATAFORMA_ERRO_REATIVAR_NOME_DUPLICADO;
+  }
+  return obterMensagemErro(erro);
+}
 
 /**
  * Categorias de veículos na área da plataforma (administrador geral, parte 1). Lista com as desativadas conforme o
@@ -44,6 +59,8 @@ export default function CategoriasPlataformaPagina() {
   const consulta = useCategoriasPlataforma(montarFiltroCategorias(pagina, situacao));
   const dados = consulta.data;
   const alterarSituacao = useAlterarSituacaoCategoria();
+  /** Uma consulta extra por visita quando alguma foto não abre (ver `aoFalharFotoCategoria`). */
+  const [controleFoto] = useState(criarControleNovaConsultaFoto);
 
   // Página além da última (ex.: a última linha saiu da lista de ativas): volta para a última existente. Feito durante o
   // render, como o React indica para estado derivado; não há efeito nem laço, pois a página passa a caber.
@@ -96,6 +113,21 @@ export default function CategoriasPlataformaPagina() {
     if (ativo === null || ativo === document.body) focarTituloSeGatilhoSaiu();
   }, [dados]);
 
+  /**
+   * Foto que não abre: refaz a consulta da lista uma vez por visita (o link assinado vence), e a gaveta lê a categoria
+   * de novo da lista. Nas falhas seguintes não há nova consulta: a miniatura mostra o erro.
+   */
+  function aoFalharFotoCategoria() {
+    aoFalharFotoCapa(controleFoto, () => void consulta.refetch());
+  }
+
+  /** A gaveta de edição mostra a categoria como está na lista agora (com a foto nova ou a troca), não o retrato da abertura. */
+  function modoAtualDaGaveta(modo: ModoPainelCategoria): ModoPainelCategoria {
+    if (modo.tipo === 'nova') return modo;
+    const atual = dados?.itens.find((item) => item.idCategoria === modo.categoria.idCategoria);
+    return atual === undefined ? modo : { tipo: 'edicao', categoria: atual };
+  }
+
   /** Qualquer mudança de filtro volta para a primeira página. */
   function alterarFiltro(novaSituacao: SituacaoFiltroCategoria) {
     setSituacao(novaSituacao);
@@ -144,7 +176,7 @@ export default function CategoriasPlataformaPagina() {
           aviso.sucesso(MENSAGEM_PLATAFORMA_SUCESSO_REATIVADA);
           focarTituloAposLista.current = !focarTituloSeGatilhoSaiu();
         },
-        onError: (erro) => aviso.erro(obterMensagemErro(erro)),
+        onError: (erro) => aviso.erro(mensagemErroReativar(erro)),
       },
     );
   }
@@ -234,7 +266,14 @@ export default function CategoriasPlataformaPagina() {
         <p className="text-texto-suave">{MENSAGEM_PLATAFORMA_CONFIRMAR_TEXTO}</p>
       </Modal>
 
-      {painel !== null && <PainelCategoria modo={painel} refGatilho={refGatilho} aoFechar={() => setPainel(null)} />}
+      {painel !== null && (
+        <PainelCategoria
+          modo={modoAtualDaGaveta(painel)}
+          refGatilho={refGatilho}
+          aoFechar={() => setPainel(null)}
+          aoFalharFoto={aoFalharFotoCategoria}
+        />
+      )}
     </div>
   );
 }

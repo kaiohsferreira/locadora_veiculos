@@ -429,7 +429,7 @@ namespace AutoVia.Tests.Api
     /// por fake e um controller de sondagem que expoe o IContextoEmpresa e as duas politicas. O token de cada
     /// funcionario sai com o id da empresa e o cargo que o teste informa; o servidor confere com o banco.
     /// </summary>
-    public sealed class ContextoEmpresaWebFactory : AutenticacaoWebFactory
+    public class ContextoEmpresaWebFactory : AutenticacaoWebFactory
     {
         private const string CpfAdminOperadora = "12345678909";
         private const string CpfAtendenteOperadora = "86288366757";

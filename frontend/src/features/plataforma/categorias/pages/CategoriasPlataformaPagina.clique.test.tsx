@@ -14,6 +14,7 @@ import {
   MENSAGEM_PLATAFORMA_BOTAO_SALVAR,
   MENSAGEM_PLATAFORMA_CONFIRMAR_TITULO,
   MENSAGEM_PLATAFORMA_ERRO_LISTA,
+  MENSAGEM_PLATAFORMA_ERRO_REATIVAR_NOME_DUPLICADO,
   MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR,
   MENSAGEM_PLATAFORMA_SUCESSO_DESATIVADA,
   MENSAGEM_PLATAFORMA_SUCESSO_REATIVADA,
@@ -253,7 +254,7 @@ describe('CategoriasPlataformaPagina em clique', () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Reativar categoria Sedan' }));
 
-    expect(await screen.findByText(TEXTO_SERVIDOR_CATEGORIA_NOME_DUPLICADO)).toBeTruthy();
+    expect(await screen.findByText(MENSAGEM_PLATAFORMA_ERRO_REATIVAR_NOME_DUPLICADO)).toBeTruthy();
   });
 
   it('reativar no filtro Desativadas: a linha some e o foco vai para o título, e não se perde', async () => {
@@ -483,7 +484,7 @@ describe('CategoriasPlataformaPagina em clique', () => {
 
     await user.click(botao);
 
-    expect(await screen.findByText(TEXTO_SERVIDOR_CATEGORIA_NOME_DUPLICADO)).toBeTruthy();
+    expect(await screen.findByText(MENSAGEM_PLATAFORMA_ERRO_REATIVAR_NOME_DUPLICADO)).toBeTruthy();
     expect(document.activeElement).toBe(botao);
     expect(botao.hasAttribute('aria-disabled')).toBe(false);
     await user.click(botao);

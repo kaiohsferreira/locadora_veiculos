@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Botao, Campo, Icone } from '@/components/ui';
@@ -27,10 +27,23 @@ export interface FormularioCategoriaProps {
   errosCampos: ErrosCamposCategoria;
   aoEnviar: (valores: ValoresFormulario) => void;
   aoCancelar: () => void;
+  /**
+   * Bloco da foto (ou a orientação da categoria nova), abaixo dos campos. Fica FORA do fieldset: o fieldset desabilita os
+   * controles filhos enquanto o formulário grava, e os botões da foto têm vida própria (envio na hora).
+   */
+  blocoFoto?: ReactNode;
 }
 
 /** Campos da categoria (nome, descrição e diária base) com as regras do servidor e os botões Cancelar e Salvar. */
-export function FormularioCategoria({ valoresIniciais, enviando, erroGeral, errosCampos, aoEnviar, aoCancelar }: FormularioCategoriaProps) {
+export function FormularioCategoria({
+  valoresIniciais,
+  enviando,
+  erroGeral,
+  errosCampos,
+  aoEnviar,
+  aoCancelar,
+  blocoFoto,
+}: FormularioCategoriaProps) {
   const {
     register,
     handleSubmit,
@@ -65,44 +78,47 @@ export function FormularioCategoria({ valoresIniciais, enviando, erroGeral, erro
 
   return (
     <form onSubmit={handleSubmit(aoEnviar)} noValidate className="flex min-h-0 flex-1 flex-col" aria-busy={enviando || undefined}>
-      <fieldset disabled={enviando} className="min-w-0 flex-1 space-y-4 overflow-y-auto border-0 px-6 py-4">
-        {erroGeral !== null && (
-          <div role="alert" className="flex items-start gap-2 rounded-lg bg-status-perigo-fundo p-3 text-corpo-denso text-status-perigo">
-            <Icone nome="error" tamanho={18} className="mt-0.5" />
-            <span>{erroGeral}</span>
-          </div>
-        )}
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <fieldset disabled={enviando} className="min-w-0 space-y-4 border-0 px-6 py-4">
+          {erroGeral !== null && (
+            <div role="alert" className="flex items-start gap-2 rounded-lg bg-status-perigo-fundo p-3 text-corpo-denso text-status-perigo">
+              <Icone nome="error" tamanho={18} className="mt-0.5" />
+              <span>{erroGeral}</span>
+            </div>
+          )}
 
-        <Campo
-          rotulo={MENSAGEM_PLATAFORMA_ROTULO_NOME}
-          obrigatorio
-          iconeInicial="label"
-          autoComplete="off"
-          data-foco-inicial
-          erro={errors.nome?.message}
-          {...register('nome')}
-        />
+          <Campo
+            rotulo={MENSAGEM_PLATAFORMA_ROTULO_NOME}
+            obrigatorio
+            iconeInicial="label"
+            autoComplete="off"
+            data-foco-inicial
+            erro={errors.nome?.message}
+            {...register('nome')}
+          />
 
-        <Campo
-          rotulo={MENSAGEM_PLATAFORMA_ROTULO_DESCRICAO}
-          iconeInicial="notes"
-          autoComplete="off"
-          erro={errors.descricao?.message}
-          {...register('descricao')}
-        />
+          <Campo
+            rotulo={MENSAGEM_PLATAFORMA_ROTULO_DESCRICAO}
+            iconeInicial="notes"
+            autoComplete="off"
+            erro={errors.descricao?.message}
+            {...register('descricao')}
+          />
 
-        <Campo
-          rotulo={MENSAGEM_PLATAFORMA_ROTULO_DIARIA}
-          obrigatorio
-          iconeInicial="payments"
-          mascara={mascararMoedaDigitada}
-          inputMode="numeric"
-          autoComplete="off"
-          dica={MENSAGEM_PLATAFORMA_AJUDA_DIARIA}
-          erro={errors.valorDiariaBase?.message}
-          {...register('valorDiariaBase')}
-        />
-      </fieldset>
+          <Campo
+            rotulo={MENSAGEM_PLATAFORMA_ROTULO_DIARIA}
+            obrigatorio
+            iconeInicial="payments"
+            mascara={mascararMoedaDigitada}
+            inputMode="numeric"
+            autoComplete="off"
+            dica={MENSAGEM_PLATAFORMA_AJUDA_DIARIA}
+            erro={errors.valorDiariaBase?.message}
+            {...register('valorDiariaBase')}
+          />
+        </fieldset>
+        {blocoFoto}
+      </div>
 
       <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-borda bg-steel-fundo px-6 py-4">
         <Botao variante="contorno" onClick={aoCancelar} disabled={enviando}>

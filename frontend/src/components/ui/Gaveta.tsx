@@ -110,8 +110,9 @@ export function Gaveta({
     return () => dialogo.removeEventListener('click', aoClicarNoFundo);
   }, [aoFechar, bloqueada]);
 
-  /** Esc: o React decide o fechamento (o navegador não fecha sozinho). */
+  /** Esc: o React decide o fechamento (o navegador não fecha sozinho). Um "cancel" de diálogo aninhado não é desta gaveta e é ignorado. */
   function aoCancelar(evento: SyntheticEvent<HTMLDialogElement>) {
+    if (evento.target !== evento.currentTarget) return;
     evento.preventDefault();
     if (!bloqueada) aoFechar();
   }

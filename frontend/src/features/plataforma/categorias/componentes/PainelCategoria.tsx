@@ -4,6 +4,7 @@ import {
   MENSAGEM_PLATAFORMA_BOTAO_NOVA,
   MENSAGEM_PLATAFORMA_FECHAR,
   MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR,
+  MENSAGEM_PLATAFORMA_FOTO_ORIENTACAO_NOVA,
   MENSAGEM_PLATAFORMA_SUCESSO_SALVA,
 } from '@/lib/mensagens';
 import type { CategoriaPlataforma } from '@/types/plataforma';
@@ -11,6 +12,7 @@ import { useCriarCategoria, useEditarCategoria } from '../hooks/useCategoriasPla
 import { interpretarErroCategoria, type ErrosCamposCategoria } from '../erros/mapeamentoErroCategoria';
 import { montarRequisicaoCategoria, valoresIniciaisCategoria } from '../formulario/conversaoCategoria';
 import type { FormularioCategoria as ValoresFormulario } from '../formulario/esquemaCategoria';
+import { BlocoFotoCategoria } from './BlocoFotoCategoria';
 import { FormularioCategoria } from './FormularioCategoria';
 
 /** O que a gaveta faz: criar uma categoria nova, ou editar a da linha informada. */
@@ -21,13 +23,16 @@ export interface PainelCategoriaProps {
   /** Botão que abriu a gaveta: recebe o foco de volta ao fechar. */
   refGatilho: MutableRefObject<HTMLElement | null>;
   aoFechar: () => void;
+  /** A imagem da foto não abriu: a tela refaz a consulta da lista (uma vez por visita). Só a edição usa. */
+  aoFalharFoto: () => void;
 }
 
 /**
  * Gaveta de nova categoria e de editar, com o envio. Fica montada só enquanto está aberta. Erro de nome repetido vai
- * para o campo Nome e a gaveta continua aberta; os demais erros vão para o aviso no topo do formulário.
+ * para o campo Nome e a gaveta continua aberta; os demais erros vão para o aviso no topo do formulário. Na edição, abaixo
+ * dos campos, o bloco da foto; na categoria nova, só a frase de que a foto vem depois de salvar.
  */
-export function PainelCategoria({ modo, refGatilho, aoFechar }: PainelCategoriaProps) {
+export function PainelCategoria({ modo, refGatilho, aoFechar, aoFalharFoto }: PainelCategoriaProps) {
   const aviso = useAviso();
   const criar = useCriarCategoria();
   const editar = useEditarCategoria();
@@ -82,6 +87,13 @@ export function PainelCategoria({ modo, refGatilho, aoFechar }: PainelCategoriaP
         errosCampos={errosCampos}
         aoEnviar={enviar}
         aoCancelar={fechar}
+        blocoFoto={
+          modo.tipo === 'edicao' ? (
+            <BlocoFotoCategoria categoria={modo.categoria} aoFalharImagem={aoFalharFoto} />
+          ) : (
+            <p className="border-t border-borda px-6 py-4 text-legenda text-texto-suave">{MENSAGEM_PLATAFORMA_FOTO_ORIENTACAO_NOVA}</p>
+          )
+        }
       />
     </Gaveta>
   );

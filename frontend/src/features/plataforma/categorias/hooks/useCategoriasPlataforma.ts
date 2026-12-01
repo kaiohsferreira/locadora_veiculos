@@ -35,7 +35,7 @@ export function useCategoriasPlataforma(
  * Depois de criar, editar, desativar ou reativar: a lista da plataforma e a lista pública de categorias (página inicial
  * e filtros) são invalidadas, para nenhuma das duas mostrar a situação antiga.
  */
-function invalidarCategorias(queryClient: QueryClient): Promise<unknown> {
+export function invalidarCategorias(queryClient: QueryClient): Promise<unknown> {
   return Promise.all([
     queryClient.invalidateQueries({ queryKey: [CHAVE_PLATAFORMA_CATEGORIAS] }),
     queryClient.invalidateQueries({ queryKey: [CHAVE_CATEGORIAS] }),

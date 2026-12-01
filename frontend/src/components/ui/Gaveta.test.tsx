@@ -1,6 +1,10 @@
-import { describe, expect, it } from 'vitest';
+// @vitest-environment jsdom
+import '@/test/clique';
+import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Gaveta } from './Gaveta';
+import { Modal } from './Modal';
 
 function renderizar(bloqueada: boolean): string {
   return renderToStaticMarkup(
@@ -90,6 +94,79 @@ describe('Gaveta (casco compartilhado)', () => {
     const html = renderizar(false);
     expect(html).toMatch(/<\/h2><\/div><button/);
     expect(html).not.toContain('min-w-0 flex-col');
+  });
+});
+
+describe('Gaveta com diálogo aninhado (Esc)', () => {
+  /** Os diálogos na ordem do documento: a gaveta primeiro, o de dentro depois. */
+  function diálogos(): HTMLDialogElement[] {
+    return Array.from(document.querySelectorAll('dialog'));
+  }
+
+  function cancelar(diálogo: HTMLDialogElement): void {
+    fireEvent(diálogo, new Event('cancel', { cancelable: true }));
+  }
+
+  it('Esc na gaveta sozinha fecha a gaveta', () => {
+    const aoFecharGaveta = vi.fn();
+    render(
+      <Gaveta titulo="Editar" icone="edit" bloqueada={false} aoFechar={aoFecharGaveta} refGatilho={{ current: null }} rotuloFechar="Fechar gaveta">
+        <p>conteúdo</p>
+      </Gaveta>,
+    );
+
+    cancelar(diálogos()[0]);
+
+    expect(aoFecharGaveta).toHaveBeenCalledTimes(1);
+  });
+
+  it('Esc no diálogo de dentro fecha só o de dentro: a gaveta não é avisada', () => {
+    const aoFecharGaveta = vi.fn();
+    const aoFecharInterno = vi.fn();
+    render(
+      <Gaveta titulo="Editar" icone="edit" bloqueada={false} aoFechar={aoFecharGaveta} refGatilho={{ current: null }} rotuloFechar="Fechar gaveta">
+        <Modal aberto titulo="Confirmar" aoFechar={aoFecharInterno}>
+          <p>dentro</p>
+        </Modal>
+      </Gaveta>,
+    );
+
+    cancelar(diálogos()[1]);
+
+    expect(aoFecharInterno).toHaveBeenCalledTimes(1);
+    expect(aoFecharGaveta).not.toHaveBeenCalled();
+  });
+
+  it('Esc no diálogo de fora (a própria gaveta) continua fechando a gaveta, com o de dentro aberto', () => {
+    const aoFecharGaveta = vi.fn();
+    const aoFecharInterno = vi.fn();
+    render(
+      <Gaveta titulo="Editar" icone="edit" bloqueada={false} aoFechar={aoFecharGaveta} refGatilho={{ current: null }} rotuloFechar="Fechar gaveta">
+        <Modal aberto titulo="Confirmar" aoFechar={aoFecharInterno}>
+          <p>dentro</p>
+        </Modal>
+      </Gaveta>,
+    );
+
+    cancelar(diálogos()[0]);
+
+    expect(aoFecharGaveta).toHaveBeenCalledTimes(1);
+    expect(aoFecharInterno).not.toHaveBeenCalled();
+  });
+
+  it('guarda de regressão: um close vindo do diálogo de dentro, com a gaveta aberta, não chama o aoFechar da gaveta', () => {
+    const aoFecharGaveta = vi.fn();
+    render(
+      <Gaveta titulo="Editar" icone="edit" bloqueada={false} aoFechar={aoFecharGaveta} refGatilho={{ current: null }} rotuloFechar="Fechar gaveta">
+        <Modal aberto titulo="Confirmar" aoFechar={() => undefined}>
+          <p>dentro</p>
+        </Modal>
+      </Gaveta>,
+    );
+
+    fireEvent(diálogos()[1], new Event('close'));
+
+    expect(aoFecharGaveta).not.toHaveBeenCalled();
   });
 });
 

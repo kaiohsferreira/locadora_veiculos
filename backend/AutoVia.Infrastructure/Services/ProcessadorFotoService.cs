@@ -51,7 +51,16 @@ namespace AutoVia.Infrastructure.Services
         /// a fila cheia e a espera estourada saem como LimiteExcedidoException (sem log); qualquer outra falha, inclusive o
         /// cancelamento, e registrada com ErroProcessarFotoVeiculo e relancada.
         /// </summary>
-        public async Task<FotoProcessada> ProcessarAsync(byte[]? conteudo, string? contentType, CancellationToken cancellationToken)
+        public Task<FotoProcessada> ProcessarAsync(byte[]? conteudo, string? contentType, CancellationToken cancellationToken)
+        {
+            return ProcessarAsync(conteudo, contentType, ConstantsValues.LadoMaximoFotoVeiculoPixels, cancellationToken);
+        }
+
+        /// <summary>
+        /// Mesmo processamento, com o lado maior da saida informado. Recusas, fila e registro de falha sao os mesmos do metodo de
+        /// lado padrao (que apenas repassa com o lado do veiculo, sem try proprio).
+        /// </summary>
+        public async Task<FotoProcessada> ProcessarAsync(byte[]? conteudo, string? contentType, int ladoMaximoPixels, CancellationToken cancellationToken)
         {
             try
             {
@@ -66,7 +75,7 @@ namespace AutoVia.Infrastructure.Services
                 try
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    return Processar(fotoBytes);
+                    return Processar(fotoBytes, ladoMaximoPixels);
                 }
                 finally
                 {
@@ -141,7 +150,7 @@ namespace AutoVia.Infrastructure.Services
         /// Decodifica e recodifica a imagem. A decodificacao sai na menor escala reduzida que ainda cobre a saida
         /// (EscolherDimensoesDeDecodificacao). Todos os objetos nativos saem por using, inclusive nos caminhos de erro.
         /// </summary>
-        private static FotoProcessada Processar(byte[] fotoBytes)
+        private static FotoProcessada Processar(byte[] fotoBytes, int ladoMaximoPixels)
         {
             using SKData dadosOriginais = SKData.CreateCopy(fotoBytes);
             using SKCodec? codec = SKCodec.Create(dadosOriginais);
@@ -164,7 +173,7 @@ namespace AutoVia.Infrastructure.Services
             (int larguraSaida, int alturaSaida) = RegrasVeiculoFoto.CalcularDimensoesDeSaida(
                 larguraOrientada,
                 alturaOrientada,
-                ConstantsValues.LadoMaximoFotoVeiculoPixels);
+                ladoMaximoPixels);
 
             // Decodifica so depois da conferencia do cabecalho, na menor escala que cobre a saida. JPEG cortado devolve imagem parcial sem erro: o resultado do codec decide.
             SKSizeI dimensoesDecodificacao = EscolherDimensoesDeDecodificacao(codec, larguraSaida, alturaSaida);

@@ -56,9 +56,16 @@ namespace AutoVia.Tests.Fakes
         /// <summary>Quando verdadeiro, EnviarAsync lanca IntegrationException (falha do armazenamento, como o gateway real: vira 502).</summary>
         public bool FalharEnvioIntegracao { get; set; }
 
+        /// <summary>Ordem de todas as chamadas de envio e remocao, como "enviar:chave" e "remover:chave" (prova a ordem do servico).</summary>
+        public List<string> Sequencia { get; } = new List<string>();
+
+        /// <summary>Chave cuja remocao falha com a falha de integracao (as outras remocoes funcionam). Nulo = nenhuma.</summary>
+        public string? ChaveQueFalhaNaRemocao { get; set; }
+
         public Task<ArquivoArmazenado> EnviarAsync(string chave, byte[] conteudo, string contentType, CancellationToken cancellationToken = default)
         {
             UploadCount++;
+            Sequencia.Add("enviar:" + chave);
             UploadKeys.Add(chave);
             UploadConteudos.Add(conteudo);
             UploadContentTypes.Add(contentType);
@@ -111,9 +118,11 @@ namespace AutoVia.Tests.Fakes
         public Task RemoverAsync(string chave, CancellationToken cancellationToken = default)
         {
             DeleteCount++;
+            Sequencia.Add("remover:" + chave);
             RemoveKeys.Add(chave);
             UltimoTokenRemocao = cancellationToken;
             if (FalharRemocao) throw new IntegrationException(ConstantsIntegration.Armazenamento, ConstantsMessage.ErroArmazenamentoRemover);
+            if (chave == ChaveQueFalhaNaRemocao) throw new IntegrationException(ConstantsIntegration.Armazenamento, ConstantsMessage.ErroArmazenamentoRemover);
             _objetos.Remove(chave);
             return Task.CompletedTask;
         }

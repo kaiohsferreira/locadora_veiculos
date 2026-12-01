@@ -443,7 +443,7 @@ namespace AutoVia.Tests.Frota
             IMapper mapper = configuracao.CreateMapper();
             ContextoEmpresa contexto = new ContextoEmpresa(log);
             contexto.Definir(IdEmpresaDeTeste, IdFuncionarioDeTeste, CargoFuncionario.ADMINISTRADOR, true);
-            CategoriaService servico = new CategoriaService(repositorio, mapper, log, contexto);
+            CategoriaService servico = new CategoriaService(repositorio, mapper, log, contexto, new FotoCategoriaService(new FakeArmazenamentoGateway(), log));
 
             return servico;
         }

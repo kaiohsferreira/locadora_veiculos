@@ -19,6 +19,7 @@ namespace AutoVia.Infrastructure.Persistence.Configurations
             builder.Property(x => x.Nome).IsRequired(true).HasMaxLength(50);
             builder.Property(x => x.Descricao).IsRequired(false).HasMaxLength(200);
             builder.Property(x => x.ValorDiariaBase).IsRequired(true).HasPrecision(10, 2);
+            builder.Property(x => x.ChaveFoto).IsRequired(false).HasMaxLength(200);
 
             builder.HasIndex(x => x.Nome).HasDatabaseName("idx_categoria_nome");
 

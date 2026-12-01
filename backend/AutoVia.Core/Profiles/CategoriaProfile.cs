@@ -19,18 +19,24 @@ namespace AutoVia.Core.Profiles
                 .ForMember(dest => dest.CreatedAt, opt => opt.Ignore())
                 .ForMember(dest => dest.UpdatedAt, opt => opt.Ignore())
                 .ForMember(dest => dest.DisabledAt, opt => opt.Ignore())
-                .ForMember(dest => dest.Veiculos, opt => opt.Ignore());
+                .ForMember(dest => dest.Veiculos, opt => opt.Ignore())
+                .ForMember(dest => dest.ChaveFoto, opt => opt.Ignore());
 
-            // Entidade -> VO de retorno, com o valor formatado em moeda.
+            // Entidade -> VO de retorno, com o valor formatado em moeda. A foto (URL assinada e erro) nao vem da entidade:
+            // o FotoCategoriaService preenche depois. A chave da foto nunca sai.
             CreateMap<Categoria, ReturnCategoriaVO>()
-                .ForMember(dest => dest.ValorDiariaBaseStr, opt => opt.MapFrom(src => StaticMethods.FormateToMonetary(src.ValorDiariaBase)));
+                .ForMember(dest => dest.ValorDiariaBaseStr, opt => opt.MapFrom(src => StaticMethods.FormateToMonetary(src.ValorDiariaBase)))
+                .ForMember(dest => dest.FotoCategoria, opt => opt.Ignore())
+                .ForMember(dest => dest.ErroFotoCategoria, opt => opt.Ignore());
 
             // Entidade -> VO de retorno da plataforma: os campos da categoria, a situacao e o valor formatado. A quantidade
-            // de veiculos ativos nao vem da entidade: o servico preenche depois de contar.
+            // de veiculos ativos nao vem da entidade: o servico preenche depois de contar. A foto segue o mesmo caminho.
             CreateMap<Categoria, ReturnCategoriaPlataformaVO>()
                 .ForMember(dest => dest.ValorDiariaBaseStr, opt => opt.MapFrom(src => StaticMethods.FormateToMonetary(src.ValorDiariaBase)))
                 .ForMember(dest => dest.Ativa, opt => opt.MapFrom(src => src.DisabledAt == null))
-                .ForMember(dest => dest.TotalVeiculosAtivos, opt => opt.Ignore());
+                .ForMember(dest => dest.TotalVeiculosAtivos, opt => opt.Ignore())
+                .ForMember(dest => dest.FotoCategoria, opt => opt.Ignore())
+                .ForMember(dest => dest.ErroFotoCategoria, opt => opt.Ignore());
         }
     }
 }

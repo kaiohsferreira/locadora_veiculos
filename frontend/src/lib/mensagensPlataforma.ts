@@ -63,7 +63,7 @@ export const MENSAGEM_PLATAFORMA_AJUDA_DIARIA = 'Valor de referência. O preço 
 
 export const MENSAGEM_PLATAFORMA_CONFIRMAR_TITULO = 'Desativar categoria';
 export const MENSAGEM_PLATAFORMA_CONFIRMAR_TEXTO =
-  'Desativar esta categoria? Ela deixa de aparecer na página inicial, na busca e no cadastro de veículos.';
+  'Desativar esta categoria? Ela deixa de aparecer na página inicial, na busca e no cadastro de veículos. Você pode reativar depois.';
 
 // Sucessos ---------------------------------------------------------------------------
 
@@ -71,9 +71,25 @@ export const MENSAGEM_PLATAFORMA_SUCESSO_SALVA = 'Categoria salva.';
 export const MENSAGEM_PLATAFORMA_SUCESSO_DESATIVADA = 'Categoria desativada.';
 export const MENSAGEM_PLATAFORMA_SUCESSO_REATIVADA = 'Categoria reativada.';
 
+// Foto da categoria (parte 2) -------------------------------------------------------------
+
+/** Textos novos da foto da categoria, na lista aprovada pelo dono do projeto (plano P6 a P9). */
+export const MENSAGEM_PLATAFORMA_FOTO_TITULO = 'Foto da categoria';
+export const MENSAGEM_PLATAFORMA_FOTO_ENVIAR = 'Enviar foto';
+export const MENSAGEM_PLATAFORMA_FOTO_TROCAR = 'Trocar foto';
+export const MENSAGEM_PLATAFORMA_FOTO_REMOVER = 'Remover foto';
+export const MENSAGEM_PLATAFORMA_FOTO_FORMATO = 'JPG ou PNG até 10 MB';
+export const MENSAGEM_PLATAFORMA_FOTO_SEM = 'Sem foto, a página inicial mostra o ícone padrão.';
+export const MENSAGEM_PLATAFORMA_FOTO_ATUALIZADA = 'Foto atualizada.';
+export const MENSAGEM_PLATAFORMA_FOTO_REMOVIDA = 'Foto removida.';
+export const MENSAGEM_PLATAFORMA_FOTO_ORIENTACAO_NOVA = 'Salve a categoria e abra Editar para enviar a foto.';
+
 // Erros da tela -----------------------------------------------------------------------
 
 export const MENSAGEM_PLATAFORMA_ERRO_LISTA = 'Não foi possível carregar as categorias.';
+/** Reativação recusada porque outra categoria ativa já usa o nome (a leitura é pelo texto do 409, como na parte 1). */
+export const MENSAGEM_PLATAFORMA_ERRO_REATIVAR_NOME_DUPLICADO =
+  'Não é possível reativar: já existe uma categoria ativa com este nome.';
 
 // Textos do servidor (ConstantsMessage.cs, classe ConstantsMessage) -------------------
 

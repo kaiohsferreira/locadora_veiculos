@@ -388,6 +388,68 @@ namespace AutoVia.Infrastructure.Repositories
             }
         }
 
+        /// <summary>
+        /// Gravacao condicionada da chave da foto: um UPDATE so na categoria ativa cuja ChaveFoto e a chaveEsperada (nulo compara com
+        /// IS NULL), com UpdatedAt = DateTime.Now. Devolve true somente se alterou exatamente 1 linha. Nenhuma consulta de empresa:
+        /// a categoria e global.
+        /// </summary>
+        public async Task<bool> AtualizarChaveFotoSeIgualAsync(int idCategoria, string? chaveEsperada, string? chaveNova)
+        {
+            try
+            {
+                DateTime agora = DateTime.Now;
+                IQueryable<Categoria> consulta = _db.Categorias
+                    .Where(x => x.IdCategoria == idCategoria && x.DisabledAt == null);
+
+                if (chaveEsperada == null)
+                {
+                    consulta = consulta.Where(x => x.ChaveFoto == null);
+                }
+                else
+                {
+                    consulta = consulta.Where(x => x.ChaveFoto == chaveEsperada);
+                }
+
+                int linhas = await consulta
+                    .ExecuteUpdateAsync(atualizacao => atualizacao
+                        .SetProperty(x => x.ChaveFoto, chaveNova)
+                        .SetProperty(x => x.UpdatedAt, agora));
+
+                return linhas == 1;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroGravarFotoCategoria, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Zera a chave da foto removida: UPDATE condicionado so ao id e a chaveRemovida. Nao exige categoria ativa, para que uma
+        /// desativacao no meio da remocao nao deixe a chave apontando para o objeto apagado. UpdatedAt e calculado antes da consulta.
+        /// Devolve true somente se alterou 1 linha. Nenhuma consulta de empresa: a categoria e global.
+        /// </summary>
+        public async Task<bool> ZerarChaveFotoSeIgualWithDisabledsAsync(int idCategoria, string chaveRemovida)
+        {
+            try
+            {
+                DateTime agora = DateTime.Now;
+
+                int linhas = await _db.Categorias
+                    .Where(x => x.IdCategoria == idCategoria && x.ChaveFoto == chaveRemovida)
+                    .ExecuteUpdateAsync(atualizacao => atualizacao
+                        .SetProperty(x => x.ChaveFoto, (string?)null)
+                        .SetProperty(x => x.UpdatedAt, agora));
+
+                return linhas == 1;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroGravarFotoCategoria, GetType().ToString());
+                throw;
+            }
+        }
+
         /// <summary>Filtro da situacao: TODAS sem filtro, ATIVAS so ativas, DESATIVADAS so desativadas.</summary>
         private IQueryable<Categoria> ConsultaPorSituacao(SituacaoCategoriaFiltro situacao)
         {

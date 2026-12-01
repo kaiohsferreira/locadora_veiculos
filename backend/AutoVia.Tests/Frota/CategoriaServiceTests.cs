@@ -296,7 +296,7 @@ namespace AutoVia.Tests.Frota
         {
             MapperConfiguration configuracao = new MapperConfiguration(cfg => cfg.AddProfile<CategoriaProfile>(), NullLoggerFactory.Instance);
             IMapper mapper = configuracao.CreateMapper();
-            CategoriaService servico = new CategoriaService(repositorio, mapper, log, new ContextoEmpresa(log));
+            CategoriaService servico = new CategoriaService(repositorio, mapper, log, new ContextoEmpresa(log), new FotoCategoriaService(new FakeArmazenamentoGateway(), log));
 
             return servico;
         }
@@ -306,7 +306,7 @@ namespace AutoVia.Tests.Frota
             MapperConfiguration configuracao = new MapperConfiguration(cfg => cfg.AddProfile<CategoriaProfile>(), NullLoggerFactory.Instance);
             IMapper mapper = configuracao.CreateMapper();
             FakeLogService log = new FakeLogService();
-            CategoriaService servico = new CategoriaService(repositorio, mapper, log, new ContextoEmpresa(log));
+            CategoriaService servico = new CategoriaService(repositorio, mapper, log, new ContextoEmpresa(log), new FotoCategoriaService(new FakeArmazenamentoGateway(), log));
 
             return servico;
         }

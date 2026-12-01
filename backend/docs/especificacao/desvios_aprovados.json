@@ -486,5 +486,18 @@
     },
     "regra_no_servico": "a identidade de uma multa e (provedor_multa, ambiente_multa, identificador_provedor); infracao ja lancada nao entra de novo; a mesma identidade com valor, descricao, codigo ou data e hora diferentes recusa com 409; multa da locacao sem identificador, provedor, ambiente ou data e hora recusa a consulta com 409 (ErroMultasLocacaoIdentidade)",
     "nao_muda": "demais tabelas, colunas e CHECKs; nenhum CHECK, FK ou indice novo; nenhum indice unico; nenhuma linha existente muda; a migration so acrescenta as cinco colunas (o Down so as remove); as cobrancas antigas ficam com as cinco colunas nulas"
+  },
+  "categoria_foto": {
+    "aprovado_por": "dono do projeto (plano da area do administrador geral, fatia 1, parte 2)",
+    "migration": ["20261201165948_AdicionarFotoCategoria"],
+    "cobre": ["coluna:categoria.chave_foto"],
+    "data": "2026-12-01",
+    "tarefa": "Area do administrador geral, fatia 1, parte 2: foto da categoria",
+    "motivo": "Uma foto por categoria guardada como a chave do objeto no armazenamento. A especificacao nao tem essa coluna.",
+    "colunas_novas": {
+      "categoria.chave_foto": "VARCHAR(200) NULL (chave do objeto da foto da categoria: categorias/{id}/foto/{guid}.jpg; nunca sai em resposta)"
+    },
+    "regra_no_servico": "uma foto por categoria. Envio: le a chave atual, processa, envia o objeto novo e grava a chave nova com UPDATE condicionado a categoria ativa e a chave lida (chave nula compara com IS NULL). Se nenhuma linha muda, relê a categoria: inexistente ou desativada desfaz o envio (remove o objeto novo) e responde 404; se a chave mudou, tenta de novo com a chave lida agora, no maximo 3 tentativas; estourado, desfaz e responde 409. Gravado, remove o objeto que estava na chave lida por ultimo (falha so registra). Falha depois de tentar gravar: relê a categoria (inclusive desativada); so desfaz o objeto novo se a releitura deu certo e a chave gravada nao e a nova; se a chave gravada ja e a nova, ou se a releitura falhar, mantem o objeto e registra com o id da categoria; relanca a excecao original. Falha ao desfazer so registra, com o id da categoria, sem chave e sem URL. Remocao: a categoria precisa estar ativa (senao 404); apaga o objeto primeiro (falha = 502, chave intacta) e zera a chave com UPDATE condicionado so ao id e a chave removida (sem exigir categoria ativa); se a zeragem nao alterou nenhuma linha (troca no meio), responde 204 e registra informativo com o id da categoria",
+    "nao_muda": "demais tabelas, colunas e CHECKs; nenhum CHECK, FK ou indice novo; nenhum indice unico; nenhuma linha existente muda; a migration so acrescenta a coluna (o Down so a remove)"
   }
 }

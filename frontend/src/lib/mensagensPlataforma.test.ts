@@ -3,6 +3,17 @@ import {
   mensagemCategoriaDescricaoTamanho,
   mensagemCategoriaNomeTamanho,
   mensagemPlataformaAcaoCategoria,
+  MENSAGEM_PLATAFORMA_CONFIRMAR_TEXTO,
+  MENSAGEM_PLATAFORMA_ERRO_REATIVAR_NOME_DUPLICADO,
+  MENSAGEM_PLATAFORMA_FOTO_ATUALIZADA,
+  MENSAGEM_PLATAFORMA_FOTO_ENVIAR,
+  MENSAGEM_PLATAFORMA_FOTO_FORMATO,
+  MENSAGEM_PLATAFORMA_FOTO_ORIENTACAO_NOVA,
+  MENSAGEM_PLATAFORMA_FOTO_REMOVER,
+  MENSAGEM_PLATAFORMA_FOTO_REMOVIDA,
+  MENSAGEM_PLATAFORMA_FOTO_SEM,
+  MENSAGEM_PLATAFORMA_FOTO_TITULO,
+  MENSAGEM_PLATAFORMA_FOTO_TROCAR,
   TEXTO_SERVIDOR_CATEGORIA_DESCRICAO_TAMANHO,
   TEXTO_SERVIDOR_CATEGORIA_EM_USO,
   TEXTO_SERVIDOR_CATEGORIA_NAO_ENCONTRADA,
@@ -38,6 +49,43 @@ describe('mensagens com limite (mesma frase do servidor)', () => {
   it('o nome e a descrição trazem o limite no lugar de {0}', () => {
     expect(mensagemCategoriaNomeTamanho(50)).toBe('O nome da categoria deve ter no máximo 50 caracteres.');
     expect(mensagemCategoriaDescricaoTamanho(200)).toBe('A descrição da categoria deve ter no máximo 200 caracteres.');
+  });
+});
+
+describe('textos aprovados da foto da categoria (parte 2)', () => {
+  it('são exatamente os da lista aprovada', () => {
+    expect([
+      MENSAGEM_PLATAFORMA_FOTO_TITULO,
+      MENSAGEM_PLATAFORMA_FOTO_ENVIAR,
+      MENSAGEM_PLATAFORMA_FOTO_TROCAR,
+      MENSAGEM_PLATAFORMA_FOTO_REMOVER,
+      MENSAGEM_PLATAFORMA_FOTO_FORMATO,
+      MENSAGEM_PLATAFORMA_FOTO_SEM,
+      MENSAGEM_PLATAFORMA_FOTO_ATUALIZADA,
+      MENSAGEM_PLATAFORMA_FOTO_REMOVIDA,
+      MENSAGEM_PLATAFORMA_FOTO_ORIENTACAO_NOVA,
+    ]).toEqual([
+      'Foto da categoria',
+      'Enviar foto',
+      'Trocar foto',
+      'Remover foto',
+      'JPG ou PNG até 10 MB',
+      'Sem foto, a página inicial mostra o ícone padrão.',
+      'Foto atualizada.',
+      'Foto removida.',
+      'Salve a categoria e abra Editar para enviar a foto.',
+    ]);
+  });
+});
+
+describe('textos aprovados em 01/12 (desativar e reativar)', () => {
+  it('a confirmação de desativar e a reativação recusada são exatamente os da aprovação', () => {
+    expect(MENSAGEM_PLATAFORMA_CONFIRMAR_TEXTO).toBe(
+      'Desativar esta categoria? Ela deixa de aparecer na página inicial, na busca e no cadastro de veículos. Você pode reativar depois.',
+    );
+    expect(MENSAGEM_PLATAFORMA_ERRO_REATIVAR_NOME_DUPLICADO).toBe(
+      'Não é possível reativar: já existe uma categoria ativa com este nome.',
+    );
   });
 });
 

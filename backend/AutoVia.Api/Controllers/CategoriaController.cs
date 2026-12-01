@@ -6,6 +6,7 @@ using AutoVia.Helpers;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace AutoVia.Api.Controllers
 {
@@ -33,8 +34,11 @@ namespace AutoVia.Api.Controllers
         /// </summary>
         [HttpGet]
         [AllowAnonymous]
+        [EnableRateLimiting(ConstantsValues.PoliticaLimiteLeituraPublicaCategorias)]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         [ProducesResponseType(typeof(PaginaVO<ReturnCategoriaVO>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
         public async Task<IActionResult> GetAll([FromQuery] FiltroPaginacaoVO filtro)
         {
             try
@@ -63,8 +67,11 @@ namespace AutoVia.Api.Controllers
         /// </summary>
         [HttpGet("{id:int}")]
         [AllowAnonymous]
+        [EnableRateLimiting(ConstantsValues.PoliticaLimiteLeituraPublicaCategorias)]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         [ProducesResponseType(typeof(ReturnCategoriaVO), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
         public async Task<IActionResult> GetById(int id)
         {
             try

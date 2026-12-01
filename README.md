@@ -76,6 +76,7 @@ As demais chaves são opcionais, exceto quando a coluna diz o contrário:
 | `Autenticacao:Recuperacao:UrlPublicaFront` | Endereço do front no link do e-mail de redefinição (`/redefinir-senha#token=...`) | Não. Padrão `http://localhost:5173`. Fora de Development precisa ser `https` e não pode ser localhost | `https://site.exemplo.com` |
 | `Autenticacao:Recuperacao:ValidadeMinutos`, `LimitePorHora`, `TempoMinimoRespostaMs` | Validade do link (30 min), pedidos por hora (3) e tempo mínimo de resposta (400 ms) | Não (padrões) | padrões do `appsettings.json` |
 | `Autenticacao:LimitePublicoPorMinuto`, `Clientes:*`, `Veiculos:*`, `Armazenamento:LimiteLeituraPorMinuto` | Limites de requisição das rotas públicas | Não (padrões no `appsettings.json`) | padrões do `appsettings.json` |
+| `Categorias:LimiteLeituraPublicaPorMinuto`, `Categorias:LimiteEnvioFotoPorMinuto` | Limites, por minuto e por IP, das leituras públicas de categoria e do envio e da remoção da foto da categoria | Não. Sem a chave, com zero ou com valor negativo, valem os padrões: 60 e 20 | `60`, `20` |
 | `Locadoras:CadastroPublicoHabilitado` | Liga o cadastro público de locadora. Com `false`, a rota responde 404 | Não. Padrão `false` | `false` |
 
 **Integrações no banco (login com Google e provedores).** Essas configurações não ficam no `appsettings`. Elas moram nas tabelas `integration` e `integration_setting` do banco, e a API guarda cada uma em cache por 5 minutos. Os valores `DEFINIR_NO_BANCO` fazem a chamada falhar com a mensagem da integração que falta a chave. Para o login real com Google, faça as duas trocas no mesmo passo, na integração `GOOGLE`: a chave `provedor` de `FAKE` para `GOOGLE` e a chave `client_id` com o Client ID (ele é público, sem segredo). Depois confira os dois valores no banco. O front pega o Client ID pela própria API (`GET /api/auth/google/configuracao`).
@@ -100,7 +101,7 @@ dotnet tool restore
 dotnet dotnet-ef database update --project AutoVia.Infrastructure --startup-project AutoVia.Api
 ```
 
-`dotnet tool restore` instala o `dotnet-ef` local (versão fixada em `backend/dotnet-tools.json`). São 25 migrations, na pasta `backend/AutoVia.Infrastructure/Migrations`. Elas criam as tabelas, inserem as integrações (seed), criam a empresa operadora inicial e deixam o armazenamento no provedor de pasta (`DISCO_LOCAL`). Migration já aplicada não é editada; uma correção vira migration nova.
+`dotnet tool restore` instala o `dotnet-ef` local (versão fixada em `backend/dotnet-tools.json`). São 26 migrations, na pasta `backend/AutoVia.Infrastructure/Migrations`. Elas criam as tabelas, inserem as integrações (seed), criam a empresa operadora inicial e deixam o armazenamento no provedor de pasta (`DISCO_LOCAL`). Migration já aplicada não é editada; uma correção vira migration nova.
 
 > Quem configurou a API por variável de ambiente (passo 3) precisa da variável `ConnectionStrings__AutoViaConnection` definida também neste terminal. O `dotnet ef` sobe a API para ler a configuração, e só o parâmetro `--connection` não basta.
 
