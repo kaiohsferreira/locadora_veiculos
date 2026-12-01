@@ -38,6 +38,10 @@ export interface ReturnCustoResultadoFrotaVO {
   ticketMedioLocacao: number | null;
   ticketMedioLocacaoStr: string;
   quantidadeLocacoesFaturadas: number | null;
+  /** Diárias contratadas, em média por locação faturada. Nulo quando valores não são visíveis ou não há locação faturada. */
+  duracaoMediaDiarias: number | null;
+  /** Mesmo número em pt-BR, com uma casa (ex.: "4,2"). Vazio quando nulo. Sem a palavra "diárias" (o texto fica no front). */
+  duracaoMediaDiariasStr: string;
   custoTotal: number;
   custoTotalStr: string;
   custoPreventiva: number;

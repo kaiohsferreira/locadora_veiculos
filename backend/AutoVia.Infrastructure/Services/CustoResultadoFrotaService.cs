@@ -46,7 +46,8 @@ namespace AutoVia.Infrastructure.Services
 
         /// <summary>
         /// Periodo (informado ou padrao) e periodo anterior de mesma duracao; custo por tipo, ordens encerradas e abertas, frota e
-        /// tempo medio; e, so com permissao, o recebido por origem nos dois periodos. Falha de consulta vira 500 (detalhe so no log).
+        /// tempo medio; e, so com permissao, o recebido por origem nos dois periodos e a duracao media das locacoes recebidas no
+        /// periodo atual. Falha de consulta vira 500 (detalhe so no log).
         /// </summary>
         public async Task<ReturnCustoResultadoFrotaVO> ObterCustoResultadoAsync(FiltroPainelFinanceiroVO filtro)
         {
@@ -83,6 +84,7 @@ namespace AutoVia.Infrastructure.Services
                 decimal? ticketMedio = null;
                 int? quantidadeLocacoes = null;
                 decimal? percentualCusto = null;
+                decimal? duracaoMediaDiarias = null;
 
                 if (valoresVisiveis)
                 {
@@ -104,6 +106,10 @@ namespace AutoVia.Infrastructure.Services
                     }
 
                     percentualCusto = RegrasCustoResultadoFrota.PercentualSobre(custoTotal, faturamento.Value);
+
+                    List<PeriodoLocacaoRegistro> periodosLocacoes = await _painelFinanceiroRepository.ListarPeriodosLocacoesRecebidasAsync(periodo.De, periodo.Ate);
+                    List<int> diariasPorLocacao = periodosLocacoes.Select(x => RegrasDevolucao.CalcularDiarias(x.DataRetirada, x.DataDevolucaoPrevista)).ToList();
+                    duracaoMediaDiarias = RegrasCustoResultadoFrota.DuracaoMediaEmDiarias(diariasPorLocacao);
                 }
 
                 ReturnCustoResultadoFrotaVO retorno = new ReturnCustoResultadoFrotaVO
@@ -132,6 +138,8 @@ namespace AutoVia.Infrastructure.Services
                     TicketMedioLocacao = ticketMedio,
                     TicketMedioLocacaoStr = StaticMethods.FormateToMonetary(ticketMedio),
                     QuantidadeLocacoesFaturadas = quantidadeLocacoes,
+                    DuracaoMediaDiarias = duracaoMediaDiarias,
+                    DuracaoMediaDiariasStr = RegrasCustoResultadoFrota.FormatarDuracaoMedia(duracaoMediaDiarias),
                     CustoTotal = custoTotal,
                     CustoTotalStr = StaticMethods.FormateToMonetary(custoTotal),
                     CustoPreventiva = custoPreventiva,

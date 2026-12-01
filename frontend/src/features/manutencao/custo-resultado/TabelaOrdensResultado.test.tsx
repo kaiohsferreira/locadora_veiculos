@@ -46,8 +46,14 @@ function renderizar(itens: ManutencaoListaRetorno[], carregando = false): string
       carregando={carregando}
       vazio={<span>VAZIO-DA-PAGINA</span>}
       aoFalharFotoCapa={vi.fn()}
+      aoEncerrar={vi.fn()}
     />,
   );
+}
+
+/** Quantidade de cabeçalhos de coluna (th) no marcado. */
+function quantidadeDeColunas(marcado: string): number {
+  return (marcado.match(/<th /g) ?? []).length;
 }
 
 describe('TabelaOrdensResultado', () => {
@@ -76,5 +82,46 @@ describe('TabelaOrdensResultado', () => {
     const carregando = renderizar([ABERTA], true);
     expect(carregando).toContain('aria-busy="true"');
     expect(carregando).not.toContain('Jeep Renegade');
+  });
+
+  it('a oitava coluna "Ações Operacionais" vem depois de "Status"', () => {
+    const marcado = renderizar([ABERTA]);
+    expect(quantidadeDeColunas(marcado)).toBe(8);
+    expect(marcado.indexOf('Ações Operacionais')).toBeGreaterThan(marcado.indexOf('>Status<'));
+  });
+
+  it('ordem aberta tem o botão "Encerrar OS" visível, e o número vai num trecho só para leitor de tela', () => {
+    const marcado = renderizar([ABERTA]);
+    expect(marcado).toContain('>Encerrar OS');
+    expect(marcado).toContain('<span class="sr-only">#1</span>');
+    expect(marcado).not.toContain('aria-label');
+  });
+
+  it('o botão Encerrar OS é posicionado (relative), para o número sr-only não escapar da rolagem da tabela', () => {
+    const marcado = renderizar([ABERTA]);
+    expect(marcado).toMatch(/<button[^>]*class="[^"]*\brelative\b[^"]*"/);
+  });
+
+  it('duas ordens abertas têm números diferentes no nome do botão', () => {
+    const marcado = renderizar([ABERTA, { ...ABERTA, idManutencao: 3, placa: 'XYZ9K88' }]);
+    expect(marcado).toContain('<span class="sr-only">#1</span>');
+    expect(marcado).toContain('<span class="sr-only">#3</span>');
+  });
+
+  it('ordem encerrada não tem botão nenhum: a célula de ações fica vazia', () => {
+    const marcado = renderizar([ENCERRADA]);
+    expect(marcado).not.toContain('<button');
+    expect(marcado).not.toContain('Encerrar OS');
+    expect(marcado).not.toContain('Encerrar ordem #2');
+  });
+
+  it('o cabeçalho com "Ações Operacionais" aparece também no esqueleto de carregamento', () => {
+    const carregando = renderizar([], true);
+    expect(carregando).toContain('Ações Operacionais');
+    expect(quantidadeDeColunas(carregando)).toBe(8);
+  });
+
+  it('o vazio ocupa as 8 colunas (colSpan 8)', () => {
+    expect(renderizar([])).toContain('colSpan="8"');
   });
 });

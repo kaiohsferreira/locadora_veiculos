@@ -2,21 +2,28 @@ import { describe, expect, it } from 'vitest';
 import {
   mensagemCustoBarraComposicao,
   mensagemCustoDaReceita,
+  mensagemCustoDiariasTexto,
   mensagemCustoDiasTexto,
   mensagemCustoErroLimite,
-  mensagemCustoLocacoesFaturadas,
   mensagemCustoOrdensNoTotal,
   mensagemCustoPeriodo,
   mensagemCustoUnidades,
   mensagemCustoVeiculosDaFrota,
   mensagemCustoVsAnterior,
+  mensagemCustoNumeroOrdem,
 } from '@/lib/mensagensCustoResultadoFrota';
 
+describe('número da ordem no botão Encerrar OS', () => {
+  it('usa o mesmo formato da tela 14: "#8841"', () => {
+    expect(mensagemCustoNumeroOrdem(8841)).toBe('#8841');
+  });
+});
+
 describe('mensagens com número (singular e plural)', () => {
-  it('locações faturadas: singular para um, plural para zero e para mais', () => {
-    expect(mensagemCustoLocacoesFaturadas(1, '1')).toBe('1 locação faturada');
-    expect(mensagemCustoLocacoesFaturadas(3, '3')).toBe('3 locações faturadas');
-    expect(mensagemCustoLocacoesFaturadas(0, '0')).toBe('0 locações faturadas');
+  it('duração média: singular só para exatamente um; o número vem pronto do servidor', () => {
+    expect(mensagemCustoDiariasTexto('1,0', true)).toBe('1,0 diária');
+    expect(mensagemCustoDiariasTexto('4,2', false)).toBe('4,2 diárias');
+    expect(mensagemCustoDiariasTexto('0,0', false)).toBe('0,0 diárias');
   });
 
   it('veículos parados: singular para 1, plural para 0 e 2 (o número vai em negrito ao lado)', () => {

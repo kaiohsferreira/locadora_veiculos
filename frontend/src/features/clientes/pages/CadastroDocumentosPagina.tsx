@@ -171,6 +171,8 @@ export default function CadastroDocumentosPagina() {
     arquivosDocumentos,
     salvarDocumentos,
     salvarArquivosDocumentos,
+    validadeCnhSugerida,
+    salvarValidadeCnhSugerida,
     definirErrosServidor,
     removerErrosServidor,
   } = useCadastroEtapas();
@@ -181,6 +183,14 @@ export default function CadastroDocumentosPagina() {
   const { verificar } = useVerificarCadastro();
   // Faixa da leitura da CNH. `ultimaCnh` guarda o arquivo mais novo: a resposta de uma leitura antiga não preenche nada.
   const [leituraCnh, setLeituraCnh] = useState<EstadoLeituraCnh>({ tipo: 'nada' });
+  // A validade veio da leitura e a pessoa ainda não a alterou: sem selo até ela mexer. A marca também é guardada no
+  // cadastro, para continuar valendo quando a pessoa vai à etapa 1 e volta. A ref é lida na desmontagem.
+  const [validadeSugerida, setValidadeSugerida] = useState<boolean>(validadeCnhSugerida);
+  const validadeSugeridaRef = useRef<boolean>(validadeCnhSugerida);
+  function definirValidadeSugerida(sugerida: boolean) {
+    validadeSugeridaRef.current = sugerida;
+    setValidadeSugerida(sugerida);
+  }
   const ultimaCnh = useRef<File | null>(null);
   // O que a última leitura pôs em cada campo (só troca o campo que a pessoa não mexeu) e o cancelamento da leitura em curso.
   const rastroRef = useRef<PreenchimentoCnh>({});
@@ -232,6 +242,7 @@ export default function CadastroDocumentosPagina() {
     subscribe,
     getFieldState,
     clearErrors,
+    control,
     formState: { errors },
   } = useForm<FormularioDocumentos>({
     // CNH e endereço já digitados voltam ao reabrir a tela; a senha nunca é guardada.
@@ -249,10 +260,11 @@ export default function CadastroDocumentosPagina() {
       montada.current = false;
       controleEnvio.current?.abort();
       salvarDocumentos(extrairDocumentos(getValues()));
+      salvarValidadeCnhSugerida(validadeSugeridaRef.current);
       resetarCadastro();
       resetarLogin();
     };
-  }, [getValues, salvarDocumentos, resetarCadastro, resetarLogin]);
+  }, [getValues, salvarDocumentos, salvarValidadeCnhSugerida, resetarCadastro, resetarLogin]);
 
   // Sair da tela cancela a leitura da CNH em curso. Efeito próprio, só na desmontagem: não roda a cada mudança de dependência.
   useEffect(() => () => controleLeitura.current?.abort(), []);
@@ -559,7 +571,11 @@ export default function CadastroDocumentosPagina() {
       // Valida na hora: um erro antigo do campo (como "Informe o número da CNH.") sai quando a leitura preenche.
       if (aplicar.cnhNumero !== undefined) setValue('cnhNumero', aplicar.cnhNumero, { shouldDirty: true, shouldValidate: true });
       if (aplicar.cnhCategoria !== undefined) setValue('cnhCategoria', aplicar.cnhCategoria, { shouldDirty: true, shouldValidate: true });
-      if (aplicar.cnhValidade !== undefined) setValue('cnhValidade', aplicar.cnhValidade, { shouldDirty: true, shouldValidate: true });
+      if (aplicar.cnhValidade !== undefined) {
+        setValue('cnhValidade', aplicar.cnhValidade, { shouldDirty: true, shouldValidate: true });
+        // setValue não dispara o onChange do campo: a marca da leitura é ligada aqui, à mão.
+        definirValidadeSugerida(true);
+      }
       rastroRef.current = rastroDaLeitura(rastroRef.current, plano.rastro, getValues());
       setLeituraCnh(estadoDaLeitura(lido, plano.rastro));
       // Número novo preenchido: confere já se a CNH é repetida, sem esperar a saída do campo.
@@ -700,7 +716,14 @@ export default function CadastroDocumentosPagina() {
 
           {!soEnviar && (
             <fieldset disabled={enviando} className="mt-8 min-w-0 border-0 p-0">
-              <BlocoHabilitacao registrar={register} erros={errors} aoSairCnh={aoSairCnh} />
+              <BlocoHabilitacao
+                registrar={register}
+                erros={errors}
+                controle={control}
+                validadeSugerida={validadeSugerida}
+                aoAlterarValidade={() => definirValidadeSugerida(false)}
+                aoSairCnh={aoSairCnh}
+              />
               {cpfMascarado !== '' && (
                 <div className="mb-6 flex flex-wrap items-center gap-2 rounded-lg bg-steel-fundo/70 p-4">
                   <span className="text-corpo-denso text-status-neutro">{MENSAGEM_DOCUMENTO_INFORMACOES_COMPLEMENTARES}</span>

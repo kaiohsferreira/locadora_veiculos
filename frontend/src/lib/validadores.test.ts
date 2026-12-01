@@ -3,6 +3,7 @@ import {
   calcularIdade,
   ehCnpjValido,
   ehCpfValido,
+  dataIsoDepoisDeAnos,
   ehDataIsoFutura,
   ehDataIsoPassada,
   ehDataIsoValida,
@@ -113,5 +114,30 @@ describe('ehCnpjValido', () => {
   it('rejeita sequências repetidas, mesmo que os dígitos batam', () => {
     expect(ehCnpjValido('00000000000000')).toBe(false);
     expect(ehCnpjValido('11111111111111')).toBe(false);
+  });
+});
+
+describe('dataIsoDepoisDeAnos', () => {
+  it('é estrito: o próprio marco não conta, o dia seguinte conta', () => {
+    expect(dataIsoDepoisDeAnos('2029-11-12', 3, HOJE)).toBe(false);
+    expect(dataIsoDepoisDeAnos('2029-11-13', 3, HOJE)).toBe(true);
+  });
+
+  it('a partir de 29/02 em ano bissexto, o marco de um ano cai em 28/02 (ano não bissexto)', () => {
+    const bissexto = new Date(2028, 1, 29, 10, 0);
+    expect(dataIsoDepoisDeAnos('2029-02-28', 1, bissexto)).toBe(false);
+    expect(dataIsoDepoisDeAnos('2029-03-01', 1, bissexto)).toBe(true);
+  });
+
+  it('a partir de 29/02, o marco de quatro anos cai em 29/02 quando o ano de chegada é bissexto', () => {
+    const bissexto = new Date(2028, 1, 29, 10, 0);
+    expect(dataIsoDepoisDeAnos('2032-02-29', 4, bissexto)).toBe(false);
+    expect(dataIsoDepoisDeAnos('2032-03-01', 4, bissexto)).toBe(true);
+  });
+
+  it('data vazia, incompleta ou que não existe devolve false', () => {
+    expect(dataIsoDepoisDeAnos('', 1, HOJE)).toBe(false);
+    expect(dataIsoDepoisDeAnos('2030-1', 1, HOJE)).toBe(false);
+    expect(dataIsoDepoisDeAnos('2030-02-31', 1, HOJE)).toBe(false);
   });
 });

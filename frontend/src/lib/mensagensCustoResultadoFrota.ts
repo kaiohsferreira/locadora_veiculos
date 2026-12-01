@@ -1,5 +1,5 @@
 /**
- * Textos da tela Custo de manutenção e resultado da frota (tela 10, lote 4, contrato custo-resultado-frota v1). Importado
+ * Textos da tela Custo de manutenção e resultado da frota (tela 10, contrato custo-resultado-frota v2). Importado
  * direto por quem usa a tela (não é reexportado por `@/lib/mensagens`).
  *
  * Os textos que já existem na tela 14 são reaproveitados daquele arquivo (ex.: status, colunas iguais).
@@ -65,9 +65,11 @@ export function mensagemCustoVsAnterior(deStr: string, ateStr: string, valorText
 export const MENSAGEM_CUSTO_LINHA_LOCACOES = 'Locações:';
 export const MENSAGEM_CUSTO_LINHA_SEMINOVOS = 'Seminovos:';
 export const MENSAGEM_CUSTO_CARTAO_TICKET = 'Ticket Médio / Locação';
-/** "1 locação faturada" ou "3 locações faturadas". `quantidadeTexto` já vem formatado. */
-export function mensagemCustoLocacoesFaturadas(quantidade: number, quantidadeTexto: string): string {
-  return quantidade === 1 ? `${quantidadeTexto} locação faturada` : `${quantidadeTexto} locações faturadas`;
+/** Rótulo ao lado da pílula de duração no cartão do ticket (desenho). */
+export const MENSAGEM_CUSTO_DURACAO_MEDIA = 'Duração média de contrato';
+/** "4,2 diárias" ou "1,0 diária": o singular só para exatamente um. `valorTexto` já vem formatado pelo servidor. */
+export function mensagemCustoDiariasTexto(valorTexto: string, singular: boolean): string {
+  return preencher(singular ? '{0} diária' : '{0} diárias', valorTexto);
 }
 export const MENSAGEM_CUSTO_CARTAO_CUSTO = 'Custo Manutenção Frota';
 /** Selo do custo sobre a receita: "7,8% da receita". Sem receita, o percentual vem como traço. */
@@ -142,4 +144,10 @@ export const MENSAGEM_CUSTO_TIPO_PREVENTIVAS = 'Preventivas';
 export const MENSAGEM_CUSTO_TIPO_CORRETIVAS = 'Corretivas';
 /** Trocado de "Custo Estimado" (desenho): o custo é o real, nulo enquanto a ordem está aberta. */
 export const MENSAGEM_CUSTO_COLUNA_CUSTO = 'Custo';
+/** Oitava coluna da tabela (desenho): botão "Encerrar OS" nas ordens abertas. */
+export const MENSAGEM_CUSTO_COLUNA_ACOES = 'Ações Operacionais';
+/** Número da ordem no nome acessível do botão "Encerrar OS" (só para leitor de tela): "#8841", como na tela 14. */
+export function mensagemCustoNumeroOrdem(idManutencao: number): string {
+  return `#${idManutencao}`;
+}
 

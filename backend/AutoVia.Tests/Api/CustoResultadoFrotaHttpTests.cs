@@ -46,6 +46,8 @@ namespace AutoVia.Tests.Api
         private const string NomeFaturamento = "faturamento";
         private const string NomeFaturamentoStr = "faturamentoStr";
         private const string NomeCustoTotal = "custoTotal";
+        private const string NomeDuracaoMedia = "duracaoMediaDiarias";
+        private const string NomeDuracaoMediaStr = "duracaoMediaDiariasStr";
         private const string NomeDeStr = "deStr";
         private const string NomeAteStr = "ateStr";
         private const int IdFuncionarioDoTeste = 9;
@@ -183,6 +185,33 @@ namespace AutoVia.Tests.Api
             Assert.Equal(JsonValueKind.Number, corpo.GetProperty(NomeFaturamento).ValueKind);
             Assert.Equal(100m, corpo.GetProperty(NomeFaturamento).GetDecimal());
             Assert.False(string.IsNullOrEmpty(corpo.GetProperty(NomeFaturamentoStr).GetString()));
+        }
+
+        [Fact]
+        public async Task Administrador_RecebeADuracaoMedia_ComONumeroEOTexto()
+        {
+            DefinirCargo(CargoFuncionario.ADMINISTRADOR);
+
+            HttpResponseMessage resposta = await _cliente.SendAsync(Requisicao(Rota + PeriodoCompleto, TokenDoCargo(CargoFuncionario.ADMINISTRADOR)));
+
+            Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+            JsonElement corpo = await LerJsonAsync(resposta);
+            Assert.Equal(JsonValueKind.Number, corpo.GetProperty(NomeDuracaoMedia).ValueKind);
+            Assert.Equal(4.0m, corpo.GetProperty(NomeDuracaoMedia).GetDecimal());
+            Assert.Equal("4,0", corpo.GetProperty(NomeDuracaoMediaStr).GetString());
+        }
+
+        [Fact]
+        public async Task GestorDeFrota_RecebeADuracaoNulaEOTextoVazio()
+        {
+            DefinirCargo(CargoFuncionario.GESTOR_FROTA);
+
+            HttpResponseMessage resposta = await _cliente.SendAsync(Requisicao(Rota + PeriodoCompleto, TokenDoCargo(CargoFuncionario.GESTOR_FROTA)));
+
+            Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+            JsonElement corpo = await LerJsonAsync(resposta);
+            Assert.Equal(JsonValueKind.Null, corpo.GetProperty(NomeDuracaoMedia).ValueKind);
+            Assert.Equal(string.Empty, corpo.GetProperty(NomeDuracaoMediaStr).GetString());
         }
 
         [Theory]
@@ -323,12 +352,12 @@ namespace AutoVia.Tests.Api
 
         private static FakePainelFinanceiroRepository CriarRepositorioFinanceiroFalso()
         {
+            Pagamento recebido = FabricaPagamentoFinanceiroDeTeste.Criar(1, TipoPagamento.DIARIA, StatusPagamento.PAGO, 100m, new DateOnly(2026, 11, 5), new DateOnly(2026, 11, 5));
+            recebido.Locacao!.DataRetirada = new DateTime(2026, 11, 5, 9, 0, 0);
+            recebido.Locacao!.DataDevolucaoPrevista = new DateTime(2026, 11, 9, 18, 0, 0);
             Dictionary<int, List<Pagamento>> dados = new Dictionary<int, List<Pagamento>>
             {
-                [EmpresaDoTeste] = new List<Pagamento>
-                {
-                    FabricaPagamentoFinanceiroDeTeste.Criar(1, TipoPagamento.DIARIA, StatusPagamento.PAGO, 100m, new DateOnly(2026, 11, 5), new DateOnly(2026, 11, 5))
-                }
+                [EmpresaDoTeste] = new List<Pagamento> { recebido }
             };
 
             return new FakePainelFinanceiroRepository(ContextoEmpresaDeTeste.Criar(EmpresaDoTeste, CargoFuncionario.ADMINISTRADOR), dados);

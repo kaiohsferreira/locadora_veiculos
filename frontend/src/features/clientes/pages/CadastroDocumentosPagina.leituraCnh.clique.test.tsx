@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { useState, type ReactNode } from 'react';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -27,6 +27,7 @@ import {
   MENSAGEM_CADASTRO_CNH_NUMERO_OBRIGATORIO,
   MENSAGEM_CADASTRO_ROTULO_CNH_NUMERO,
 } from '@/lib/mensagensCadastro';
+import type { DocumentosCadastro } from '@/features/clientes/cadastro/esquemaCadastro';
 import type { RespostaLeituraCnh } from '@/types/leituraCnh';
 import type { UsuarioSessao } from '@/types/autenticacao';
 
@@ -109,40 +110,49 @@ function sinalDaLeitura(indice: number): AbortSignal {
   return parametros.signal;
 }
 
-/** Contexto de cadastro com estado de verdade para os arquivos (a página grava e relê o que escolheu). */
+/** Contexto de cadastro com estado de verdade para os arquivos, os documentos e a marca da validade sugerida. */
 function ProvedorDeTeste({ children }: { children: ReactNode }) {
   const [arquivos, definirArquivos] = useState<ArquivosDocumento>({});
+  const [documentos, definirDocumentos] = useState<DocumentosCadastro | null>(null);
+  const [validadeSugerida, definirValidadeSugerida] = useState(false);
   const valor: CadastroContextoValor = {
     dadosPessoais: DADOS,
-    documentos: null,
+    documentos,
     veioDoGoogle: false,
     arquivosDocumentos: arquivos,
+    validadeCnhSugerida: validadeSugerida,
     errosServidor: [],
     salvarDadosPessoais: () => undefined,
-    salvarDocumentos: () => undefined,
+    // Os setters do estado são estáveis: a página usa estas funções em dependências de efeito, e funções novas a cada
+    // renderização fariam o efeito de desmontagem rodar de novo sem parar.
+    salvarDocumentos: definirDocumentos,
     salvarArquivosDocumentos: (atualizar) => definirArquivos((atual) => atualizar(atual)),
+    salvarValidadeCnhSugerida: definirValidadeSugerida,
     definirErrosServidor: () => undefined,
     removerErrosServidor: () => undefined,
   };
   return <CadastroContexto.Provider value={valor}>{children}</CadastroContexto.Provider>;
 }
 
-/** Monta a página: sem sessão (cadastro, com os campos da CNH) ou com sessão de cliente (modo só enviar). */
-function renderizarCadastro(usuario: UsuarioSessao | null = null) {
+/** Árvore completa (cliente, roteador, avisos, sessão e cadastro). Trocar o `children` simula sair e voltar à tela. */
+function arvore(conteudo: ReactNode, usuario: UsuarioSessao | null = null) {
   const contexto: AutenticacaoContextoValor = usuario === null ? ANONIMO : { ...ANONIMO, usuario, autenticado: true };
-  return render(
+  return (
     <QueryClientProvider client={criarClienteTeste()}>
       <MemoryRouter>
         <AvisoProvider>
           <AutenticacaoContexto.Provider value={contexto}>
-            <ProvedorDeTeste>
-              <CadastroDocumentosPagina />
-            </ProvedorDeTeste>
+            <ProvedorDeTeste>{conteudo}</ProvedorDeTeste>
           </AutenticacaoContexto.Provider>
         </AvisoProvider>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+}
+
+/** Monta a página: sem sessão (cadastro, com os campos da CNH) ou com sessão de cliente (modo só enviar). */
+function renderizarCadastro(usuario: UsuarioSessao | null = null) {
+  return render(arvore(<CadastroDocumentosPagina />, usuario));
 }
 
 /** Verificação de CNH repetida: só o número 12345678901 já existe (como o provedor de teste faz no segundo cadastro). */
@@ -508,5 +518,176 @@ describe('CadastroDocumentosPagina: leitura da CNH em clique (tela 21)', () => {
 
     expect(await screen.findByText(MENSAGEM_LEITURA_CNH_FALHOU)).toBeTruthy();
     expect(screen.queryByText('Provedor fora do ar.')).toBeNull();
+  });
+});
+
+describe('CadastroDocumentosPagina: selo da validade da CNH (tela 21, data de hoje fixada em 01/12/2026)', () => {
+  beforeEach(() => {
+    // Só a data é fixada: os timers continuam reais.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 1, 10, 0));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('a leitura preenche a validade e NÃO mostra selo nem linha: a data não foi informada pela pessoa', async () => {
+    definirRota('POST', CAMINHO_VERIFICAR, respondeCom({ existe: false }));
+    definirRota('POST', CAMINHO_LEITURA, respondeCom(LIDO));
+    renderizarCadastro();
+
+    escolherCnh(arquivo('jpg'));
+
+    await screen.findByText(MENSAGEM_LEITURA_CNH_CONFERIR);
+    expect(campoValidade().value).toBe('2030-12-31');
+    expect(screen.queryByText('Informada')).toBeNull();
+    expect(screen.queryByText('Mais de 3 anos até o vencimento')).toBeNull();
+  });
+
+  it('depois da leitura, a pessoa altera a data à mão: o selo e a linha aparecem', async () => {
+    definirRota('POST', CAMINHO_VERIFICAR, respondeCom({ existe: false }));
+    definirRota('POST', CAMINHO_LEITURA, respondeCom(LIDO));
+    renderizarCadastro();
+
+    escolherCnh(arquivo('jpg'));
+    await screen.findByText(MENSAGEM_LEITURA_CNH_CONFERIR);
+    expect(screen.queryByText('Informada')).toBeNull();
+
+    fireEvent.change(campoValidade(), { target: { value: '2030-12-30' } });
+    expect(screen.getByText('Informada')).toBeTruthy();
+    expect(screen.getByText('Mais de 3 anos até o vencimento')).toBeTruthy();
+  });
+
+  it('a alteração à mão vale mesmo quando a pessoa volta ao valor que a leitura pôs', async () => {
+    definirRota('POST', CAMINHO_VERIFICAR, respondeCom({ existe: false }));
+    definirRota('POST', CAMINHO_LEITURA, respondeCom(LIDO));
+    renderizarCadastro();
+
+    escolherCnh(arquivo('jpg'));
+    await screen.findByText(MENSAGEM_LEITURA_CNH_CONFERIR);
+    fireEvent.change(campoValidade(), { target: { value: '2030-12-30' } });
+    fireEvent.change(campoValidade(), { target: { value: '2030-12-31' } });
+    expect(campoValidade().value).toBe('2030-12-31');
+    expect(screen.getByText('Informada')).toBeTruthy();
+  });
+
+  it('a validade sugerida continua sem selo quando a pessoa vai à etapa 1 e volta; depois de mexer, o selo aparece', async () => {
+    definirRota('POST', CAMINHO_VERIFICAR, respondeCom({ existe: false }));
+    definirRota('POST', CAMINHO_LEITURA, respondeCom(LIDO));
+    const tela = renderizarCadastro();
+
+    escolherCnh(arquivo('jpg'));
+    await screen.findByText(MENSAGEM_LEITURA_CNH_CONFERIR);
+    tela.rerender(arvore(<p>Etapa 1</p>));
+    expect(screen.queryByLabelText(/Data de validade da CNH/)).toBeNull();
+
+    tela.rerender(arvore(<CadastroDocumentosPagina />));
+    await screen.findByLabelText(/Data de validade da CNH/);
+    expect(campoValidade().value).toBe('2030-12-31');
+    expect(screen.queryByText('Informada')).toBeNull();
+
+    fireEvent.change(campoValidade(), { target: { value: '2030-12-30' } });
+    expect(screen.getByText('Informada')).toBeTruthy();
+  });
+
+  it('uma data digitada à mão não é apagada pela leitura, e o selo segue essa data', async () => {
+    definirRota('POST', CAMINHO_VERIFICAR, respondeCom({ existe: false }));
+    definirRota('POST', CAMINHO_LEITURA, respondeCom(LIDO));
+    renderizarCadastro();
+
+    fireEvent.change(campoValidade(), { target: { value: '2028-06-30' } });
+    escolherCnh(arquivo('jpg'));
+
+    await screen.findByText(MENSAGEM_LEITURA_CNH_CONFERIR);
+    expect(campoValidade().value).toBe('2028-06-30');
+    expect(screen.getByText('Informada')).toBeTruthy();
+    expect(screen.getByText('Mais de 1 ano até o vencimento')).toBeTruthy();
+  });
+
+  it('uma leitura nova que preenche a validade de novo, sem a pessoa ter mexido nela, continua sem selo nem linha', async () => {
+    definirRota('POST', CAMINHO_VERIFICAR, respondeCom({ existe: false }));
+    definirRota('POST', CAMINHO_LEITURA, respondeCom(LIDO));
+    renderizarCadastro();
+
+    escolherCnh(arquivo('jpg'));
+    await screen.findByText(MENSAGEM_LEITURA_CNH_CONFERIR);
+    escolherCnh(arquivo('png'));
+    await waitFor(() => expect(chamadasDe('POST', CAMINHO_LEITURA)).toHaveLength(2));
+    await act(async () => {
+      await new Promise((resolver) => setTimeout(resolver, 0));
+    });
+
+    expect(campoValidade().value).toBe('2030-12-31');
+    expect(screen.queryByText('Informada')).toBeNull();
+    expect(screen.queryByText('Mais de 3 anos até o vencimento')).toBeNull();
+  });
+
+  it('uma leitura nova não troca a data que a pessoa digitou: o selo continua', async () => {
+    definirRota('POST', CAMINHO_VERIFICAR, respondeCom({ existe: false }));
+    definirRota('POST', CAMINHO_LEITURA, respondeCom(LIDO));
+    renderizarCadastro();
+
+    escolherCnh(arquivo('jpg'));
+    await screen.findByText(MENSAGEM_LEITURA_CNH_CONFERIR);
+    fireEvent.change(campoValidade(), { target: { value: '2028-06-30' } });
+    expect(screen.getByText('Informada')).toBeTruthy();
+
+    escolherCnh(arquivo('png'));
+    await waitFor(() => expect(chamadasDe('POST', CAMINHO_LEITURA)).toHaveLength(2));
+    await act(async () => {
+      await new Promise((resolver) => setTimeout(resolver, 0));
+    });
+
+    expect(campoValidade().value).toBe('2028-06-30');
+    expect(screen.getByText('Informada')).toBeTruthy();
+    expect(screen.getByText('Mais de 1 ano até o vencimento')).toBeTruthy();
+  });
+
+  it('a pessoa digitou a data; a leitura falha: o selo continua', async () => {
+    definirRota('POST', CAMINHO_VERIFICAR, respondeCom({ existe: false }));
+    definirRota('POST', CAMINHO_LEITURA, falhaCom(502, 'Provedor fora do ar.'));
+    renderizarCadastro();
+
+    fireEvent.change(campoValidade(), { target: { value: '2028-06-30' } });
+    escolherCnh(arquivo('jpg'));
+
+    expect(await screen.findByText(MENSAGEM_LEITURA_CNH_FALHOU)).toBeTruthy();
+    expect(campoValidade().value).toBe('2028-06-30');
+    expect(screen.getByText('Informada')).toBeTruthy();
+    expect(screen.getByText('Mais de 1 ano até o vencimento')).toBeTruthy();
+  });
+
+  it('a pessoa digitou a data; a leitura responde sem validade: o selo continua', async () => {
+    definirRota('POST', CAMINHO_VERIFICAR, respondeCom({ existe: false }));
+    definirRota('POST', CAMINHO_LEITURA, respondeCom({ ...LIDO, validade: null, validadeStr: '' }));
+    renderizarCadastro();
+
+    fireEvent.change(campoValidade(), { target: { value: '2028-06-30' } });
+    escolherCnh(arquivo('jpg'));
+    await waitFor(() => expect(chamadasDe('POST', CAMINHO_LEITURA)).toHaveLength(1));
+    await act(async () => {
+      await new Promise((resolver) => setTimeout(resolver, 0));
+    });
+
+    expect(campoValidade().value).toBe('2028-06-30');
+    expect(screen.getByText('Informada')).toBeTruthy();
+    expect(screen.getByText('Mais de 1 ano até o vencimento')).toBeTruthy();
+  });
+
+  it('a primeira leitura preencheu a validade (sem selo); a segunda leitura falha: continua sem selo', async () => {
+    definirRota('POST', CAMINHO_VERIFICAR, respondeCom({ existe: false }));
+    definirRota('POST', CAMINHO_LEITURA, respostasEmSequencia(respondeCom(LIDO), falhaCom(502, 'Provedor fora do ar.')));
+    renderizarCadastro();
+
+    escolherCnh(arquivo('jpg'));
+    await screen.findByText(MENSAGEM_LEITURA_CNH_CONFERIR);
+    expect(screen.queryByText('Informada')).toBeNull();
+
+    escolherCnh(arquivo('png'));
+    expect(await screen.findByText(MENSAGEM_LEITURA_CNH_FALHOU)).toBeTruthy();
+    expect(campoValidade().value).toBe('2030-12-31');
+    expect(screen.queryByText('Informada')).toBeNull();
+    expect(screen.queryByText('Mais de 3 anos até o vencimento')).toBeNull();
   });
 });

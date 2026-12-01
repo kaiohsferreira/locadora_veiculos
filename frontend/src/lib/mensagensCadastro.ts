@@ -153,6 +153,16 @@ export const MENSAGEM_CADASTRO_BLOCO_CNH_TEXTO = 'Informe os dados como estão n
 export const MENSAGEM_CADASTRO_ROTULO_CNH_NUMERO = 'Número do registro CNH';
 export const MENSAGEM_CADASTRO_ROTULO_CNH_CATEGORIA = 'Categoria da habilitação';
 export const MENSAGEM_CADASTRO_ROTULO_CNH_VALIDADE = 'Data de validade da CNH';
+/**
+ * Selo e linha da validade da CNH (faixas em `regrasValidadeCnh.ts`). O selo fica ao lado do rótulo "Data de validade da CNH",
+ * na mesma linha em telas largas, por isso diz só "Informada".
+ */
+export const MENSAGEM_CADASTRO_SELO_VALIDADE_INFORMADA = 'Informada';
+export const MENSAGEM_CADASTRO_VALIDADE_VENCE_HOJE = 'Vence hoje.';
+export const MENSAGEM_CADASTRO_VALIDADE_ATE_1_ANO = '1 ano ou menos até o vencimento';
+export const MENSAGEM_CADASTRO_VALIDADE_MAIS_1_ANO = 'Mais de 1 ano até o vencimento';
+export const MENSAGEM_CADASTRO_VALIDADE_MAIS_2_ANOS = 'Mais de 2 anos até o vencimento';
+export const MENSAGEM_CADASTRO_VALIDADE_MAIS_3_ANOS = 'Mais de 3 anos até o vencimento';
 
 export const MENSAGEM_CADASTRO_BLOCO_ENDERECO_TITULO = 'Endereço (opcional)';
 export const MENSAGEM_CADASTRO_BLOCO_ENDERECO_TEXTO = 'Você pode informar agora ou depois.';

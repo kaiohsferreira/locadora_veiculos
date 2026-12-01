@@ -33,5 +33,11 @@ namespace AutoVia.Core.RepositoriesInterface
         /// recebido de ObterIndicadorRecebidoAsync (PAGO, sem caucao, data de pagamento em [de, ate]).
         /// </summary>
         Task<RecebidoPorOrigemRegistro> ObterRecebidoPorOrigemAsync(DateOnly de, DateOnly ate);
+
+        /// <summary>
+        /// Periodos das locacoes com recebimento no periodo (tela 10, duracao media): uma linha por locacao distinta, sobre a mesma
+        /// base e predicado do recebido de locacao (PAGO, sem caucao, data de pagamento em [de, ate]). Com o filtro de locadora.
+        /// </summary>
+        Task<List<PeriodoLocacaoRegistro>> ListarPeriodosLocacoesRecebidasAsync(DateOnly de, DateOnly ate);
     }
 }

@@ -18,10 +18,16 @@ import {
 } from '@/lib/mensagensCustoResultadoFrota';
 import {
   MENSAGEM_CONFLITO,
+  MENSAGEM_MANUTENCAO_BOTAO_CANCELAR,
+  MENSAGEM_MANUTENCAO_BOTAO_ENCERRAR_ORDEM,
+  MENSAGEM_MANUTENCAO_CAMPO_KM_SAIDA,
   MENSAGEM_MANUTENCAO_ERRO_LISTA,
   MENSAGEM_MANUTENCAO_LIMPAR_FILTROS,
   MENSAGEM_MANUTENCAO_LISTA_VAZIA,
+  MENSAGEM_MANUTENCAO_SUCESSO_ENCERRAR,
   MENSAGEM_MANUTENCAO_TIPO_TODAS,
+  MENSAGEM_REGISTRO_NAO_ENCONTRADO,
+  mensagemManutencaoEncerrarTitulo,
 } from '@/lib/mensagens';
 import type { ManutencaoListaRetorno, AlertasRevisaoRetorno, ResumoManutencaoRetorno } from '@/types/manutencao';
 import type { Pagina } from '@/types/api';
@@ -475,5 +481,116 @@ describe('CustoResultadoFrotaPagina (tela 10) em clique', () => {
     ]) {
       expect(texto, termo).not.toContain(termo);
     }
+  });
+});
+
+describe('CustoResultadoFrotaPagina (tela 10): Encerrar OS na coluna de ações', () => {
+  const CAMINHO_ENCERRAR_ABERTA = `${CAMINHO_LISTA}/8841/encerrar`;
+
+  function campoKm(): HTMLElement {
+    return screen.getByRole('spinbutton', { name: MENSAGEM_MANUTENCAO_CAMPO_KM_SAIDA });
+  }
+
+  it('a ordem aberta tem o botão "Encerrar OS"; a encerrada não tem botão', async () => {
+    definirRota('GET', CAMINHO_CUSTO, respondeCom(RESULTADO_ADMIN));
+    prepararLista();
+    renderizarComoFuncionario(<CustoResultadoFrotaPagina />, { cargo: 'ADMINISTRADOR' });
+
+    expect(await screen.findByRole('button', { name: 'Encerrar OS #8841' })).toBeTruthy();
+    expect(screen.getByText('Encerrar OS')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Encerrar OS #8842' })).toBeNull();
+  });
+
+  it('clicar em "Encerrar OS" abre o modal da ordem certa', async () => {
+    definirRota('GET', CAMINHO_CUSTO, respondeCom(RESULTADO_ADMIN));
+    prepararLista();
+    renderizarComoFuncionario(<CustoResultadoFrotaPagina />, { cargo: 'ADMINISTRADOR' });
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Encerrar OS #8841' }));
+
+    expect(await screen.findByRole('dialog', { name: mensagemManutencaoEncerrarTitulo(8841) })).toBeTruthy();
+    expect(chamadasDe('PATCH', CAMINHO_ENCERRAR_ABERTA)).toHaveLength(0);
+  });
+
+  it('cancelar fecha o modal e não envia o PATCH', async () => {
+    definirRota('GET', CAMINHO_CUSTO, respondeCom(RESULTADO_ADMIN));
+    prepararLista();
+    renderizarComoFuncionario(<CustoResultadoFrotaPagina />, { cargo: 'ADMINISTRADOR' });
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Encerrar OS #8841' }));
+    await screen.findByRole('dialog', { name: mensagemManutencaoEncerrarTitulo(8841) });
+    await user.click(screen.getByRole('button', { name: MENSAGEM_MANUTENCAO_BOTAO_CANCELAR }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(chamadasDe('PATCH', CAMINHO_ENCERRAR_ABERTA)).toHaveLength(0);
+  });
+
+  it('confirmar envia o PATCH da ordem certa com o km digitado', async () => {
+    definirRota('GET', CAMINHO_CUSTO, respondeCom(RESULTADO_ADMIN));
+    prepararLista();
+    definirRota('PATCH', CAMINHO_ENCERRAR_ABERTA, respondeCom(ordem(8841, 'PREVENTIVA', false)));
+    renderizarComoFuncionario(<CustoResultadoFrotaPagina />, { cargo: 'ADMINISTRADOR' });
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Encerrar OS #8841' }));
+    await user.type(campoKm(), '5200');
+    await user.click(screen.getByRole('button', { name: MENSAGEM_MANUTENCAO_BOTAO_ENCERRAR_ORDEM }));
+
+    await waitFor(() => expect(chamadasDe('PATCH', CAMINHO_ENCERRAR_ABERTA)).toHaveLength(1));
+    expect(chamadasDe('PATCH', CAMINHO_ENCERRAR_ABERTA)[0].corpo).toMatchObject({ kmAtual: 5200 });
+  });
+
+  it('depois do sucesso: a lista e o resultado da frota são consultados de novo, aparece o aviso e o modal fecha', async () => {
+    definirRota('GET', CAMINHO_CUSTO, respondeCom(RESULTADO_ADMIN));
+    prepararLista();
+    definirRota('PATCH', CAMINHO_ENCERRAR_ABERTA, respondeCom(ordem(8841, 'PREVENTIVA', false)));
+    renderizarComoFuncionario(<CustoResultadoFrotaPagina />, { cargo: 'ADMINISTRADOR' });
+    const user = userEvent.setup();
+    await screen.findByText('R$ 1.842.650,00');
+    await user.click(await screen.findByRole('button', { name: 'Encerrar OS #8841' }));
+    await user.type(campoKm(), '5200');
+    const listasAntes = chamadasDe('GET', CAMINHO_LISTA).length;
+    const custoAntes = chamadasDe('GET', CAMINHO_CUSTO).length;
+
+    await user.click(screen.getByRole('button', { name: MENSAGEM_MANUTENCAO_BOTAO_ENCERRAR_ORDEM }));
+
+    expect(await screen.findByText(MENSAGEM_MANUTENCAO_SUCESSO_ENCERRAR)).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(chamadasDe('GET', CAMINHO_LISTA).length).toBeGreaterThan(listasAntes));
+    await waitFor(() => expect(chamadasDe('GET', CAMINHO_CUSTO).length).toBeGreaterThan(custoAntes));
+  });
+
+  it('erro 409 aparece dentro do modal, e o modal continua aberto', async () => {
+    definirRota('GET', CAMINHO_CUSTO, respondeCom(RESULTADO_ADMIN));
+    prepararLista();
+    definirRota('PATCH', CAMINHO_ENCERRAR_ABERTA, falhaCom(409, MENSAGEM_CONFLITO));
+    renderizarComoFuncionario(<CustoResultadoFrotaPagina />, { cargo: 'ADMINISTRADOR' });
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Encerrar OS #8841' }));
+    await user.type(campoKm(), '5200');
+    await user.click(screen.getByRole('button', { name: MENSAGEM_MANUTENCAO_BOTAO_ENCERRAR_ORDEM }));
+
+    const dialogo = await screen.findByRole('dialog', { name: mensagemManutencaoEncerrarTitulo(8841) });
+    expect(within(dialogo).getByText(MENSAGEM_CONFLITO)).toBeTruthy();
+    expect(screen.queryByText(MENSAGEM_MANUTENCAO_SUCESSO_ENCERRAR)).toBeNull();
+  });
+
+  it('erro 404 (a ordem não existe mais) aparece dentro do modal, e o modal continua aberto sem aviso de sucesso', async () => {
+    definirRota('GET', CAMINHO_CUSTO, respondeCom(RESULTADO_ADMIN));
+    prepararLista();
+    definirRota('PATCH', CAMINHO_ENCERRAR_ABERTA, falhaCom(404, MENSAGEM_REGISTRO_NAO_ENCONTRADO));
+    renderizarComoFuncionario(<CustoResultadoFrotaPagina />, { cargo: 'ADMINISTRADOR' });
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Encerrar OS #8841' }));
+    await user.type(campoKm(), '5200');
+    await user.click(screen.getByRole('button', { name: MENSAGEM_MANUTENCAO_BOTAO_ENCERRAR_ORDEM }));
+
+    const dialogo = await screen.findByRole('dialog', { name: mensagemManutencaoEncerrarTitulo(8841) });
+    expect(within(dialogo).getByText(MENSAGEM_REGISTRO_NAO_ENCONTRADO)).toBeTruthy();
+    expect(screen.queryByText(MENSAGEM_MANUTENCAO_SUCESSO_ENCERRAR)).toBeNull();
   });
 });

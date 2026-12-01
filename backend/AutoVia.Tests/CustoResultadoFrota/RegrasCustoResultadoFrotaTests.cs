@@ -270,6 +270,44 @@ namespace AutoVia.Tests.CustoResultadoFrota
             Assert.Equal(2.1m, RegrasCustoResultadoFrota.TempoMedioEmDias(ordens));
         }
 
+        [Fact]
+        public void DuracaoMedia_ListaVazia_E_Nula()
+        {
+            Assert.Null(RegrasCustoResultadoFrota.DuracaoMediaEmDiarias(new List<int>()));
+        }
+
+        [Fact]
+        public void DuracaoMedia_SoComZeroDiaria_DaZeroENaoNula()
+        {
+            Assert.Equal(0.0m, RegrasCustoResultadoFrota.DuracaoMediaEmDiarias(new List<int> { 0 }));
+        }
+
+        [Fact]
+        public void DuracaoMedia_UmDeQuatro_ArredondaParaCimaLongeDeZero()
+        {
+            Assert.Equal(0.3m, RegrasCustoResultadoFrota.DuracaoMediaEmDiarias(new List<int> { 1, 0, 0, 0 }));
+        }
+
+        [Fact]
+        public void DuracaoMedia_DuasLocacoes_E_MediaExata()
+        {
+            Assert.Equal(2.5m, RegrasCustoResultadoFrota.DuracaoMediaEmDiarias(new List<int> { 2, 3 }));
+        }
+
+        [Fact]
+        public void DuracaoMedia_DiariaNegativa_ContaZero()
+        {
+            Assert.Equal(1.0m, RegrasCustoResultadoFrota.DuracaoMediaEmDiarias(new List<int> { -4, 2 }));
+        }
+
+        [Fact]
+        public void FormatarDuracaoMedia_UmaCasaComVirgula_SemPalavraDiarias_E_VazioQuandoNula()
+        {
+            Assert.Equal(string.Empty, RegrasCustoResultadoFrota.FormatarDuracaoMedia(null));
+            Assert.Equal("4,2", RegrasCustoResultadoFrota.FormatarDuracaoMedia(4.2m));
+            Assert.Equal("12,0", RegrasCustoResultadoFrota.FormatarDuracaoMedia(12m));
+        }
+
         [Theory]
         [InlineData(StatusVeiculo.VENDIDO)]
         [InlineData(StatusVeiculo.BAIXADO)]

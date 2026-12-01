@@ -6,7 +6,7 @@
  * - Etapa 2 (documentos e senha): `BlocoHabilitacao`, `BlocoEndereco` e `BlocoSenha`, em blocos no
  *   estilo do design 21 (cartões brancos com rótulo em maiúsculas).
  */
-import type { FieldErrors, UseFormRegister } from 'react-hook-form';
+import { useWatch, type Control, type FieldErrors, type UseFormRegister } from 'react-hook-form';
 import { Campo, CampoSenha, Select } from '@/components/ui';
 import { formatarCep, formatarCpf, formatarTelefone, limitarDigitos } from '@/lib/formatters';
 import {
@@ -38,6 +38,7 @@ import {
   MENSAGEM_CADASTRO_ROTULO_SENHA,
   MENSAGEM_CADASTRO_ROTULO_TELEFONE,
   MENSAGEM_CADASTRO_ROTULO_UF,
+  MENSAGEM_CADASTRO_SELO_VALIDADE_INFORMADA,
 } from '@/lib/mensagens';
 import { CATEGORIA_CNH, criarOpcoes, ROTULO_CATEGORIA_CNH } from '@/types/enums';
 import { BlocoDadosCadastro } from './BlocoDadosCadastro';
@@ -47,7 +48,12 @@ import {
   type FormularioDocumentos,
 } from './esquemaCadastro';
 import type { CamposValidosDadosPessoais } from './etapasCadastro';
+import { faixaValidadeCnh, linhaValidadeCnh } from './regrasValidadeCnh';
 import { OPCOES_UF } from './ufs';
+
+/** Pílula do selo da validade informada: verde por token, ícone à esquerda do texto. */
+const CLASSES_SELO_CNH =
+  'inline-flex items-center gap-0.5 rounded bg-status-sucesso-fundo px-2 py-0.5 text-legenda font-semibold text-status-sucesso';
 
 const OPCOES_CATEGORIA = criarOpcoes(CATEGORIA_CNH, ROTULO_CATEGORIA_CNH);
 
@@ -153,12 +159,31 @@ export interface BlocoDocumentosProps {
 }
 
 export interface BlocoHabilitacaoProps extends BlocoDocumentosProps {
+  /** Controle do formulário: o bloco lê a validade para mostrar o selo e a linha. */
+  controle: Control<FormularioDocumentos>;
+  /** A validade veio da leitura automática e a pessoa ainda não a alterou: sem selo nem linha. Opcional (padrão: falso). */
+  validadeSugerida?: boolean;
+  /** Chamado a cada alteração feita pela pessoa no campo da validade (também quando volta ao mesmo valor). Opcional. */
+  aoAlterarValidade?: () => void;
   /** Chamado ao sair do campo número da CNH (verificação de cadastro). Opcional. */
   aoSairCnh?: () => void;
 }
 
 /** Etapa 2, bloco "Dados da CNH": número do registro, categoria e validade, digitados. */
-export function BlocoHabilitacao({ registrar, erros, aoSairCnh }: BlocoHabilitacaoProps) {
+export function BlocoHabilitacao({
+  registrar,
+  erros,
+  controle,
+  validadeSugerida = false,
+  aoAlterarValidade,
+  aoSairCnh,
+}: BlocoHabilitacaoProps) {
+  // A faixa muda a cada mudança do valor do campo de validade (sem esperar a saída do campo).
+  const validade = useWatch({ control: controle, name: 'cnhValidade' });
+  // Sem selo nem linha com erro no campo (por exemplo, recusa do servidor) e enquanto a validade for a sugerida pela leitura.
+  const faixa = erros.cnhValidade === undefined && !validadeSugerida ? faixaValidadeCnh(validade) : null;
+  // O campo da validade avisa a página a cada alteração (aoAlterarValidade) antes de entregar o valor ao formulário.
+  const campoValidade = registrar('cnhValidade');
   return (
     <BlocoDadosCadastro
       icone="id_card"
@@ -189,8 +214,17 @@ export function BlocoHabilitacao({ registrar, erros, aoSairCnh }: BlocoHabilitac
         rotulo={MENSAGEM_CADASTRO_ROTULO_CNH_VALIDADE}
         obrigatorio
         type="date"
+        apoioRotulo={faixa === null ? undefined : MENSAGEM_CADASTRO_SELO_VALIDADE_INFORMADA}
+        apoioRotuloIcone="event_available"
+        apoioRotuloClasse={CLASSES_SELO_CNH}
+        apoioRotuloDesce
+        dica={faixa === null ? undefined : linhaValidadeCnh(faixa)}
         erro={erros.cnhValidade?.message}
-        {...registrar('cnhValidade')}
+        {...campoValidade}
+        onChange={(evento) => {
+          aoAlterarValidade?.();
+          void campoValidade.onChange(evento);
+        }}
       />
     </BlocoDadosCadastro>
   );

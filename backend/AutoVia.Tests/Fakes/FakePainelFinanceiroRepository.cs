@@ -122,6 +122,42 @@ namespace AutoVia.Tests.Fakes
             return Task.FromResult(registro);
         }
 
+        /// <summary>Quando verdadeiro, a listagem dos periodos das locacoes lanca excecao (falha simulada so desta consulta).</summary>
+        public bool FalharListagemPeriodos { get; set; }
+
+        /// <summary>Periodos pedidos a ListarPeriodosLocacoesRecebidasAsync, na ordem da chamada.</summary>
+        public List<(DateOnly De, DateOnly Ate)> ChamadasListarPeriodos { get; } = new List<(DateOnly De, DateOnly Ate)>();
+
+        /// <summary>
+        /// Periodos das locacoes recebidas: mesma base e predicado do recebido de locacao, uma linha por locacao distinta (id, retirada
+        /// e devolucao prevista), como o DISTINCT do repositorio real.
+        /// </summary>
+        public Task<List<PeriodoLocacaoRegistro>> ListarPeriodosLocacoesRecebidasAsync(DateOnly de, DateOnly ate)
+        {
+            ChamadasListarPeriodos.Add((de, ate));
+
+            if (FalharListagemPeriodos)
+            {
+                throw new InvalidOperationException("falha simulada da listagem de periodos");
+            }
+
+            Func<Pagamento, bool> predicado = RegrasPainelFinanceiro.PredicadoRecebido(de, ate).Compile();
+            List<PeriodoLocacaoRegistro> periodos = Base()
+                .Where(predicado)
+                .Where(x => x.IdLocacao != null)
+                .Select(x => new PeriodoLocacaoRegistro
+                {
+                    IdLocacao = x.IdLocacao!.Value,
+                    DataRetirada = x.Locacao!.DataRetirada,
+                    DataDevolucaoPrevista = x.Locacao!.DataDevolucaoPrevista
+                })
+                .GroupBy(x => (x.IdLocacao, x.DataRetirada, x.DataDevolucaoPrevista))
+                .Select(grupo => grupo.First())
+                .ToList();
+
+            return Task.FromResult(periodos);
+        }
+
         private static IndicadorFinanceiroRegistro Indicador(IEnumerable<Pagamento> itens)
         {
             List<Pagamento> lista = itens.ToList();

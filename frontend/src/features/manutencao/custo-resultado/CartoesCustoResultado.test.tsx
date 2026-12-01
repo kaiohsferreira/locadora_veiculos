@@ -6,6 +6,7 @@ import {
   MENSAGEM_CUSTO_TENTAR_NOVAMENTE,
 } from '@/lib/mensagensCustoResultadoFrota';
 import { MENSAGEM_CARREGANDO } from '@/lib/mensagens';
+import type { ReturnCustoResultadoFrotaVO } from '@/types/custoResultadoFrota';
 import { CartoesCustoResultado } from './CartoesCustoResultado';
 import { RESULTADO_ADMIN, RESULTADO_GESTOR } from './fixturasCustoResultado';
 
@@ -20,6 +21,17 @@ function renderizar(props: Partial<Parameters<typeof CartoesCustoResultado>[0]> 
       {...props}
     />,
   );
+}
+
+/**
+ * Marcado só da pílula da duração do cartão do ticket: da tag de abertura até o rótulo "Duração média de contrato" (que
+ * fica ao lado, fora da pílula). Assim a conferência não pega traço ou texto de outro cartão.
+ */
+function pilulaDoTicket(marcado: string): string {
+  const inicioCartao = marcado.indexOf('Ticket Médio / Locação');
+  const inicioPilula = marcado.lastIndexOf('<span', marcado.indexOf('bg-steel-alto', inicioCartao));
+  const fimPilula = marcado.lastIndexOf('<span', marcado.indexOf('Duração média de contrato', inicioCartao));
+  return marcado.slice(inicioPilula, fimPilula);
 }
 
 describe('CartoesCustoResultado (estados)', () => {
@@ -49,6 +61,65 @@ describe('CartoesCustoResultado (estados)', () => {
     expect(marcado).toContain('veículos (2,8% da frota total)');
     expect(marcado).toContain('Tempo médio na oficina:');
     expect(marcado).toContain('3,4 dias');
+  });
+
+  it('ticket: a pílula mostra a duração ("4,2 diárias") com o rótulo ao lado, e não mostra a quantidade de locações', () => {
+    const marcado = renderizar({ dados: RESULTADO_ADMIN });
+    expect(marcado).toContain('4,2 diárias');
+    expect(marcado).toContain('Duração média de contrato');
+    expect(marcado).not.toContain('locações faturadas');
+    expect(marcado).not.toContain('locação faturada');
+    expect(marcado).not.toContain('1.117');
+  });
+
+  it('ticket: pílula e rótulo ficam num contêiner com flex-wrap; o rótulo tem basis-24 e desce quando não cabe ao lado', () => {
+    const marcado = renderizar({ dados: RESULTADO_ADMIN });
+    const inicioContainer = marcado.lastIndexOf('<div class="', marcado.indexOf('4,2 diárias'));
+    const fimContainer = marcado.indexOf('</div>', marcado.indexOf('Duração média de contrato'));
+    const contorno = marcado.slice(inicioContainer, fimContainer);
+    expect(contorno).toMatch(/^<div class="[^"]*flex-wrap[^"]*"/);
+    expect(contorno).toContain('4,2 diárias');
+    expect(contorno).toMatch(/<span class="[^"]*basis-24[^"]*">Duração média de contrato<\/span>/);
+  });
+
+  it('ticket: exatamente 1,0 mostra o singular "1,0 diária"', () => {
+    const marcado = renderizar({ dados: { ...RESULTADO_ADMIN, duracaoMediaDiarias: 1, duracaoMediaDiariasStr: '1,0' } });
+    expect(marcado).toContain('1,0 diária<');
+    expect(marcado).not.toContain('1,0 diárias');
+  });
+
+  it('ticket: a pílula da duração não encolhe (shrink-0, sem min-w-0), e o rótulo ao lado pode quebrar', () => {
+    const pilula = pilulaDoTicket(renderizar({ dados: RESULTADO_ADMIN }));
+    expect(pilula).toContain('shrink-0');
+    expect(pilula).not.toContain('min-w-0');
+    expect(pilula).toContain('4,2 diárias');
+  });
+
+  it('ticket: sem locação faturada (duração nula) a pílula mostra o traço e o rótulo continua', () => {
+    const marcado = renderizar({ dados: { ...RESULTADO_ADMIN, duracaoMediaDiarias: null, duracaoMediaDiariasStr: '' } });
+    expect(marcado).toContain('Duração média de contrato');
+    expect(pilulaDoTicket(marcado)).not.toContain('diária');
+    expect(pilulaDoTicket(marcado)).toContain('—</span>');
+  });
+
+  it('ticket: resposta de API antiga, sem os dois campos de duração, mostra o traço e nenhum "undefined" no cartão', () => {
+    const semCampos = {
+      ...RESULTADO_ADMIN,
+      duracaoMediaDiarias: undefined,
+      duracaoMediaDiariasStr: undefined,
+    } as unknown as ReturnCustoResultadoFrotaVO;
+    const marcado = renderizar({ dados: semCampos });
+    expect(marcado).toContain('Ticket Médio / Locação');
+    expect(marcado).toContain('Duração média de contrato');
+    expect(marcado).not.toContain('diária');
+    expect(marcado).not.toContain('undefined');
+    expect(pilulaDoTicket(marcado)).toContain('—</span>');
+  });
+
+  it('ticket: quem não vê valores não vê o cartão, e com ele some a duração', () => {
+    const marcado = renderizar({ dados: RESULTADO_GESTOR });
+    expect(marcado).not.toContain('Duração média de contrato');
+    expect(marcado).not.toContain('diárias');
   });
 
   it('gestor de frota: sem faturamento nem ticket, e sem o percentual da receita', () => {
@@ -139,6 +210,8 @@ describe('CartoesCustoResultado (estados)', () => {
         faturamentoStr: '',
         ticketMedioLocacaoStr: '',
         quantidadeLocacoesFaturadas: null,
+        duracaoMediaDiarias: null,
+        duracaoMediaDiariasStr: '',
         variacaoFaturamentoPercentual: null,
         faturamentoAnteriorStr: '',
         percentualCustoSobreFaturamento: null,
@@ -146,6 +219,8 @@ describe('CartoesCustoResultado (estados)', () => {
         tempoMedioOficinaStr: '',
       },
     });
+    expect(pilulaDoTicket(marcado)).toContain('—</span>');
+    expect(pilulaDoTicket(marcado)).not.toContain('diária');
     expect(marcado).toContain('>—<');
     expect(marcado).toContain('Tempo médio na oficina:');
     expect(marcado).not.toContain('R$ 1.842.650');

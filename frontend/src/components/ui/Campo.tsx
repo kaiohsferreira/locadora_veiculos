@@ -48,6 +48,10 @@ export interface CampoProps extends InputHTMLAttributes<HTMLInputElement> {
   apoioRotuloClasse?: string;
   /** Mantém o apoio do rótulo na mesma linha em qualquer largura (também abaixo de `sm`, como nos desenhos). Opcional. */
   apoioRotuloEmLinha?: boolean;
+  /** O apoio do rótulo fica inteiro (sem quebrar por dentro); se não couber ao lado do rótulo, desce para a linha de baixo. Opcional. */
+  apoioRotuloDesce?: boolean;
+  /** Ícone Material Symbols dentro do texto de apoio do rótulo, antes do texto (ex.: o "event_available" do selo). Só aparece junto com `apoioRotulo`. Opcional. */
+  apoioRotuloIcone?: string;
   /** Mostra o ícone de "conferido" à direita, dentro do campo (valor válido). Opcional. */
   valido?: boolean;
   /** Ícone Material Symbols antes do texto de ajuda (`dica`). Opcional. */
@@ -100,6 +104,8 @@ export const Campo = forwardRef<HTMLInputElement, CampoProps>(function Campo(
     apoioRotulo,
     apoioRotuloClasse,
     apoioRotuloEmLinha = false,
+    apoioRotuloIcone,
+    apoioRotuloDesce = false,
     valido,
     dicaIcone,
     prefixo,
@@ -154,11 +160,16 @@ export const Campo = forwardRef<HTMLInputElement, CampoProps>(function Campo(
 
   // Na variante desenho, rótulo e apoio ficam numa linha só, nas pontas, sem quebra de linha e sem espaço fixo entre eles.
   const semQuebraComApoio = desenho && apoioRotulo !== undefined ? ' whitespace-nowrap' : '';
+  // Com `apoioRotuloDesce` (e sem `apoioRotuloEmLinha`), o apoio fica inteiro e, se não couber ao lado do rótulo, desce para a linha de baixo.
+  const apoioDesce = apoioRotuloDesce && !apoioRotuloEmLinha && apoioRotulo !== undefined;
   const classeLinhaRotulo = apoioRotuloEmLinha
     ? 'flex items-center justify-between gap-2'
-    : desenho
-      ? 'flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between'
-      : 'flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2';
+    : apoioDesce
+      ? 'flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5'
+      : desenho
+        ? 'flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between'
+        : 'flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2';
+  const classeApoioDesce = apoioDesce ? ' shrink-0 whitespace-nowrap' : '';
 
   const elementoRotulo = (
     <label htmlFor={idCampo} className={(ocultarRotulo ? 'sr-only' : classesRotulo(variante)) + semQuebraComApoio}>
@@ -178,7 +189,10 @@ export const Campo = forwardRef<HTMLInputElement, CampoProps>(function Campo(
       ) : (
         <div className={classeLinhaRotulo}>
           {elementoRotulo}
-          <span id={idApoio} className={(apoioRotuloClasse ?? classesApoioRotulo(variante)) + semQuebraComApoio}>{apoioRotulo}</span>
+          <span id={idApoio} className={(apoioRotuloClasse ?? classesApoioRotulo(variante)) + semQuebraComApoio + classeApoioDesce}>
+            {apoioRotuloIcone !== undefined && <Icone nome={apoioRotuloIcone} tamanho={12} />}
+            {apoioRotulo}
+          </span>
         </div>
       )}
       {!comEnvoltorio ? (

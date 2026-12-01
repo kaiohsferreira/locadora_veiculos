@@ -337,6 +337,48 @@ namespace AutoVia.Infrastructure.Repositories
             }
         }
 
+        /// <summary>Periodos das locacoes com recebimento no periodo: uma linha por locacao distinta (lista para a duracao media).</summary>
+        public async Task<List<PeriodoLocacaoRegistro>> ListarPeriodosLocacoesRecebidasAsync(DateOnly de, DateOnly ate)
+        {
+            try
+            {
+                List<PeriodoLocacaoRegistro> periodos = await ConsultaPeriodosLocacoesRecebidas(de, ate).ToListAsync();
+
+                return periodos;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroLogPainelFinanceiro, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Periodos das locacoes com recebimento (consulta publica para o teste de SQL): a base do recebido de locacao, projetada em
+        /// id, retirada e devolucao prevista, sem repetir a locacao (DISTINCT no banco; o id separa as de datas iguais).
+        /// </summary>
+        public IQueryable<PeriodoLocacaoRegistro> ConsultaPeriodosLocacoesRecebidas(DateOnly de, DateOnly ate)
+        {
+            try
+            {
+                IQueryable<PeriodoLocacaoRegistro> periodos = ConsultaRecebidoDeLocacao(de, ate)
+                    .Select(x => new PeriodoLocacaoRegistro
+                    {
+                        IdLocacao = x.IdLocacao!.Value,
+                        DataRetirada = x.Locacao!.DataRetirada,
+                        DataDevolucaoPrevista = x.Locacao!.DataDevolucaoPrevista
+                    })
+                    .Distinct();
+
+                return periodos;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroLogPainelFinanceiro, GetType().ToString());
+                throw;
+            }
+        }
+
         /// <summary>Soma e quantidade de uma consulta (SUM e COUNT no banco).</summary>
         private static async Task<IndicadorFinanceiroRegistro> MontarIndicadorAsync(IQueryable<Pagamento> consulta)
         {

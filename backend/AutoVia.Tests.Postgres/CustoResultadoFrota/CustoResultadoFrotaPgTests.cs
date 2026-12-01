@@ -1,6 +1,10 @@
 using AutoVia.Communication.Enums;
 using AutoVia.Core.Entities.PgSql;
+using AutoVia.Core.RepositoriesInterface;
 using AutoVia.Infrastructure.Persistence;
+using AutoVia.Infrastructure.Repositories;
+using AutoVia.Infrastructure.Services;
+using Microsoft.Extensions.Logging.Abstractions;
 using AutoVia.Tests.Postgres.Arcabouco;
 using AutoVia.Tests.Postgres.Financeiro;
 using AutoVia.Tests.Postgres.Venda;
@@ -46,6 +50,10 @@ namespace AutoVia.Tests.Postgres.CustoResultadoFrota
         private const string PropDeAnterior = "deAnterior";
         private const string PropAteAnterior = "ateAnterior";
         private const string PropTicketMedio = "ticketMedioLocacao";
+        private const string PropDuracaoMedia = "duracaoMediaDiarias";
+        private const string PropDuracaoMediaStr = "duracaoMediaDiariasStr";
+        private const string SqlDuracaoMediaProva = "SELECT ROUND(AVG(d.diarias), 1) FROM (SELECT DISTINCT l.id_locacao, GREATEST(l.data_devolucao_prevista::date - l.data_retirada::date, 0) AS diarias FROM pagamento p JOIN locacao l ON l.id_locacao = p.id_locacao JOIN veiculo v ON v.id_veiculo = l.id_veiculo WHERE p.disabled_at IS NULL AND l.disabled_at IS NULL AND v.id_empresa = @e AND p.status = 'PAGO' AND p.tipo <> 'CAUCAO' AND p.data_pagamento BETWEEN @de AND @ate) d";
+        private const string SqlQuantidadeLocacoesProva = "SELECT COUNT(*) FROM (SELECT DISTINCT l.id_locacao FROM pagamento p JOIN locacao l ON l.id_locacao = p.id_locacao JOIN veiculo v ON v.id_veiculo = l.id_veiculo WHERE p.disabled_at IS NULL AND l.disabled_at IS NULL AND v.id_empresa = @e AND p.status = 'PAGO' AND p.tipo <> 'CAUCAO' AND p.data_pagamento BETWEEN @de AND @ate) d";
         private const string PropQuantidadeLocacoes = "quantidadeLocacoesFaturadas";
         private const string PropOrdensAbertas = "ordensAbertas";
         private const string PropOrdensEncerradas = "quantidadeOrdensEncerradas";
@@ -420,6 +428,136 @@ namespace AutoVia.Tests.Postgres.CustoResultadoFrota
             Assert.Equal(200m, corpo.GetProperty(PropFaturamento).GetDecimal());
             Assert.Equal(recebidoPainel, corpo.GetProperty(PropFaturamento).GetDecimal());
             Assert.Equal(1, corpo.GetProperty(PropQuantidadeLocacoes).GetInt32());
+        }
+
+        /// <summary>Locacao com as datas informadas (efetiva e desativacao opcionais), criada pelo helper de locacao e ajustada pelo contexto sem escopo.</summary>
+        private static async Task<int> CriarLocacaoComDatasAsync(CenarioPostgres cenario, int idEmpresa, int numero, int idCliente, int idFuncionario, DateTime retirada, DateTime prevista, DateTime? efetiva = null, bool desativada = false)
+        {
+            int idLocacao = await FinanceiroPgTests.CriarLocacaoAsync(cenario, idEmpresa, numero, idCliente, idFuncionario);
+
+            await using AutoViaDbContext db = cenario.CriarContextoDaLocadora(idEmpresa);
+            Locacao locacao = await db.Locacoes.SingleAsync(x => x.IdLocacao == idLocacao);
+            locacao.DataRetirada = retirada;
+            locacao.DataDevolucaoPrevista = prevista;
+            locacao.DataDevolucaoEfetiva = efetiva;
+            locacao.DisabledAt = desativada ? cenario.Relogio.Agora : null;
+            locacao.UpdatedAt = cenario.Relogio.Agora;
+            await db.SaveChangesAsync();
+
+            return idLocacao;
+        }
+
+        /// <summary>
+        /// Locadora A da duracao media: oito locacoes com recebimento no periodo (2, 3, 6, 1, 1, 2, 3 e 2 diarias; duas com as mesmas
+        /// datas; uma com retirada 23:00 e devolucao 01:00 dois dias depois; uma aberta so com COBRANCA_EXTRA paga; uma com duas
+        /// cobrancas pagas; a 701 tem devolucao efetiva diferente da prevista e recebe em 01/11; a 707 e a unica cobranca da locacao e
+        /// a sua extra e paga em 30/11, a ultima data do periodo; a 708 tem a extra em 27/11) e as que ficam de fora: caucao, pendente, cancelada,
+        /// pagamento um dia antes e um dia depois do periodo, locacao desativada, venda e outra locadora.
+        /// </summary>
+        private static async Task SemearDuracoesAsync(CenarioPostgres cenario, MundoVenda mundo)
+        {
+            int idA = mundo.IdLocadoraA;
+            int idCliente = mundo.IdClienteA1;
+            int idFuncionario = mundo.IdAtendenteA;
+
+            int doisDias = await CriarLocacaoComDatasAsync(cenario, idA, 701, idCliente, idFuncionario, new DateTime(2026, 11, 1, 9, 0, 0), new DateTime(2026, 11, 3, 18, 0, 0), efetiva: new DateTime(2026, 11, 6, 9, 0, 0));
+            await FinanceiroPgTests.CriarPagamentoAsync(cenario, doisDias, TipoPagamento.DIARIA, StatusPagamento.PAGO, new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 1), 100m);
+
+            int tresDias = await CriarLocacaoComDatasAsync(cenario, idA, 702, idCliente, idFuncionario, new DateTime(2026, 11, 5, 9, 0, 0), new DateTime(2026, 11, 8, 18, 0, 0));
+            await FinanceiroPgTests.CriarPagamentoAsync(cenario, tresDias, TipoPagamento.DIARIA, StatusPagamento.PAGO, new DateOnly(2026, 11, 6), new DateOnly(2026, 11, 6), 200m);
+
+            int seisDias = await CriarLocacaoComDatasAsync(cenario, idA, 703, idCliente, idFuncionario, new DateTime(2026, 11, 10, 9, 0, 0), new DateTime(2026, 11, 16, 9, 0, 0));
+            await FinanceiroPgTests.CriarPagamentoAsync(cenario, seisDias, TipoPagamento.DIARIA, StatusPagamento.PAGO, new DateOnly(2026, 11, 11), new DateOnly(2026, 11, 11), 300m);
+
+            int mesmasDatasUma = await CriarLocacaoComDatasAsync(cenario, idA, 704, idCliente, idFuncionario, new DateTime(2026, 11, 12, 9, 0, 0), new DateTime(2026, 11, 13, 9, 0, 0));
+            await FinanceiroPgTests.CriarPagamentoAsync(cenario, mesmasDatasUma, TipoPagamento.DIARIA, StatusPagamento.PAGO, new DateOnly(2026, 11, 12), new DateOnly(2026, 11, 12), 50m);
+
+            int mesmasDatasDuas = await CriarLocacaoComDatasAsync(cenario, idA, 705, idCliente, idFuncionario, new DateTime(2026, 11, 12, 9, 0, 0), new DateTime(2026, 11, 13, 9, 0, 0));
+            await FinanceiroPgTests.CriarPagamentoAsync(cenario, mesmasDatasDuas, TipoPagamento.DIARIA, StatusPagamento.PAGO, new DateOnly(2026, 11, 13), new DateOnly(2026, 11, 13), 60m);
+
+            int virada = await CriarLocacaoComDatasAsync(cenario, idA, 706, idCliente, idFuncionario, new DateTime(2026, 11, 14, 23, 0, 0), new DateTime(2026, 11, 16, 1, 0, 0));
+            await FinanceiroPgTests.CriarPagamentoAsync(cenario, virada, TipoPagamento.DIARIA, StatusPagamento.PAGO, new DateOnly(2026, 11, 15), new DateOnly(2026, 11, 15), 80m);
+
+            int abertaSoComExtra = await CriarLocacaoComDatasAsync(cenario, idA, 707, idCliente, idFuncionario, new DateTime(2026, 11, 20, 9, 0, 0), new DateTime(2026, 11, 23, 9, 0, 0));
+            await FinanceiroPgTests.CriarPagamentoAsync(cenario, abertaSoComExtra, TipoPagamento.COBRANCA_EXTRA, StatusPagamento.PAGO, new DateOnly(2026, 11, 30), new DateOnly(2026, 11, 30), 40m);
+
+            int duasCobrancas = await CriarLocacaoComDatasAsync(cenario, idA, 708, idCliente, idFuncionario, new DateTime(2026, 11, 24, 9, 0, 0), new DateTime(2026, 11, 26, 9, 0, 0));
+            await FinanceiroPgTests.CriarPagamentoAsync(cenario, duasCobrancas, TipoPagamento.DIARIA, StatusPagamento.PAGO, new DateOnly(2026, 11, 25), new DateOnly(2026, 11, 25), 150m);
+            await FinanceiroPgTests.CriarPagamentoAsync(cenario, duasCobrancas, TipoPagamento.COBRANCA_EXTRA, StatusPagamento.PAGO, new DateOnly(2026, 11, 27), new DateOnly(2026, 11, 27), 30m);
+
+            int caucao = await CriarLocacaoComDatasAsync(cenario, idA, 709, idCliente, idFuncionario, new DateTime(2026, 11, 1, 9, 0, 0), new DateTime(2026, 11, 30, 9, 0, 0));
+            await FinanceiroPgTests.CriarPagamentoAsync(cenario, caucao, TipoPagamento.CAUCAO, StatusPagamento.PAGO, new DateOnly(2026, 11, 3), new DateOnly(2026, 11, 3), 500m);
+
+            int pendente = await CriarLocacaoComDatasAsync(cenario, idA, 710, idCliente, idFuncionario, new DateTime(2026, 11, 1, 9, 0, 0), new DateTime(2026, 11, 6, 9, 0, 0));
+            await FinanceiroPgTests.CriarPagamentoAsync(cenario, pendente, TipoPagamento.DIARIA, StatusPagamento.PENDENTE, new DateOnly(2026, 11, 10), null, 75m);
+
+            int cancelada = await CriarLocacaoComDatasAsync(cenario, idA, 711, idCliente, idFuncionario, new DateTime(2026, 11, 1, 9, 0, 0), new DateTime(2026, 11, 11, 9, 0, 0));
+            await FinanceiroPgTests.CriarPagamentoAsync(cenario, cancelada, TipoPagamento.DIARIA, StatusPagamento.CANCELADO, new DateOnly(2026, 11, 11), new DateOnly(2026, 11, 11), 500m);
+
+            int umDiaAntes = await CriarLocacaoComDatasAsync(cenario, idA, 712, idCliente, idFuncionario, new DateTime(2026, 11, 1, 9, 0, 0), new DateTime(2026, 11, 4, 9, 0, 0));
+            await FinanceiroPgTests.CriarPagamentoAsync(cenario, umDiaAntes, TipoPagamento.DIARIA, StatusPagamento.PAGO, new DateOnly(2026, 10, 31), new DateOnly(2026, 10, 31), 100m);
+
+            int umDiaDepois = await CriarLocacaoComDatasAsync(cenario, idA, 713, idCliente, idFuncionario, new DateTime(2026, 11, 1, 9, 0, 0), new DateTime(2026, 11, 9, 9, 0, 0));
+            await FinanceiroPgTests.CriarPagamentoAsync(cenario, umDiaDepois, TipoPagamento.DIARIA, StatusPagamento.PAGO, new DateOnly(2026, 12, 1), new DateOnly(2026, 12, 1), 100m);
+
+            int desativada = await CriarLocacaoComDatasAsync(cenario, idA, 714, idCliente, idFuncionario, new DateTime(2026, 11, 1, 9, 0, 0), new DateTime(2026, 11, 5, 9, 0, 0), desativada: true);
+            await FinanceiroPgTests.CriarPagamentoAsync(cenario, desativada, TipoPagamento.DIARIA, StatusPagamento.PAGO, new DateOnly(2026, 11, 10), new DateOnly(2026, 11, 10), 100m);
+
+            await CriarVendaPagaAsync(cenario, idA, idCliente, idFuncionario, 1000m, new DateOnly(2026, 11, 12));
+
+            int outraLocadora = await CriarLocacaoComDatasAsync(cenario, mundo.IdLocadoraB, 715, mundo.IdClienteB1, mundo.IdVendedorB, new DateTime(2026, 11, 1, 9, 0, 0), new DateTime(2026, 11, 3, 9, 0, 0));
+            await FinanceiroPgTests.CriarPagamentoAsync(cenario, outraLocadora, TipoPagamento.DIARIA, StatusPagamento.PAGO, new DateOnly(2026, 11, 10), new DateOnly(2026, 11, 10), 100m);
+        }
+
+        /// <summary>
+        /// Duracao media das locacoes recebidas bate com o SQL de prova (ROUND(AVG) das diarias contratadas, uma por locacao) e a
+        /// quantidade de locacoes da lista bate com quantidadeLocacoesFaturadas. Oito locacoes, soma 20 diarias: 2,5.
+        /// </summary>
+        [FatoPostgres]
+        public async Task DuracaoMedia_BateComOSqlDeProvaEComAContagemDeLocacoes()
+        {
+            await using CenarioPostgres cenario = await CenarioPostgres.CriarAsync(MomentoDoCenario);
+            MundoVenda mundo = await MundoVendaSemente.CriarAsync(cenario);
+            HttpClient http = cenario.Fabrica.CreateClient();
+            string tokenAdmin = await FinanceiroPgTests.CriarEFazerLoginAsync(cenario, http, mundo.IdLocadoraA, CpfAdministradorA, CargoFuncionario.ADMINISTRADOR);
+            await SemearDuracoesAsync(cenario, mundo);
+
+            JsonElement corpo = await ObterAsync(http, tokenAdmin, PeriodoNovembro);
+
+            decimal provaDuracao = await cenario.ConsultarEscalarAsync<decimal>(SqlDuracaoMediaProva, ParametrosDoPeriodo(mundo.IdLocadoraA));
+            long provaQuantidade = await cenario.ConsultarEscalarAsync<long>(SqlQuantidadeLocacoesProva, ParametrosDoPeriodo(mundo.IdLocadoraA));
+
+            await using AutoViaDbContext dbDaLocadoraA = cenario.CriarContextoDaLocadora(mundo.IdLocadoraA);
+            PainelFinanceiroRepository repositorio = new PainelFinanceiroRepository(dbDaLocadoraA, new LogService(NullLogger<LogService>.Instance));
+            List<PeriodoLocacaoRegistro> periodosDaLista = await repositorio.ListarPeriodosLocacoesRecebidasAsync(DeDoPeriodo, AteDoPeriodo);
+
+            Assert.Equal(8L, provaQuantidade);
+            Assert.Equal(8, periodosDaLista.Count);
+            Assert.Equal(periodosDaLista.Count, periodosDaLista.Select(x => x.IdLocacao).Distinct().Count());
+            Assert.Equal((int)provaQuantidade, periodosDaLista.Count);
+            Assert.Equal((int)provaQuantidade, corpo.GetProperty(PropQuantidadeLocacoes).GetInt32());
+            Assert.Equal(periodosDaLista.Count, corpo.GetProperty(PropQuantidadeLocacoes).GetInt32());
+            Assert.Equal(2.5m, provaDuracao);
+            Assert.Equal(provaDuracao, corpo.GetProperty(PropDuracaoMedia).GetDecimal());
+            Assert.Equal("2,5", corpo.GetProperty(PropDuracaoMediaStr).GetString());
+        }
+
+        /// <summary>Sem recebimento de locacao no periodo (so caucao), a duracao media sai nula e o texto vazio.</summary>
+        [FatoPostgres]
+        public async Task DuracaoMedia_SemRecebimentoDeLocacaoNoPeriodo_SaiNulaEVazia()
+        {
+            await using CenarioPostgres cenario = await CenarioPostgres.CriarAsync(MomentoDoCenario);
+            MundoVenda mundo = await MundoVendaSemente.CriarAsync(cenario);
+            HttpClient http = cenario.Fabrica.CreateClient();
+            string tokenAdmin = await FinanceiroPgTests.CriarEFazerLoginAsync(cenario, http, mundo.IdLocadoraA, CpfAdministradorA, CargoFuncionario.ADMINISTRADOR);
+            int soCaucao = await CriarLocacaoComDatasAsync(cenario, mundo.IdLocadoraA, 751, mundo.IdClienteA1, mundo.IdAtendenteA, new DateTime(2026, 11, 1, 9, 0, 0), new DateTime(2026, 11, 5, 9, 0, 0));
+            await FinanceiroPgTests.CriarPagamentoAsync(cenario, soCaucao, TipoPagamento.CAUCAO, StatusPagamento.PAGO, new DateOnly(2026, 11, 3), new DateOnly(2026, 11, 3), 1000m);
+
+            JsonElement corpo = await ObterAsync(http, tokenAdmin, PeriodoNovembro);
+
+            Assert.Equal(JsonValueKind.Null, corpo.GetProperty(PropDuracaoMedia).ValueKind);
+            Assert.Equal(string.Empty, corpo.GetProperty(PropDuracaoMediaStr).GetString());
+            Assert.Equal(0, corpo.GetProperty(PropQuantidadeLocacoes).GetInt32());
         }
     }
 }

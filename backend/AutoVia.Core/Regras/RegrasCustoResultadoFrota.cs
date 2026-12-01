@@ -111,6 +111,24 @@ namespace AutoVia.Core.Regras
             return Math.Round(media, ConstantsValues.CasasDecimaisTempoMedioOficina, MidpointRounding.AwayFromZero);
         }
 
+        /// <summary>
+        /// Duracao media, em diarias, das locacoes faturadas no periodo: uma diaria por locacao (lista de diarias ja calculadas
+        /// pela conta da cobranca da DIARIA). Diaria negativa conta zero. Media com uma casa, AwayFromZero. Nula quando a lista
+        /// esta vazia; todas com zero dao zero.
+        /// </summary>
+        public static decimal? DuracaoMediaEmDiarias(IReadOnlyCollection<int> diariasPorLocacao)
+        {
+            if (diariasPorLocacao.Count == 0)
+            {
+                return null;
+            }
+
+            decimal soma = diariasPorLocacao.Sum(x => (decimal)Math.Max(0, x));
+            decimal media = soma / diariasPorLocacao.Count;
+
+            return Math.Round(media, ConstantsValues.CasasDecimaisDuracaoMediaLocacao, MidpointRounding.AwayFromZero);
+        }
+
         /// <summary>Custo somado de um tipo de ordem; custo nulo nao soma e tipo sem ordem com custo vira zero.</summary>
         public static decimal SomarCustoDoTipo(IEnumerable<CustoManutencaoTipoRegistro> custos, TipoManutencao tipo)
         {
@@ -126,14 +144,26 @@ namespace AutoVia.Core.Regras
         /// <summary>Tempo medio com uma casa e virgula decimal (cultura padrao do projeto), ou texto vazio quando nao ha ordem encerrada.</summary>
         public static string FormatarTempoMedio(decimal? tempoMedio)
         {
-            if (!tempoMedio.HasValue)
+            return FormatarUmaCasaPtBr(tempoMedio);
+        }
+
+        /// <summary>Duracao media em diarias com uma casa e virgula (ex.: 4,2), sem a palavra diarias; texto vazio quando nula.</summary>
+        public static string FormatarDuracaoMedia(decimal? duracaoMedia)
+        {
+            return FormatarUmaCasaPtBr(duracaoMedia);
+        }
+
+        /// <summary>Numero com uma casa decimal e virgula (cultura padrao do projeto); texto vazio quando nulo.</summary>
+        private static string FormatarUmaCasaPtBr(decimal? valor)
+        {
+            if (!valor.HasValue)
             {
                 return string.Empty;
             }
 
             CultureInfo cultura = CultureInfo.GetCultureInfo(ConstantsValues.CulturaPadrao);
 
-            return tempoMedio.Value.ToString(ConstantsValues.FormatoNumeroUmaCasa, cultura);
+            return valor.Value.ToString(ConstantsValues.FormatoNumeroUmaCasa, cultura);
         }
     }
 }

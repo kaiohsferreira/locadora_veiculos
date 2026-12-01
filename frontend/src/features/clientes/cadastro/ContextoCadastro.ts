@@ -16,6 +16,9 @@ export interface CadastroContextoValor {
   veioDoGoogle: boolean;
   /** Arquivos da CNH e do comprovante escolhidos (só na memória; sobrevivem ao voltar para a etapa 1). */
   arquivosDocumentos: ArquivosDocumento;
+  /** A validade da CNH no formulário veio da leitura automática e a pessoa ainda não a alterou: sem selo até ela mexer. */
+  validadeCnhSugerida: boolean;
+  salvarValidadeCnhSugerida: (sugerida: boolean) => void;
   /** Erros da API por campo, esperando a tela do campo abrir (ex.: 409 de CPF volta para a etapa 1). */
   errosServidor: readonly ErroCampoCadastro[];
   salvarDadosPessoais: (dados: DadosPessoaisCadastro, veioDoGoogle: boolean) => void;

@@ -22,6 +22,8 @@ import {
   mensagemCustoPeriodo,
 } from '@/lib/mensagensCustoResultadoFrota';
 import type { PeriodoCustoResultado } from '@/types/custoResultadoFrota';
+import type { ManutencaoListaRetorno } from '@/types/manutencao';
+import { ModalEncerrarOrdem } from '@/features/manutencao/componentes/ModalEncerrarOrdem';
 import { useListarManutencoes } from '@/features/manutencao/hooks/useConsultasManutencao';
 import { useCustoResultadoFrota } from '@/features/manutencao/hooks/useCustoResultadoFrota';
 import {
@@ -67,6 +69,8 @@ export default function CustoResultadoFrotaPagina() {
   const filtro = montarFiltroManutencao(estado, buscaAplicada);
   const tabela = useListarManutencoes(filtro);
   const [controleFotoLista] = useState(criarControleNovaConsultaFoto);
+  // Ordem aberta cujo modal de encerrar está aberto (nulo quando fechado), como na tela 14.
+  const [encerrando, setEncerrando] = useState<ManutencaoListaRetorno | null>(null);
   const dadosTabela = tabela.data;
   const tabelaComErro = tabela.isError && dadosTabela === undefined;
   const erroCapaLista = primeiraMensagemErroFotoCapa(dadosTabela?.itens ?? []);
@@ -152,6 +156,7 @@ export default function CustoResultadoFrotaPagina() {
               itens={dadosTabela?.itens ?? []}
               carregando={tabela.isPending}
               aoFalharFotoCapa={() => aoFalharFotoCapa(controleFotoLista, () => void tabela.refetch())}
+              aoEncerrar={setEncerrando}
               vazio={
                 filtroAplicado ? (
                   <EstadoVazio
@@ -183,6 +188,8 @@ export default function CustoResultadoFrotaPagina() {
       </section>
 
       {dados?.valoresVisiveis === true && <ComposicaoReceita dados={dados} />}
+
+      {encerrando !== null && <ModalEncerrarOrdem ordem={encerrando} aoFechar={() => setEncerrando(null)} />}
     </div>
   );
 }

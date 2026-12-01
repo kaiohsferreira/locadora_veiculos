@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { EstadoErro, Esqueleto, Icone } from '@/components/ui';
 import { sentidoVariacao } from '@/lib/formatadoresPainel';
-import { VALOR_AUSENTE, formatarNumero } from '@/lib/formatters';
+import { formatarNumero } from '@/lib/formatters';
 import { MENSAGEM_CARREGANDO } from '@/lib/mensagens';
 import {
   MENSAGEM_CUSTO_BLOCO_CORRETIVAS,
@@ -10,6 +10,7 @@ import {
   MENSAGEM_CUSTO_CARTAO_FATURAMENTO,
   MENSAGEM_CUSTO_CARTAO_IMOBILIZACAO,
   MENSAGEM_CUSTO_CARTAO_TICKET,
+  MENSAGEM_CUSTO_DURACAO_MEDIA,
   MENSAGEM_CUSTO_ERRO_ATUALIZAR,
   MENSAGEM_CUSTO_ERRO_CARTOES,
   MENSAGEM_CUSTO_LINHA_CORRETIVA,
@@ -20,7 +21,6 @@ import {
   MENSAGEM_CUSTO_TEMPO_MEDIO,
   MENSAGEM_CUSTO_TENTAR_NOVAMENTE,
   mensagemCustoDaReceita,
-  mensagemCustoLocacoesFaturadas,
   mensagemCustoUnidades,
   mensagemCustoVeiculosDaFrota,
   mensagemCustoVsAnterior,
@@ -29,6 +29,7 @@ import {
   avisoPeriodoVazio,
   cartoesVisiveis,
   mostrarSeloReceita,
+  textoDuracaoMedia,
   textoPercentual,
   textoTempoMedioOficina,
   textoVariacao,
@@ -223,18 +224,21 @@ function CartaoFaturamento({ dados }: { dados: ReturnCustoResultadoFrotaVO }) {
   );
 }
 
+/** Pílula com a duração média do desenho ("4,2 diárias") e o rótulo ao lado. A quantidade de locações não aparece mais. */
 function CartaoTicket({ dados }: { dados: ReturnCustoResultadoFrotaVO }) {
-  const quantidade = dados.quantidadeLocacoesFaturadas;
   return (
     <CartaoBase
       rotulo={MENSAGEM_CUSTO_CARTAO_TICKET}
       valor={valorOuAusente(dados.ticketMedioLocacaoStr)}
       icone={<IconeCartao nome="receipt_long" classeFundo="bg-steel-suave" classeIcone="text-navy-profundo" />}
       detalhe={
-        <span className="inline-flex min-w-0 items-center gap-1 rounded bg-steel-alto px-1.5 py-0.5 text-dado-tabular font-semibold text-texto-desenho">
-          <Icone nome="date_range" tamanho={14} className="text-frota-oficina" />
-          {quantidade === null ? VALOR_AUSENTE : mensagemCustoLocacoesFaturadas(quantidade, formatarNumero(quantidade))}
-        </span>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded bg-steel-alto px-1.5 py-0.5 text-dado-tabular font-semibold text-texto-desenho">
+            <Icone nome="date_range" tamanho={14} className="text-frota-oficina" />
+            {textoDuracaoMedia(dados.duracaoMediaDiarias, dados.duracaoMediaDiariasStr)}
+          </span>
+          <span className="min-w-0 grow basis-24 text-apoio text-texto-apoio">{MENSAGEM_CUSTO_DURACAO_MEDIA}</span>
+        </div>
       }
     />
   );

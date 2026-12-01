@@ -37,5 +37,23 @@ namespace AutoVia.Tests.Persistence
 
             Assert.Contains(log.Entries, entrada => entrada.StartsWith(ConstantsMessage.ErroLogPainelFinanceiro, StringComparison.Ordinal));
         }
+
+        [Fact]
+        public async Task ListarPeriodosLocacoesRecebidasAsync_FalhaDeConsulta_RegistraOLogDoPainelFinanceiro()
+        {
+            DbContextOptions<AutoViaDbContext> opcoes = new DbContextOptionsBuilder<AutoViaDbContext>()
+                .UseNpgsql(ConexaoInacessivel)
+                .Options;
+            ContextoEmpresa contexto = new ContextoEmpresa(new FakeLogService());
+            contexto.Definir(EmpresaDoTeste, IdFuncionarioDoTeste, CargoFuncionario.ADMINISTRADOR, false);
+            FakeLogService log = new FakeLogService();
+
+            using AutoViaDbContext db = new AutoViaDbContext(opcoes, contexto);
+            PainelFinanceiroRepository repositorio = new PainelFinanceiroRepository(db, log);
+
+            await Assert.ThrowsAnyAsync<Exception>(() => repositorio.ListarPeriodosLocacoesRecebidasAsync(DeDoTeste, AteDoTeste));
+
+            Assert.Contains(log.Entries, entrada => entrada.StartsWith(ConstantsMessage.ErroLogPainelFinanceiro, StringComparison.Ordinal));
+        }
     }
 }

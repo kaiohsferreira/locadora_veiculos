@@ -81,6 +81,12 @@ namespace AutoVia.Communication.ViewObjects.CustoResultadoFrota
         /// <summary>Locacoes distintas com pagamento recebido no periodo (o divisor do ticket); nulo sem valores.</summary>
         public int? QuantidadeLocacoesFaturadas { get; set; }
 
+        /// <summary>Duracao media das locacoes faturadas no periodo, em diarias contratadas, com uma casa; nula sem valores ou sem locacao faturada.</summary>
+        public decimal? DuracaoMediaDiarias { get; set; }
+
+        /// <summary>Duracao media em diarias com uma casa e virgula (ex.: 4,2), sem a palavra diarias; vazio quando nula.</summary>
+        public string DuracaoMediaDiariasStr { get; set; } = string.Empty;
+
         /// <summary>Custo total de manutencao do periodo: preventiva mais corretiva (ordens encerradas com saida no periodo).</summary>
         public decimal CustoTotal { get; set; }
 

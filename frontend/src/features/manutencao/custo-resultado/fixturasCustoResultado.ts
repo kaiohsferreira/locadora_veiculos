@@ -32,6 +32,8 @@ export const RESULTADO_ADMIN: ReturnCustoResultadoFrotaVO = {
   ticketMedioLocacao: 1146.16,
   ticketMedioLocacaoStr: 'R$ 1.146,16',
   quantidadeLocacoesFaturadas: 1117,
+  duracaoMediaDiarias: 4.2,
+  duracaoMediaDiariasStr: '4,2',
   custoTotal: 142800,
   custoTotalStr: 'R$ 142.800,00',
   custoPreventiva: 81300,
@@ -68,6 +70,8 @@ export const RESULTADO_GESTOR: ReturnCustoResultadoFrotaVO = {
   ticketMedioLocacao: null,
   ticketMedioLocacaoStr: '',
   quantidadeLocacoesFaturadas: null,
+  duracaoMediaDiarias: null,
+  duracaoMediaDiariasStr: '',
   percentualCustoSobreFaturamento: null,
 };
 
@@ -88,6 +92,8 @@ export const RESULTADO_VAZIO_ADMIN: ReturnCustoResultadoFrotaVO = {
   ticketMedioLocacao: null,
   ticketMedioLocacaoStr: '',
   quantidadeLocacoesFaturadas: 0,
+  duracaoMediaDiarias: null,
+  duracaoMediaDiariasStr: '',
   custoTotal: 0,
   custoTotalStr: 'R$ 0,00',
   custoPreventiva: 0,

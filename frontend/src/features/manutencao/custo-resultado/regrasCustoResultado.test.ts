@@ -5,6 +5,7 @@ import {
   larguraDasBarras,
   mostrarSeloReceita,
   percentualDaBarra,
+  textoDuracaoMedia,
   textoPercentual,
   textoTempoMedioOficina,
   textoVariacao,
@@ -16,6 +17,38 @@ import {
 } from '@/lib/mensagensCustoResultadoFrota';
 import { VALOR_AUSENTE } from '@/lib/formatters';
 import { RESULTADO_ADMIN, RESULTADO_GESTOR, RESULTADO_VAZIO_ADMIN } from './fixturasCustoResultado';
+
+describe('textoDuracaoMedia', () => {
+  it('nulo (sem locação faturada) vira o traço, sem a palavra diárias', () => {
+    expect(textoDuracaoMedia(null, '')).toBe(VALOR_AUSENTE);
+  });
+
+  it('exatamente 1 vira o singular; 4,2 e 0,0 ficam no plural, com o texto do servidor', () => {
+    expect(textoDuracaoMedia(1, '1,0')).toBe('1,0 diária');
+    expect(textoDuracaoMedia(4.2, '4,2')).toBe('4,2 diárias');
+    expect(textoDuracaoMedia(0, '0,0')).toBe('0,0 diárias');
+  });
+
+  it('o singular depende só do número: 1,2 fica no plural', () => {
+    expect(textoDuracaoMedia(1.2, '1,2')).toBe('1,2 diárias');
+  });
+
+  it('número ausente (API antiga, sem o campo) vira o traço, mesmo com o texto presente', () => {
+    expect(textoDuracaoMedia(undefined, '4,2')).toBe(VALOR_AUSENTE);
+  });
+
+  it('texto ausente, nulo ou vazio vira o traço, mesmo com o número presente', () => {
+    expect(textoDuracaoMedia(4.2, undefined)).toBe(VALOR_AUSENTE);
+    expect(textoDuracaoMedia(4.2, null)).toBe(VALOR_AUSENTE);
+    expect(textoDuracaoMedia(4.2, '')).toBe(VALOR_AUSENTE);
+    expect(textoDuracaoMedia(4.2, '   ')).toBe(VALOR_AUSENTE);
+  });
+
+  it('nada disso deixa a palavra "undefined" aparecer', () => {
+    expect(textoDuracaoMedia(undefined, undefined)).toBe(VALOR_AUSENTE);
+    expect(textoDuracaoMedia(undefined, undefined)).not.toContain('undefined');
+  });
+});
 
 describe('textoVariacao', () => {
   it('mostra o sinal e uma casa decimal; zero sai sem sinal; nulo vira o traço', () => {

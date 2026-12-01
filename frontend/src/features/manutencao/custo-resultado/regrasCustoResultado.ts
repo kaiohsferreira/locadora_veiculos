@@ -8,6 +8,7 @@ import { formatarVariacaoPercentual, formatarPercentual } from '@/lib/formatador
 import {
   MENSAGEM_CUSTO_VAZIO_COM_VALORES,
   MENSAGEM_CUSTO_VAZIO_SEM_VALORES,
+  mensagemCustoDiariasTexto,
   mensagemCustoDiasTexto,
 } from '@/lib/mensagensCustoResultadoFrota';
 import type { ReturnCustoResultadoFrotaVO } from '@/types/custoResultadoFrota';
@@ -64,6 +65,17 @@ export function larguraDasBarras(dados: ReturnCustoResultadoFrotaVO): { locacoes
 export function textoTempoMedioOficina(dias: number | null, texto: string): string {
   if (dias === null) return VALOR_AUSENTE;
   return mensagemCustoDiasTexto(texto, dias === 1);
+}
+
+/**
+ * Duração média de contrato na pílula do ticket: "4,2 diárias", "1,0 diária" (só para exatamente 1), "0,0 diárias". Sem
+ * locação faturada (número nulo), traço. Se o servidor não mandar o número ou o texto (nulo, ausente ou vazio), mostra o
+ * traço. O número vem do servidor já com a vírgula; a tela não arredonda nem recalcula.
+ */
+export function textoDuracaoMedia(dias: number | null | undefined, texto: string | null | undefined): string {
+  if (dias === null || dias === undefined) return VALOR_AUSENTE;
+  if (texto === null || texto === undefined || texto.trim() === '') return VALOR_AUSENTE;
+  return mensagemCustoDiariasTexto(texto, dias === 1);
 }
 
 /**

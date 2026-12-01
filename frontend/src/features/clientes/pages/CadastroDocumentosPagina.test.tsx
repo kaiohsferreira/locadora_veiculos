@@ -65,6 +65,8 @@ function renderizarPagina(opcoes: {
     salvarDadosPessoais: () => undefined,
     salvarDocumentos: () => undefined,
     salvarArquivosDocumentos: () => undefined,
+    validadeCnhSugerida: false,
+    salvarValidadeCnhSugerida: () => undefined,
     definirErrosServidor: () => undefined,
     removerErrosServidor: () => undefined,
   };

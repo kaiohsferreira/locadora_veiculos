@@ -10,6 +10,9 @@ namespace AutoVia.Helpers
         /// <summary>Casas decimais do tempo medio na oficina, em dias (arredondamento AwayFromZero).</summary>
         public const int CasasDecimaisTempoMedioOficina = 1;
 
+        /// <summary>Casas decimais da duracao media das locacoes faturadas, em diarias (arredondamento AwayFromZero).</summary>
+        public const int CasasDecimaisDuracaoMediaLocacao = 1;
+
         /// <summary>Total de um percentual: a composicao de receita (locacoes e seminovos) fecha em este valor.</summary>
         public const decimal TotalPercentual = 100m;
 

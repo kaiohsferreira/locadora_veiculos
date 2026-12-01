@@ -280,6 +280,78 @@ namespace AutoVia.Tests.CustoResultadoFrota
             Assert.Equal(new DateOnly(2026, 10, 31), vo.AteAnterior);
         }
 
+        /// <summary>Cobranca recebida de uma locacao com as datas de retirada e de devolucao prevista informadas.</summary>
+        private static Pagamento RecebidoComDatas(int id, int idLocacao, decimal valor, DateOnly pagamento, DateTime retirada, DateTime prevista, TipoPagamento tipo = TipoPagamento.DIARIA)
+        {
+            Pagamento cobranca = Recebido(id, idLocacao, valor, pagamento, tipo);
+            cobranca.Locacao!.DataRetirada = retirada;
+            cobranca.Locacao!.DataDevolucaoPrevista = prevista;
+
+            return cobranca;
+        }
+
+        [Fact]
+        public async Task GestorDeFrota_NaoConsultaAsLocacoesRecebidas_EDuracaoSaiNulaEVazia()
+        {
+            CenarioFrota cenario = CriarCenario(CargoFuncionario.GESTOR_FROTA);
+
+            ReturnCustoResultadoFrotaVO vo = await cenario.Servico.ObterCustoResultadoAsync(PeriodoDeNovembro());
+
+            Assert.Empty(cenario.Financeiro.ChamadasListarPeriodos);
+            Assert.Null(vo.DuracaoMediaDiarias);
+            Assert.Equal(string.Empty, vo.DuracaoMediaDiariasStr);
+        }
+
+        [Fact]
+        public async Task Administrador_ConsultaAsLocacoesUmaVez_NoPeriodoAtual()
+        {
+            CenarioFrota cenario = CriarCenario(CargoFuncionario.ADMINISTRADOR);
+
+            await cenario.Servico.ObterCustoResultadoAsync(PeriodoDeNovembro());
+
+            Assert.Single(cenario.Financeiro.ChamadasListarPeriodos);
+            Assert.Equal((new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 21)), cenario.Financeiro.ChamadasListarPeriodos[0]);
+        }
+
+        /// <summary>
+        /// Diarias pela conta de DateOnly (retirada 23:00 de 02/11 e devolucao prevista 01:00 de 04/11 dao 2; a hora nao entra) e
+        /// uma locacao so conta uma vez, mesmo com duas cobrancas pagas (1 e 2 dao 2 diarias cada; a 3 da 0).
+        /// </summary>
+        [Fact]
+        public async Task DuracaoMedia_ContaAsDiariasPorDataEUmaVezPorLocacao()
+        {
+            IContextoEmpresa contexto = ContextoEmpresaDeTeste.Criar(EmpresaDoTeste, CargoFuncionario.ADMINISTRADOR);
+            FakeResultadoFrotaRepository resultado = new FakeResultadoFrotaRepository(OrdensDoPeriodo());
+            FakePainelFinanceiroRepository financeiro = new FakePainelFinanceiroRepository(contexto, new Dictionary<int, List<Pagamento>>
+            {
+                [EmpresaDoTeste] = new List<Pagamento>
+                {
+                    RecebidoComDatas(1, 1, 300m, new DateOnly(2026, 11, 5), new DateTime(2026, 11, 2, 23, 0, 0), new DateTime(2026, 11, 4, 1, 0, 0)),
+                    RecebidoComDatas(2, 1, 50m, new DateOnly(2026, 11, 6), new DateTime(2026, 11, 2, 23, 0, 0), new DateTime(2026, 11, 4, 1, 0, 0), TipoPagamento.COBRANCA_EXTRA),
+                    RecebidoComDatas(3, 2, 200m, new DateOnly(2026, 11, 10), new DateTime(2026, 11, 5, 10, 0, 0), new DateTime(2026, 11, 5, 18, 0, 0))
+                }
+            });
+            FakeLogService log = new FakeLogService();
+            CustoResultadoFrotaService servico = CriarServico(contexto, resultado, financeiro, log);
+
+            ReturnCustoResultadoFrotaVO vo = await servico.ObterCustoResultadoAsync(PeriodoDeNovembro());
+
+            Assert.Equal(1.0m, vo.DuracaoMediaDiarias);
+            Assert.Equal("1,0", vo.DuracaoMediaDiariasStr);
+            Assert.Equal(2, vo.QuantidadeLocacoesFaturadas);
+        }
+
+        [Fact]
+        public async Task FalhaNaListagemDosPeriodos_RegistraOLogERelanca()
+        {
+            CenarioFrota cenario = CriarCenario(CargoFuncionario.ADMINISTRADOR);
+            cenario.Financeiro.FalharListagemPeriodos = true;
+
+            await Assert.ThrowsAnyAsync<Exception>(() => cenario.Servico.ObterCustoResultadoAsync(PeriodoDeNovembro()));
+
+            Assert.Contains(cenario.Log.Entries, entrada => entrada.StartsWith(ConstantsMessage.ErroConsultarCustoResultadoFrota, StringComparison.Ordinal));
+        }
+
         [Fact]
         public async Task FalhaDeConsulta_RegistraOLogERelanca()
         {

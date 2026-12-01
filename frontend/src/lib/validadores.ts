@@ -129,3 +129,22 @@ export function ehDataIsoPassada(valor: string, hoje: Date = new Date()): boolea
   const data = lerDataIso(valor);
   return data !== null && data.getTime() < inicioDoDia(hoje).getTime();
 }
+
+/** Ano bissexto do calendário gregoriano. */
+function ehAnoBissexto(ano: number): boolean {
+  return (ano % 4 === 0 && ano % 100 !== 0) || ano % 400 === 0;
+}
+
+/**
+ * Data ISO válida posterior ao marco de `anos` anos a partir de hoje (mesmo dia e mês; 29/02 vira 28/02 em ano que não
+ * é bissexto). "Depois" é estrito: o próprio marco não conta. Data inválida ou vazia devolve false.
+ */
+export function dataIsoDepoisDeAnos(valor: string, anos: number, hoje: Date = new Date()): boolean {
+  const data = lerDataIso(valor);
+  if (data === null) return false;
+  const ano = hoje.getFullYear() + anos;
+  const mes = hoje.getMonth() + 1;
+  const diaDoMarco = mes === 2 && hoje.getDate() === 29 && !ehAnoBissexto(ano) ? 28 : hoje.getDate();
+  const marco = criarDataLocal(ano, mes, diaDoMarco);
+  return data.getTime() > marco.getTime();
+}

@@ -105,6 +105,8 @@ function ProvedorDeTeste({ children }: { children: ReactNode }) {
     salvarDadosPessoais: () => undefined,
     salvarDocumentos: () => undefined,
     salvarArquivosDocumentos: (atualizar) => definirArquivos((atual) => atualizar(atual)),
+    validadeCnhSugerida: false,
+    salvarValidadeCnhSugerida: () => undefined,
     definirErrosServidor: () => undefined,
     removerErrosServidor: () => undefined,
   };

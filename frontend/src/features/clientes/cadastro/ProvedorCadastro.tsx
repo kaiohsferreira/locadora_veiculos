@@ -13,6 +13,7 @@ interface EstadoCadastro {
   documentos: DocumentosCadastro | null;
   veioDoGoogle: boolean;
   arquivosDocumentos: ArquivosDocumento;
+  validadeCnhSugerida: boolean;
   errosServidor: readonly ErroCampoCadastro[];
 }
 
@@ -21,6 +22,7 @@ const ESTADO_INICIAL: EstadoCadastro = {
   documentos: null,
   veioDoGoogle: false,
   arquivosDocumentos: {},
+  validadeCnhSugerida: false,
   errosServidor: [],
 };
 
@@ -53,6 +55,10 @@ export function ProvedorCadastro() {
     setEstado((atual) => ({ ...atual, arquivosDocumentos: atualizar(atual.arquivosDocumentos) }));
   }, []);
 
+  const salvarValidadeCnhSugerida = useCallback((sugerida: boolean) => {
+    setEstado((atual) => (atual.validadeCnhSugerida === sugerida ? atual : { ...atual, validadeCnhSugerida: sugerida }));
+  }, []);
+
   const definirErrosServidor = useCallback((erros: readonly ErroCampoCadastro[]) => {
     setEstado((atual) => ({ ...atual, errosServidor: erros }));
   }, []);
@@ -70,10 +76,19 @@ export function ProvedorCadastro() {
       salvarDadosPessoais,
       salvarDocumentos,
       salvarArquivosDocumentos,
+      salvarValidadeCnhSugerida,
       definirErrosServidor,
       removerErrosServidor,
     }),
-    [estado, salvarDadosPessoais, salvarDocumentos, salvarArquivosDocumentos, definirErrosServidor, removerErrosServidor],
+    [
+      estado,
+      salvarDadosPessoais,
+      salvarDocumentos,
+      salvarArquivosDocumentos,
+      salvarValidadeCnhSugerida,
+      definirErrosServidor,
+      removerErrosServidor,
+    ],
   );
 
   return (

@@ -2,7 +2,12 @@ import type { ReactNode } from 'react';
 import { Esqueleto, Icone, ImagemVeiculo } from '@/components/ui';
 import { urlDaImagem } from '@/lib/fotosVeiculo';
 import { VALOR_AUSENTE, formatarPlaca } from '@/lib/formatters';
-import { MENSAGEM_CUSTO_COLUNA_CUSTO, MENSAGEM_CUSTO_TABELA_LEGENDA } from '@/lib/mensagensCustoResultadoFrota';
+import {
+  MENSAGEM_CUSTO_COLUNA_ACOES,
+  MENSAGEM_CUSTO_COLUNA_CUSTO,
+  MENSAGEM_CUSTO_TABELA_LEGENDA,
+  mensagemCustoNumeroOrdem,
+} from '@/lib/mensagensCustoResultadoFrota';
 import {
   MENSAGEM_MANUTENCAO_COLUNA_ENTRADA,
   MENSAGEM_MANUTENCAO_COLUNA_OFICINA,
@@ -11,6 +16,7 @@ import {
   MENSAGEM_MANUTENCAO_COLUNA_TIPO,
   MENSAGEM_MANUTENCAO_COLUNA_VEICULO,
   MENSAGEM_MANUTENCAO_EM_ABERTO,
+  MENSAGEM_MANUTENCAO_ENCERRAR_OS,
   MENSAGEM_MANUTENCAO_STATUS_CONCLUIDA,
   MENSAGEM_MANUTENCAO_STATUS_EXECUCAO,
   mensagemFotoAlt,
@@ -22,7 +28,7 @@ import { valorOuAusente } from '@/features/manutencao/custo-resultado/regrasCust
 
 const LINHAS_ESQUELETO = 5;
 
-/** Ordem das colunas do desenho 10 e do contrato: Veículo, Tipo, Oficina, Entrada, Saída, Custo, Status. */
+/** Ordem das colunas do desenho 10 e do contrato: Veículo, Tipo, Oficina, Entrada, Saída, Custo, Status, Ações Operacionais. */
 const COLUNAS: readonly { chave: string; titulo: string; direita?: boolean }[] = [
   { chave: 'veiculo', titulo: MENSAGEM_MANUTENCAO_COLUNA_VEICULO },
   { chave: 'tipo', titulo: MENSAGEM_MANUTENCAO_COLUNA_TIPO },
@@ -31,6 +37,7 @@ const COLUNAS: readonly { chave: string; titulo: string; direita?: boolean }[] =
   { chave: 'saida', titulo: MENSAGEM_MANUTENCAO_COLUNA_SAIDA },
   { chave: 'custo', titulo: MENSAGEM_CUSTO_COLUNA_CUSTO, direita: true },
   { chave: 'status', titulo: MENSAGEM_MANUTENCAO_COLUNA_STATUS },
+  { chave: 'acoes', titulo: MENSAGEM_CUSTO_COLUNA_ACOES, direita: true },
 ];
 
 export interface TabelaOrdensResultadoProps {
@@ -41,13 +48,16 @@ export interface TabelaOrdensResultadoProps {
   vazio: ReactNode;
   /** Chamado na primeira falha de capa (a página refaz a consulta, uma vez por visita). */
   aoFalharFotoCapa: () => void;
+  /** Abre o modal de encerrar da ordem (só o botão de ordem aberta chama). */
+  aoEncerrar: (ordem: ManutencaoListaRetorno) => void;
 }
 
 /**
- * Tabela de ordens do desenho 10. Não é filtrada pelo período: a lista de ordens não tem filtro de data. Sem coluna de
- * ações (o desenho tinha Laudo, Liberar e Aprovar Orçamento, que não existem no sistema).
+ * Tabela de ordens do desenho 10. Não é filtrada pelo período: a lista de ordens não tem filtro de data. A última coluna
+ * traz "Encerrar OS" nas ordens abertas; nas encerradas fica vazia (o desenho tinha Laudo, Liberar e Aprovar Orçamento,
+ * que não existem no sistema).
  */
-export function TabelaOrdensResultado({ itens, carregando, vazio, aoFalharFotoCapa }: TabelaOrdensResultadoProps) {
+export function TabelaOrdensResultado({ itens, carregando, vazio, aoFalharFotoCapa, aoEncerrar }: TabelaOrdensResultadoProps) {
   return (
     <div className="w-full overflow-x-auto">
       <table className="w-full border-collapse text-left" aria-busy={carregando || undefined}>
@@ -87,7 +97,12 @@ export function TabelaOrdensResultado({ itens, carregando, vazio, aoFalharFotoCa
 
           {!carregando &&
             itens.map((ordem) => (
-              <LinhaOrdemResultado key={ordem.idManutencao} ordem={ordem} aoFalharFotoCapa={aoFalharFotoCapa} />
+              <LinhaOrdemResultado
+                key={ordem.idManutencao}
+                ordem={ordem}
+                aoFalharFotoCapa={aoFalharFotoCapa}
+                aoEncerrar={aoEncerrar}
+              />
             ))}
         </tbody>
       </table>
@@ -123,9 +138,11 @@ function CelulaTipo({ tipo, descricao }: { tipo: TipoManutencao; descricao: stri
 function LinhaOrdemResultado({
   ordem,
   aoFalharFotoCapa,
+  aoEncerrar,
 }: {
   ordem: ManutencaoListaRetorno;
   aoFalharFotoCapa: () => void;
+  aoEncerrar: (ordem: ManutencaoListaRetorno) => void;
 }) {
   const nome = `${ordem.marca} ${ordem.modelo}`;
   return (
@@ -181,6 +198,21 @@ function LinhaOrdemResultado({
 
       <td className="whitespace-nowrap px-4 py-3.5 align-middle">
         <EtiquetaSituacao aberta={ordem.aberta} />
+      </td>
+
+      <td className="whitespace-nowrap px-4 py-3.5 text-right align-middle">
+        {/* relative: o número só para leitor de tela (sr-only) fica preso ao botão; sem isso ele escapa da rolagem da tabela. */}
+        {ordem.aberta && (
+          <button
+            type="button"
+            onClick={() => aoEncerrar(ordem)}
+            className="relative inline-flex h-8 items-center rounded-sm bg-steel-suave px-2.5 text-rotulo font-semibold text-texto-desenho transition-colors hover:bg-steel-alto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-acao"
+          >
+            {MENSAGEM_MANUTENCAO_ENCERRAR_OS}
+            {' '}
+            <span className="sr-only">{mensagemCustoNumeroOrdem(ordem.idManutencao)}</span>
+          </button>
+        )}
       </td>
     </tr>
   );
