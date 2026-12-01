@@ -28,9 +28,16 @@ namespace AutoVia.Tests.Api
     {
         private const string RotaReservas = "/api/reservas";
         private const string RotaVeiculos = "/api/veiculos";
+        private const string RotaPainelHoje = "/api/painel-operacional/hoje";
         private const string CampoIdReserva = "idReserva";
         private const string CampoIdVeiculo = "idVeiculo";
         private const string CampoCodigo = "codigo";
+        private const string CampoCodigoReserva = "codigoReserva";
+        private const string CampoData = "data";
+        private const string CampoDataHora = "dataHora";
+        private const string CampoOrigem = "origem";
+        private const string CampoRetiradas = "retiradas";
+        private const string CampoDevolucoes = "devolucoes";
         private const string CampoStatus = "status";
         private const string CampoDetalhe = "detail";
         private const string CampoDiarias = "diarias";
@@ -39,6 +46,7 @@ namespace AutoVia.Tests.Api
         private const string FormatoCodigo = "^" + ConstantsValues.PrefixoCodigoReserva + "[0-9]{5,}$";
         private const string NomeLocadora = "Locadora RF-13";
         private const int IdEmpresa = 21;
+        private const int IdOutraEmpresa = 22;
         private const int IdVeiculo = 39;
         private const int Diarias = 3;
         private const decimal ValorDiaria = 150m;
@@ -83,6 +91,56 @@ namespace AutoVia.Tests.Api
             Assert.Equal(idReserva, reserva.GetProperty(CampoIdReserva).GetInt32());
             Assert.Equal(IdVeiculo, reserva.GetProperty(CampoIdVeiculo).GetInt32());
             Assert.Equal(codigo, reserva.GetProperty(CampoCodigo).GetString());
+        }
+
+        [Fact]
+        public async Task Post_RetiradaHojeApareceNasRetiradasDoPainelDaLocadora()
+        {
+            using FabricaReserva fabrica = new FabricaReserva(StatusCadastroCliente.APROVADO);
+            using HttpClient cliente = fabrica.CriarClienteTitular();
+            using HttpClient funcionario = fabrica.CriarClienteFuncionario();
+            using HttpClient funcionarioOutraLocadora = fabrica.CriarClienteFuncionarioDeOutraLocadora();
+            DateOnly hoje = DateOnly.FromDateTime(Agora);
+
+            using HttpResponseMessage cadastro = await CriarReservaAsync(cliente, hoje, hoje.AddDays(1));
+            Assert.Equal(HttpStatusCode.Created, cadastro.StatusCode);
+            JsonElement criada = await cadastro.Content.ReadFromJsonAsync<JsonElement>();
+            int idReserva = criada.GetProperty(CampoIdReserva).GetInt32();
+            string? codigo = criada.GetProperty(CampoCodigo).GetString();
+            Assert.True(idReserva > 0);
+            Assert.NotNull(codigo);
+            Assert.Matches(FormatoCodigo, codigo);
+
+            using HttpResponseMessage consulta = await funcionario.GetAsync(RotaPainelHoje);
+            Assert.Equal(HttpStatusCode.OK, consulta.StatusCode);
+            JsonElement painel = await consulta.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal(hoje, painel.GetProperty(CampoData).Deserialize<DateOnly>());
+            JsonElement retirada = Assert.Single(painel.GetProperty(CampoRetiradas).EnumerateArray());
+            Assert.Equal(idReserva, retirada.GetProperty(CampoIdReserva).GetInt32());
+            Assert.Equal(codigo, retirada.GetProperty(CampoCodigoReserva).GetString());
+            Assert.Equal(nameof(Reserva).ToUpperInvariant(), retirada.GetProperty(CampoOrigem).GetString());
+            Assert.Equal(StaticMethods.FormateDateTimeToPTBR(Agora.Date), retirada.GetProperty(CampoDataHora).GetString());
+            Assert.Empty(painel.GetProperty(CampoDevolucoes).EnumerateArray());
+
+            using HttpResponseMessage consultaOutraLocadora = await funcionarioOutraLocadora.GetAsync(RotaPainelHoje);
+            Assert.Equal(HttpStatusCode.OK, consultaOutraLocadora.StatusCode);
+            JsonElement outroPainel = await consultaOutraLocadora.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Empty(outroPainel.GetProperty(CampoRetiradas).EnumerateArray());
+            Assert.Empty(outroPainel.GetProperty(CampoDevolucoes).EnumerateArray());
+        }
+
+        [Fact]
+        public async Task Get_PainelHojeExigeFuncionarioAutenticado()
+        {
+            using FabricaReserva fabrica = new FabricaReserva(StatusCadastroCliente.APROVADO);
+            using HttpClient anonimo = fabrica.CreateClient();
+            using HttpClient cliente = fabrica.CriarClienteTitular();
+
+            using HttpResponseMessage semAutenticacao = await anonimo.GetAsync(RotaPainelHoje);
+            using HttpResponseMessage comPerfilCliente = await cliente.GetAsync(RotaPainelHoje);
+
+            Assert.Equal(HttpStatusCode.Unauthorized, semAutenticacao.StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, comPerfilCliente.StatusCode);
         }
 
         [Fact]
@@ -200,6 +258,28 @@ namespace AutoVia.Tests.Api
                     funcionario.IdEmpresa);
             }
 
+            public HttpClient CriarClienteFuncionarioDeOutraLocadora()
+            {
+                Empresa locadora = new Empresa { IdEmpresa = IdOutraEmpresa, NomeFantasia = NomeLocadora, Ativo = true };
+                Repositorio.AdicionarEmpresa(locadora);
+                Funcionario funcionario = new Funcionario
+                {
+                    IdEmpresa = locadora.IdEmpresa,
+                    Nome = nameof(Funcionario),
+                    Cargo = CargoFuncionario.ATENDENTE,
+                    Ativo = true,
+                    SenhaHash = HashSenhaFuncionario
+                };
+                Repositorio.AdicionarFuncionario(funcionario);
+                return CriarClienteAutenticado(
+                    PerfilUsuario.FUNCIONARIO,
+                    funcionario.IdFuncionario,
+                    funcionario.Nome,
+                    HashSenhaFuncionario,
+                    funcionario.Cargo,
+                    funcionario.IdEmpresa);
+            }
+
             protected override void ConfigureWebHost(IWebHostBuilder builder)
             {
                 base.ConfigureWebHost(builder);
@@ -207,12 +287,26 @@ namespace AutoVia.Tests.Api
                 {
                     servicos.Replace(ServiceDescriptor.Singleton<ILogService>(_log));
                     servicos.Replace(ServiceDescriptor.Singleton<IReservaRepository>(Reservas));
+                    servicos.Replace(ServiceDescriptor.Scoped<IPainelOperacionalRepository>(CriarRepositorioPainel));
                     servicos.Replace(ServiceDescriptor.Singleton<IVeiculoRepository>(_veiculos));
                     servicos.Replace(ServiceDescriptor.Scoped<IClienteLocadoraRepository>(provedor =>
                         new FakeClienteLocadoraRepository(provedor.GetRequiredService<IContextoEmpresa>(), _locadoras)));
                     servicos.Replace(ServiceDescriptor.Singleton<IRelogio>(new FakeRelogio(Agora)));
                     servicos.Replace(ServiceDescriptor.Singleton<INotificacaoTransacionalService, FakeNotificacaoTransacionalService>());
                 });
+            }
+
+            private IPainelOperacionalRepository CriarRepositorioPainel(IServiceProvider provedor)
+            {
+                IContextoEmpresa contexto = provedor.GetRequiredService<IContextoEmpresa>();
+                FakePainelOperacionalRepository painel = new FakePainelOperacionalRepository();
+                // O fake exerce o contexto autenticado e simula o recorte de empresa da consulta EF.
+                if (Reservas.Armazenada is Reserva reserva && reserva.Veiculo.IdEmpresa == contexto.IdEmpresa)
+                {
+                    painel.Reservas.Add(reserva);
+                }
+
+                return painel;
             }
 
             private HttpClient CriarClienteAutenticado(
