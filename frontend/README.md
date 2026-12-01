@@ -172,7 +172,7 @@ Versões mobile usam a **mesma rota** da versão desktop (layout responsivo).
 | `/back-office/frota`                            | PainelFrotaPagina             | P1-FE-01              | funcionário |
 | `/back-office/frota/veiculos`                   | ListagemFrotaPagina           | P1-FE-02              | funcionário |
 | `/back-office/frota/veiculos/novo`              | CadastroVeiculoPagina         | P1-FE-03              | GESTOR_FROTA ou ADMINISTRADOR (Z8) |
-| `/back-office/frota/veiculos/:idVeiculo/editar` | CadastroVeiculoPagina (mesma página da criação) | P1-FE-03       | GESTOR_FROTA ou ADMINISTRADOR (Z8) |
+| `/back-office/frota/veiculos/:idVeiculo/editar` | CadastroVeiculoPagina (mesma página da criação) | P1-FE-03       | A edição do veículo é só para GESTOR_FROTA e ADMINISTRADOR. Os demais cargos abrem o mesmo cadastro em modo leitura, sem campos editáveis e sem envio; o servidor confere as gravações de novo. |
 | `/back-office/clientes`                         | redireciona para `/back-office/clientes/verificacao` | – | funcionário |
 | `/back-office/clientes/verificacao`             | VerificacaoCadastrosPagina    | P2-FE-04              | ATENDENTE ou ADMINISTRADOR |
 | `/back-office/reservas`                         | PainelReservasPagina          | P3-FE-06              | funcionário |

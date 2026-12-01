@@ -37,6 +37,8 @@ psql -U postgres -c "CREATE DATABASE autovia;"
 
 Não crie tabelas à mão: quem cria o esquema são as migrations (passo 4).
 
+No Windows, se o terminal não reconhecer o `psql`, pode ser preciso usar o caminho completo do `psql.exe`, que fica na pasta `bin` da instalação do PostgreSQL.
+
 ### 3. Configurar a API
 
 Na pasta `backend/AutoVia.Api`, copie o exemplo para o arquivo local (ele não vai para o git):
@@ -100,6 +102,8 @@ dotnet dotnet-ef database update --project AutoVia.Infrastructure --startup-proj
 
 `dotnet tool restore` instala o `dotnet-ef` local (versão fixada em `backend/dotnet-tools.json`). São 25 migrations, na pasta `backend/AutoVia.Infrastructure/Migrations`. Elas criam as tabelas, inserem as integrações (seed), criam a empresa operadora inicial e deixam o armazenamento no provedor de pasta (`DISCO_LOCAL`). Migration já aplicada não é editada; uma correção vira migration nova.
 
+> Quem configurou a API por variável de ambiente (passo 3) precisa da variável `ConnectionStrings__AutoViaConnection` definida também neste terminal. O `dotnet ef` sobe a API para ler a configuração, e só o parâmetro `--connection` não basta.
+
 Depois das migrations, rode no mesmo banco o script de dado `backend/docs/sql/24_ConfigurarExpiracaoPix900.sql`. Com o banco `autovia` do passo 2:
 
 ```bash
@@ -109,6 +113,7 @@ psql -U postgres -d autovia -f backend/docs/sql/24_ConfigurarExpiracaoPix900.sql
 - A migration das integrações (`AjustarIntegracoesProvedores`) grava a validade do PIX em 3600 segundos.
 - O script troca para 900 segundos (15 minutos), o valor decidido para o projeto.
 - O script não é migration: não entra no histórico do EF e só muda essa chave.
+- No Windows, se o terminal não reconhecer o `psql`, pode ser preciso usar o caminho completo do `psql.exe`, que fica na pasta `bin` da instalação do PostgreSQL.
 
 ### 5. Subir a API
 
@@ -140,9 +145,11 @@ No Windows, use `copy` no lugar de `cp`.
 
 1. Antes de subir a API, preencha `Autenticacao:AdminInicial` (passo 3). Ao subir, a API cria o administrador com o CPF e a senha informados. Se o CPF já existir, mesmo desativado, nada é criado de novo. Uma configuração inválida aparece no log, e a API continua no ar.
 2. Abra `/entrar` no front, na opção **Equipe**, e entre com o CPF e a senha do administrador. A API recebe `POST /api/auth/login` com `perfil: "FUNCIONARIO"`, `cpf` e `senha`.
-3. Com a conta de administrador, cadastre a equipe em `/back-office/equipe` (só o perfil ADMINISTRADOR vê essa tela).
-4. Depois do primeiro uso, apague o bloco `AdminInicial` do `appsettings.Local.json`, como pede o próprio exemplo.
-5. Clientes se cadastram em `/cadastro`. O cadastro público de locadora fica desligado por padrão (`Locadoras:CadastroPublicoHabilitado`).
+3. O administrador inicial é da empresa operadora. É ele quem cadastra as categorias de veículo: só a operadora cria e edita categoria (a locadora recebe 403).
+4. Para criar uma locadora, ligue `Locadoras:CadastroPublicoHabilitado` (`true`), abra `/cadastro`, escolha a conta de locadora e siga as três etapas. O responsável informado vira o ADMINISTRADOR da locadora. Depois a chave pode voltar para `false`.
+5. Com a conta do responsável, cadastre a equipe da locadora em `/back-office/equipe` (só o perfil ADMINISTRADOR vê essa tela).
+6. Depois do primeiro uso, tire o `AdminInicial` da configuração: o bloco do `appsettings.Local.json` ou as variáveis `Autenticacao__AdminInicial__*`.
+7. Clientes se cadastram em `/cadastro`.
 
 ### 8. Rodar os testes
 

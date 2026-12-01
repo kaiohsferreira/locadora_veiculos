@@ -193,6 +193,6 @@ Para que serve: prova no PostgreSQL de verdade o que os testes sem banco só con
 
 ## Observações
 
-- **AutoMapper 16:** a partir da versão 15, o AutoMapper exige uma chave de licença; sem ela, só registra um aviso no log e continua funcionando. A licença *Community* é gratuita para uso educacional (luckypennysoftware.com). Ficamos na 16 porque a 14, a última gratuita sem chave, tem uma vulnerabilidade alta (GHSA-rvv3-g6hj-g44x) sem correção.
+- **AutoMapper 16:** a partir da versão 15, o AutoMapper exige uma chave de licença; sem ela, só registra um aviso no log e continua funcionando. A licença *Community* é gratuita para uso educacional (luckypennysoftware.com). Ficamos na 16 porque a 14, a última gratuita sem chave, tem uma vulnerabilidade alta (GHSA-rvv3-g6hj-g44x) sem correção. A versão em uso é a 16.3.0; a 16.2.0 tinha dois avisos altos (NU1903), corrigidos na 16.3.0.
 - **Autenticação** (JWT, perfis de cliente e de funcionário) foi feita na **P2-BE-01** e fica em `AutoVia.Api/Extensions/AddAuthenticationStartup.cs`, registrada no `Program.cs` por `AddAuthenticationJwt`.
 - **Cargo do funcionário e sessão:** o cargo fica guardado por sessão, pelo tempo de `Autenticacao:Sessao:CacheSegundos` (padrão 60 s). Trocar o cargo ou desativar o funcionário pela API vale na chamada seguinte; uma troca feita direto no banco só vale quando esse tempo passa.
