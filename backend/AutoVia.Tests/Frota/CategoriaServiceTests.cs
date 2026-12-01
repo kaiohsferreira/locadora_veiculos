@@ -18,6 +18,8 @@ namespace AutoVia.Tests.Frota
     /// </summary>
     public class CategoriaServiceTests
     {
+        private const string SoInvisiveis = "\x200B\x200B\xFEFF";
+
         [Fact]
         public async Task InsertValido_DevolveIdGeradoEValorFormatado()
         {
@@ -260,11 +262,41 @@ namespace AutoVia.Tests.Frota
             Assert.True(registrou);
         }
 
+        [Fact]
+        public async Task Insert_NomeSoComInvisiveis_LancaValidacaoSemRegistrarErroNoLog()
+        {
+            FakeCategoriaRepository repositorio = new FakeCategoriaRepository();
+            FakeLogService log = new FakeLogService();
+            CategoriaService servico = CriarServico(repositorio, log);
+
+            FluentValidation.ValidationException excecao = await Assert.ThrowsAsync<FluentValidation.ValidationException>(() => servico.InsertAsync(new CategoriaVO { Nome = SoInvisiveis, ValorDiariaBase = 160m }));
+
+            Assert.Equal(nameof(CategoriaVO.Nome), excecao.Errors.Single().PropertyName);
+            Assert.Equal(ConstantsMessage.ErroCategoriaNomeObrigatorio, excecao.Errors.Single().ErrorMessage);
+            Assert.Empty(log.Erros);
+        }
+
+        [Fact]
+        public async Task Update_NomeSoComInvisiveis_LancaValidacaoSemRegistrarErroNoLog()
+        {
+            FakeCategoriaRepository repositorio = new FakeCategoriaRepository();
+            Categoria sedan = new Categoria { Nome = "Sedan", ValorDiariaBase = 110m };
+            repositorio.Adicionar(sedan);
+            FakeLogService log = new FakeLogService();
+            CategoriaService servico = CriarServico(repositorio, log);
+
+            FluentValidation.ValidationException excecao = await Assert.ThrowsAsync<FluentValidation.ValidationException>(() => servico.UpdateAsync(sedan.IdCategoria, new CategoriaVO { Nome = SoInvisiveis, ValorDiariaBase = 110m }));
+
+            Assert.Equal(nameof(CategoriaVO.Nome), excecao.Errors.Single().PropertyName);
+            Assert.Equal(ConstantsMessage.ErroCategoriaNomeObrigatorio, excecao.Errors.Single().ErrorMessage);
+            Assert.Empty(log.Erros);
+        }
+
         private static CategoriaService CriarServico(FakeCategoriaRepository repositorio, FakeLogService log)
         {
             MapperConfiguration configuracao = new MapperConfiguration(cfg => cfg.AddProfile<CategoriaProfile>(), NullLoggerFactory.Instance);
             IMapper mapper = configuracao.CreateMapper();
-            CategoriaService servico = new CategoriaService(repositorio, mapper, log);
+            CategoriaService servico = new CategoriaService(repositorio, mapper, log, new ContextoEmpresa(log));
 
             return servico;
         }
@@ -273,7 +305,8 @@ namespace AutoVia.Tests.Frota
         {
             MapperConfiguration configuracao = new MapperConfiguration(cfg => cfg.AddProfile<CategoriaProfile>(), NullLoggerFactory.Instance);
             IMapper mapper = configuracao.CreateMapper();
-            CategoriaService servico = new CategoriaService(repositorio, mapper, new FakeLogService());
+            FakeLogService log = new FakeLogService();
+            CategoriaService servico = new CategoriaService(repositorio, mapper, log, new ContextoEmpresa(log));
 
             return servico;
         }

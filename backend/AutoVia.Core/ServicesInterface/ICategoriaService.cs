@@ -5,8 +5,8 @@ namespace AutoVia.Core.ServicesInterface
 {
     /// <summary>
     /// Contrato do servico de categorias de veiculos: listagem paginada, consulta,
-    /// cadastro e edicao. As regras de nome unico entre as ativas e de existencia
-    /// ficam na implementacao (CategoriaService).
+    /// cadastro e edicao, e (area da plataforma) listagem com desativadas e situacao.
+    /// As regras de nome unico entre as ativas e de existencia ficam na implementacao (CategoriaService).
     /// </summary>
     public interface ICategoriaService
     {
@@ -21,5 +21,14 @@ namespace AutoVia.Core.ServicesInterface
 
         /// <summary>Altera uma categoria ativa; lanca NotFoundException ou BusinessException conforme a regra.</summary>
         Task UpdateAsync(int idCategoria, CategoriaVO categoriaVO);
+
+        /// <summary>Lista as categorias da plataforma (todas, ativas ou desativadas), por nome, com a quantidade de veiculos ativos.</summary>
+        Task<PaginaVO<ReturnCategoriaPlataformaVO>> GetAllPlataformaAsync(FiltroCategoriaPlataformaVO filtro);
+
+        /// <summary>
+        /// Ativa ou desativa a categoria (exclusao logica). Lanca NotFoundException se nao existe; BusinessException se a
+        /// desativacao acha veiculo ativo ou a reativacao acha outra ativa com o mesmo nome. Mesmo estado pedido: sem efeito.
+        /// </summary>
+        Task AlterarSituacaoAsync(int idCategoria, SituacaoCategoriaVO situacaoVO);
     }
 }

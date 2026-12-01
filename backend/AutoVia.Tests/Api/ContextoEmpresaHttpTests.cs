@@ -476,6 +476,12 @@ namespace AutoVia.Tests.Api
         /// <summary>Repositorio de categorias em memoria, trocado no servidor de teste.</summary>
         public FakeCategoriaRepository Categorias { get; } = new FakeCategoriaRepository();
 
+        /// <summary>Cria um funcionario da empresa operadora com o cargo informado (para provar os cargos que nao administram a plataforma).</summary>
+        public Funcionario CriarFuncionarioDaOperadora(string nome, string cpf, CargoFuncionario cargo)
+        {
+            return CriarFuncionario(nome, cpf, cargo, EmpresaOperadora.IdEmpresa);
+        }
+
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             base.ConfigureWebHost(builder);

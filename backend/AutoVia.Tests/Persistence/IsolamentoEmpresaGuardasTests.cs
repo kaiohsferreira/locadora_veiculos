@@ -97,6 +97,8 @@ namespace AutoVia.Tests.Persistence
         {
             ["AutoVia.Infrastructure/Persistence/EscopoEmpresa.cs"] = 1,
             ["AutoVia.Infrastructure/Repositories/AutenticacaoRepository.cs"] = 3,
+            // Categoria (area da plataforma): contagem de veiculos ativos de todas as locadoras, por categoria e agrupada; so numeros.
+            ["AutoVia.Infrastructure/Repositories/CategoriaRepository.cs"] = 2,
             ["AutoVia.Infrastructure/Repositories/EmpresaRepository.cs"] = 1,
             ["AutoVia.Infrastructure/Repositories/LocacaoRepository.cs"] = 2,
             ["AutoVia.Infrastructure/Repositories/ManutencaoRepository.cs"] = 1,

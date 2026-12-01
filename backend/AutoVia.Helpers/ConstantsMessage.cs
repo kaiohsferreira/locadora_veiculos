@@ -51,6 +51,10 @@ namespace AutoVia.Helpers
         public const string ErroListarCategorias = "Não foi possível listar as categorias.";
         public const string ErroBuscarCategoria = "Não foi possível consultar a categoria.";
         public const string ErroSalvarCategoria = "Não foi possível salvar a categoria.";
+        public const string ErroCategoriaEmUso = "Não é possível desativar a categoria: há veículos ativos nela.";
+        // Texto so de log (auditoria, sem nome da categoria nem dado de locadora); {0} = id da categoria, {1} = id do funcionario.
+        public const string LogCategoriaDesativada = "Categoria {0} desativada pelo funcionario {1}.";
+        public const string LogCategoriaReativada = "Categoria {0} reativada pelo funcionario {1}.";
         public const string ErroBuscarVistoriaSaida = "Não foi possível consultar a vistoria de saída.";
         public const string ErroSalvarVistoriaSaida = "Não foi possível registrar a vistoria de saída.";
         public const string ErroVistoriaSaidaStatus = "A locação deve estar em andamento ou atrasada para registrar a saída.";

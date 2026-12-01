@@ -11,3 +11,11 @@ export interface CategoriaVeiculo {
   /** Diária base formatada pelo servidor (ex.: "R$ 150,00"). */
   valorDiariaBaseStr: string;
 }
+
+/** Corpo de criar e editar categoria (contrato categoria v4: POST e PUT /api/categorias). */
+export interface RequisicaoCategoria {
+  nome: string;
+  /** Null quando a descrição fica em branco. */
+  descricao: string | null;
+  valorDiariaBase: number;
+}

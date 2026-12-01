@@ -26,7 +26,9 @@ namespace AutoVia.Infrastructure.Persistence
     /// (PagamentoRepository.ConsultaTravaPagamentoDoAviso, aviso assinado e conferido no provedor, sem locadora no contexto,
     /// P7-BE-03); trava da locacao na vistoria de saida (bloqueio de linha FOR UPDATE da locacao,
     /// pela conexao crua do contexto, com consulta sob o filtro antes e depois da trava); locks parametrizados de empresa e locacao
-    /// das cobrancas extras (conexao crua, com o escopo validado antes da trava). Qualquer outro metodo que
+    /// das cobrancas extras (conexao crua, com o escopo validado antes da trava); contagem de veiculos ativos por categoria, de
+    /// todas as locadoras, para o administrador da operadora (CategoriaRepository: ConsultaVeiculosAtivosDaCategoria e
+    /// ConsultaVeiculosAtivosPorCategoria, so numeros, sem coluna de veiculo, locadora ou cliente). Qualquer outro metodo que
     /// desligue o filtro reprova a guarda. Os metodos e a quantidade de cada simbolo estao em GuardaPorMetodoRepositoriosTests
     /// e em IsolamentoEmpresaGuardasTests.
     /// </summary>

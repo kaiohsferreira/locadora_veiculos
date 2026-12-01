@@ -22,6 +22,8 @@ namespace AutoVia.Tests.Api
     /// </summary>
     public class CategoriaControllerTests
     {
+        private const string SoInvisiveis = "\x200B\x200B\xFEFF";
+
         [Fact]
         public async Task GetAll_DevolveOkComPaginaSoDasAtivas()
         {
@@ -133,12 +135,46 @@ namespace AutoVia.Tests.Api
             Assert.Equal(ConstantsMessage.ErroCategoriaNaoEncontrada, excecao.Message);
         }
 
+        [Fact]
+        public async Task Insert_NomeSoComInvisiveis_PropagaValidacaoSemRegistrarErroNoLog()
+        {
+            FakeCategoriaRepository repositorio = new FakeCategoriaRepository();
+            FakeLogService log = new FakeLogService();
+            CategoriaController controller = CriarController(repositorio, log);
+            CategoriaVO vo = new CategoriaVO { Nome = SoInvisiveis, ValorDiariaBase = 160m };
+
+            FluentValidation.ValidationException excecao = await Assert.ThrowsAsync<FluentValidation.ValidationException>(() => controller.Insert(vo));
+
+            Assert.Equal(ConstantsMessage.ErroCategoriaNomeObrigatorio, excecao.Errors.Single().ErrorMessage);
+            Assert.Empty(log.Erros);
+        }
+
+        [Fact]
+        public async Task Update_NomeSoComInvisiveis_PropagaValidacaoSemRegistrarErroNoLog()
+        {
+            FakeCategoriaRepository repositorio = new FakeCategoriaRepository();
+            Categoria sedan = new Categoria { Nome = "Sedan", ValorDiariaBase = 110m };
+            repositorio.Adicionar(sedan);
+            FakeLogService log = new FakeLogService();
+            CategoriaController controller = CriarController(repositorio, log);
+            CategoriaVO vo = new CategoriaVO { Nome = SoInvisiveis, ValorDiariaBase = 110m };
+
+            FluentValidation.ValidationException excecao = await Assert.ThrowsAsync<FluentValidation.ValidationException>(() => controller.Update(sedan.IdCategoria, vo));
+
+            Assert.Equal(ConstantsMessage.ErroCategoriaNomeObrigatorio, excecao.Errors.Single().ErrorMessage);
+            Assert.Empty(log.Erros);
+        }
+
         private static CategoriaController CriarController(FakeCategoriaRepository repositorio)
+        {
+            return CriarController(repositorio, new FakeLogService());
+        }
+
+        private static CategoriaController CriarController(FakeCategoriaRepository repositorio, FakeLogService logService)
         {
             MapperConfiguration configuracao = new MapperConfiguration(cfg => cfg.AddProfile<CategoriaProfile>(), NullLoggerFactory.Instance);
             IMapper mapper = configuracao.CreateMapper();
-            FakeLogService logService = new FakeLogService();
-            CategoriaService servico = new CategoriaService(repositorio, mapper, logService);
+            CategoriaService servico = new CategoriaService(repositorio, mapper, logService, new ContextoEmpresa(logService));
             CategoriaController controller = new CategoriaController(servico, logService);
 
             return controller;

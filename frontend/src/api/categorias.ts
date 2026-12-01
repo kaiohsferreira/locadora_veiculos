@@ -4,7 +4,7 @@
  */
 import { api } from './client';
 import type { Pagina } from '@/types/api';
-import type { CategoriaVeiculo } from '@/types/categorias';
+import type { CategoriaVeiculo, RequisicaoCategoria } from '@/types/categorias';
 
 const CAMINHO_CATEGORIAS = '/api/categorias';
 
@@ -23,4 +23,15 @@ export async function listarCategorias(): Promise<Pagina<CategoriaVeiculo>> {
     },
   });
   return resposta.data;
+}
+
+/** Cria uma categoria (201 com a categoria criada). Só a empresa operadora consegue: o servidor responde 403 aos demais. */
+export async function criarCategoria(requisicao: RequisicaoCategoria): Promise<CategoriaVeiculo> {
+  const resposta = await api.post<CategoriaVeiculo>(CAMINHO_CATEGORIAS, requisicao);
+  return resposta.data;
+}
+
+/** Altera nome, descrição e diária base de uma categoria ativa (204 sem corpo). */
+export async function editarCategoria(idCategoria: number, requisicao: RequisicaoCategoria): Promise<void> {
+  await api.put(`${CAMINHO_CATEGORIAS}/${idCategoria}`, requisicao);
 }

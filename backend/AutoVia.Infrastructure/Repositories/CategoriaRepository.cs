@@ -1,3 +1,4 @@
+using AutoVia.Communication.Enums;
 using AutoVia.Core.Entities.PgSql;
 using AutoVia.Core.RepositoriesInterface;
 using AutoVia.Core.ServicesInterface;
@@ -166,6 +167,242 @@ namespace AutoVia.Infrastructure.Repositories
                 _logService.Write(ex, ConstantsMessage.ErroSalvarCategoria, GetType().ToString());
                 throw;
             }
+        }
+
+        /// <summary>Lista todas, so ativas ou so desativadas, conforme a situacao pedida; ordenada por nome e paginada.</summary>
+        public async Task<List<Categoria>> FindAllWithDisabledsAsync(SituacaoCategoriaFiltro situacao, int deslocamento, int quantidade)
+        {
+            try
+            {
+                List<Categoria> categorias = await ConsultaPorSituacao(situacao)
+                    .AsNoTracking()
+                    .OrderBy(x => x.Nome)
+                    .ThenBy(x => x.IdCategoria)
+                    .Skip(deslocamento)
+                    .Take(quantidade)
+                    .ToListAsync();
+
+                return categorias;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroListarCategorias, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>Conta as categorias da situacao pedida (inclui as desativadas quando a situacao pede).</summary>
+        public async Task<int> CountWithDisabledsAsync(SituacaoCategoriaFiltro situacao)
+        {
+            try
+            {
+                int total = await ConsultaPorSituacao(situacao)
+                    .CountAsync();
+
+                return total;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroListarCategorias, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>Busca uma categoria pelo id, ativa ou desativada (a area da plataforma precisa ver as duas).</summary>
+        public async Task<Categoria?> FindByIdWithDisabledsAsync(int idCategoria)
+        {
+            try
+            {
+                Categoria? categoria = await _db.Categorias
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x => x.IdCategoria == idCategoria);
+
+                return categoria;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroBuscarCategoria, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>Nomes das categorias ativas, menos a ignorada. Usado na unicidade sem acento e sem caixa (feita no servico).</summary>
+        public async Task<List<string>> FindNomesAtivosAsync(int? idCategoriaIgnorada)
+        {
+            try
+            {
+                IQueryable<Categoria> consulta = _db.Categorias
+                    .AsNoTracking()
+                    .Where(x => x.DisabledAt == null);
+
+                if (idCategoriaIgnorada.HasValue)
+                {
+                    consulta = consulta.Where(x => x.IdCategoria != idCategoriaIgnorada.Value);
+                }
+
+                List<string> nomes = await consulta
+                    .Select(x => x.Nome)
+                    .ToListAsync();
+
+                return nomes;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroBuscarCategoria, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>Exclusao logica: Disable() na categoria ativa e SaveChangesAsync. Devolve false se nao achar a ativa.</summary>
+        public async Task<bool> DesativarAsync(int idCategoria)
+        {
+            try
+            {
+                Categoria? categoria = await _db.Categorias
+                    .FirstOrDefaultAsync(x => x.IdCategoria == idCategoria && x.DisabledAt == null);
+
+                if (categoria == null)
+                {
+                    return false;
+                }
+
+                categoria.Disable();
+                await _db.SaveChangesAsync();
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroSalvarCategoria, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>Reativacao: zera DisabledAt e grava UpdatedAt. Devolve false se nao achar a desativada.</summary>
+        public async Task<bool> ReativarAsync(int idCategoria)
+        {
+            try
+            {
+                Categoria? categoria = await _db.Categorias
+                    .FirstOrDefaultAsync(x => x.IdCategoria == idCategoria && x.DisabledAt != null);
+
+                if (categoria == null)
+                {
+                    return false;
+                }
+
+                categoria.DisabledAt = null;
+                categoria.UpdatedAt = DateTime.Now;
+                await _db.SaveChangesAsync();
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroSalvarCategoria, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>Quantidade de veiculos ativos de TODAS as locadoras ligados a categoria (uma consulta, so numero).</summary>
+        public async Task<int> ContarVeiculosAtivosAsync(int idCategoria)
+        {
+            try
+            {
+                int total = await ConsultaVeiculosAtivosDaCategoria(idCategoria)
+                    .FirstOrDefaultAsync();
+
+                return total;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroBuscarCategoria, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>Contagem de veiculos ativos de TODAS as locadoras, agrupada por categoria para os ids informados (uma consulta, sem N+1).</summary>
+        public async Task<Dictionary<int, int>> ContarVeiculosAtivosPorCategoriaAsync(List<int> idsCategorias)
+        {
+            try
+            {
+                List<KeyValuePair<int, int>> linhas = await ConsultaVeiculosAtivosPorCategoria(idsCategorias)
+                    .ToListAsync();
+
+                Dictionary<int, int> totais = linhas.ToDictionary(par => par.Key, par => par.Value);
+
+                return totais;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroBuscarCategoria, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Consulta nomeada da contagem de veiculos ativos de UMA categoria, de qualquer locadora (sem filtro de empresa). So devolve o
+        /// numero (COUNT agrupado pela categoria). Nenhuma coluna de veiculo, locadora ou cliente sai.
+        /// </summary>
+        private IQueryable<int> ConsultaVeiculosAtivosDaCategoria(int idCategoria)
+        {
+            try
+            {
+                IQueryable<int> consulta = _db.Veiculos
+                    .AsNoTracking()
+                    .SemEscopoEmpresa()
+                    .Where(x => x.IdCategoria == idCategoria && x.DisabledAt == null)
+                    .GroupBy(x => x.IdCategoria)
+                    .Select(grupo => grupo.Count());
+
+                return consulta;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroBuscarCategoria, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Consulta nomeada da contagem agrupada por categoria, de qualquer locadora (sem filtro de empresa), para os ids informados.
+        /// So devolve pares (categoria, quantidade). Nenhuma coluna de veiculo, locadora ou cliente sai.
+        /// </summary>
+        private IQueryable<KeyValuePair<int, int>> ConsultaVeiculosAtivosPorCategoria(List<int> idsCategorias)
+        {
+            try
+            {
+                IQueryable<KeyValuePair<int, int>> consulta = _db.Veiculos
+                    .AsNoTracking()
+                    .SemEscopoEmpresa()
+                    .Where(x => idsCategorias.Contains(x.IdCategoria) && x.DisabledAt == null)
+                    .GroupBy(x => x.IdCategoria)
+                    .Select(grupo => new KeyValuePair<int, int>(grupo.Key, grupo.Count()));
+
+                return consulta;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroBuscarCategoria, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>Filtro da situacao: TODAS sem filtro, ATIVAS so ativas, DESATIVADAS so desativadas.</summary>
+        private IQueryable<Categoria> ConsultaPorSituacao(SituacaoCategoriaFiltro situacao)
+        {
+            IQueryable<Categoria> consulta = _db.Categorias;
+
+            if (situacao == SituacaoCategoriaFiltro.ATIVAS)
+            {
+                consulta = consulta.Where(x => x.DisabledAt == null);
+            }
+            else if (situacao == SituacaoCategoriaFiltro.DESATIVADAS)
+            {
+                consulta = consulta.Where(x => x.DisabledAt != null);
+            }
+
+            return consulta;
         }
     }
 }

@@ -49,3 +49,6 @@ export const ManutencaoFrotaPagina = lazy(() => import('@/features/manutencao/pa
 export const CustoResultadoFrotaPagina = lazy(() => import('@/features/manutencao/pages/CustoResultadoFrotaPagina'));
 export const GestaoSegurosPagina = lazy(() => import('@/features/seguros/pages/GestaoSegurosPagina'));
 export const DetalheSinistroPagina = lazy(() => import('@/features/seguros/pages/DetalheSinistroPagina'));
+
+// Plataforma (administrador geral, parte 1: categorias) ----------------------------
+export const CategoriasPlataformaPagina = lazy(() => import('@/features/plataforma/categorias/pages/CategoriasPlataformaPagina'));

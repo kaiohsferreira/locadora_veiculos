@@ -10,6 +10,8 @@ import { CARGOS_OPERAR_MANUTENCAO } from '@/features/manutencao/permissoes';
 import { CARGOS_VER_PAINEL_FINANCEIRO } from '@/features/financeiro/permissoes';
 import { CARGOS_VER_VENDAS } from '@/features/vendas/permissoes';
 import { CARGOS_VER_SEGUROS } from '@/features/seguros/permissoes';
+import { CARGOS_PLATAFORMA } from '@/features/plataforma/permissoes';
+import { MENSAGEM_PLATAFORMA_CATEGORIAS, MENSAGEM_PLATAFORMA_MENU } from '@/lib/mensagens';
 import { CAMINHOS } from '@/routes/caminhos';
 import { ROTULO_CARGO_FUNCIONARIO, type CargoFuncionario } from '@/types/enums';
 
@@ -20,6 +22,8 @@ interface ModuloMenu {
   icone: string;
   /** Cargos que veem o item. Sem a lista, todos os funcionários veem. */
   cargos?: readonly CargoFuncionario[];
+  /** Só a empresa operadora vê o item (além dos cargos, quando houver). */
+  somenteOperadora?: boolean;
 }
 
 /** Módulos do sistema: visão geral no topo, depois os módulos de operação. */
@@ -43,12 +47,29 @@ const MODULOS_ADMINISTRACAO: readonly ModuloMenu[] = [
   { rotulo: 'Cobranças extras', para: CAMINHOS.configuracoesCobrancasExtras, icone: 'payments', cargos: ['ADMINISTRADOR'] },
 ];
 
+/** Área do administrador geral: só ADMINISTRADOR da empresa operadora. O grupo some quando não há item visível. */
+const MODULOS_PLATAFORMA: readonly ModuloMenu[] = [
+  {
+    rotulo: MENSAGEM_PLATAFORMA_CATEGORIAS,
+    para: CAMINHOS.plataformaCategorias,
+    icone: 'category',
+    cargos: CARGOS_PLATAFORMA,
+    somenteOperadora: true,
+  },
+];
+
 /**
  * Quem vê o item. Com VITE_IGNORAR_AUTENTICACAO=true (só no npm run dev) o menu mostra tudo, como as rotas liberam tudo.
  * Fora desse modo, o servidor continua sendo a autoridade (o menu só esconde).
  */
-function moduloVisivel(modulo: ModuloMenu, cargo: CargoFuncionario | null, autenticacaoIgnorada: boolean): boolean {
+function moduloVisivel(
+  modulo: ModuloMenu,
+  cargo: CargoFuncionario | null,
+  autenticacaoIgnorada: boolean,
+  ehOperadora: boolean,
+): boolean {
   if (autenticacaoIgnorada) return true;
+  if (modulo.somenteOperadora === true && !ehOperadora) return false;
   return modulo.cargos === undefined || cargoPermitido(cargo, modulo.cargos);
 }
 
@@ -70,11 +91,16 @@ function legendaUsuario(cargo: CargoFuncionario | null, nomeFantasia: string | u
 /** Layout do back office: menu lateral fixo em navy + barra superior. Uso em desktop. */
 export function LayoutBackOffice() {
   const { usuario, autenticado, autenticacaoIgnorada, sair } = useAutenticacao();
-  const { cargo } = usePermissoes();
+  const { cargo, ehOperadora } = usePermissoes();
   const nomeExibido = usuario?.nome ?? (autenticacaoIgnorada ? 'Usuário de desenvolvimento' : 'Funcionário');
   const nomeLocadora = usuario?.empresaNomeFantasia;
-  const sistemaVisivel = MODULOS_SISTEMA.filter((modulo) => moduloVisivel(modulo, cargo, autenticacaoIgnorada));
-  const administracaoVisivel = MODULOS_ADMINISTRACAO.filter((modulo) => moduloVisivel(modulo, cargo, autenticacaoIgnorada));
+  const sistemaVisivel = MODULOS_SISTEMA.filter((modulo) => moduloVisivel(modulo, cargo, autenticacaoIgnorada, ehOperadora));
+  const administracaoVisivel = MODULOS_ADMINISTRACAO.filter((modulo) =>
+    moduloVisivel(modulo, cargo, autenticacaoIgnorada, ehOperadora),
+  );
+  const plataformaVisivel = MODULOS_PLATAFORMA.filter((modulo) =>
+    moduloVisivel(modulo, cargo, autenticacaoIgnorada, ehOperadora),
+  );
 
   function itensMenu(modulos: readonly ModuloMenu[]) {
     return modulos.map((modulo) => (
@@ -122,6 +148,15 @@ export function LayoutBackOffice() {
                 Administração
               </p>
               <ul className="flex flex-col gap-1">{itensMenu(administracaoVisivel)}</ul>
+            </nav>
+          )}
+
+          {plataformaVisivel.length > 0 && (
+            <nav aria-label={MENSAGEM_PLATAFORMA_MENU} className="mt-6">
+              <p className="px-3 pb-2 text-legenda font-semibold uppercase tracking-wider text-branco/60">
+                {MENSAGEM_PLATAFORMA_MENU}
+              </p>
+              <ul className="flex flex-col gap-1">{itensMenu(plataformaVisivel)}</ul>
             </nav>
           )}
         </div>

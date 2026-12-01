@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace AutoVia.Tests.Persistence
 {
     /// <summary>
-    /// Guarda POR METODO dos onze repositorios desta entrega (ClienteLocadoraRepository, ReservaRepository, VeiculoRepository.Disponibilidade,
+    /// Guarda POR METODO dos treze repositorios cobertos (CategoriaRepository, VendaRepository, ClienteLocadoraRepository, ReservaRepository, VeiculoRepository.Disponibilidade,
     /// VeiculoRepository.Catalogo, LocacaoRepository, LocacaoRepository.Encerramento, VeiculoRepository.Status, ClienteDocumentoRepository,
     /// ManutencaoRepository, PagamentoRepository e PropostaCompraRepository (ClienteDocumentoRepository e LocacaoRepository.Encerramento nao tem
     /// nenhum simbolo: a lista vazia prova isso)). Cada ocorrencia dos simbolos de bypass da lista de
@@ -27,6 +27,7 @@ namespace AutoVia.Tests.Persistence
         private const string CaminhoClienteLocadora = "AutoVia.Infrastructure/Repositories/ClienteLocadoraRepository.cs";
         private const string CaminhoPropostaCompraRepository = "AutoVia.Infrastructure/Repositories/PropostaCompraRepository.cs";
         private const string CaminhoVendaRepository = "AutoVia.Infrastructure/Repositories/VendaRepository.cs";
+        private const string CaminhoCategoriaRepository = "AutoVia.Infrastructure/Repositories/CategoriaRepository.cs";
         private const string SeparadorMetodoSimbolo = "|";
         private const string PadraoDeclaracaoDeMetodo = @"^        (public|private)\s[^=]*?\s(\w+)\(";
 
@@ -102,6 +103,11 @@ namespace AutoVia.Tests.Persistence
                 "ConsultaTravaVeiculo" + SeparadorMetodoSimbolo + "FromSql",
                 "ConsultaTravaEmpresa" + SeparadorMetodoSimbolo + "FromSql",
                 "EfetivarAsync" + SeparadorMetodoSimbolo + "ExecuteSql"
+            },
+            [CaminhoCategoriaRepository] = new string[]
+            {
+                "ConsultaVeiculosAtivosDaCategoria" + SeparadorMetodoSimbolo + "SemEscopoEmpresa(",
+                "ConsultaVeiculosAtivosPorCategoria" + SeparadorMetodoSimbolo + "SemEscopoEmpresa("
             }
         };
 
@@ -165,6 +171,7 @@ namespace AutoVia.Tests.Persistence
         [InlineData(CaminhoClienteLocadora)]
         [InlineData(CaminhoPropostaCompraRepository)]
         [InlineData(CaminhoVendaRepository)]
+        [InlineData(CaminhoCategoriaRepository)]
         public void Repositorio_SimbolosDeBypassSoNosMetodosNomeadosNaQuantidadeExata(string caminhoRelativo)
         {
             string conteudo = File.ReadAllText(Path.Combine(RaizDoBackend(), caminhoRelativo.Replace('/', Path.DirectorySeparatorChar)));

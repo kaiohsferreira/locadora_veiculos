@@ -24,6 +24,13 @@ namespace AutoVia.Core.Profiles
             // Entidade -> VO de retorno, com o valor formatado em moeda.
             CreateMap<Categoria, ReturnCategoriaVO>()
                 .ForMember(dest => dest.ValorDiariaBaseStr, opt => opt.MapFrom(src => StaticMethods.FormateToMonetary(src.ValorDiariaBase)));
+
+            // Entidade -> VO de retorno da plataforma: os campos da categoria, a situacao e o valor formatado. A quantidade
+            // de veiculos ativos nao vem da entidade: o servico preenche depois de contar.
+            CreateMap<Categoria, ReturnCategoriaPlataformaVO>()
+                .ForMember(dest => dest.ValorDiariaBaseStr, opt => opt.MapFrom(src => StaticMethods.FormateToMonetary(src.ValorDiariaBase)))
+                .ForMember(dest => dest.Ativa, opt => opt.MapFrom(src => src.DisabledAt == null))
+                .ForMember(dest => dest.TotalVeiculosAtivos, opt => opt.Ignore());
         }
     }
 }

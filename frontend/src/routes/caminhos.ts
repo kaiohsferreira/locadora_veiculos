@@ -53,6 +53,10 @@ export const CAMINHOS = {
   custoResultadoFrota: '/back-office/manutencao/custos-e-resultado',
   seguros: '/back-office/seguros',
   detalheSinistro: '/back-office/seguros/sinistros/:sinistroId',
+
+  // Plataforma (administrador geral, só a empresa operadora) -------------------------
+  plataforma: '/back-office/plataforma',
+  plataformaCategorias: '/back-office/plataforma/categorias',
 } as const;
 
 /** Caminho da edição de um veículo, com o id na URL (CAMINHOS.frotaEditarVeiculo). */

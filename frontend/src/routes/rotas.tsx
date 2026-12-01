@@ -22,6 +22,7 @@ import {
   CadastroDocumentosPagina,
   CadastroVeiculoPagina,
   CatalogoSeminovosPagina,
+  CategoriasPlataformaPagina,
   CheckoutDevolucaoPagina,
   CadastroLocadoraConfirmacaoPagina,
   CadastroLocadoraEmpresaPagina,
@@ -57,6 +58,7 @@ import {
   VisaoGeralPagina,
   VistoriaAvariasPagina,
 } from './paginas';
+import { RotaPlataforma } from './RotaPlataforma';
 import { RotaPorCargo } from './RotaPorCargo';
 import { RotaProtegida } from './RotaProtegida';
 
@@ -220,6 +222,16 @@ export const rotas: RouteObject[] = [
             children: [
               { path: CAMINHOS.equipe, element: <EquipePagina /> },
               { path: CAMINHOS.configuracoesCobrancasExtras, element: <ConfiguracoesCobrancasPagina /> },
+            ],
+          },
+
+          // Plataforma (área do administrador geral, parte 1): só ADMINISTRADOR da empresa operadora. O menu esconde o
+          // grupo, e a guarda RotaPlataforma mostra acesso negado; o servidor é a autoridade (política Operadora).
+          {
+            element: <RotaPlataforma />,
+            children: [
+              { path: CAMINHOS.plataforma, element: <Navigate to={CAMINHOS.plataformaCategorias} replace /> },
+              { path: CAMINHOS.plataformaCategorias, element: <CategoriasPlataformaPagina /> },
             ],
           },
 
