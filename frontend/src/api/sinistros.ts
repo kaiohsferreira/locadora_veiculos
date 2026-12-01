@@ -1,6 +1,7 @@
 /**
- * Chamadas do sinistro (P9-BE-02 e P9-BE-03, /api/sinistros, só funcionário). As telas usam estas funções pelos hooks do
- * TanStack Query, nunca direto. Erros chegam como ErroApi (400, 404, 409, 502 da seguradora).
+ * Chamadas do sinistro (P9-BE-02 e P9-BE-03, /api/sinistros). Quem acessa: ADMINISTRATIVO, GESTOR_FROTA e ADMINISTRADOR
+ * (Z7); o servidor confere a cada chamada. As telas usam estas funções pelos hooks do TanStack Query, nunca direto. Erros
+ * chegam como ErroApi (400, 404, 409, 502 da seguradora).
  */
 import { api } from './client';
 import type {

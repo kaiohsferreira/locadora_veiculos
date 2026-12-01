@@ -13,6 +13,8 @@ import {
   mensagemPainelProgresso,
 } from '@/lib/mensagens';
 import { CAMINHOS } from '@/routes/caminhos';
+import { usePermissoes } from '@/routes/autenticacao/usePermissoes';
+import { podeCadastrarEditarVeiculo } from '@/features/frota/permissoes';
 import { etapaEmAndamento, type PassoAtivacao, type ProgressoAtivacao } from '@/features/visao-geral/primeirosPassos';
 
 export interface FaixaBoasVindasProps {
@@ -58,8 +60,13 @@ export interface PrimeirosPassosProps {
   passos: readonly PassoAtivacao[];
 }
 
-/** Cartão "Primeiros passos" com os dois passos e o botão do próximo (cadastro do veículo). */
+/**
+ * Cartão "Primeiros passos" com os dois passos e o botão do próximo (cadastro do veículo). O botão só aparece para quem
+ * pode cadastrar veículo (Z8); para os outros cargos o passo continua na tela, marcado como próximo, sem botão.
+ */
 export function PrimeirosPassos({ passos }: PrimeirosPassosProps) {
+  const { cargo } = usePermissoes();
+  const podeCadastrar = podeCadastrarEditarVeiculo(cargo);
   const etapa = etapaEmAndamento(passos);
   return (
     <section aria-labelledby="titulo-primeiros-passos" className="flex flex-col gap-4 rounded-cartao bg-branco p-6 shadow-cartao">
@@ -77,7 +84,7 @@ export function PrimeirosPassos({ passos }: PrimeirosPassosProps) {
 
       <ol className="grid gap-4 md:grid-cols-2">
         {passos.map((passo) => (
-          <PassoItem key={passo.id} passo={passo} />
+          <PassoItem key={passo.id} passo={passo} podeCadastrar={podeCadastrar} />
         ))}
       </ol>
     </section>
@@ -86,10 +93,12 @@ export function PrimeirosPassos({ passos }: PrimeirosPassosProps) {
 
 interface PassoItemProps {
   passo: PassoAtivacao;
+  /** Mostra o botão de ação do próximo passo (cadastro do veículo). Só com permissão (Z8). */
+  podeCadastrar: boolean;
 }
 
-/** Um passo: número, situação, título, descrição e, no próximo passo, o botão de ação. */
-function PassoItem({ passo }: PassoItemProps) {
+/** Um passo: número, situação, título, descrição e, no próximo passo, o botão de ação (quando pode cadastrar). */
+function PassoItem({ passo, podeCadastrar }: PassoItemProps) {
   const concluido = passo.situacao === 'concluido';
   return (
     <li
@@ -120,7 +129,7 @@ function PassoItem({ passo }: PassoItemProps) {
         <h3 className="text-corpo-denso font-semibold text-navy">{passo.titulo}</h3>
         <p className="text-corpo-denso text-texto-suave">{passo.descricao}</p>
       </div>
-      {!concluido && (
+      {!concluido && podeCadastrar && (
         <BotaoLink to={CAMINHOS.frotaNovoVeiculo} larguraTotal icone="add">
           {MENSAGEM_PAINEL_BOTAO_CADASTRAR_PASSO}
         </BotaoLink>

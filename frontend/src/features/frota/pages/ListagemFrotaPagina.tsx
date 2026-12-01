@@ -6,6 +6,7 @@ import { aoFalharFotoCapa, criarControleNovaConsultaFoto, primeiraMensagemErroFo
 import { MENSAGEM_FROTA_ERRO_LISTA, MENSAGEM_FROTA_TITULO_PAGINA } from '@/lib/mensagens';
 import { usePermissoes } from '@/routes/autenticacao/usePermissoes';
 import { podeTrocarStatusVeiculo } from '@/features/frota/status/menuOperacional';
+import { podeCadastrarEditarVeiculo } from '@/features/frota/permissoes';
 import { useTrocaStatusFrota } from '@/features/frota/hooks/useTrocaStatusFrota';
 import { PERIODO_PADRAO_VISAO_GERAL } from '@/types/painel';
 import { usePainelVisaoGeral } from '@/features/visao-geral/hooks/usePainelVisaoGeral';
@@ -45,6 +46,8 @@ export default function ListagemFrotaPagina() {
 
   /** Só GESTOR_FROTA e ADMINISTRADOR veem o menu de três pontos (o servidor confere de novo). */
   const podeTrocar = podeTrocarStatusVeiculo(cargo);
+  /** Cadastrar e editar veículo: só GESTOR_FROTA e ADMINISTRADOR (Z8). Sem isso, não há "Novo veículo" nem o lápis. */
+  const podeCadastrar = podeCadastrarEditarVeiculo(cargo);
   const resumo = montarResumoCartoesFrota(painel.data);
   const opcoesCategoria = montarOpcoesCategoriaFrota(categorias.data?.itens);
   const podeLimpar = temFiltroFrotaAplicado(estado.filtros);
@@ -57,7 +60,7 @@ export default function ListagemFrotaPagina() {
 
   return (
     <div className="flex flex-col gap-6">
-      <CabecalhoFrota />
+      <CabecalhoFrota podeCadastrar={podeCadastrar} />
 
       {painel.isError && (
         <AvisoResumoFrota carregando={painel.isFetching} aoTentarNovamente={() => void painel.refetch()} />
@@ -98,7 +101,8 @@ export default function ListagemFrotaPagina() {
               itens={dados?.itens ?? []}
               carregando={consulta.isPending}
               aoFalharFotoCapa={aoFalharFoto}
-              vazio={<EstadoVazioFrota comFiltro={temFiltroNaLista} aoLimpar={filtros.limparFiltros} />}
+              podeEditar={podeCadastrar}
+              vazio={<EstadoVazioFrota comFiltro={temFiltroNaLista} aoLimpar={filtros.limparFiltros} podeCadastrar={podeCadastrar} />}
               acoesStatus={
                 podeTrocar ? { idEmAndamento: troca.idEmAndamento, aoEscolher: troca.aoEscolherItem } : undefined
               }

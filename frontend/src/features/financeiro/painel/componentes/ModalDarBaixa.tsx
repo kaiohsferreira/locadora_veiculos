@@ -18,6 +18,7 @@ import { useBaixarPagamento } from '@/features/financeiro/hooks/usePainelFinance
 import {
   criarEsquemaBaixa,
   decidirAposErroBaixa,
+  faltaConfirmarPix,
   montarRequisicaoBaixa,
   VALORES_INICIAIS_BAIXA,
   type ValoresBaixa,
@@ -46,6 +47,9 @@ export function ModalDarBaixa({ titulo, aoFechar }: ModalDarBaixaProps) {
   const baixa = useBaixarPagamento();
   const [erro, setErro] = useState<string | null>(null);
   const [caixaPixVisivel, setCaixaPixVisivel] = useState(false);
+  const [caixaPixBloqueada, setCaixaPixBloqueada] = useState(false);
+  const idErro = useId();
+  const idCaixaPix = useId();
 
   const {
     register,
@@ -55,8 +59,19 @@ export function ModalDarBaixa({ titulo, aoFechar }: ModalDarBaixaProps) {
     resolver: zodResolver(ESQUEMA_BAIXA),
     defaultValues: VALORES_INICIAIS_BAIXA,
   });
+  // Inválida enquanto o último envio barrado é a situação atual: qualquer edição da forma ou da caixa encerra o bloqueio.
+  const caixaPixInvalida = caixaPixBloqueada;
+  const campoForma = register('forma');
+  const campoConfirmarPix = register('confirmarPix');
 
   const enviar = handleSubmit((valores) => {
+    // Sem a caixa do PIX marcada, o servidor recusaria de novo: não envia, mantém a mensagem e leva o foco à caixa.
+    if (faltaConfirmarPix(valores, caixaPixVisivel)) {
+      setCaixaPixBloqueada(true);
+      document.getElementById(idCaixaPix)?.focus();
+      return;
+    }
+    setCaixaPixBloqueada(false);
     setErro(null);
     baixa.mutate(
       { idPagamento: titulo.idPagamento, requisicao: montarRequisicaoBaixa(valores) },
@@ -108,18 +123,35 @@ export function ModalDarBaixa({ titulo, aoFechar }: ModalDarBaixaProps) {
           obrigatorio
           opcoes={OPCOES_FORMA}
           erro={errors.forma?.message}
-          {...register('forma')}
+          {...campoForma}
+          onChange={(evento) => {
+            // Trocar a forma encerra o último envio barrado: a caixa só volta a ser sinalizada num novo envio barrado.
+            setCaixaPixBloqueada(false);
+            void campoForma.onChange(evento);
+          }}
         />
 
         {caixaPixVisivel && (
           <label className="flex items-start gap-2 rounded-md bg-steel-fundo p-3 text-corpo-denso text-texto-desenho">
-            <input type="checkbox" className="mt-0.5 h-4 w-4 accent-navy" {...register('confirmarPix')} />
+            <input
+              type="checkbox"
+              className={`mt-0.5 h-4 w-4 accent-navy ${caixaPixInvalida ? 'ring-2 ring-status-perigo' : ''}`}
+              id={idCaixaPix}
+              {...campoConfirmarPix}
+              onChange={(evento) => {
+                // Marcar ou desmarcar encerra o último envio barrado (decisão do R1): não volta a sinalizar sem novo envio.
+                setCaixaPixBloqueada(false);
+                void campoConfirmarPix.onChange(evento);
+              }}
+              aria-invalid={caixaPixInvalida ? true : undefined}
+              aria-describedby={caixaPixInvalida ? idErro : undefined}
+            />
             <span>{MENSAGEM_FINANCEIRO_CAIXA_PIX}</span>
           </label>
         )}
 
         {erro !== null && (
-          <p role="alert" className={CLASSES_ERRO}>
+          <p id={idErro} role="alert" className={CLASSES_ERRO}>
             {erro}
           </p>
         )}

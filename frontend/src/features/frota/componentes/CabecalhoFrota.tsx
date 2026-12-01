@@ -8,11 +8,16 @@ import {
 import { CAMINHOS } from '@/routes/caminhos';
 import { AlternanciaVisaoFrota } from './AlternanciaVisaoFrota';
 
+export interface CabecalhoFrotaProps {
+  /** Mostra o botão de cadastrar veículo. Só GESTOR_FROTA e ADMINISTRADOR (Z8); sem ele, o botão some. */
+  podeCadastrar: boolean;
+}
+
 /**
  * Cabeçalho das duas telas da frota (11 e 12): kicker, título e descrição, à esquerda; a alternância Painel | Lista e o
- * botão de cadastrar, à direita. Textos iguais nas duas telas (mesmas constantes).
+ * botão de cadastrar (só com `podeCadastrar`), à direita. Textos iguais nas duas telas (mesmas constantes).
  */
-export function CabecalhoFrota() {
+export function CabecalhoFrota({ podeCadastrar }: CabecalhoFrotaProps) {
   return (
     <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
       <div className="flex flex-col">
@@ -24,9 +29,11 @@ export function CabecalhoFrota() {
       </div>
       <div className="flex shrink-0 items-center gap-2 self-start md:self-auto">
         <AlternanciaVisaoFrota />
-        <BotaoLink to={CAMINHOS.frotaNovoVeiculo} icone="add" variante="frota">
-          {MENSAGEM_FROTA_BOTAO_CADASTRAR}
-        </BotaoLink>
+        {podeCadastrar && (
+          <BotaoLink to={CAMINHOS.frotaNovoVeiculo} icone="add" variante="frota">
+            {MENSAGEM_FROTA_BOTAO_CADASTRAR}
+          </BotaoLink>
+        )}
       </div>
     </header>
   );

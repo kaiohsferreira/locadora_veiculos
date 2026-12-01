@@ -8,6 +8,8 @@ import {
   mensagemPainelResumoDaOperacao,
 } from '@/lib/mensagens';
 import { CAMINHOS } from '@/routes/caminhos';
+import { usePermissoes } from '@/routes/autenticacao/usePermissoes';
+import { podeCadastrarEditarVeiculo } from '@/features/frota/permissoes';
 import type { PeriodoVisaoGeral } from '@/types/painel';
 import { rotuloPeriodo } from '@/features/visao-geral/periodo';
 import { SeletorPeriodo } from '@/features/visao-geral/componentes/SeletorPeriodo';
@@ -24,10 +26,12 @@ export interface CabecalhoVisaoProps {
 }
 
 /**
- * Cabeçalho da tela 39: rótulo com a locadora, saudação, data de hoje, seletor de período e o botão de cadastrar veículo.
- * Fica montado durante a troca de período (só os números são refeitos).
+ * Cabeçalho da tela 39: rótulo com a locadora, saudação, data de hoje, seletor de período e o botão de cadastrar veículo
+ * (só GESTOR_FROTA e ADMINISTRADOR, Z8). Fica montado durante a troca de período (só os números são refeitos).
  */
 export function CabecalhoVisao({ nomeLocadora, saudacao, dataHoje, periodo, aoMudarPeriodo }: CabecalhoVisaoProps) {
+  const { cargo } = usePermissoes();
+  const podeCadastrar = podeCadastrarEditarVeiculo(cargo);
   return (
     <header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex min-w-0 flex-col">
@@ -42,7 +46,7 @@ export function CabecalhoVisao({ nomeLocadora, saudacao, dataHoje, periodo, aoMu
 
       <div className="flex flex-wrap items-center gap-3">
         <SeletorPeriodo periodo={periodo} aoMudar={aoMudarPeriodo} />
-        <BotaoLink to={CAMINHOS.frotaNovoVeiculo}>{MENSAGEM_PAINEL_BOTAO_CADASTRAR_CABECALHO}</BotaoLink>
+        {podeCadastrar && <BotaoLink to={CAMINHOS.frotaNovoVeiculo}>{MENSAGEM_PAINEL_BOTAO_CADASTRAR_CABECALHO}</BotaoLink>}
       </div>
 
       <output className="sr-only">{mensagemPainelPeriodoAnunciado(rotuloPeriodo(periodo))}</output>

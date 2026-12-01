@@ -102,3 +102,26 @@ describe('rota da tela 17 (gestão de vendas) em rotas.tsx', () => {
     expect([...(cargos ?? [])].sort()).toEqual(['ADMINISTRADOR', 'FINANCEIRO', 'VENDEDOR']);
   });
 });
+
+describe('rotas de seguros (tela 13 e tela 07, Z7) em rotas.tsx', () => {
+  it('a lista de seguros e o detalhe do sinistro abrem só para ADMINISTRATIVO, GESTOR_FROTA e ADMINISTRADOR', () => {
+    for (const caminho of [CAMINHOS.seguros, CAMINHOS.detalheSinistro]) {
+      const cargos = cargosDaRota(caminho, rotas);
+
+      expect(cargos, caminho).toBeDefined();
+      expect([...(cargos ?? [])].sort(), caminho).toEqual(['ADMINISTRADOR', 'ADMINISTRATIVO', 'GESTOR_FROTA']);
+    }
+  });
+});
+
+describe('rotas de novo veículo e de edição (Z8) em rotas.tsx', () => {
+  it('criar e editar veículo abrem só para GESTOR_FROTA e ADMINISTRADOR (a frota para leitura segue aberta)', () => {
+    for (const caminho of [CAMINHOS.frotaNovoVeiculo, CAMINHOS.frotaEditarVeiculo]) {
+      const cargos = cargosDaRota(caminho, rotas);
+
+      expect(cargos, caminho).toBeDefined();
+      expect([...(cargos ?? [])].sort(), caminho).toEqual(['ADMINISTRADOR', 'GESTOR_FROTA']);
+    }
+    expect(cargosDaRota(CAMINHOS.frotaVeiculos, rotas)).toBeUndefined();
+  });
+});

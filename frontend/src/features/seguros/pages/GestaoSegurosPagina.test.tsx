@@ -4,7 +4,10 @@ import { MemoryRouter } from 'react-router-dom';
 import { AvisoProvider } from '@/components/ui';
 import { useApolices, useTotalApolices } from '@/features/seguros/hooks/useApolices';
 import { useSinistros } from '@/features/seguros/hooks/useSinistros';
+import { AutenticacaoContexto, type AutenticacaoContextoValor } from '@/routes/autenticacao/AutenticacaoContexto';
 import { ErroApi } from '@/types/api';
+import type { UsuarioSessao } from '@/types/autenticacao';
+import type { CargoFuncionario } from '@/types/enums';
 import type { Apolice, FiltroApolices, RespostaApolices } from '@/types/seguros';
 import type { Sinistro } from '@/types/sinistros';
 import GestaoSegurosPagina from './GestaoSegurosPagina';
@@ -85,17 +88,37 @@ function consulta(parcial: Record<string, unknown>): ConsultaApolices {
   } as unknown as ConsultaApolices;
 }
 
-function renderizar(lista: ConsultaApolices, rota = '/back-office/seguros'): string {
+/** Sessão de funcionário com o cargo dado (null = sessão sem cargo). A tela lê o cargo por usePermissoes. */
+function contextoCom(cargo: CargoFuncionario | null): AutenticacaoContextoValor {
+  const usuario: UsuarioSessao = {
+    nome: 'Lia Rocha',
+    perfil: 'funcionario',
+    cargo: cargo ?? undefined,
+    empresaNomeFantasia: 'Rota Sul Locadora',
+  };
+  return {
+    usuario,
+    autenticado: true,
+    autenticacaoIgnorada: false,
+    entrar: () => undefined,
+    sair: () => undefined,
+    possuiPerfil: (perfis) => perfis.includes(usuario.perfil),
+  };
+}
+
+function renderizar(lista: ConsultaApolices, rota = '/back-office/seguros', cargo: CargoFuncionario | null = 'GESTOR_FROTA'): string {
   vi.mocked(useApolices).mockReturnValue(lista);
   vi.mocked(useTotalApolices).mockImplementation((apenasAVencer: boolean) =>
     consulta({ data: pagina([], apenasAVencer ? 4 : 37) }),
   );
   return renderToStaticMarkup(
-    <MemoryRouter initialEntries={[rota]}>
-      <AvisoProvider>
-        <GestaoSegurosPagina />
-      </AvisoProvider>
-    </MemoryRouter>,
+    <AutenticacaoContexto.Provider value={contextoCom(cargo)}>
+      <MemoryRouter initialEntries={[rota]}>
+        <AvisoProvider>
+          <GestaoSegurosPagina />
+        </AvisoProvider>
+      </MemoryRouter>
+    </AutenticacaoContexto.Provider>,
   );
 }
 
@@ -182,11 +205,13 @@ describe('GestaoSegurosPagina (P9-FE-01)', () => {
     vi.mocked(useApolices).mockReturnValue(consulta({ isPending: true }));
     vi.mocked(useTotalApolices).mockImplementation(() => consulta({ isPending: true }));
     const html = renderToStaticMarkup(
-      <MemoryRouter initialEntries={['/back-office/seguros']}>
-        <AvisoProvider>
-          <GestaoSegurosPagina />
-        </AvisoProvider>
-      </MemoryRouter>,
+      <AutenticacaoContexto.Provider value={contextoCom('GESTOR_FROTA')}>
+        <MemoryRouter initialEntries={['/back-office/seguros']}>
+          <AvisoProvider>
+            <GestaoSegurosPagina />
+          </AvisoProvider>
+        </MemoryRouter>
+      </AutenticacaoContexto.Provider>,
     );
 
     expect(html).toContain('aria-busy="true"');
@@ -202,6 +227,30 @@ describe('GestaoSegurosPagina (P9-FE-01)', () => {
 
     expect(html).toContain('Nenhuma apólice cadastrada');
     expect(html).toContain('Cadastrar apólice');
+  });
+
+  it('Z7: criar e alterar apólice só para GESTOR_FROTA e ADMINISTRADOR; ADMINISTRATIVO vê a lista sem os botões', () => {
+    const lista = consulta({ data: pagina([apolice(1, 30)], 1) });
+    for (const cargo of ['GESTOR_FROTA', 'ADMINISTRADOR'] as const) {
+      const html = renderizar(lista, '/back-office/seguros', cargo);
+
+      expect(html, cargo).toContain('Cadastrar apólice');
+      expect(html, cargo).toContain('aria-label="Editar ');
+    }
+
+    const administrativo = renderizar(lista, '/back-office/seguros', 'ADMINISTRATIVO');
+    expect(administrativo).not.toContain('Cadastrar apólice');
+    expect(administrativo).not.toMatch(/aria-label="Editar /);
+    // A lista segue: a placa da apólice aparece para quem só lê.
+    expect(administrativo).toContain(apolice(1, 30).placaVeiculo);
+  });
+
+  it('Z7: sem apólices e sem botão de cadastro, o ADMINISTRATIVO não recebe a frase "Cadastre a primeira apólice"', () => {
+    const html = renderizar(consulta({ data: pagina([], 0) }), '/back-office/seguros', 'ADMINISTRATIVO');
+
+    expect(html).toContain('Nenhuma apólice cadastrada');
+    expect(html).not.toContain('Cadastrar apólice');
+    expect(html).not.toContain('Cadastre a primeira apólice da frota.');
   });
 
   it('com "a vencer" e nenhuma, explica que nada vence nos próximos 60 dias', () => {

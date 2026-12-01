@@ -1,5 +1,6 @@
 /**
- * Tipos da gestão de vendas e negociações (P6-BE-03 e P6-BE-04, /api/vendas, só funcionário). Os nomes seguem exatamente
+ * Tipos da gestão de vendas e negociações (P6-BE-03 e P6-BE-04, /api/vendas). Quem acessa: ver, VENDEDOR, ADMINISTRADOR e
+ * FINANCEIRO; operar, VENDEDOR e ADMINISTRADOR. Os nomes seguem exatamente
  * o retorno da API.
  */
 import type { Pagina } from './api';

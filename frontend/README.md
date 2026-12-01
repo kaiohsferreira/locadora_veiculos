@@ -32,6 +32,11 @@ npm run dev               # http://localhost:5173
 | `npm run preview` | Serve o build de produção localmente             |
 | `npm test`        | Testes unitários (Vitest, `*.test.ts` ao lado do arquivo) |
 
+Os testes de clique (`*.clique.test.tsx`, ao lado da tela) começam com `// @vitest-environment jsdom`. Só trocam a rede: a
+API de mentira (`src/test/apiDeMentira.ts`) entra por `vi.mock('@/api/client')`, e os auxiliares ficam em `src/test/`
+(`clique.tsx`, `SondaRota.tsx`). Dependências só de desenvolvimento para isso: `jsdom`, `@testing-library/react`,
+`@testing-library/dom` e `@testing-library/user-event`.
+
 ### Variáveis de ambiente (`.env`)
 
 | Variável                    | Exemplo                 | Uso                                                                                                                                  |
@@ -166,8 +171,8 @@ Versões mobile usam a **mesma rota** da versão desktop (layout responsivo).
 | `/back-office/visao-geral`                      | VisaoGeralPagina              | P11-FE-01 (telas 39 e 40) | funcionário |
 | `/back-office/frota`                            | PainelFrotaPagina             | P1-FE-01              | funcionário |
 | `/back-office/frota/veiculos`                   | ListagemFrotaPagina           | P1-FE-02              | funcionário |
-| `/back-office/frota/veiculos/novo`              | CadastroVeiculoPagina         | P1-FE-03              | funcionário |
-| `/back-office/frota/veiculos/:idVeiculo/editar` | CadastroVeiculoPagina (mesma página da criação) | P1-FE-03       | funcionário |
+| `/back-office/frota/veiculos/novo`              | CadastroVeiculoPagina         | P1-FE-03              | GESTOR_FROTA ou ADMINISTRADOR (Z8) |
+| `/back-office/frota/veiculos/:idVeiculo/editar` | CadastroVeiculoPagina (mesma página da criação) | P1-FE-03       | GESTOR_FROTA ou ADMINISTRADOR (Z8) |
 | `/back-office/clientes`                         | redireciona para `/back-office/clientes/verificacao` | – | funcionário |
 | `/back-office/clientes/verificacao`             | VerificacaoCadastrosPagina    | P2-FE-04              | ATENDENTE ou ADMINISTRADOR |
 | `/back-office/reservas`                         | PainelReservasPagina          | P3-FE-06              | funcionário |
@@ -181,8 +186,8 @@ Versões mobile usam a **mesma rota** da versão desktop (layout responsivo).
 | `/back-office/financeiro`                       | PainelFinanceiroPagina        | P7-FE-01              | FINANCEIRO ou ADMINISTRADOR |
 | `/back-office/manutencao`                       | ManutencaoFrotaPagina         | P8-FE-01              | GESTOR_FROTA ou ADMINISTRADOR |
 | `/back-office/manutencao/custos-e-resultado`    | CustoResultadoFrotaPagina     | P8-FE-02              | GESTOR_FROTA ou ADMINISTRADOR |
-| `/back-office/seguros`                          | GestaoSegurosPagina (com a lista de sinistros, tela 13) | P9-FE-01 | funcionário |
-| `/back-office/seguros/sinistros/:sinistroId`    | DetalheSinistroPagina         | P9-FE-02              | funcionário |
+| `/back-office/seguros`                          | GestaoSegurosPagina (com a lista de sinistros, tela 13) | P9-FE-01 | ADMINISTRATIVO, GESTOR_FROTA ou ADMINISTRADOR (Z7); criar e alterar apólice: GESTOR_FROTA ou ADMINISTRADOR |
+| `/back-office/seguros/sinistros/:sinistroId`    | DetalheSinistroPagina         | P9-FE-02              | ADMINISTRATIVO, GESTOR_FROTA ou ADMINISTRADOR (Z7) |
 | `/back-office/equipe`                           | EquipePagina                  | P10-FE-03             | ADMINISTRADOR |
 | `/back-office/configuracoes/cobrancas-extras`   | ConfiguracoesCobrancasPagina  | P10-FE-03             | ADMINISTRADOR |
 | qualquer outro                                  | PaginaNaoEncontrada (404)     | –                     | –           |

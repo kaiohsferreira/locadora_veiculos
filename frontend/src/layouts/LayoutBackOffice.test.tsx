@@ -260,3 +260,22 @@ describe('menu de vendas (tela 17: VENDEDOR, ADMINISTRADOR e FINANCEIRO)', () =>
     expect(renderizarLayout({ nome: 'Caio Souza', perfil: 'funcionario', cargo: 'ADMINISTRATIVO' })).not.toContain(LINK_VENDAS);
   });
 });
+
+describe('menu de seguros (Z7: ADMINISTRATIVO, GESTOR_FROTA e ADMINISTRADOR)', () => {
+  const ADMINISTRATIVO: UsuarioSessao = { nome: 'Caio Souza', perfil: 'funcionario', cargo: 'ADMINISTRATIVO' };
+  const VENDEDOR_SEGUROS: UsuarioSessao = { nome: 'Roberto Dias', perfil: 'funcionario', cargo: 'VENDEDOR' };
+  const FINANCEIRO_SEGUROS: UsuarioSessao = { nome: 'Bia Lima', perfil: 'funcionario', cargo: 'FINANCEIRO' };
+  const LINK_SEGUROS = `href="${CAMINHOS.seguros}"`;
+
+  it('aparece para ADMINISTRATIVO, GESTOR_FROTA e ADMINISTRADOR', () => {
+    expect(renderizarLayout(ADMINISTRATIVO)).toContain(LINK_SEGUROS);
+    expect(renderizarLayout({ nome: 'Lia Rocha', perfil: 'funcionario', cargo: 'GESTOR_FROTA' })).toContain(LINK_SEGUROS);
+    expect(renderizarLayout(ADMINISTRADOR)).toContain(LINK_SEGUROS);
+  });
+
+  it('some para ATENDENTE, VENDEDOR e FINANCEIRO', () => {
+    expect(renderizarLayout(ATENDENTE)).not.toContain(LINK_SEGUROS);
+    expect(renderizarLayout(VENDEDOR_SEGUROS)).not.toContain(LINK_SEGUROS);
+    expect(renderizarLayout(FINANCEIRO_SEGUROS)).not.toContain(LINK_SEGUROS);
+  });
+});

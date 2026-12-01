@@ -1,5 +1,6 @@
 /**
- * Chamadas da gestão de vendas e negociações (P6-BE-03 e P6-BE-04, /api/vendas, só funcionário). As telas usam estas
+ * Chamadas da gestão de vendas e negociações (P6-BE-03 e P6-BE-04, /api/vendas). Quem acessa: ver, VENDEDOR, ADMINISTRADOR e
+ * FINANCEIRO; operar, VENDEDOR e ADMINISTRADOR (o servidor confere a cada chamada). As telas usam estas
  * funções pelos hooks do TanStack Query, nunca direto. Erros chegam como ErroApi (400, 404, 409).
  */
 import { api } from './client';

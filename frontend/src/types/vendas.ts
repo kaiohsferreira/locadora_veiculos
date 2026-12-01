@@ -1,6 +1,6 @@
 /**
  * Tipos da venda de seminovos: detalhe público do veículo, simulação do parcelamento e proposta de compra
- * (contrato proposta-compra v1.2, P6-BE-02). Os nomes e formatos seguem exatamente o contrato.
+ * (contrato proposta-compra v1, P6-BE-02). Os nomes e formatos seguem exatamente o contrato.
  */
 import type { Pagina } from './api';
 import type { FotoCapaVeiculo } from './fotosVeiculo';

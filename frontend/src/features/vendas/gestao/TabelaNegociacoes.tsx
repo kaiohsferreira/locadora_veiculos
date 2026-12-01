@@ -49,6 +49,8 @@ export interface TabelaNegociacoesProps {
   avancandoVenda: number | null;
   /** Só VENDEDOR e ADMINISTRADOR veem os botões de ação e o menu de três pontos (decisão M1). */
   podeOperar: boolean;
+  /** Quem cadastra e altera veículo (GESTOR_FROTA e ADMINISTRADOR) vê "Abrir cadastro do veículo" no menu (Z8). */
+  podeAbrirVeiculo: boolean;
   aoEfetivar: (negociacao: Negociacao) => void;
   aoAvancarDocumentacao: (negociacao: Negociacao, proximo: Exclude<StatusDocumentacaoVenda, 'PENDENTE'>) => void;
   /** Item escolhido no menu de três pontos de uma linha: ver os detalhes, ou abrir o cadastro do veículo (N2). */
@@ -174,14 +176,14 @@ function Acao({ negociacao, podeOperar, avancandoVenda, aoEfetivar, aoAvancarDoc
  * desenho por decisão (M5): banco do financiamento, equipe do vendedor e o ícone de mensagem ao cliente.
  */
 export function TabelaNegociacoes(props: TabelaNegociacoesProps) {
-  const { itens, carregando, vazio, podeOperar, aoEscolherItemMenu } = props;
+  const { itens, carregando, vazio, podeOperar, podeAbrirVeiculo, aoEscolherItemMenu } = props;
   /** Um menu aberto por vez. A chave inclui a lista (tabela ou cartões), porque a mesma linha aparece nas duas. */
   const [menuAberto, setMenuAberto] = useState<string | null>(null);
   // Só segue aberto enquanto a linha dele está na lista atual (AJ2): se a linha sai (página, filtro, atualização), o estado
   // zera e o menu não reabre sozinho quando ela volta.
   const menuAbertoAgora = menuAbertoNaLista(menuAberto, itens);
   if (menuAbertoAgora !== menuAberto) setMenuAberto(menuAbertoAgora);
-  const itensMenu = itensMenuNegociacao(podeOperar);
+  const itensMenu = itensMenuNegociacao(podeOperar, podeAbrirVeiculo);
 
   /** Menu de três pontos de uma linha, na lista indicada. */
   function menuDaLinha(negociacao: Negociacao, lista: ListaNegociacoes) {

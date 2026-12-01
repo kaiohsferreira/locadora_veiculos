@@ -63,6 +63,11 @@ export interface TabelaVeiculosProps {
   categorias?: readonly CategoriaVeiculo[];
   /** Menu de troca de status em cada linha. Opcional: sem ela, a tabela fica igual à de antes. */
   acoesStatus?: AcoesStatusTabelaVeiculos;
+  /**
+   * Botão Detalhes, que abre o cadastro do veículo (a edição). Só GESTOR_FROTA e ADMINISTRADOR (Z8). Sem ele (ou falso),
+   * a linha não tem o botão.
+   */
+  podeEditar?: boolean;
 }
 
 /**
@@ -78,6 +83,7 @@ export function TabelaVeiculos({
   aoFalharFotoCapa,
   categorias,
   acoesStatus,
+  podeEditar = false,
 }: TabelaVeiculosProps) {
   const descricaoPorCategoria = new Map<number, string | null>(
     (categorias ?? []).map((categoria) => [categoria.idCategoria, categoria.descricao]),
@@ -85,13 +91,16 @@ export function TabelaVeiculos({
   /** Um menu aberto por vez: guarda o id da linha. Se a linha sumir da página, o menu fecha sozinho. */
   const [idMenuAberto, setIdMenuAberto] = useState<number | null>(null);
   const menuAbertoValido = itens.some((veiculo) => veiculo.idVeiculo === idMenuAberto) ? idMenuAberto : null;
+  // Sem Detalhes (podeEditar) e sem menu (acoesStatus), a coluna de ações não tem nada a mostrar: some inteira.
+  const mostraAcoes = podeEditar || acoesStatus !== undefined;
+  const colunasVisiveis = COLUNAS.filter((coluna) => coluna.chave !== 'acoes' || mostraAcoes);
   return (
     <div className="w-full overflow-x-auto">
       <table className="min-w-full border-collapse text-corpo-denso" aria-busy={carregando || undefined}>
         <caption className="sr-only">{MENSAGEM_FROTA_TABELA_LEGENDA}</caption>
         <thead className="bg-steel-suave">
           <tr>
-            {COLUNAS.map((coluna) => (
+            {colunasVisiveis.map((coluna) => (
               <th
                 key={coluna.chave}
                 scope="col"
@@ -108,7 +117,7 @@ export function TabelaVeiculos({
           {carregando &&
             Array.from({ length: LINHAS_ESQUELETO }, (_, indice) => (
               <tr key={`esqueleto-${indice}`}>
-                {COLUNAS.map((coluna) => (
+                {colunasVisiveis.map((coluna) => (
                   <td key={coluna.chave} className="px-4 py-3.5">
                     <Esqueleto className="h-4 w-full" />
                   </td>
@@ -118,7 +127,7 @@ export function TabelaVeiculos({
 
           {!carregando && itens.length === 0 && (
             <tr>
-              <td colSpan={COLUNAS.length}>{vazio}</td>
+              <td colSpan={colunasVisiveis.length}>{vazio}</td>
             </tr>
           )}
 
@@ -130,6 +139,8 @@ export function TabelaVeiculos({
                 aoFalharFotoCapa={aoFalharFotoCapa}
                 descricaoCategoria={descricaoPorCategoria.get(veiculo.idCategoria) ?? null}
                 acoesStatus={acoesStatus}
+                podeEditar={podeEditar}
+                mostraAcoes={mostraAcoes}
                 menuAberto={menuAbertoValido === veiculo.idVeiculo}
                 aoAbrirMenu={setIdMenuAberto}
               />
@@ -146,6 +157,10 @@ interface LinhaVeiculoProps {
   /** Descrição da categoria do veículo (vinda da lista de categorias), ou nula quando não há. */
   descricaoCategoria: string | null;
   acoesStatus?: AcoesStatusTabelaVeiculos;
+  /** Mostra o botão Detalhes (edição). Só com permissão de cadastro e alteração (Z8). */
+  podeEditar: boolean;
+  /** A coluna de ações existe na tabela: sem ela, a linha não tem a última célula. */
+  mostraAcoes: boolean;
   /** Este é o menu aberto da tabela. */
   menuAberto: boolean;
   /** Abre o menu desta linha (id) ou fecha qualquer um (null). */
@@ -157,11 +172,14 @@ function LinhaVeiculo({
   aoFalharFotoCapa,
   descricaoCategoria,
   acoesStatus,
+  podeEditar,
+  mostraAcoes,
   menuAberto,
   aoAbrirMenu,
 }: LinhaVeiculoProps) {
   const nome = `${veiculo.marca} ${veiculo.modelo}`;
-  const botaoDetalhes = (
+  // Sem permissão de edição, a linha não tem o botão Detalhes (Z8): a edição é a única coisa que ele abre.
+  const botaoDetalhes = podeEditar ? (
     <Link
       to={caminhoEditarVeiculo(veiculo.idVeiculo)}
       className="inline-flex h-8 items-center rounded-sm bg-steel-suave px-2.5 text-rotulo font-semibold text-texto-desenho transition-colors hover:bg-steel-alto"
@@ -169,7 +187,7 @@ function LinhaVeiculo({
       {MENSAGEM_FROTA_BOTAO_DETALHES}
       <span className="sr-only"> {mensagemFrotaDetalhesDoVeiculo(veiculo.placa)}</span>
     </Link>
-  );
+  ) : null;
   return (
     <tr className="transition-colors hover:bg-steel-fundo/60">
       <td className="px-4 py-3.5 align-middle">
@@ -209,24 +227,26 @@ function LinhaVeiculo({
         <EtiquetaStatusFrota status={veiculo.status} />
       </td>
 
-      <td className="px-4 py-3.5 text-right align-middle">
-        {acoesStatus ? (
-          <div className="inline-flex items-center justify-end gap-1">
-            {botaoDetalhes}
-            <MenuOperacionalVeiculo
-              placa={veiculo.placa}
-              menu={montarMenuOperacional(veiculo.status)}
-              aberto={menuAberto}
-              desabilitado={acoesStatus.idEmAndamento !== null}
-              aoAlternar={() => aoAbrirMenu(menuAberto ? null : veiculo.idVeiculo)}
-              aoFechar={() => aoAbrirMenu(null)}
-              aoEscolher={(item) => acoesStatus.aoEscolher(veiculo, item)}
-            />
-          </div>
-        ) : (
-          botaoDetalhes
-        )}
-      </td>
+      {mostraAcoes && (
+        <td className="px-4 py-3.5 text-right align-middle">
+          {acoesStatus ? (
+            <div className="inline-flex items-center justify-end gap-1">
+              {botaoDetalhes}
+              <MenuOperacionalVeiculo
+                placa={veiculo.placa}
+                menu={montarMenuOperacional(veiculo.status)}
+                aberto={menuAberto}
+                desabilitado={acoesStatus.idEmAndamento !== null}
+                aoAlternar={() => aoAbrirMenu(menuAberto ? null : veiculo.idVeiculo)}
+                aoFechar={() => aoAbrirMenu(null)}
+                aoEscolher={(item) => acoesStatus.aoEscolher(veiculo, item)}
+              />
+            </div>
+          ) : (
+            botaoDetalhes
+          )}
+        </td>
+      )}
     </tr>
   );
 }

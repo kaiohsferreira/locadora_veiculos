@@ -73,4 +73,29 @@ describe('mudar o status do sinistro: detalhe, linha do tempo e lista são refei
     expect(invalidada(cliente, DETALHE)).toBe(true);
     desligar();
   });
+
+  it('no sucesso, a promessa só resolve depois que o detalhe ativo é refeito (a tela não fica com dado velho)', async () => {
+    const cliente = new QueryClient();
+    let liberar: () => void = () => undefined;
+    const aguardando = new Promise<Sinistro>((resolver) => {
+      liberar = () => resolver({} as Sinistro);
+    });
+    // A consulta ativa só resolve quando o teste libera: a invalidação do sucesso fica pendente até lá.
+    const consultaAtiva = new QueryObserver(cliente, { queryKey: DETALHE, queryFn: () => aguardando });
+    const desligar = consultaAtiva.subscribe(() => undefined);
+    vi.mocked(alterarStatusSinistro).mockResolvedValueOnce({} as Sinistro);
+    const observador = new MutationObserver(cliente, opcoesAlterarStatusSinistro(cliente, ID));
+    let concluiu = false;
+
+    const mutacao = observador.mutate(REQUISICAO).then(() => {
+      concluiu = true;
+    });
+    await new Promise((resolver) => setTimeout(resolver, 0));
+
+    expect(concluiu).toBe(false);
+    liberar();
+    await mutacao;
+    expect(concluiu).toBe(true);
+    desligar();
+  });
 });

@@ -9,6 +9,7 @@ import {
 } from '@/features/locadoras/cadastro/ContextoCadastroLocadora';
 import { AutenticacaoContexto, type AutenticacaoContextoValor } from '@/routes/autenticacao/AutenticacaoContexto';
 import { CAMINHOS } from '@/routes/caminhos';
+import type { CargoFuncionario } from '@/types/enums';
 import CadastroLocadoraConfirmacaoPagina from './CadastroLocadoraConfirmacaoPagina';
 
 vi.mock('@/api/client', () => ({
@@ -41,9 +42,10 @@ const RESULTADO: ResultadoCadastroLocadora = {
   loginAutomatico: true,
 };
 
-function autenticacao(autenticado: boolean): AutenticacaoContextoValor {
+/** Sessão com o cargo dado quando autenticado (padrão ADMINISTRADOR, o responsável da locadora). */
+function autenticacao(autenticado: boolean, cargo: CargoFuncionario = 'ADMINISTRADOR'): AutenticacaoContextoValor {
   return {
-    usuario: null,
+    usuario: autenticado ? { nome: 'Marina Costa', perfil: 'funcionario', cargo, empresaNomeFantasia: 'Rota Sul Locadora' } : null,
     autenticado,
     autenticacaoIgnorada: false,
     entrar: () => undefined,
@@ -68,9 +70,9 @@ function contextoCom(resultado: ResultadoCadastroLocadora | null): ContextoCadas
   };
 }
 
-function renderizar(resultado: ResultadoCadastroLocadora | null, estaAutenticado: boolean): string {
+function renderizar(resultado: ResultadoCadastroLocadora | null, estaAutenticado: boolean, cargo: CargoFuncionario = 'ADMINISTRADOR'): string {
   return renderToStaticMarkup(
-    <AutenticacaoContexto.Provider value={autenticacao(estaAutenticado)}>
+    <AutenticacaoContexto.Provider value={autenticacao(estaAutenticado, cargo)}>
       <QueryClientProvider client={new QueryClient()}>
         <ContextoCadastroLocadora.Provider value={contextoCom(resultado)}>
           <MemoryRouter initialEntries={[CAMINHOS.cadastroLocadoraConfirmacao]}>
@@ -147,6 +149,33 @@ describe('CadastroLocadoraConfirmacaoPagina (tela 38): botões com e sem sessão
     expect(marcado).toContain('Cadastrar o primeiro veículo');
     expect(marcado).toContain(`href="${CAMINHOS.frotaNovoVeiculo}"`);
     expect(marcado).not.toContain('Fazer login');
+  });
+
+  it('Z8: com sessão de quem não cadastra veículo, "Ir para o meu painel" fica e o atalho do primeiro veículo some', () => {
+    for (const cargo of ['ATENDENTE', 'VENDEDOR', 'FINANCEIRO', 'ADMINISTRATIVO'] as const) {
+      const marcado = renderizar(RESULTADO, true, cargo);
+
+      expect(marcado, cargo).toContain('Ir para o meu painel');
+      expect(marcado, cargo).not.toContain('Cadastrar o primeiro veículo');
+      expect(marcado, cargo).not.toContain(`href="${CAMINHOS.frotaNovoVeiculo}"`);
+    }
+  });
+
+  it('Z8: GESTOR_FROTA e ADMINISTRADOR veem o atalho do primeiro veículo', () => {
+    for (const cargo of ['GESTOR_FROTA', 'ADMINISTRADOR'] as const) {
+      const marcado = renderizar(RESULTADO, true, cargo);
+
+      expect(marcado, cargo).toContain('Cadastrar o primeiro veículo');
+      expect(marcado, cargo).toContain(`href="${CAMINHOS.frotaNovoVeiculo}"`);
+    }
+  });
+
+  it('Z8: sem sessão, o atalho do primeiro veículo aparece (quem acabou de criar a locadora será o administrador dela)', () => {
+    const marcado = renderizar(RESULTADO, false);
+
+    expect(marcado).toContain('Cadastrar o primeiro veículo');
+    expect(marcado).toContain(`href="${CAMINHOS.frotaNovoVeiculo}"`);
+    expect(marcado).toContain('Fazer login');
   });
 
   it('sem sessão (login automático falhou): oferece "Fazer login" no lugar do painel e avisa que a conta foi criada', () => {

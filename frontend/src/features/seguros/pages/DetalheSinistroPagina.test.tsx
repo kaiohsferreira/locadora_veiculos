@@ -271,8 +271,9 @@ describe('DetalheSinistroPagina (P9-FE-02, desenho 07)', () => {
     expect(encerrado).toMatch(/<button[^>]*disabled=""[^>]*aria-describedby="sinistro-encerrado-aviso"/);
     expect(encerrado).not.toMatch(/<button[^>]*title=/);
     expect(encerrado).toMatch(/<p id="sinistro-encerrado-aviso"[^>]*>Sinistro encerrado: não há próxima etapa\.<\/p>/);
-    // O texto fica abaixo do botão (F3), não ao lado dele.
-    expect(encerrado.indexOf('<p id="sinistro-encerrado-aviso"')).toBeGreaterThan(encerrado.indexOf('Atualizar Etapa do Sinistro'));
+    // O parágrafo fica FORA do grupo de botões (F3): o último botão fecha o grupo (</div>) e só então vem o parágrafo.
+    // Com o parágrafo dentro do grupo, o trecho "</button><p" apareceria e esta asserção falharia.
+    expect(encerrado).toMatch(/<\/button><\/div><p id="sinistro-encerrado-aviso"[^>]*>Sinistro encerrado: não há próxima etapa\.<\/p>/);
   });
 
   it('mostra o aviso da seguradora quando o protocolo não veio', () => {

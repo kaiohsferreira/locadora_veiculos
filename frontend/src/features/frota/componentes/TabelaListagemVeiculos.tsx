@@ -48,24 +48,32 @@ export interface TabelaListagemVeiculosProps {
   aoFalharFotoCapa?: () => void;
   /** Menu de troca de status (três pontos). Só quem pode trocar recebe a propriedade; sem ela, a coluna tem só o lápis. */
   acoesStatus?: AcoesStatusTabelaVeiculos;
+  /**
+   * Lápis, que abre o cadastro do veículo (a edição). Só GESTOR_FROTA e ADMINISTRADOR (Z8). Sem ele (ou falso), a linha não
+   * tem o lápis.
+   */
+  podeEditar?: boolean;
 }
 
 /**
  * Tabela da listagem da frota (tela 12). Irmã da `TabelaVeiculos` da tela 11, com as colunas do desenho: placa, modelo e
  * especificação (capa, marca e modelo, ano e chassi abreviado com o chassi inteiro no título), categoria, odômetro e
- * situação. Ações: o lápis abre o cadastro do veículo para todo funcionário; os três pontos só com `acoesStatus`.
+ * situação. Ações: o lápis abre o cadastro do veículo só com `podeEditar`; os três pontos só com `acoesStatus`.
  */
-export function TabelaListagemVeiculos({ itens, carregando, vazio, aoFalharFotoCapa, acoesStatus }: TabelaListagemVeiculosProps) {
+export function TabelaListagemVeiculos({ itens, carregando, vazio, aoFalharFotoCapa, acoesStatus, podeEditar = false }: TabelaListagemVeiculosProps) {
   /** Um menu aberto por vez: guarda o id da linha. Se a linha sumir da página, o menu fecha sozinho. */
   const [idMenuAberto, setIdMenuAberto] = useState<number | null>(null);
   const menuAbertoValido = itens.some((veiculo) => veiculo.idVeiculo === idMenuAberto) ? idMenuAberto : null;
+  // Sem lápis (podeEditar) e sem menu (acoesStatus), a coluna de ações não tem nada a mostrar: some inteira.
+  const mostraAcoes = podeEditar || acoesStatus !== undefined;
+  const colunasVisiveis = COLUNAS.filter((coluna) => coluna.chave !== 'acoes' || mostraAcoes);
   return (
     <div className="w-full overflow-x-auto">
       <table className="w-full border-collapse text-corpo-denso" aria-busy={carregando || undefined}>
         <caption className="sr-only">{MENSAGEM_FROTA_TABELA_LEGENDA}</caption>
         <thead className="bg-steel-fundo">
           <tr>
-            {COLUNAS.map((coluna) => (
+            {colunasVisiveis.map((coluna) => (
               <th
                 key={coluna.chave}
                 scope="col"
@@ -82,7 +90,7 @@ export function TabelaListagemVeiculos({ itens, carregando, vazio, aoFalharFotoC
           {carregando &&
             Array.from({ length: LINHAS_ESQUELETO }, (_, indice) => (
               <tr key={`esqueleto-${indice}`}>
-                {COLUNAS.map((coluna) => (
+                {colunasVisiveis.map((coluna) => (
                   <td key={coluna.chave} className="px-4 py-3.5">
                     <Esqueleto className="h-4 w-full" />
                   </td>
@@ -92,7 +100,7 @@ export function TabelaListagemVeiculos({ itens, carregando, vazio, aoFalharFotoC
 
           {!carregando && itens.length === 0 && (
             <tr>
-              <td colSpan={COLUNAS.length}>{vazio}</td>
+              <td colSpan={colunasVisiveis.length}>{vazio}</td>
             </tr>
           )}
 
@@ -103,6 +111,8 @@ export function TabelaListagemVeiculos({ itens, carregando, vazio, aoFalharFotoC
                 veiculo={veiculo}
                 aoFalharFotoCapa={aoFalharFotoCapa}
                 acoesStatus={acoesStatus}
+                podeEditar={podeEditar}
+                mostraAcoes={mostraAcoes}
                 menuAberto={menuAbertoValido === veiculo.idVeiculo}
                 aoAbrirMenu={setIdMenuAberto}
               />
@@ -117,13 +127,25 @@ interface LinhaListagemVeiculoProps {
   veiculo: VeiculoRetorno;
   aoFalharFotoCapa?: () => void;
   acoesStatus?: AcoesStatusTabelaVeiculos;
+  /** Mostra o lápis (edição). Só com permissão de cadastro e alteração (Z8). */
+  podeEditar: boolean;
+  /** A coluna de ações existe na tabela: sem ela, a linha não tem a última célula. */
+  mostraAcoes: boolean;
   /** Este é o menu aberto da tabela. */
   menuAberto: boolean;
   /** Abre o menu desta linha (id) ou fecha qualquer um (null). */
   aoAbrirMenu: (idVeiculo: number | null) => void;
 }
 
-function LinhaListagemVeiculo({ veiculo, aoFalharFotoCapa, acoesStatus, menuAberto, aoAbrirMenu }: LinhaListagemVeiculoProps) {
+function LinhaListagemVeiculo({
+  veiculo,
+  aoFalharFotoCapa,
+  acoesStatus,
+  podeEditar,
+  mostraAcoes,
+  menuAberto,
+  aoAbrirMenu,
+}: LinhaListagemVeiculoProps) {
   const nome = `${veiculo.marca} ${veiculo.modelo}`;
   return (
     <tr className="transition-colors hover:bg-steel-fundo/60">
@@ -163,29 +185,33 @@ function LinhaListagemVeiculo({ veiculo, aoFalharFotoCapa, acoesStatus, menuAber
         <EtiquetaStatusFrota status={veiculo.status} />
       </td>
 
-      <td className="whitespace-nowrap px-4 py-3.5 text-right align-middle">
-        <div className="inline-flex items-center justify-end gap-1">
-          <Link
-            to={caminhoEditarVeiculo(veiculo.idVeiculo)}
-            title={MENSAGEM_FROTA_EDITAR}
-            aria-label={mensagemFrotaEditarDoVeiculo(veiculo.placa)}
-            className="inline-flex items-center justify-center rounded p-1.5 text-contorno transition-colors hover:bg-steel-suave hover:text-texto-desenho focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-acao"
-          >
-            <Icone nome="edit" tamanho={18} />
-          </Link>
-          {acoesStatus && (
-            <MenuOperacionalVeiculo
-              placa={veiculo.placa}
-              menu={montarMenuOperacional(veiculo.status)}
-              aberto={menuAberto}
-              desabilitado={acoesStatus.idEmAndamento !== null}
-              aoAlternar={() => aoAbrirMenu(menuAberto ? null : veiculo.idVeiculo)}
-              aoFechar={() => aoAbrirMenu(null)}
-              aoEscolher={(item) => acoesStatus.aoEscolher(veiculo, item)}
-            />
-          )}
-        </div>
-      </td>
+      {mostraAcoes && (
+        <td className="whitespace-nowrap px-4 py-3.5 text-right align-middle">
+          <div className="inline-flex items-center justify-end gap-1">
+            {podeEditar && (
+              <Link
+                to={caminhoEditarVeiculo(veiculo.idVeiculo)}
+                title={MENSAGEM_FROTA_EDITAR}
+                aria-label={mensagemFrotaEditarDoVeiculo(veiculo.placa)}
+                className="inline-flex items-center justify-center rounded p-1.5 text-contorno transition-colors hover:bg-steel-suave hover:text-texto-desenho focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-acao"
+              >
+                <Icone nome="edit" tamanho={18} />
+              </Link>
+            )}
+            {acoesStatus && (
+              <MenuOperacionalVeiculo
+                placa={veiculo.placa}
+                menu={montarMenuOperacional(veiculo.status)}
+                aberto={menuAberto}
+                desabilitado={acoesStatus.idEmAndamento !== null}
+                aoAlternar={() => aoAbrirMenu(menuAberto ? null : veiculo.idVeiculo)}
+                aoFechar={() => aoAbrirMenu(null)}
+                aoEscolher={(item) => acoesStatus.aoEscolher(veiculo, item)}
+              />
+            )}
+          </div>
+        </td>
+      )}
     </tr>
   );
 }

@@ -10,6 +10,8 @@ import { ProvedorFiltrosFrota } from '@/features/frota/listagem/ProvedorFiltrosF
 import { CARGOS_OPERAR_MANUTENCAO } from '@/features/manutencao/permissoes';
 import { CARGOS_VER_PAINEL_FINANCEIRO } from '@/features/financeiro/permissoes';
 import { CARGOS_VER_VENDAS } from '@/features/vendas/permissoes';
+import { CARGOS_CADASTRAR_E_EDITAR_VEICULO } from '@/features/frota/permissoes';
+import { CARGOS_VER_SEGUROS } from '@/features/seguros/permissoes';
 import { CAMINHOS } from './caminhos';
 import { ErroInesperado } from './ErroInesperado';
 import { PaginaNaoEncontrada } from './PaginaNaoEncontrada';
@@ -147,9 +149,15 @@ export const rotas: RouteObject[] = [
               { path: CAMINHOS.frotaVeiculos, element: <ListagemFrotaPagina /> },
             ],
           },
-          { path: CAMINHOS.frotaNovoVeiculo, element: <CadastroVeiculoPagina /> },
-          // Edição usa a mesma página até a tela de edição existir (P1-FE-03: o formulário é o mesmo).
-          { path: CAMINHOS.frotaEditarVeiculo, element: <CadastroVeiculoPagina /> },
+          // Novo veículo e edição: só GESTOR_FROTA e ADMINISTRADOR (Z8). O servidor confere de novo.
+          // A edição usa a mesma página até a tela de edição existir (P1-FE-03: o formulário é o mesmo).
+          {
+            element: <RotaPorCargo cargosPermitidos={CARGOS_CADASTRAR_E_EDITAR_VEICULO} />,
+            children: [
+              { path: CAMINHOS.frotaNovoVeiculo, element: <CadastroVeiculoPagina /> },
+              { path: CAMINHOS.frotaEditarVeiculo, element: <CadastroVeiculoPagina /> },
+            ],
+          },
 
           // Clientes: verificação de cadastros só para ATENDENTE e ADMINISTRADOR (o servidor também confere a política).
           { path: CAMINHOS.clientes, element: <Navigate to={CAMINHOS.verificacaoCadastros} replace /> },
@@ -196,9 +204,15 @@ export const rotas: RouteObject[] = [
             ],
           },
 
-          // Seguros
-          { path: CAMINHOS.seguros, element: <GestaoSegurosPagina /> },
-          { path: CAMINHOS.detalheSinistro, element: <DetalheSinistroPagina /> },
+          // Seguros (Z7): ver apólices e sinistros só ADMINISTRATIVO, GESTOR_FROTA e ADMINISTRADOR. Criar e alterar apólice
+          // fica nos botões da tela. O servidor confere de novo.
+          {
+            element: <RotaPorCargo cargosPermitidos={CARGOS_VER_SEGUROS} />,
+            children: [
+              { path: CAMINHOS.seguros, element: <GestaoSegurosPagina /> },
+              { path: CAMINHOS.detalheSinistro, element: <DetalheSinistroPagina /> },
+            ],
+          },
 
           // Administração: só ADMINISTRADOR. O menu esconde o item, mas o servidor é a autoridade (P10-FE-03).
           {

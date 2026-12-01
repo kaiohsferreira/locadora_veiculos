@@ -16,12 +16,18 @@ import {
 import type { Apolice } from '@/types/seguros';
 import { EtiquetaVencimento } from './EtiquetaVencimento';
 
+/** Abre a edição de uma apólice; o gatilho é o botão que a pediu (para devolver o foco quando a gaveta fechar). */
+type AoEditarApolice = (apolice: Apolice, gatilho: HTMLElement) => void;
+
 export interface TabelaApolicesProps {
   itens: readonly Apolice[];
   carregando: boolean;
   /** Conteúdo quando a lista vem vazia. */
   vazio: ReactNode;
-  aoEditar: (apolice: Apolice, gatilho: HTMLElement) => void;
+  /**
+   * Edição da apólice (botão Editar). Só quem cria e altera apólice recebe a função (Z7); sem ela, a linha não tem o botão.
+   */
+  aoEditar?: AoEditarApolice;
   /** Clicar na placa filtra as apólices daquele veículo. */
   aoFiltrarVeiculo: (apolice: Apolice) => void;
 }
@@ -90,7 +96,7 @@ function VigenciaPrazo({ apolice }: { apolice: Apolice }) {
 }
 
 /** Botão de editar a apólice. */
-function BotaoEditar({ apolice, aoEditar }: { apolice: Apolice; aoEditar: TabelaApolicesProps['aoEditar'] }) {
+function BotaoEditar({ apolice, aoEditar }: { apolice: Apolice; aoEditar: AoEditarApolice }) {
   return (
     <Botao
       variante="contorno"
@@ -133,15 +139,18 @@ export function TabelaApolices({ itens, carregando, vazio, aoEditar, aoFiltrarVe
       // "relative": o título invisível (sr-only, posição absoluta) fica preso à célula e não alarga a página quando a
       // tabela rola de lado dentro da caixa.
       classe: 'relative',
-      renderizar: (apolice) => <BotaoEditar apolice={apolice} aoEditar={aoEditar} />,
+      renderizar: (apolice) => (aoEditar ? <BotaoEditar apolice={apolice} aoEditar={aoEditar} /> : null),
     },
   ];
+
+  // Sem edição (aoEditar), a coluna de ações não tem nada a mostrar: some inteira (cabeçalho, células, esqueleto e vazio).
+  const colunasVisiveis = aoEditar ? colunas : colunas.filter((coluna) => coluna.chave !== 'acoes');
 
   return (
     <>
       <div className="hidden md:block">
         <Tabela<Apolice>
-          colunas={colunas}
+          colunas={colunasVisiveis}
           dados={itens}
           obterChave={(apolice) => apolice.idSeguro}
           legenda={SEGUROS_LEGENDA_TABELA}
@@ -171,7 +180,7 @@ export function TabelaApolices({ itens, carregando, vazio, aoEditar, aoFiltrarVe
                 <VigenciaPrazo apolice={apolice} />
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-semibold text-navy tabular-nums">{apolice.valorPremioStr}</span>
-                  <BotaoEditar apolice={apolice} aoEditar={aoEditar} />
+                  {aoEditar && <BotaoEditar apolice={apolice} aoEditar={aoEditar} />}
                 </div>
               </li>
             ))}

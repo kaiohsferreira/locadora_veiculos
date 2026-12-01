@@ -6,6 +6,7 @@ import {
   MENSAGEM_PAINEL_SEM_PERMISSAO_VALORES,
 } from '@/lib/mensagens';
 import { ErroApi } from '@/types/api';
+import type { CargoFuncionario } from '@/types/enums';
 import type { RespostaVisaoGeral } from '@/types/painel';
 import { AutenticacaoContexto, type AutenticacaoContextoValor } from '@/routes/autenticacao/AutenticacaoContexto';
 import { usePainelVisaoGeral } from '@/features/visao-geral/hooks/usePainelVisaoGeral';
@@ -18,19 +19,22 @@ vi.mock('@/features/visao-geral/hooks/usePainelVisaoGeral', () => ({
 
 type ConsultaVisao = ReturnType<typeof usePainelVisaoGeral>;
 
-const AUTENTICACAO: AutenticacaoContextoValor = {
-  usuario: {
-    nome: 'Marina Costa',
-    perfil: 'funcionario',
-    cargo: 'ADMINISTRADOR',
-    empresaNomeFantasia: 'Rota Sul Locadora',
-  },
-  autenticado: true,
-  autenticacaoIgnorada: false,
-  entrar: () => undefined,
-  sair: () => undefined,
-  possuiPerfil: () => true,
-};
+/** Sessão de funcionário com o cargo dado (padrão ADMINISTRADOR, como nos testes de antes). */
+function sessaoCom(cargo: CargoFuncionario): AutenticacaoContextoValor {
+  return {
+    usuario: {
+      nome: 'Marina Costa',
+      perfil: 'funcionario',
+      cargo,
+      empresaNomeFantasia: 'Rota Sul Locadora',
+    },
+    autenticado: true,
+    autenticacaoIgnorada: false,
+    entrar: () => undefined,
+    sair: () => undefined,
+    possuiPerfil: () => true,
+  };
+}
 
 /** Frota com movimento: tela 39. */
 const RESPOSTA_39: RespostaVisaoGeral = {
@@ -93,10 +97,10 @@ function consultaCom(parcial: Partial<ConsultaVisao>): ConsultaVisao {
   } as unknown as ConsultaVisao;
 }
 
-function renderizar(consulta: ConsultaVisao): string {
+function renderizar(consulta: ConsultaVisao, cargo: CargoFuncionario = 'ADMINISTRADOR'): string {
   vi.mocked(usePainelVisaoGeral).mockReturnValue(consulta);
   return renderToStaticMarkup(
-    <AutenticacaoContexto.Provider value={AUTENTICACAO}>
+    <AutenticacaoContexto.Provider value={sessaoCom(cargo)}>
       <MemoryRouter>
         <VisaoGeralPagina />
       </MemoryRouter>
@@ -207,6 +211,21 @@ describe('VisaoGeralPagina: tela 39 (com dados)', () => {
     expect(botao).toContain('href="/back-office/frota/veiculos/novo"');
   });
 
+  it('Z8: o botão de cadastrar veículo só aparece para GESTOR_FROTA e ADMINISTRADOR; o resto da tela segue', () => {
+    for (const cargo of ['GESTOR_FROTA', 'ADMINISTRADOR'] as const) {
+      const html = renderizar(consultaCom({ data: RESPOSTA_39 }), cargo);
+      expect(html, cargo).toMatch(/<a[^>]*>\+ Cadastrar veículo<\/a>/);
+    }
+    for (const cargo of ['ATENDENTE', 'VENDEDOR', 'FINANCEIRO', 'ADMINISTRATIVO'] as const) {
+      const html = renderizar(consultaCom({ data: RESPOSTA_39 }), cargo);
+      expect(html, cargo).not.toContain('/back-office/frota/veiculos/novo');
+      expect(html, cargo).not.toContain('Cadastrar veículo</a>');
+      // A visão geral continua na tela: o nome da locadora e o seletor de período seguem.
+      expect(html, cargo).toContain('Rota Sul Locadora');
+      expect(html, cargo).toContain('aria-pressed');
+    }
+  });
+
   it('não mostra o que ficou de fora desta fatia', () => {
     const html = renderizar(consultaCom({ data: RESPOSTA_39 }));
 
@@ -277,6 +296,16 @@ describe('VisaoGeralPagina: tela 40 (primeiro acesso)', () => {
     const botao = html.match(/<a[^>]*>(?:<[^>]*>)*\s*add\s*(?:<[^>]*>)*\s*Cadastrar veículo<\/a>/)?.[0] ?? '';
 
     expect(botao).toContain('href="/back-office/frota/veiculos/novo"');
+  });
+
+  it('Z8: sem permissão de veículo, o passo do veículo continua na tela como próximo, mas sem botão', () => {
+    const html = renderizar(consultaCom({ data: RESPOSTA_40 }), 'ATENDENTE');
+
+    expect(html).toContain('Cadastre o primeiro veículo');
+    expect(html).toContain('1 de 2 concluído');
+    expect(html).toContain('Etapa 2 em andamento');
+    expect(html).not.toContain('/back-office/frota/veiculos/novo');
+    expect(html).not.toContain('Cadastrar veículo</a>');
   });
 
   it('os cinco indicadores aparecem zerados com "Sem dados ainda"', () => {

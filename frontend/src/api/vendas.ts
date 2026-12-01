@@ -1,6 +1,6 @@
 /**
  * Chamadas da venda de seminovos: catálogo (P6-BE-01, GET /api/veiculos/a-venda), detalhe público do veículo e simulação
- * do parcelamento (públicas, contrato proposta-compra v1.2) e envio da proposta (cliente autenticado). As telas usam estas funções pelos hooks do
+ * do parcelamento (públicas, contrato proposta-compra v1) e envio da proposta (cliente autenticado). As telas usam estas funções pelos hooks do
  * TanStack Query, nunca direto.
  */
 import { api } from './client';

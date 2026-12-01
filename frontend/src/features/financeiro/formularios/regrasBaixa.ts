@@ -17,6 +17,9 @@ export interface ValoresBaixa {
 
 export const VALORES_INICIAIS_BAIXA: ValoresBaixa = { forma: '', confirmarPix: false };
 
+/** Forma que o servidor aceita mesmo com PIX gerado, sem a confirmação da caixa. */
+const FORMA_PIX: FormaPagamento = 'PIX';
+
 /** Confere se o texto é uma das formas da lista fechada do contrato pagamento. */
 export function ehFormaPagamento(valor: string): valor is FormaPagamento {
   return (FORMA_PAGAMENTO as readonly string[]).includes(valor);
@@ -28,6 +31,15 @@ export function criarEsquemaBaixa() {
     forma: z.string().refine(ehFormaPagamento, { error: MENSAGEM_FINANCEIRO_ERRO_FORMA }),
     confirmarPix: z.boolean(),
   });
+}
+
+/**
+ * Falta confirmar o PIX: a caixa do PIX está na tela (o servidor já recusou por PIX gerado), a forma escolhida não é PIX
+ * e a caixa está desmarcada. Nesse caso o envio não vai, porque o servidor recusaria de novo. Com a forma PIX, a baixa
+ * segue sem a caixa.
+ */
+export function faltaConfirmarPix(valores: ValoresBaixa, caixaVisivel: boolean): boolean {
+  return caixaVisivel && valores.forma !== FORMA_PIX && !valores.confirmarPix;
 }
 
 /** Corpo do PATCH. Só chama depois da validação, então a forma já é uma da lista. */

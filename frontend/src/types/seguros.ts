@@ -1,5 +1,6 @@
 /**
- * Tipos da gestão de seguros (P9-BE-01, /api/seguros, só funcionário). Os nomes seguem exatamente o retorno da API.
+ * Tipos da gestão de seguros (P9-BE-01, /api/seguros). Quem acessa e quem altera: ver api/seguros.ts. Os nomes seguem
+ * exatamente o retorno da API.
  */
 import type { Pagina } from './api';
 

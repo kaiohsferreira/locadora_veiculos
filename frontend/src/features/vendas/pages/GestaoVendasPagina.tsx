@@ -23,6 +23,7 @@ import {
   useNegociacoes,
   useResumoNegociacoes,
 } from '@/features/vendas/hooks/useGestaoVendas';
+import { podeCadastrarEditarVeiculo } from '@/features/frota/permissoes';
 import { podeOperarVendas } from '@/features/vendas/permissoes';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { obterMensagemErro } from '@/lib/erros';
@@ -105,6 +106,8 @@ export default function GestaoVendasPagina() {
   const { usuario } = useAutenticacao();
   const { cargo } = usePermissoes();
   const podeOperar = podeOperarVendas(cargo);
+  /** "Abrir cadastro do veículo" no menu: só quem cadastra e altera veículo (Z8). O servidor confere de novo. */
+  const podeAbrirVeiculo = podeCadastrarEditarVeiculo(cargo);
   /** Trimestre pela data do navegador, lido uma vez ao abrir a tela: "Q4 Operacional" em 30/11/2026 (N3). */
   const [seloOperacional] = useState(() => textoSeloOperacional(trimestreDoAno(new Date())));
   const [parametros, setParametros] = useSearchParams();
@@ -281,6 +284,7 @@ export default function GestaoVendasPagina() {
                 vazio={vazio}
                 avancandoVenda={avancandoVenda}
                 podeOperar={podeOperar}
+                podeAbrirVeiculo={podeAbrirVeiculo}
                 aoEfetivar={abrirEfetivacao}
                 aoAvancarDocumentacao={avancarDocumentacao}
                 aoEscolherItemMenu={escolherItemMenu}

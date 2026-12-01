@@ -60,11 +60,14 @@ const ITENS_MENU_NEGOCIACAO: readonly ItemMenuNegociacao[] = [
 ];
 
 /**
- * Itens do menu de uma linha. Só quem opera a tela tem menu (M1, e o FINANCEIRO não vê nem o botão): quem opera recebe os
- * dois itens; quem só lê, nenhum. `podeOperar` vem de `podeOperarVendas(cargo)`.
+ * Itens do menu de uma linha. Só quem opera a tela tem menu (M1, e o FINANCEIRO não vê nem o botão). Quem opera vê
+ * "Ver detalhes da negociação"; "Abrir cadastro do veículo" só quem pode cadastrar e alterar veículo (Z8: GESTOR_FROTA e
+ * ADMINISTRADOR). Na prática, o VENDEDOR fica só com os detalhes. `podeOperar` vem de `podeOperarVendas(cargo)` e
+ * `podeAbrirVeiculo` de `podeCadastrarEditarVeiculo(cargo)`.
  */
-export function itensMenuNegociacao(podeOperar: boolean): readonly ItemMenuNegociacao[] {
-  return podeOperar ? ITENS_MENU_NEGOCIACAO : [];
+export function itensMenuNegociacao(podeOperar: boolean, podeAbrirVeiculo: boolean): readonly ItemMenuNegociacao[] {
+  if (!podeOperar) return [];
+  return ITENS_MENU_NEGOCIACAO.filter((item) => item.chave !== 'veiculo' || podeAbrirVeiculo);
 }
 
 /** Lista onde a linha aparece: a tabela (desktop) ou os cartões (celular). A mesma negociação aparece nas duas. */

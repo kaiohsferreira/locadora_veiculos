@@ -13,10 +13,14 @@ export interface EstadoVazioFrotaProps {
   /** Há busca ou filtro aplicado: a mensagem diz para ajustar, e o botão limpa os filtros. */
   comFiltro: boolean;
   aoLimpar: () => void;
+  /** Mostra o botão de cadastrar, sem filtro. Só GESTOR_FROTA e ADMINISTRADOR (Z8). */
+  podeCadastrar: boolean;
 }
 
-/** Lista vazia da frota: sem filtro, convida a cadastrar; com filtro, oferece limpar os filtros. */
-export function EstadoVazioFrota({ comFiltro, aoLimpar }: EstadoVazioFrotaProps) {
+/**
+ * Lista vazia da frota: sem filtro, convida a cadastrar (só com `podeCadastrar`); com filtro, oferece limpar os filtros.
+ */
+export function EstadoVazioFrota({ comFiltro, aoLimpar, podeCadastrar }: EstadoVazioFrotaProps) {
   if (comFiltro) {
     return (
       <EstadoVazio
@@ -36,9 +40,11 @@ export function EstadoVazioFrota({ comFiltro, aoLimpar }: EstadoVazioFrotaProps)
       titulo={MENSAGEM_FROTA_VAZIA_SEM_FILTRO_TITULO}
       descricao={MENSAGEM_FROTA_VAZIA_SEM_FILTRO_DESCRICAO}
       acao={
-        <BotaoLink to={CAMINHOS.frotaNovoVeiculo} icone="add">
-          {MENSAGEM_FROTA_BOTAO_CADASTRAR}
-        </BotaoLink>
+        podeCadastrar ? (
+          <BotaoLink to={CAMINHOS.frotaNovoVeiculo} icone="add">
+            {MENSAGEM_FROTA_BOTAO_CADASTRAR}
+          </BotaoLink>
+        ) : undefined
       }
     />
   );

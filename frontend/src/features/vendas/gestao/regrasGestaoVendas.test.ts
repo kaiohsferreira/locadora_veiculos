@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { podeCadastrarEditarVeiculo } from '@/features/frota/permissoes';
 import { podeOperarVendas } from '@/features/vendas/permissoes';
 import { rotuloEstoqueComercial, textoEstoqueComercial, textoSeloOperacional } from '@/lib/mensagensGestaoVendas';
 import type { CargoFuncionario } from '@/types/enums';
@@ -58,26 +59,36 @@ describe('trimestreDoAno (N3): primeiro e último dia de cada trimestre, em hora
   });
 });
 
-describe('itensMenuNegociacao e menu por cargo (N2, decisão M1)', () => {
-  const OPERADORES: readonly CargoFuncionario[] = ['VENDEDOR', 'ADMINISTRADOR'];
+describe('itensMenuNegociacao e menu por cargo (N2, decisões M1 e Z8)', () => {
   const SO_LEITURA: readonly CargoFuncionario[] = ['FINANCEIRO', 'ATENDENTE', 'GESTOR_FROTA', 'ADMINISTRATIVO'];
 
-  it('VENDEDOR e ADMINISTRADOR recebem os dois itens, na ordem do pedido', () => {
-    for (const cargo of OPERADORES) {
-      expect(itensMenuNegociacao(podeOperarVendas(cargo)).map((item) => item.chave)).toEqual(['detalhes', 'veiculo']);
-    }
+  /** Itens do menu para um cargo (ou sem cargo), com as duas permissões calculadas como a tela faz. */
+  function chavesDoMenu(cargo: CargoFuncionario | null): readonly string[] {
+    return itensMenuNegociacao(podeOperarVendas(cargo), podeCadastrarEditarVeiculo(cargo)).map((item) => item.chave);
+  }
+
+  it('ADMINISTRADOR (opera e altera veículo) recebe os dois itens, na ordem do pedido', () => {
+    expect(chavesDoMenu('ADMINISTRADOR')).toEqual(['detalhes', 'veiculo']);
+  });
+
+  it('VENDEDOR (opera, sem alterar veículo) fica só com "Ver detalhes da negociação" (Z8)', () => {
+    expect(chavesDoMenu('VENDEDOR')).toEqual(['detalhes']);
   });
 
   it('os outros cargos e a sessão sem cargo não recebem nenhum item (e nenhum menu)', () => {
     for (const cargo of SO_LEITURA) {
-      expect(itensMenuNegociacao(podeOperarVendas(cargo))).toEqual([]);
+      expect(chavesDoMenu(cargo)).toEqual([]);
     }
-    expect(itensMenuNegociacao(podeOperarVendas(null))).toEqual([]);
+    expect(chavesDoMenu(null)).toEqual([]);
   });
 
-  it('os rótulos dos dois itens são os textos aprovados', () => {
-    expect(itensMenuNegociacao(true).map((item) => item.rotulo)).toEqual(['Ver detalhes da negociação', 'Abrir cadastro do veículo']);
-    expect(itensMenuNegociacao(true).every((item) => item.perigoso === false)).toBe(true);
+  it('sem permissão de veículo, o menu do operador não traz "Abrir cadastro do veículo" (mesmo com operação)', () => {
+    expect(itensMenuNegociacao(true, false).map((item) => item.rotulo)).toEqual(['Ver detalhes da negociação']);
+  });
+
+  it('os rótulos dos dois itens são os textos aprovados, e nenhum item é perigoso', () => {
+    expect(itensMenuNegociacao(true, true).map((item) => item.rotulo)).toEqual(['Ver detalhes da negociação', 'Abrir cadastro do veículo']);
+    expect(itensMenuNegociacao(true, true).every((item) => item.perigoso === false)).toBe(true);
   });
 });
 

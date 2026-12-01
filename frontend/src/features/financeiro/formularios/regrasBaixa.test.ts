@@ -9,9 +9,29 @@ import {
   criarEsquemaBaixa,
   decidirAposErroBaixa,
   ehErroPixGeradoSemConfirmacao,
+  faltaConfirmarPix,
   montarRequisicaoBaixa,
   VALORES_INICIAIS_BAIXA,
 } from './regrasBaixa';
+
+describe('faltaConfirmarPix (o reenvio sem a caixa do PIX não vai)', () => {
+  it('caixa na tela, forma diferente de PIX e caixa desmarcada: falta confirmar', () => {
+    expect(faltaConfirmarPix({ forma: 'DINHEIRO', confirmarPix: false }, true)).toBe(true);
+    expect(faltaConfirmarPix({ forma: 'CARTAO', confirmarPix: false }, true)).toBe(true);
+  });
+
+  it('com a caixa marcada, não falta', () => {
+    expect(faltaConfirmarPix({ forma: 'DINHEIRO', confirmarPix: true }, true)).toBe(false);
+  });
+
+  it('com a forma PIX, não falta (o servidor aceita sem a caixa)', () => {
+    expect(faltaConfirmarPix({ forma: 'PIX', confirmarPix: false }, true)).toBe(false);
+  });
+
+  it('sem a caixa na tela (o servidor ainda não recusou), não falta', () => {
+    expect(faltaConfirmarPix({ forma: 'DINHEIRO', confirmarPix: false }, false)).toBe(false);
+  });
+});
 
 describe('criarEsquemaBaixa (forma obrigatória, lista fechada)', () => {
   it('recusa forma vazia, com a mensagem de escolher a forma', () => {
@@ -65,10 +85,10 @@ describe('decidirAposErroBaixa (o que o diálogo mostra depois de uma recusa)', 
   });
 
   it('502 do cancelamento do PIX: sem caixa, com a mensagem do servidor', () => {
-    const erro = new ErroApi({ status: 502, mensagem: 'Não foi possível cancelar o PIX. Tente novamente.' });
+    const erro = new ErroApi({ status: 502, mensagem: 'Não foi possível cancelar o PIX desta cobrança no provedor. A baixa não foi feita. Tente novamente em instantes.' });
     expect(decidirAposErroBaixa(erro)).toEqual({
       mostrarCaixaPix: false,
-      mensagem: 'Não foi possível cancelar o PIX. Tente novamente.',
+      mensagem: 'Não foi possível cancelar o PIX desta cobrança no provedor. A baixa não foi feita. Tente novamente em instantes.',
     });
   });
 

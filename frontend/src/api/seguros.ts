@@ -1,6 +1,7 @@
 /**
- * Chamadas da gestão de seguros (P9-BE-01, /api/seguros, só funcionário). As telas usam estas funções pelos hooks do
- * TanStack Query, nunca direto. Erros chegam como ErroApi (400 com campos, 404, 409).
+ * Chamadas da gestão de seguros (P9-BE-01, /api/seguros). Ler apólices: ADMINISTRATIVO, GESTOR_FROTA e ADMINISTRADOR; criar
+ * e alterar: só GESTOR_FROTA e ADMINISTRADOR (Z7). O servidor confere a cada chamada. As telas usam estas funções pelos
+ * hooks do TanStack Query, nunca direto. Erros chegam como ErroApi (400 com campos, 404, 409).
  */
 import { api } from './client';
 import type { Apolice, ApoliceRequisicao, FiltroApolices, RespostaApolices } from '@/types/seguros';

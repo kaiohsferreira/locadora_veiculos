@@ -14,6 +14,7 @@ import {
   OPCOES_ITENS_POR_PAGINA,
   type EstadoFiltrosSeguros,
 } from '@/features/seguros/regras/enderecoSeguros';
+import { podeGerirApolices } from '@/features/seguros/permissoes';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { obterMensagemErro } from '@/lib/erros';
 import {
@@ -35,6 +36,7 @@ import {
   SEGUROS_VER_TODAS,
   textoQuantidadeApolices,
 } from '@/lib/mensagensSeguros';
+import { usePermissoes } from '@/routes/autenticacao/usePermissoes';
 import type { Apolice, VeiculoPlaca } from '@/types/seguros';
 
 /** Trilha do desenho 13, em caixa alta, com o último item em laranja. */
@@ -97,6 +99,9 @@ function ItensPorPagina({ valor, aoMudar }: { valor: number; aoMudar: (tamanho: 
  */
 export default function GestaoSegurosPagina() {
   useTituloDocumento(SEGUROS_TITULO_DOCUMENTO);
+  const { cargo } = usePermissoes();
+  /** Criar e alterar apólice: só GESTOR_FROTA e ADMINISTRADOR (Z7). Quem só lê não vê os botões. O servidor confere de novo. */
+  const podeGerir = podeGerirApolices(cargo);
   const [parametros, setParametros] = useSearchParams();
   const chaveEndereco = parametros.toString();
   const estado = useMemo(() => lerFiltrosSeguros(new URLSearchParams(chaveEndereco)), [chaveEndereco]);
@@ -146,15 +151,18 @@ export default function GestaoSegurosPagina() {
   const filtrado = estado.apenasAVencer || estado.veiculo !== null;
   let vazio;
   if (!filtrado) {
+    // Sem o botão, a frase "Cadastre a primeira apólice" não se aplica: ela some (nenhum texto novo entra no lugar).
     vazio = (
       <EstadoVazio
         icone="shield"
         titulo={SEGUROS_VAZIO_TITULO}
-        descricao={SEGUROS_VAZIO_TEXTO}
+        descricao={podeGerir ? SEGUROS_VAZIO_TEXTO : undefined}
         acao={
-          <Botao icone="add" onClick={(evento) => abrirCadastro(evento.currentTarget)}>
-            {SEGUROS_BOTAO_NOVA}
-          </Botao>
+          podeGerir ? (
+            <Botao icone="add" onClick={(evento) => abrirCadastro(evento.currentTarget)}>
+              {SEGUROS_BOTAO_NOVA}
+            </Botao>
+          ) : undefined
         }
       />
     );
@@ -182,11 +190,13 @@ export default function GestaoSegurosPagina() {
             <h1 className="text-titulo font-bold text-navy">{SEGUROS_TITULO_PAGINA}</h1>
             <p className="mt-1 text-corpo text-texto-suave">{SEGUROS_SUBTITULO}</p>
           </div>
-          <div className="flex shrink-0">
-            <Botao icone="add" larguraTotal className="md:w-auto" onClick={(evento) => abrirCadastro(evento.currentTarget)}>
-              {SEGUROS_BOTAO_NOVA}
-            </Botao>
-          </div>
+          {podeGerir && (
+            <div className="flex shrink-0">
+              <Botao icone="add" larguraTotal className="md:w-auto" onClick={(evento) => abrirCadastro(evento.currentTarget)}>
+                {SEGUROS_BOTAO_NOVA}
+              </Botao>
+            </div>
+          )}
         </div>
       </header>
 
@@ -235,7 +245,7 @@ export default function GestaoSegurosPagina() {
                 itens={dados?.itens ?? []}
                 carregando={consulta.isPending}
                 vazio={vazio}
-                aoEditar={abrirEdicao}
+                aoEditar={podeGerir ? abrirEdicao : undefined}
                 aoFiltrarVeiculo={filtrarVeiculoDaApolice}
               />
             </div>

@@ -299,11 +299,28 @@ describe('PainelFrotaPagina: estados da lista', () => {
   });
 
   it('vazio com filtro: oferece limpar os filtros (componente de estado vazio)', () => {
-    const marcado = renderToStaticMarkup(<EstadoVazioFrota comFiltro aoLimpar={() => undefined} />);
+    const marcado = renderToStaticMarkup(<EstadoVazioFrota comFiltro aoLimpar={() => undefined} podeCadastrar={false} />);
 
     expect(marcado).toContain('Nenhum veículo encontrado.');
     expect(marcado).toContain('Ajuste a busca ou os filtros e tente de novo.');
     expect(marcado).toContain('Limpar filtros');
+  });
+
+  it('vazio sem filtro: o botão Cadastrar veículo só aparece para quem pode cadastrar (Z8)', () => {
+    const comPermissao = renderToStaticMarkup(
+      <MemoryRouter>
+        <EstadoVazioFrota comFiltro={false} aoLimpar={() => undefined} podeCadastrar />
+      </MemoryRouter>,
+    );
+    const semPermissao = renderToStaticMarkup(
+      <MemoryRouter>
+        <EstadoVazioFrota comFiltro={false} aoLimpar={() => undefined} podeCadastrar={false} />
+      </MemoryRouter>,
+    );
+
+    expect(comPermissao).toContain('href="/back-office/frota/veiculos/novo"');
+    expect(semPermissao).not.toContain('/back-office/frota/veiculos/novo');
+    expect(semPermissao).toContain('Nenhum veículo cadastrado.');
   });
 
   it('erro: mensagem amigável, sem a técnica, com Tentar novamente', () => {
@@ -355,13 +372,37 @@ describe('PainelFrotaPagina: menu de troca de status por cargo (etapa 2)', () =>
     expect(marcado).toContain('aria-label="Menu operacional do veículo BRA2E19"');
   });
 
-  it('os outros cargos não veem o botão (o servidor confere de qualquer forma)', () => {
+  it('os outros cargos não veem o botão de três pontos (o servidor confere de qualquer forma)', () => {
     for (const cargo of ['ATENDENTE', 'VENDEDOR', 'FINANCEIRO', 'ADMINISTRATIVO'] as const) {
       const marcado = renderizar({ data: LISTA }, {}, cargo);
 
       expect(marcado, cargo).not.toContain('Menu operacional do veículo');
-      expect(marcado, cargo).toContain('>Detalhes<');
     }
+  });
+
+  it('Z8: criar e editar veículo só para GESTOR_FROTA e ADMINISTRADOR; os outros cargos não veem o botão novo nem o Detalhes', () => {
+    for (const cargo of ['GESTOR_FROTA', 'ADMINISTRADOR'] as const) {
+      const marcado = renderizar({ data: LISTA }, {}, cargo);
+
+      expect(marcado, cargo).toContain('href="/back-office/frota/veiculos/novo"');
+      expect(marcado, cargo).toContain('href="/back-office/frota/veiculos/7/editar"');
+    }
+    for (const cargo of ['ATENDENTE', 'VENDEDOR', 'FINANCEIRO', 'ADMINISTRATIVO'] as const) {
+      const marcado = renderizar({ data: LISTA }, {}, cargo);
+
+      expect(marcado, cargo).not.toContain('/back-office/frota/veiculos/novo');
+      expect(marcado, cargo).not.toContain('/back-office/frota/veiculos/7/editar');
+      expect(marcado, cargo).not.toContain('>Detalhes<');
+      // A frota para leitura segue aberta: a linha do veículo continua na tela.
+      expect(marcado, cargo).toContain('Fiat Argo Drive 1.0');
+    }
+  });
+
+  it('Z8: sem sessão de cargo, não há botão de cadastro nem edição', () => {
+    const marcado = renderizar({ data: LISTA }, {}, null);
+
+    expect(marcado).not.toContain('/back-office/frota/veiculos/novo');
+    expect(marcado).not.toContain('/back-office/frota/veiculos/7/editar');
   });
 
   it('sessão sem cargo não vê o botão', () => {

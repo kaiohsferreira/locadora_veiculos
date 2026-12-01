@@ -78,6 +78,31 @@ describe('efetivar venda: a lista e os cartões são refeitos também no erro (T
     expect(invalidada(cliente, chaveNegociacoes(FILTRO))).toBe(true);
     desligar();
   });
+
+  it('no sucesso, a promessa só resolve depois que a lista ativa é refeita (a tela não fica com a lista velha)', async () => {
+    const cliente = new QueryClient();
+    let liberar: () => void = () => undefined;
+    const aguardando = new Promise<RespostaNegociacoes>((resolver) => {
+      liberar = () => resolver(PAGINA);
+    });
+    // A consulta ativa só resolve quando o teste libera: a invalidação do sucesso fica pendente até lá.
+    const listaAtiva = new QueryObserver(cliente, { queryKey: chaveNegociacoes(FILTRO), queryFn: () => aguardando });
+    const desligar = listaAtiva.subscribe(() => undefined);
+    vi.mocked(efetivarVenda).mockResolvedValueOnce({} as Venda);
+    const observador = new MutationObserver(cliente, opcoesEfetivarVenda(cliente));
+    let concluiu = false;
+
+    const mutacao = observador.mutate({ idPropostaCompra: 1, formaPagamento: 'A_VISTA', numeroNotaFiscal: null }).then(() => {
+      concluiu = true;
+    });
+    await new Promise((resolver) => setTimeout(resolver, 0));
+
+    expect(concluiu).toBe(false);
+    liberar();
+    await mutacao;
+    expect(concluiu).toBe(true);
+    desligar();
+  });
 });
 
 describe('avanço da documentação: a lista e o resumo são refeitos também no erro (T7, L5)', () => {

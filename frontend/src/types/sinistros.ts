@@ -1,4 +1,4 @@
-/** Tipos do sinistro (P9-BE-02 e P9-BE-03, /api/sinistros, só funcionário). Os nomes seguem exatamente o retorno da API. */
+/** Tipos do sinistro (P9-BE-02 e P9-BE-03, /api/sinistros). Quem acessa: ver api/sinistros.ts. Os nomes seguem exatamente o retorno da API. */
 import type { Pagina } from './api';
 import type { StatusSinistro, TipoSinistro } from './enums';
 
