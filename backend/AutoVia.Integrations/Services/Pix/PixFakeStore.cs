@@ -1,4 +1,5 @@
 using AutoVia.Communication.CustomExceptions;
+using AutoVia.Core.ServicesInterface;
 using AutoVia.Helpers;
 using AutoVia.Integrations.Communication.Pix;
 using System.Collections.Concurrent;
@@ -7,7 +8,8 @@ namespace AutoVia.Integrations.Services.Pix
 {
     /// <summary>
     /// Estado em memoria das cobrancas do provedor FAKE (singleton). Usado so em SANDBOX
-    /// e nos testes. MarcarComoPaga simula o pagamento feito pelo pagador.
+    /// e nos testes. MarcarComoPaga simula o pagamento feito pelo pagador. Validade, pagamento e estado vem do
+    /// relogio do projeto (IRelogio), para que os testes avancem a hora.
     ///
     /// Imutabilidade: o store guarda registros imutaveis (CobrancaArmazenada) e cada leitura
     /// devolve uma copia nova de PixCobrancaResultado. Quem recebe a copia pode altera-la
@@ -20,6 +22,19 @@ namespace AutoVia.Integrations.Services.Pix
     {
         private readonly ConcurrentDictionary<string, CobrancaArmazenada> _cobrancas = new ConcurrentDictionary<string, CobrancaArmazenada>(StringComparer.Ordinal);
         private readonly object _transicoes = new object();
+        private readonly IRelogio _relogio;
+
+        /// <summary>Store com o relogio do projeto (IRelogio).</summary>
+        public PixFakeStore(IRelogio relogio)
+        {
+            _relogio = relogio;
+        }
+
+        /// <summary>Store com o relogio padrao (hora local do servidor), para quem nao informa o relogio do projeto.</summary>
+        public PixFakeStore()
+            : this(new RelogioPadraoPix())
+        {
+        }
 
         /// <summary>Quantidade de cobrancas guardadas (usada pelos testes para provar que nada foi gravado).</summary>
         public int Quantidade
@@ -39,7 +54,7 @@ namespace AutoVia.Integrations.Services.Pix
             lock (_transicoes)
             {
                 CobrancaArmazenada armazenada = _cobrancas.GetOrAdd(identificador, (string chave) => CobrancaArmazenada.DeResultado(fabrica()));
-                return ParaResultado(armazenada, DateTime.Now);
+                return ParaResultado(armazenada, _relogio.Agora);
             }
         }
 
@@ -55,7 +70,7 @@ namespace AutoVia.Integrations.Services.Pix
                     return null;
                 }
 
-                return ParaResultado(armazenada, DateTime.Now);
+                return ParaResultado(armazenada, _relogio.Agora);
             }
         }
 
@@ -68,7 +83,8 @@ namespace AutoVia.Integrations.Services.Pix
             lock (_transicoes)
             {
                 CobrancaArmazenada armazenada = ObterExistente(identificador);
-                PixStatusCobranca statusAtual = EstadoEfetivo(armazenada, DateTime.Now);
+                DateTime agora = _relogio.Agora;
+                PixStatusCobranca statusAtual = EstadoEfetivo(armazenada, agora);
 
                 if (statusAtual == PixStatusCobranca.PAGA)
                 {
@@ -80,7 +96,7 @@ namespace AutoVia.Integrations.Services.Pix
                     throw new BusinessException(ConstantsMessage.ErroPixCobrancaNaoAguardaPagamento);
                 }
 
-                _cobrancas[identificador] = armazenada with { Status = PixStatusCobranca.PAGA, PagoEm = DateTime.Now };
+                _cobrancas[identificador] = armazenada with { Status = PixStatusCobranca.PAGA, PagoEm = agora };
             }
         }
 
@@ -94,7 +110,7 @@ namespace AutoVia.Integrations.Services.Pix
             lock (_transicoes)
             {
                 CobrancaArmazenada armazenada = ObterExistente(identificador);
-                DateTime agora = DateTime.Now;
+                DateTime agora = _relogio.Agora;
                 PixStatusCobranca statusAtual = EstadoEfetivo(armazenada, agora);
 
                 if (statusAtual == PixStatusCobranca.PAGA)
@@ -185,5 +201,15 @@ namespace AutoVia.Integrations.Services.Pix
                     cobranca.Provedor);
             }
         }
+    }
+
+    /// <summary>
+    /// Relogio padrao das sobrecargas sem IRelogio (testes antigos): a hora local do servidor, pelo TimeProvider do sistema.
+    /// Em producao o relogio vem do registro de DI (RelogioSistema), e este tipo nao e usado.
+    /// </summary>
+    internal sealed class RelogioPadraoPix : IRelogio
+    {
+        /// <summary>Data e hora local do servidor.</summary>
+        public DateTime Agora => TimeProvider.System.GetLocalNow().DateTime;
     }
 }

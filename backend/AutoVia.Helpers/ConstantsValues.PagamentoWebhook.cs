@@ -41,10 +41,13 @@ namespace AutoVia.Helpers
         public const string TipoAvisoPagamento = "payment";
 
         /// <summary>
-        /// Padrao da referencia PIX propria no provedor: PAG-{id_pagamento}, com sufixo de validade opcional (14 digitos).
-        /// O prefixo vem de PixPrefixoReferencia. Regex com \z para nao aceitar quebra de linha no fim.
+        /// Padrao da referencia PIX propria no provedor. Tres formas: PAG-{id_pagamento}; PAG-{id_pagamento}-{14 digitos} (validade
+        /// anterior, na repeticao de PIX expirado); PAG-{id_pagamento}-C{identificador} (PIX recuperado depois de cancelado em
+        /// corrida, C2 de 30/11/2026). O identificador do provedor de teste tem hifen (FAKE-...), por isso a classe o aceita. O
+        /// prefixo vem de PixPrefixoReferencia e o sufixo -C de PixSufixoReferenciaCancelado. Regex com \z para nao aceitar quebra
+        /// de linha no fim. O limite total de 64 caracteres e conferido em RegrasBaixaAutomaticaPix.ClassificarReferencia.
         /// </summary>
-        public const string PadraoReferenciaPixNosso = "^" + PixPrefixoReferencia + @"([0-9]{1,9})(-[0-9]{14})?\z";
+        public const string PadraoReferenciaPixNosso = "^" + PixPrefixoReferencia + @"([0-9]{1,9})(-[0-9]{14}|" + PixSufixoReferenciaCancelado + @"[A-Za-z0-9_-]{1,56})?\z";
 
         /// <summary>Motivo de log: aviso de uma caucao (CAUCAO-RES-n), recebido 200 sem consulta ao banco.</summary>
         public const string MotivoAvisoCaucao = "CAUCAO";

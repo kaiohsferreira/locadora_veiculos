@@ -730,9 +730,10 @@ namespace AutoVia.Infrastructure.Repositories
         }
 
         /// <summary>
-        /// Consulta nomeada da rotina de atraso (pagamento-atraso v1): cobrancas nao desativadas, PENDENTE, sem caucao e com
-        /// vencimento antes de hoje, com o filtro de locadora ligado. So monta a consulta; quem executa e a atualizacao em massa
-        /// de cada rotina. Publica para o teste de SQL por ToQueryString.
+        /// Consulta nomeada da rotina de atraso (pagamento-atraso v1): cobrancas nao desativadas, PENDENTE, sem caucao, com
+        /// vencimento antes de hoje e de origem ativa (locacao ou venda nao desativada, Z9 de 30/11/2026, o mesmo predicado do
+        /// painel), com o filtro de locadora ligado. So monta a consulta; quem executa e a atualizacao em massa de cada rotina.
+        /// Publica para o teste de SQL por ToQueryString.
         /// </summary>
         public IQueryable<Pagamento> ConsultaAtrasosVencidos(DateOnly hoje)
         {
@@ -743,7 +744,9 @@ namespace AutoVia.Infrastructure.Repositories
                     .Where(x => x.DisabledAt == null
                         && x.Status == StatusPagamento.PENDENTE
                         && x.Tipo != TipoPagamento.CAUCAO
-                        && x.DataVencimento < hoje);
+                        && x.DataVencimento < hoje
+                        && ((x.Locacao != null && x.Locacao.DisabledAt == null)
+                            || (x.Venda != null && x.Venda.DisabledAt == null)));
 
                 return consulta;
             }

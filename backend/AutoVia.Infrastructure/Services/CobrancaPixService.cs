@@ -17,7 +17,8 @@ namespace AutoVia.Infrastructure.Services
     /// <summary>
     /// Gera ou reabre o PIX de uma cobranca (RF-32). Leitura sem trava; reabre sem chamar o provedor quando o PIX gravado ainda
     /// vale (trava curta e nova conferencia); senao chama o provedor FORA de transacao e grava sob trava. Confere o status do
-    /// provedor (PAGA recusa; EXPIRADA, CANCELADA ou RECUSADA repetem uma vez com a referencia de recuperacao), o retorno (copia
+    /// provedor (PAGA recusa; EXPIRADA, CANCELADA ou RECUSADA repetem uma vez com a referencia de recuperacao; CANCELADA sem validade
+    /// repete com a referencia do PIX cancelado), o retorno (copia
     /// e cola, QR e validade) e o valor e a referencia devolvidos. Valor, pagador e locadora vem do banco, nunca do pedido.
     /// Registra no log so o id da cobranca (sem valor, nome, CPF, e-mail, copia e cola ou QR).
     /// </summary>
@@ -189,13 +190,15 @@ namespace AutoVia.Infrastructure.Services
 
             if (resposta.Status != PixStatusCobranca.AGUARDANDO_PAGAMENTO)
             {
-                if (!EstadoRepetivelNoProvedor(resposta.Status) || !resposta.ExpiraEm.HasValue)
+                string? referenciaRecuperacao = ReferenciaDeRecuperacao(cobranca.IdPagamento, resposta);
+
+                if (referenciaRecuperacao == null)
                 {
                     RegistrarStatusNaoAguardando(cobranca.IdPagamento, resposta.Status);
                     throw new BusinessException(ConstantsMessage.ErroPixGerarIndisponivel);
                 }
 
-                referencia = RegrasPagamento.ReferenciaDaCobranca(cobranca.IdPagamento, resposta.ExpiraEm);
+                referencia = referenciaRecuperacao;
                 resposta = await _pixGateway.CriarCobrancaAsync(MontarSolicitacao(cobranca, referencia));
 
                 if (resposta.Status != PixStatusCobranca.AGUARDANDO_PAGAMENTO)
@@ -285,6 +288,25 @@ namespace AutoVia.Infrastructure.Services
             {
                 _logService.Write(ex, string.Format(ConstantsMessage.ErroCancelarPixDescartado, idPagamento), GetType().ToString());
             }
+        }
+
+        /// <summary>
+        /// Referencia da repeticao (uma vez) para o estado que nao aguarda pagamento. Com validade (EXPIRADA, CANCELADA ou RECUSADA),
+        /// a referencia de validade anterior. CANCELADA sem validade (C2, 30/11/2026), a referencia do PIX cancelado. Nulo: nao repete.
+        /// </summary>
+        private static string? ReferenciaDeRecuperacao(int idPagamento, PixCobrancaResultado resposta)
+        {
+            if (EstadoRepetivelNoProvedor(resposta.Status) && resposta.ExpiraEm.HasValue)
+            {
+                return RegrasPagamento.ReferenciaDaCobranca(idPagamento, resposta.ExpiraEm);
+            }
+
+            if (resposta.Status == PixStatusCobranca.CANCELADA)
+            {
+                return RegrasPagamento.ReferenciaDoPixCancelado(idPagamento, resposta.IdentificadorProvedor);
+            }
+
+            return null;
         }
 
         /// <summary>Estados que o provedor devolve para uma cobranca que nao aguarda pagamento e que a repeticao pode recuperar.</summary>

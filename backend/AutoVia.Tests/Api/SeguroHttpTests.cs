@@ -1,4 +1,5 @@
 using AutoVia.Communication.Enums;
+using AutoVia.Communication.ViewObjects.Autenticacao;
 using AutoVia.Communication.ViewObjects.Seguros;
 using AutoVia.Core.Entities.PgSql;
 using AutoVia.Core.Options;
@@ -37,6 +38,7 @@ namespace AutoVia.Tests.Api
         public SeguroHttpTests()
         {
             _fabrica = new SeguroWebFactory();
+            DefinirCargo(CargoFuncionario.GESTOR_FROTA);
             _cliente = _fabrica.CreateClient();
         }
 
@@ -127,6 +129,224 @@ namespace AutoVia.Tests.Api
             Assert.Equal("AP-30", item.GetProperty("numeroApolice").GetString());
             Assert.True(item.GetProperty("venceEm60Dias").GetBoolean());
             Assert.Equal(30, item.GetProperty("diasParaVencer").GetInt32());
+        }
+
+        // --- Z7 (30/11/2026): matriz de cargos nas quatro rotas de apolice. Leitura: ADMINISTRATIVO, GESTOR_FROTA e ADMINISTRADOR.
+        // Criar e alterar: GESTOR_FROTA e ADMINISTRADOR. Os demais cargos recebem 403 em ProblemDetails. ---
+
+        private const string RotaListarSeguros = "LISTAR";
+        private const string RotaDetalheSeguro = "DETALHE";
+        private const string RotaCriarSeguro = "CRIAR";
+        private const string RotaAlterarSeguro = "ALTERAR";
+        private const string CampoDetalhe = "detail";
+
+        private static readonly CargoFuncionario[] TodosOsCargosDoSeguro =
+        {
+            CargoFuncionario.ATENDENTE,
+            CargoFuncionario.VENDEDOR,
+            CargoFuncionario.GESTOR_FROTA,
+            CargoFuncionario.FINANCEIRO,
+            CargoFuncionario.ADMINISTRATIVO,
+            CargoFuncionario.ADMINISTRADOR
+        };
+
+        private static readonly CargoFuncionario[] CargosQueLeemSeguro =
+        {
+            CargoFuncionario.ADMINISTRATIVO,
+            CargoFuncionario.GESTOR_FROTA,
+            CargoFuncionario.ADMINISTRADOR
+        };
+
+        private static readonly CargoFuncionario[] CargosQueGravamSeguro =
+        {
+            CargoFuncionario.GESTOR_FROTA,
+            CargoFuncionario.ADMINISTRADOR
+        };
+
+        private static readonly string[] TodasAsRotasDoSeguro =
+        {
+            RotaListarSeguros,
+            RotaDetalheSeguro,
+            RotaCriarSeguro,
+            RotaAlterarSeguro
+        };
+
+        public static IEnumerable<object[]> RotasDoSeguro()
+        {
+            foreach (string rota in TodasAsRotasDoSeguro)
+            {
+                yield return new object[] { rota };
+            }
+        }
+
+        public static IEnumerable<object[]> CombinacoesCargoERotaDoSeguro()
+        {
+            foreach (CargoFuncionario cargo in TodosOsCargosDoSeguro)
+            {
+                foreach (string rota in TodasAsRotasDoSeguro)
+                {
+                    yield return new object[] { cargo, rota };
+                }
+            }
+        }
+
+        /// <summary>Cliente (token de cliente) nas quatro rotas: 403 em ProblemDetails.</summary>
+        [Theory]
+        [MemberData(nameof(RotasDoSeguro))]
+        public async Task TokenDeCliente_TodasAsRotas_Devolve403ProblemJson(string rota)
+        {
+            Seguro seguro = SemearApoliceDaMatriz();
+
+            using HttpResponseMessage resposta = await _cliente.SendAsync(MontarRequisicaoDoSeguro(rota, seguro.IdSeguro, GerarToken(PerfilUsuario.CLIENTE, null)));
+
+            Assert.Equal(HttpStatusCode.Forbidden, resposta.StatusCode);
+            Assert.Equal(MediaProblema, resposta.Content.Headers.ContentType?.MediaType);
+        }
+
+        /// <summary>Sem token nas quatro rotas: 401 em ProblemDetails, sem chegar a politica.</summary>
+        [Theory]
+        [MemberData(nameof(RotasDoSeguro))]
+        public async Task SemToken_TodasAsRotas_Devolve401ProblemJson(string rota)
+        {
+            Seguro seguro = SemearApoliceDaMatriz();
+
+            using HttpResponseMessage resposta = await _cliente.SendAsync(MontarRequisicaoDoSeguro(rota, seguro.IdSeguro, null));
+
+            Assert.Equal(HttpStatusCode.Unauthorized, resposta.StatusCode);
+            Assert.Equal(MediaProblema, resposta.Content.Headers.ContentType?.MediaType);
+        }
+
+        /// <summary>
+        /// Matriz dos seis cargos nas quatro rotas: o status esperado (200, 201, 204) para quem tem a politica da rota e 403 em
+        /// ProblemDetails para quem nao tem.
+        /// </summary>
+        [Theory]
+        [MemberData(nameof(CombinacoesCargoERotaDoSeguro))]
+        public async Task CargoPorRota_DevolveOStatusDaMatriz(CargoFuncionario cargo, string rota)
+        {
+            DefinirCargo(cargo);
+            Seguro seguro = SemearApoliceDaMatriz();
+
+            using HttpResponseMessage resposta = await _cliente.SendAsync(MontarRequisicaoDoSeguro(rota, seguro.IdSeguro, GerarToken(PerfilUsuario.FUNCIONARIO, cargo)));
+
+            HttpStatusCode esperado = EsperadoNaMatrizDoSeguro(cargo, rota);
+            Assert.Equal(esperado, resposta.StatusCode);
+
+            if (esperado == HttpStatusCode.Forbidden)
+            {
+                Assert.Equal(MediaProblema, resposta.Content.Headers.ContentType?.MediaType);
+                JsonElement corpo = await LerJsonAsync(resposta);
+                Assert.Equal(ConstantsMessage.ErroAcessoNegado, corpo.GetProperty(CampoDetalhe).GetString());
+            }
+        }
+
+        /// <summary>
+        /// Cargo vem do banco, nao do token (decisao de 30/11/2026): token de GESTOR_FROTA com a sessao do banco de ATENDENTE
+        /// nao grava apolice (403 em ProblemDetails).
+        /// </summary>
+        [Fact]
+        public async Task TokenDeGestorComSessaoDeAtendente_CriarApoliceDevolve403()
+        {
+            DefinirCargo(CargoFuncionario.ATENDENTE);
+            SemearApoliceDaMatriz();
+
+            using HttpResponseMessage resposta = await _cliente.SendAsync(Requisicao(HttpMethod.Post, RotaSeguros, GerarToken(PerfilUsuario.FUNCIONARIO, CargoFuncionario.GESTOR_FROTA), CriarVOValido()));
+
+            Assert.Equal(HttpStatusCode.Forbidden, resposta.StatusCode);
+            Assert.Equal(MediaProblema, resposta.Content.Headers.ContentType?.MediaType);
+        }
+
+        /// <summary>
+        /// Inverso (30/11/2026): token de ATENDENTE com a sessao do banco de GESTOR_FROTA grava a apolice (201). Quem decide e a
+        /// sessao do banco, nao o cargo que vem no token.
+        /// </summary>
+        [Fact]
+        public async Task TokenDeAtendenteComSessaoDeGestor_CriarApoliceDevolve201()
+        {
+            DefinirCargo(CargoFuncionario.GESTOR_FROTA);
+            SemearApoliceDaMatriz();
+
+            using HttpResponseMessage resposta = await _cliente.SendAsync(Requisicao(HttpMethod.Post, RotaSeguros, GerarToken(PerfilUsuario.FUNCIONARIO, CargoFuncionario.ATENDENTE), CriarVOValido()));
+
+            Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
+        }
+
+        /// <summary>Troca a situacao que a conferencia de sessao devolve: cargo do funcionario na locadora do token.</summary>
+        private void DefinirCargo(CargoFuncionario cargo)
+        {
+            _fabrica.Sessao.Situacao = new SessaoSituacaoVO
+            {
+                Ativo = true,
+                IdEmpresa = 1,
+                Cargo = cargo,
+                EmpresaAtiva = true,
+                EmpresaOperadora = false
+            };
+        }
+
+        private static HttpStatusCode EsperadoNaMatrizDoSeguro(CargoFuncionario cargo, string rota)
+        {
+            bool leitura = rota == RotaListarSeguros || rota == RotaDetalheSeguro;
+            bool permitido = leitura ? CargosQueLeemSeguro.Contains(cargo) : CargosQueGravamSeguro.Contains(cargo);
+
+            if (!permitido)
+            {
+                return HttpStatusCode.Forbidden;
+            }
+
+            if (rota == RotaCriarSeguro)
+            {
+                return HttpStatusCode.Created;
+            }
+
+            if (rota == RotaAlterarSeguro)
+            {
+                return HttpStatusCode.NoContent;
+            }
+
+            return HttpStatusCode.OK;
+        }
+
+        /// <summary>Semeia uma apolice ativa no repositorio de mentira, para as rotas com id da matriz.</summary>
+        private Seguro SemearApoliceDaMatriz()
+        {
+            DateOnly hoje = DateOnly.FromDateTime(DateTime.Now);
+            Seguro seguro = new Seguro
+            {
+                IdVeiculo = _fabrica.Veiculo.IdVeiculo,
+                Veiculo = _fabrica.Veiculo,
+                Seguradora = "Porto Seguro",
+                NumeroApolice = "AP-SEMEADA-1",
+                DataInicio = hoje,
+                DataFim = hoje.AddYears(1),
+                ValorPremio = 900m
+            };
+            _fabrica.Seguros.Adicionar(seguro);
+
+            return seguro;
+        }
+
+        private HttpRequestMessage MontarRequisicaoDoSeguro(string rota, int idSeguro, string? token)
+        {
+            if (rota == RotaListarSeguros)
+            {
+                return Requisicao(HttpMethod.Get, RotaSeguros, token);
+            }
+
+            if (rota == RotaDetalheSeguro)
+            {
+                return Requisicao(HttpMethod.Get, $"{RotaSeguros}/{idSeguro}", token);
+            }
+
+            if (rota == RotaCriarSeguro)
+            {
+                return Requisicao(HttpMethod.Post, RotaSeguros, token, CriarVOValido());
+            }
+
+            SeguroVO alteracao = CriarVOValido();
+            alteracao.NumeroApolice = "AP-HTTP-ALTERADA";
+
+            return Requisicao(HttpMethod.Put, $"{RotaSeguros}/{idSeguro}", token, alteracao);
         }
 
         private SeguroVO CriarVOValido()

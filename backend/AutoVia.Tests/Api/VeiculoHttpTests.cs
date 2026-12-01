@@ -1,4 +1,5 @@
 using AutoVia.Communication.Enums;
+using AutoVia.Communication.ViewObjects.Autenticacao;
 using AutoVia.Communication.ViewObjects.Frota;
 using AutoVia.Core.Entities.PgSql;
 using AutoVia.Core.Options;
@@ -42,6 +43,7 @@ namespace AutoVia.Tests.Api
         public VeiculoHttpTests()
         {
             _fabrica = new VeiculoWebFactory();
+            DefinirCargo(CargoFuncionario.GESTOR_FROTA);
             _cliente = _fabrica.CreateClient();
         }
 
@@ -352,6 +354,180 @@ namespace AutoVia.Tests.Api
             Assert.Equal("AAA1A11", corpo.GetProperty("itens")[0].GetProperty("placa").GetString());
         }
 
+        // --- Z8 (30/11/2026): matriz de cargos no cadastro do veiculo. Criar e alterar: GESTOR_FROTA e ADMINISTRADOR (403 para os
+        // demais, em ProblemDetails). Ler o veiculo: qualquer funcionario (200). ---
+
+        private const string RotaLerVeiculo = "LER";
+        private const string RotaCriarVeiculo = "CRIAR";
+        private const string RotaEditarVeiculo = "EDITAR";
+        private const string CampoDetalhe = "detail";
+
+        private static readonly CargoFuncionario[] TodosOsCargosDoVeiculo =
+        {
+            CargoFuncionario.ATENDENTE,
+            CargoFuncionario.VENDEDOR,
+            CargoFuncionario.GESTOR_FROTA,
+            CargoFuncionario.FINANCEIRO,
+            CargoFuncionario.ADMINISTRATIVO,
+            CargoFuncionario.ADMINISTRADOR
+        };
+
+        private static readonly CargoFuncionario[] CargosQueGravamVeiculo =
+        {
+            CargoFuncionario.GESTOR_FROTA,
+            CargoFuncionario.ADMINISTRADOR
+        };
+
+        private static readonly string[] TodasAsRotasDoVeiculo =
+        {
+            RotaLerVeiculo,
+            RotaCriarVeiculo,
+            RotaEditarVeiculo
+        };
+
+        public static IEnumerable<object[]> RotasDoVeiculo()
+        {
+            foreach (string rota in TodasAsRotasDoVeiculo)
+            {
+                yield return new object[] { rota };
+            }
+        }
+
+        /// <summary>Sem token nas tres rotas: 401 em ProblemDetails.</summary>
+        [Theory]
+        [MemberData(nameof(RotasDoVeiculo))]
+        public async Task SemToken_TodasAsRotas_Devolve401ProblemJson(string rota)
+        {
+            Veiculo veiculo = SemearVeiculo("FFF6F66", "9BWZZZ377VT004256", "12345678906", StatusVeiculo.DISPONIVEL);
+
+            using HttpResponseMessage resposta = await _cliente.SendAsync(MontarRequisicaoDoVeiculo(rota, veiculo.IdVeiculo, null));
+
+            Assert.Equal(HttpStatusCode.Unauthorized, resposta.StatusCode);
+            Assert.Equal(MediaProblema, resposta.Content.Headers.ContentType?.MediaType);
+        }
+
+        /// <summary>Cliente nas tres rotas: 403 em ProblemDetails (a classe exige funcionario).</summary>
+        [Theory]
+        [MemberData(nameof(RotasDoVeiculo))]
+        public async Task TokenDeCliente_TodasAsRotas_Devolve403ProblemJson(string rota)
+        {
+            Veiculo veiculo = SemearVeiculo("FFF6F66", "9BWZZZ377VT004256", "12345678906", StatusVeiculo.DISPONIVEL);
+
+            using HttpResponseMessage resposta = await _cliente.SendAsync(MontarRequisicaoDoVeiculo(rota, veiculo.IdVeiculo, GerarToken(PerfilUsuario.CLIENTE, null)));
+
+            Assert.Equal(HttpStatusCode.Forbidden, resposta.StatusCode);
+            Assert.Equal(MediaProblema, resposta.Content.Headers.ContentType?.MediaType);
+        }
+
+        public static IEnumerable<object[]> CombinacoesCargoERotaDoVeiculo()
+        {
+            foreach (CargoFuncionario cargo in TodosOsCargosDoVeiculo)
+            {
+                foreach (string rota in TodasAsRotasDoVeiculo)
+                {
+                    yield return new object[] { cargo, rota };
+                }
+            }
+        }
+
+        /// <summary>
+        /// Matriz dos seis cargos nas tres rotas: a leitura devolve 200 para todos; criar (201) e alterar (204) so para GESTOR_FROTA
+        /// e ADMINISTRADOR; os demais recebem 403 em ProblemDetails, sem chegar ao servico.
+        /// </summary>
+        [Theory]
+        [MemberData(nameof(CombinacoesCargoERotaDoVeiculo))]
+        public async Task CargoPorRota_DevolveOStatusDaMatriz(CargoFuncionario cargo, string rota)
+        {
+            DefinirCargo(cargo);
+            Veiculo veiculo = SemearVeiculo("FFF6F66", "9BWZZZ377VT004256", "12345678906", StatusVeiculo.DISPONIVEL);
+
+            using HttpResponseMessage resposta = await _cliente.SendAsync(MontarRequisicaoDoVeiculo(rota, veiculo.IdVeiculo, GerarToken(PerfilUsuario.FUNCIONARIO, cargo)));
+
+            HttpStatusCode esperado = EsperadoNaMatrizDoVeiculo(cargo, rota);
+            Assert.Equal(esperado, resposta.StatusCode);
+
+            if (esperado == HttpStatusCode.Forbidden)
+            {
+                Assert.Equal(MediaProblema, resposta.Content.Headers.ContentType?.MediaType);
+                JsonElement corpo = await LerJsonAsync(resposta);
+                Assert.Equal(ConstantsMessage.ErroAcessoNegado, corpo.GetProperty(CampoDetalhe).GetString());
+            }
+        }
+
+        /// <summary>
+        /// Cargo vem do banco, nao do token (decisao de 30/11/2026): token de GESTOR_FROTA com a sessao do banco de ATENDENTE
+        /// nao cadastra veiculo (403 em ProblemDetails).
+        /// </summary>
+        [Fact]
+        public async Task TokenDeGestorComSessaoDeAtendente_CriarVeiculoDevolve403()
+        {
+            DefinirCargo(CargoFuncionario.ATENDENTE);
+            SemearVeiculo("FFF6F66", "9BWZZZ377VT004256", "12345678906", StatusVeiculo.DISPONIVEL);
+
+            using HttpResponseMessage resposta = await _cliente.SendAsync(Requisicao(HttpMethod.Post, RotaVeiculos, GerarToken(PerfilUsuario.FUNCIONARIO, CargoFuncionario.GESTOR_FROTA), CriarVOValido(_fabrica.CategoriaSuv.IdCategoria)));
+
+            Assert.Equal(HttpStatusCode.Forbidden, resposta.StatusCode);
+            Assert.Equal(MediaProblema, resposta.Content.Headers.ContentType?.MediaType);
+        }
+
+        /// <summary>
+        /// Inverso (30/11/2026): token de ATENDENTE com a sessao do banco de GESTOR_FROTA cadastra o veiculo (201). Quem decide e a
+        /// sessao do banco, nao o cargo que vem no token.
+        /// </summary>
+        [Fact]
+        public async Task TokenDeAtendenteComSessaoDeGestor_CriarVeiculoDevolve201()
+        {
+            DefinirCargo(CargoFuncionario.GESTOR_FROTA);
+            SemearVeiculo("FFF6F66", "9BWZZZ377VT004256", "12345678906", StatusVeiculo.DISPONIVEL);
+
+            using HttpResponseMessage resposta = await _cliente.SendAsync(Requisicao(HttpMethod.Post, RotaVeiculos, GerarToken(PerfilUsuario.FUNCIONARIO, CargoFuncionario.ATENDENTE), CriarVOValido(_fabrica.CategoriaSuv.IdCategoria)));
+
+            Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
+        }
+
+        /// <summary>Troca a situacao que a conferencia de sessao devolve: cargo do funcionario na locadora do token.</summary>
+        private void DefinirCargo(CargoFuncionario cargo)
+        {
+            _fabrica.Sessao.Situacao = new SessaoSituacaoVO
+            {
+                Ativo = true,
+                IdEmpresa = 1,
+                Cargo = cargo,
+                EmpresaAtiva = true,
+                EmpresaOperadora = false
+            };
+        }
+
+        private static HttpStatusCode EsperadoNaMatrizDoVeiculo(CargoFuncionario cargo, string rota)
+        {
+            if (rota == RotaLerVeiculo)
+            {
+                return HttpStatusCode.OK;
+            }
+
+            if (!CargosQueGravamVeiculo.Contains(cargo))
+            {
+                return HttpStatusCode.Forbidden;
+            }
+
+            return rota == RotaCriarVeiculo ? HttpStatusCode.Created : HttpStatusCode.NoContent;
+        }
+
+        private HttpRequestMessage MontarRequisicaoDoVeiculo(string rota, int idVeiculo, string? token)
+        {
+            if (rota == RotaLerVeiculo)
+            {
+                return Requisicao(HttpMethod.Get, $"{RotaVeiculos}/{idVeiculo}", token);
+            }
+
+            if (rota == RotaCriarVeiculo)
+            {
+                return Requisicao(HttpMethod.Post, RotaVeiculos, token, CriarVOValido(_fabrica.CategoriaSuv.IdCategoria));
+            }
+
+            return Requisicao(HttpMethod.Put, $"{RotaVeiculos}/{idVeiculo}", token, CriarVOValido(_fabrica.CategoriaSuv.IdCategoria));
+        }
+
         private string GerarToken(PerfilUsuario perfil, CargoFuncionario? cargo)
         {
             JwtOptions opcoes = new JwtOptions
@@ -370,7 +546,7 @@ namespace AutoVia.Tests.Api
 
         private string TokenDeFuncionario()
         {
-            return GerarToken(PerfilUsuario.FUNCIONARIO, CargoFuncionario.ATENDENTE);
+            return GerarToken(PerfilUsuario.FUNCIONARIO, CargoFuncionario.GESTOR_FROTA);
         }
 
         private Veiculo SemearVeiculo(string placa, string chassi, string renavam, StatusVeiculo status, bool desativado = false, Categoria? categoria = null)

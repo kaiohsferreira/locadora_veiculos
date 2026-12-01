@@ -617,6 +617,59 @@ namespace AutoVia.Tests.Cobranca
             Assert.Contains(string.Format(ConstantsMessage.LogPixStatusNaoAguardandoNoProvedor, IdCobranca, PixStatusCobranca.CANCELADA.ToString()), cenario.Log.Entries);
         }
 
+        /// <summary>C2 (30/11/2026): CANCELADA sem validade (corrida da gravacao): repete uma vez com PAG-{id}-C{identificador} e grava o PIX novo.</summary>
+        [Fact]
+        public async Task CanceladaSemValidade_RepeteUmaVezComAReferenciaDoPixCanceladoEGrava()
+        {
+            Cenario cenario = new Cenario();
+            SemearCobranca(cenario.Repositorio);
+            cenario.Gateway.Responder = solicitacao => solicitacao.ReferenciaExterna == ReferenciaInicial
+                ? RetornoEm(solicitacao, PixStatusCobranca.CANCELADA, null)
+                : RetornoEm(solicitacao, PixStatusCobranca.AGUARDANDO_PAGAMENTO, Agora.AddSeconds(900));
+
+            ReturnCobrancaPixVO saida = await cenario.Servico.GerarOuReabrirDoClienteAsync(IdClienteDoTeste, IdCobranca);
+
+            Assert.Equal(2, cenario.Gateway.Solicitacoes.Count);
+            Assert.Equal("PAG-12-CID-PAG-12", cenario.Gateway.Solicitacoes[1].ReferenciaExterna);
+            Assert.Equal("COPIA-PAG-12-CID-PAG-12", saida.CopiaECola);
+            Assert.Equal(1, cenario.Repositorio.GravacoesDePix);
+        }
+
+        /// <summary>C2 (30/11/2026): a segunda tentativa tambem cancelada vale o 409 de antes, com uma so repeticao e o log do status.</summary>
+        [Fact]
+        public async Task CanceladaSemValidadeDuasVezes_Responde409SemTerceiraTentativa()
+        {
+            Cenario cenario = new Cenario();
+            SemearCobranca(cenario.Repositorio);
+            cenario.Gateway.Responder = solicitacao => RetornoEm(solicitacao, PixStatusCobranca.CANCELADA, null);
+
+            BusinessException excecao = await Assert.ThrowsAsync<BusinessException>(() => cenario.Servico.GerarOuReabrirDoClienteAsync(IdClienteDoTeste, IdCobranca));
+
+            Assert.Equal(ConstantsMessage.ErroPixGerarIndisponivel, excecao.Message);
+            Assert.Equal(2, cenario.Gateway.Solicitacoes.Count);
+            Assert.Null(cenario.Repositorio.Pagamentos[0].IdTransacao);
+            Assert.Contains(string.Format(ConstantsMessage.LogPixStatusNaoAguardandoNoProvedor, IdCobranca, PixStatusCobranca.CANCELADA.ToString()), cenario.Log.Entries);
+        }
+
+        /// <summary>C2 (30/11/2026): CANCELADA sem validade e sem identificador do PIX: nao ha referencia para repetir, 409 sem segunda chamada.</summary>
+        [Fact]
+        public async Task CanceladaSemValidadeESemIdentificador_Responde409SemRepetir()
+        {
+            Cenario cenario = new Cenario();
+            SemearCobranca(cenario.Repositorio);
+            cenario.Gateway.Responder = solicitacao =>
+            {
+                PixCobrancaResultado retorno = RetornoEm(solicitacao, PixStatusCobranca.CANCELADA, null);
+                retorno.IdentificadorProvedor = string.Empty;
+                return retorno;
+            };
+
+            BusinessException excecao = await Assert.ThrowsAsync<BusinessException>(() => cenario.Servico.GerarOuReabrirDoClienteAsync(IdClienteDoTeste, IdCobranca));
+
+            Assert.Equal(ConstantsMessage.ErroPixGerarIndisponivel, excecao.Message);
+            Assert.Single(cenario.Gateway.Solicitacoes);
+        }
+
         [Fact]
         public Task RetornoSemQrCode_502NadaGravado()
         {

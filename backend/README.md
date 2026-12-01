@@ -155,11 +155,44 @@ URL, timeout e credenciais **nunca** vêm de appsettings, de variável de ambien
 
 ### Escopo da P7-INT-01 (pagamento)
 
-P7-INT-01 (integração PAGAMENTO): entregue pelo RF-20, com PIX e pré-autorização de caução. Boleto pertence ao RF-32 (P7-BE-02) e webhook ao RF-33 (P7-BE-03, opcional). O registro da caução em pagamento é feito pela P4-BE-04.
+P7-INT-01 (integração PAGAMENTO): entregue pelo RF-20, com PIX e pré-autorização de caução. Boleto pertence ao RF-32 (P7-BE-02) e webhook ao RF-33 (P7-BE-03, feito; a seção abaixo descreve a rota). Decisão de escopo de 30/11/2026: boleto e cartão na cobrança ficam fora desta entrega. O RF-32 diz "PIX, boleto ou cartão", e a comprovação pedida nesta entrega é a do PIX; não há data prevista para os outros meios. O registro da caução em pagamento é feito pela P4-BE-04.
 
 A P4-BE-04 foi feita pela equipe. Ao iniciar a locação (`POST /api/locacoes`), o servidor pré-autoriza a caução no cartão do cliente e grava a linha `CAUCAO` em `pagamento` junto com a locação, na mesma gravação: `id_locacao` preenchido, `id_venda` nulo, forma `CARTAO`, status `PENDENTE` e o identificador do provedor em `id_transacao`. Só há caução com `Pagamentos:ValorCaucao` maior que 0, escrito com ponto (por exemplo `1200.00`); com `0`, que é o padrão, a retirada fica como antes. Capturar ou cancelar a caução na devolução é feito pela P5-BE-04: o `CaucaoDevolucaoService`, no encerramento da locação, captura ou cancela no provedor usando o `id_transacao` gravado. Limite: a prova é só com o provedor de simulação (`FAKE`); o cartão real do Mercado Pago (formulário de cartão, SDK e conta de teste) não foi feito nem medido.
+
+### Aviso de pagamento (webhook do Mercado Pago)
+
+Quando o cliente paga o PIX, o Mercado Pago avisa a API, e a API dá a baixa da cobrança sozinha (RF-33, P7-BE-03).
+
+- **Rota:** `POST /api/pagamentos/webhook/mercadopago`. É anônima, sem login e sem token, porque quem chama é o provedor. Tem limite de 120 avisos por minuto e por IP (acima disso, 429) e aceita corpo de até 16 KB (acima disso, 400).
+- **O que a rota confere:** o cabeçalho `x-signature` traz `ts` e `v1`. A API monta o manifesto com `id:{data.id};`, `request-id:{x-request-id};` (quando o cabeçalho vem) e `ts:{ts};`, e confere o `v1` como HMAC-SHA256 com o `webhook_secret`. Isso acontece antes de consultar o provedor e antes de gravar qualquer coisa: assinatura ausente, malformada ou errada responde 401. O `data.id` da query também precisa ser só dígitos (de 1 a 20), e essa conferência vem antes do segredo.
+- **O que a rota faz:** com a assinatura válida e o `type` igual a `payment` (ou sem `type`), a API consulta o pagamento no provedor pelo `data.id`. A baixa só acontece quando o provedor confirma o pagamento como aprovado, a referência é a da cobrança PIX da API, em uma de três formas: `PAG-{id}` (cobrança sem validade anterior), `PAG-{id}-{14 dígitos}` (repetição depois de PIX expirado, com a validade anterior) ou `PAG-{id}-C{identificador}` (PIX recuperado depois de cancelado em corrida), e o valor e o identificador conferem com a cobrança. A baixa é feita uma vez só: entrega repetida do mesmo aviso não baixa de novo, e fica só no log. Se algo não conferir (valor, identificador ou estado da cobrança), a cobrança não é baixada e o caso vai para o log de erro, para tratar à mão. Aviso de caução ou de outro sistema é ignorado sem consulta ao banco. Nos casos tratados (processado, repetido ou ignorado), a resposta é 200 com `{ "recebido": true }`.
+- **Chaves de configuração (só os nomes):**
+  - `webhook_secret`: chave protegida da integração `PAGAMENTO`, na tabela `integration_setting` do banco (não fica no `appsettings`). O seed deixa o valor como `DEFINIR_NO_BANCO`; preencha o segredo de assinatura direto no banco de cada ambiente. Sem a chave preenchida, o aviso responde 502 com texto fixo, e o log registra o nome da chave, nunca o valor.
+  - `Pagamentos:LimiteWebhookPorMinuto`: limite de avisos por minuto e por IP. É opcional: sem a chave, valor zero ou negativo, vale o padrão de 120. Pode ficar no `appsettings` ou na variável de ambiente `Pagamentos__LimiteWebhookPorMinuto`.
+- **No painel do Mercado Pago:** cadastre a URL pública da API seguida de `/api/pagamentos/webhook/mercadopago` (exemplo fictício: `https://api.exemplo.com/api/pagamentos/webhook/mercadopago`), marque o tipo de aviso de pagamento (`payment`) e copie para o `webhook_secret`, no banco, o segredo de assinatura que o painel mostra para a aplicação. O segredo copiado tem de ser o da mesma aplicação que recebe o aviso.
+
+## Suíte de prova em PostgreSQL (`AutoVia.Tests.Postgres`)
+
+Para que serve: prova no PostgreSQL de verdade o que os testes sem banco só conferem pelo texto ou por repositórios de mentira (esquema, vendas, manutenção, atraso, PIX, webhook, cargos e isolamento por locadora).
+
+- **Só roda com a variável `AUTOVIA_TESTE_PG_CONEXAO`.** Sem ela, os testes dessa suíte ficam ignorados (aparecem como "ignorados") e a suíte normal (`AutoVia.Tests`) continua sem banco.
+- **Travas:** a suíte só aceita endereço local (`127.0.0.1`, `localhost` ou `::1`) e confere, depois de conectar, que o servidor responde a partir de loopback. Só cria e apaga bancos com os prefixos `autovia_t_` (teste) e `autovia_modelo_` (modelo). Nunca lê a conexão da API (`ConnectionStrings__AutoViaConnection`) nem o `appsettings`.
+- **Migrations:** a suíte aplica as migrations só no banco modelo descartável dela, uma vez por execução. Cada teste roda em um banco próprio copiado desse modelo e apagado no fim. Cada execução põe a data e a hora de início no nome dos bancos que cria; ao fim, ela apaga o modelo e os bancos de teste que criou, e a falha nessa limpeza aparece como falha. No início, a suíte só apaga bancos órfãos de outra execução com mais de duas horas e sem conexão ativa; os outros bancos com o prefixo da suíte são só avisados na saída, porque podem ser de uma execução em andamento.
+- **Como rodar** (endereço local e porta de exemplo, sem senha):
+
+  ```
+  AUTOVIA_TESTE_PG_CONEXAO="Host=127.0.0.1;Port=5432;Username=postgres;Database=postgres;Pooling=false" dotnet test backend/AutoVia.Tests.Postgres
+  ```
+
+- **O que ela prova:**
+  - banco vazio: as 25 migrations aplicam e o esquema bate com a conferência (26 tabelas);
+  - venda de seminovo: corrida pela mesma proposta e por propostas diferentes, RP-11, nota fiscal, token de outra locadora, trava do veículo e espera máxima de 5 s;
+  - manutenção: encerramento, período (CHECK), alertas e corrida de encerramento;
+  - cobrança: atraso pela origem ativa, indicadores do painel, PIX (validade, cancelamento em corrida e baixa) e webhook (assinatura e baixa uma vez);
+  - cargos por grupo e isolamento por locadora nas rotas de venda, manutenção, pagamento, sinistro, apólice, reserva e cliente.
 
 ## Observações
 
 - **AutoMapper 16:** a partir da versão 15, o AutoMapper exige uma chave de licença; sem ela, só registra um aviso no log e continua funcionando. A licença *Community* é gratuita para uso educacional (luckypennysoftware.com). Ficamos na 16 porque a 14, a última gratuita sem chave, tem uma vulnerabilidade alta (GHSA-rvv3-g6hj-g44x) sem correção.
 - **Autenticação** (JWT, perfis de cliente e de funcionário) foi feita na **P2-BE-01** e fica em `AutoVia.Api/Extensions/AddAuthenticationStartup.cs`, registrada no `Program.cs` por `AddAuthenticationJwt`.
+- **Cargo do funcionário e sessão:** o cargo fica guardado por sessão, pelo tempo de `Autenticacao:Sessao:CacheSegundos` (padrão 60 s). Trocar o cargo ou desativar o funcionário pela API vale na chamada seguinte; uma troca feita direto no banco só vale quando esse tempo passa.

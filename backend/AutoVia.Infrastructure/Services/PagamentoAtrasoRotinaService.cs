@@ -35,8 +35,12 @@ namespace AutoVia.Infrastructure.Services
 
                 int quantidade = await _pagamentoRepository.AtualizarAtrasosTodasLocadorasAsync(hoje, agora);
 
-                string mensagem = string.Format(ConstantsMessage.InfoAtrasosAtualizados, quantidade);
-                _logService.WriteInfo(mensagem, GetType().ToString());
+                // C7 (30/11/2026): so registra quando marcou alguma linha; a rotina roda a cada hora e sem nada a marcar nao tem o que contar.
+                if (quantidade > 0)
+                {
+                    string mensagem = string.Format(ConstantsMessage.InfoAtrasosAtualizados, quantidade);
+                    _logService.WriteInfo(mensagem, GetType().ToString());
+                }
 
                 return quantidade;
             }

@@ -63,6 +63,20 @@ namespace AutoVia.Tests.Persistence
             Assert.True(sql.Contains(trecho), $"Trecho \"{trecho}\" nao encontrado no SQL: {sql}");
         }
 
+        /// <summary>D3 (30/11/2026): a duplicidade da nota compara em maiusculas no banco (UPPER), para pegar a nota antiga gravada em minusculas.</summary>
+        [Fact]
+        public void NotaFiscalRepetida_ComparaEmMaiusculasNoBanco()
+        {
+            VendaRepository repositorio = CriarRepositorio(out AutoViaDbContext db);
+            using (db)
+            {
+                string sql = repositorio.ConsultaVendasComNotaFiscal("NF-1").ToQueryString();
+
+                ContemNoSql(sql, "upper(v.numero_nota_fiscal)");
+                ContemNoSql(sql, DisabledAtNulo);
+            }
+        }
+
         [Fact]
         public void Negociacoes_TemOFiltroDaLocadoraNaPropostaENaVenda()
         {
@@ -184,9 +198,9 @@ namespace AutoVia.Tests.Persistence
             using (db)
             {
                 string sql = repositorio.ConsultaVendasComNotaFiscal("NF-SQL-42").ToQueryString();
-                Match parametroDaNota = Regex.Match(sql, @"numero_nota_fiscal = @(\w+)");
+                Match parametroDaNota = Regex.Match(sql, @"upper\(v\.numero_nota_fiscal\) = @(\w+)");
 
-                Assert.True(parametroDaNota.Success, $"A nota fiscal deveria ser comparada com um parametro: {sql}");
+                Assert.True(parametroDaNota.Success, $"A nota fiscal deveria ser comparada em maiusculas com um parametro (Z6, 30/11/2026): {sql}");
                 Assert.Equal("NF-SQL-42", ValorDoParametro(sql, parametroDaNota.Groups[1].Value));
                 Assert.DoesNotContain("numero_nota_fiscal = 'NF-SQL-42'", sql);
                 ContemNoSql(sql, $"{ParametroEmpresa}='{EmpresaDoTeste}'");

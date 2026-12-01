@@ -14,8 +14,9 @@ using System.Threading.Tasks;
 namespace AutoVia.Api.Controllers
 {
     /// <summary>
-    /// Fotos do veiculo (envio, listagem e remocao). Restrito a funcionarios pela politica Funcionario, na classe. A locadora vem
-    /// do contexto da sessao; veiculo de outra locadora responde 404. Sem regra de negocio aqui: o servico decide.
+    /// Fotos do veiculo (envio, listagem e remocao). Restrito a funcionarios pela politica Funcionario, na classe. Z8 (30/11/2026):
+    /// enviar e remover exigem a politica GestorFrota (GESTOR_FROTA ou ADMINISTRADOR) na acao; a listagem fica so com a politica
+    /// da classe. A locadora vem do contexto da sessao; veiculo de outra locadora responde 404. Sem regra de negocio aqui: o servico decide.
     /// </summary>
     [ApiController]
     [Route("api/veiculos/{idVeiculo:int}/fotos")]
@@ -33,6 +34,7 @@ namespace AutoVia.Api.Controllers
 
         /// <summary>Enviar - Envia uma foto JPEG ou PNG para o veiculo da locadora, guarda a versao recodificada no armazenamento e devolve a foto com URL temporaria.</summary>
         [HttpPost]
+        [Authorize(Policy = ConstantsValues.PoliticaGestorFrota)]
         [Consumes(ConstantsValues.TipoMultipartFormData)]
         [RequestSizeLimit(ConstantsValues.TamanhoMaximoCorpoFotoVeiculo)]
         [EnableRateLimiting(ConstantsValues.PoliticaLimiteEnvioFotoVeiculo)]
@@ -116,6 +118,7 @@ namespace AutoVia.Api.Controllers
 
         /// <summary>Remover - Remove a foto do veiculo: apaga o arquivo no armazenamento e desativa o registro.</summary>
         [HttpDelete("{idFoto:int}")]
+        [Authorize(Policy = ConstantsValues.PoliticaGestorFrota)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]

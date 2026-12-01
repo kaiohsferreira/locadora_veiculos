@@ -21,13 +21,17 @@ namespace AutoVia.Infrastructure.Repositories
     /// Acesso a dados da venda (P6-BE-03 e P6-BE-04). Nenhuma consulta desliga o filtro "Empresa" (venda, proposta e locação
     /// pelo veículo). A efetivação lê a proposta sem rastreamento, fora da transação, só para achar o veículo; depois abre a
     /// transação em ReadCommitted, trava o veículo (e, só com nota fiscal, a locadora) e só então confere: as conferências
-    /// leem o estado travado. Se o PostgreSQL recusar a gravação por conflito (40001 ou 40P01), a recusa vira 409. Todo catch
+    /// leem o estado travado. Se o PostgreSQL recusar a gravação por conflito (40001 ou 40P01), ou a espera da trava estourar
+    /// (55P03, em 5 s, Z5 de 30/11/2026), a recusa vira 409. Todo catch
     /// registra no log e relança.
     /// </summary>
     public class VendaRepository : IVendaRepository
     {
         /// <summary>Trava da linha da locadora pelo id do contexto (FOR NO KEY UPDATE): nao bloqueia as chaves estrangeiras que apontam para ela.</summary>
         private const string SqlTravaEmpresaVenda = "SELECT * FROM empresa WHERE id_empresa = {0} AND disabled_at IS NULL FOR NO KEY UPDATE";
+
+        /// <summary>Espera maxima por trava na efetivacao (Z5, 30/11/2026): vale so dentro da transacao da efetivacao (SET LOCAL). Sem dado de usuario.</summary>
+        private const string SqlEsperaMaximaTravaVenda = "SET LOCAL lock_timeout = '" + ConstantsValues.EsperaMaximaTravaVenda + "'";
 
         /// <summary>Limite da descida pela cadeia de InnerException: impede laço infinito numa cadeia circular ou absurda.</summary>
         private const int LimiteDeNiveisDaCadeia = 10;
@@ -59,6 +63,8 @@ namespace AutoVia.Infrastructure.Repositories
                 int idVeiculo = propostaSemTrava.IdVeiculo;
 
                 await using IDbContextTransaction transacao = await _db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted);
+
+                await _db.Database.ExecuteSqlRawAsync(SqlEsperaMaximaTravaVenda);
 
                 Veiculo? veiculo = await ConsultaTravaVeiculo(idVeiculo).FirstOrDefaultAsync();
 
@@ -441,14 +447,18 @@ namespace AutoVia.Infrastructure.Repositories
 
         /// <summary>
         /// Consulta nomeada: vendas ativas com a nota fiscal pedida (filtro "Empresa" ligado: so as vendas da locadora do contexto).
-        /// A efetivacao confere a repeticao da nota com ela, depois da trava da locadora.
+        /// A efetivacao confere a repeticao da nota com ela, depois da trava da locadora. A comparacao e em maiusculas (Z6, 30/11/2026),
+        /// para pegar tambem a nota gravada antes da normalizacao, em minusculas.
         /// </summary>
         public IQueryable<Venda> ConsultaVendasComNotaFiscal(string numeroNotaFiscal)
         {
             try
             {
+                string notaEmMaiusculas = numeroNotaFiscal.ToUpperInvariant();
                 IQueryable<Venda> consulta = _db.Vendas
-                    .Where(x => x.NumeroNotaFiscal == numeroNotaFiscal && x.DisabledAt == null);
+                    .Where(x => x.NumeroNotaFiscal != null
+                        && x.NumeroNotaFiscal.ToUpper() == notaEmMaiusculas
+                        && x.DisabledAt == null);
 
                 return consulta;
             }
@@ -460,9 +470,10 @@ namespace AutoVia.Infrastructure.Repositories
         }
 
         /// <summary>
-        /// Recusa do PostgreSQL por gravação concorrente (40001, falha de serialização, ou 40P01, deadlock). Sem estratégia de
-        /// repetição configurada, o provedor embrulha a falha em InvalidOperationException, DbUpdateException ou outra camada: o
-        /// método desce a cadeia inteira de InnerException (até o limite) e decide pelo primeiro PostgresException que achar.
+        /// Recusa do PostgreSQL por gravação concorrente (40001, falha de serialização, ou 40P01, deadlock) e a espera da trava
+        /// esgotada (55P03, Z5 de 30/11/2026). Sem estratégia de repetição configurada, o provedor embrulha a falha em
+        /// InvalidOperationException, DbUpdateException ou outra camada: o método desce a cadeia inteira de InnerException (até o
+        /// limite) e decide pelo primeiro PostgresException que achar.
         /// </summary>
         internal static bool EhConflitoDeGravacao(Exception ex)
         {
@@ -474,7 +485,8 @@ namespace AutoVia.Infrastructure.Repositories
                 if (atual is PostgresException postgres)
                 {
                     return postgres.SqlState == PostgresErrorCodes.SerializationFailure
-                        || postgres.SqlState == PostgresErrorCodes.DeadlockDetected;
+                        || postgres.SqlState == PostgresErrorCodes.DeadlockDetected
+                        || postgres.SqlState == PostgresErrorCodes.LockNotAvailable;
                 }
 
                 atual = atual.InnerException;

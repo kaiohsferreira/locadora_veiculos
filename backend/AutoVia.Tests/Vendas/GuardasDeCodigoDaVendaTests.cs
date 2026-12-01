@@ -79,6 +79,61 @@ namespace AutoVia.Tests.Vendas
             return SemComentarios(conteudo);
         }
 
+        [Fact]
+        public void SemComentarios_BarraDentroDeTextoEntreAspasNaoEComentario()
+        {
+            string codigo = "string url = \"http://exemplo.com/ConsultaTravaVeiculo(1)\";\n";
+
+            string limpo = SemComentarios(codigo);
+
+            Assert.Contains(TrechoDoAuxiliar, limpo);
+        }
+
+        [Fact]
+        public void SemComentarios_LiteralVerbatimComAspasDuplasEBarraNaoEComentario()
+        {
+            string codigo = "string s = @\"a // ConsultaTravaVeiculo(1) \"\" b\";\nint k = 4;\n";
+
+            string limpo = SemComentarios(codigo);
+
+            Assert.Contains(TrechoDoAuxiliar, limpo);
+            Assert.Contains("int k = 4;", limpo);
+        }
+
+        [Fact]
+        public void SemComentarios_VerbatimComAspaEscapadaNoInicioNaoViraLiteralDeTresAspas()
+        {
+            string codigo = "string s = @\"\"\"abc\"; // ConsultaTravaVeiculo(5)\nint w = 5;\n";
+
+            string limpo = SemComentarios(codigo);
+
+            Assert.DoesNotContain(TrechoDoAuxiliar, limpo);
+            Assert.Contains("int w = 5;", limpo);
+        }
+
+        [Fact]
+        public void SemComentarios_LiteralComTresAspasNaoEComentario()
+        {
+            string codigo = "string s = \"\"\"\n        // ConsultaTravaVeiculo(2)\n        \"\"\";\nint y = 2;\n";
+
+            string limpo = SemComentarios(codigo);
+
+            Assert.Contains(TrechoDoAuxiliar, limpo);
+            Assert.Contains("int y = 2;", limpo);
+        }
+
+        [Fact]
+        public void SemComentarios_ComentarioNoFimDeLinhaComCodigoTiraSoOComentario()
+        {
+            string codigo = "int x = 1; // ConsultaTravaVeiculo(3)\nint z = 3;\n";
+
+            string limpo = SemComentarios(codigo);
+
+            Assert.DoesNotContain(TrechoDoAuxiliar, limpo);
+            Assert.Contains("int x = 1;", limpo);
+            Assert.Contains("int z = 3;", limpo);
+        }
+
         /// <summary>
         /// Tira os comentarios de linha (// e ///) e de bloco (/* */) do texto, sem mexer no que esta entre aspas (comum, verbatim
         /// @"..." e caractere). As quebras de linha dos comentarios de bloco sao mantidas, para as guardas por linha continuarem certas.
@@ -117,6 +172,10 @@ namespace AutoVia.Tests.Vendas
                     posicao += 2;
                     resultado.Append(' ');
                 }
+                else if (atual == '"' && (posicao == 0 || codigo[posicao - 1] != '@') && posicao + 2 < codigo.Length && codigo[posicao + 1] == '"' && codigo[posicao + 2] == '"')
+                {
+                    posicao = CopiarLiteralBruto(codigo, posicao, resultado);
+                }
                 else if (atual == '"' || atual == '\'')
                 {
                     posicao = CopiarTexto(codigo, posicao, resultado);
@@ -129,6 +188,28 @@ namespace AutoVia.Tests.Vendas
             }
 
             return resultado.ToString();
+        }
+
+        /// <summary>Copia um literal bruto ("""...""") inteiro, de um fechamento de tres aspas ao outro, sem tirar nada (ele pode ter linhas e barras). Devolve a posicao logo depois.</summary>
+        private static int CopiarLiteralBruto(string codigo, int inicio, StringBuilder resultado)
+        {
+            resultado.Append("\"\"\"");
+            int posicao = inicio + 3;
+
+            while (posicao < codigo.Length)
+            {
+                if (codigo[posicao] == '"' && posicao + 2 < codigo.Length && codigo[posicao + 1] == '"' && codigo[posicao + 2] == '"')
+                {
+                    resultado.Append("\"\"\"");
+
+                    return posicao + 3;
+                }
+
+                resultado.Append(codigo[posicao]);
+                posicao++;
+            }
+
+            return posicao;
         }
 
         /// <summary>Copia o texto entre aspas (ou o caractere) que comeca na posicao dada, sem tirar nada, e devolve a posicao logo depois dele.</summary>

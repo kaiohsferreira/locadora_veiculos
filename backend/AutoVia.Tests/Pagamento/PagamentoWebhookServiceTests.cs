@@ -1,6 +1,7 @@
 using AutoVia.Communication.CustomExceptions;
 using AutoVia.Communication.Enums;
 using AutoVia.Core.Entities.PgSql;
+using AutoVia.Core.Regras;
 using AutoVia.Helpers;
 using AutoVia.Infrastructure.Services;
 using AutoVia.Integrations.Communication.Pix;
@@ -224,6 +225,40 @@ namespace AutoVia.Tests.Cobranca
             await ProcessarAvisoValidoAsync(cenario);
 
             Assert.Equal(StatusPagamento.PAGO, cobranca.Status);
+        }
+
+        /// <summary>
+        /// PIX recuperado (C2, 30/11/2026): a cobranca ficou com o PIX novo (id_transacao = identificador do PIX novo) e o provedor
+        /// devolve a referencia PAG-{id}-C{identificador do PIX cancelado}. O aviso desse PIX novo baixa a cobranca.
+        /// </summary>
+        [Fact]
+        public async Task AvisoValido_PixRecuperadoComReferenciaComSufixoC_TambemBaixa()
+        {
+            Cenario cenario = new Cenario();
+            Pagamento cobranca = SemearCobranca(cenario.Repositorio, idTransacao: OutroIdProvedor);
+            const string referenciaDoPixRecuperado = "PAG-12-C123456789";
+            Assert.Equal(referenciaDoPixRecuperado, RegrasPagamento.ReferenciaDoPixCancelado(IdCobranca, IdProvedor));
+            cenario.Gateway.RespostaConsulta = _ => Resultado(referencia: referenciaDoPixRecuperado, identificador: OutroIdProvedor);
+
+            await ProcessarAsync(cenario, Assinatura(OutroIdProvedor), RequestIdDoTeste, OutroIdProvedor);
+
+            Assert.Equal(StatusPagamento.PAGO, cobranca.Status);
+            Assert.Equal(1, cenario.Repositorio.BaixasPorAviso);
+            Assert.Empty(cenario.Log.Erros);
+        }
+
+        /// <summary>PIX recuperado de outra cobranca (PAG-99-C...) nao baixa esta cobranca (id da referencia diferente).</summary>
+        [Fact]
+        public async Task AvisoComReferenciaCDeOutraCobranca_NaoBaixaEsta()
+        {
+            Cenario cenario = new Cenario();
+            Pagamento cobranca = SemearCobranca(cenario.Repositorio, idTransacao: OutroIdProvedor);
+            cenario.Gateway.RespostaConsulta = _ => Resultado(referencia: "PAG-99-C123456789", identificador: OutroIdProvedor);
+
+            await ProcessarAsync(cenario, Assinatura(OutroIdProvedor), RequestIdDoTeste, OutroIdProvedor);
+
+            Assert.Equal(StatusPagamento.PENDENTE, cobranca.Status);
+            Assert.True(Registrou(cenario.Log, Formatada(ConstantsMessage.LogWebhookPagamentoIgnorado, IdCobrancaDeOutroPagamento, OutroIdProvedor, ConstantsValues.MotivoAvisoNaoENosso)));
         }
 
         [Fact]

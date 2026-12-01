@@ -1,4 +1,5 @@
 using AutoVia.Communication.Enums;
+using AutoVia.Communication.ViewObjects.Autenticacao;
 using AutoVia.Communication.ViewObjects.Frota;
 using AutoVia.Core.Options;
 using AutoVia.Helpers;
@@ -35,6 +36,14 @@ namespace AutoVia.Tests.Api
         public ErroPadraoHttpTests()
         {
             _fabrica = new VeiculoWebFactory();
+            _fabrica.Sessao.Situacao = new SessaoSituacaoVO
+            {
+                Ativo = true,
+                IdEmpresa = 1,
+                Cargo = CargoFuncionario.GESTOR_FROTA,
+                EmpresaAtiva = true,
+                EmpresaOperadora = false
+            };
             _cliente = _fabrica.CreateClient();
         }
 
@@ -193,7 +202,7 @@ namespace AutoVia.Tests.Api
 
         private string TokenDeFuncionario()
         {
-            return GerarToken(PerfilUsuario.FUNCIONARIO, CargoFuncionario.ATENDENTE);
+            return GerarToken(PerfilUsuario.FUNCIONARIO, CargoFuncionario.GESTOR_FROTA);
         }
 
         private string TokenDeCliente()

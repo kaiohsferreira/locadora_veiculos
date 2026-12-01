@@ -4,6 +4,7 @@ using AutoVia.Communication.ViewObjects.Utils;
 using AutoVia.Core.ServicesInterface;
 using AutoVia.Helpers;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AutoVia.Api.Controllers
@@ -11,7 +12,9 @@ namespace AutoVia.Api.Controllers
     /// <summary>
     /// Endpoints de apolices de seguro (P9-BE-01): listagem paginada com destaque de vencimento,
     /// consulta, cadastro e edicao. Restrito a funcionarios pela politica Funcionario, aplicada
-    /// na classe. Sem regra de negocio: a entrada e validada pelo FluentValidation (antes da
+    /// na classe. Por acao (Z7, 30/11/2026): a leitura exige a politica AcessoSeguros (ADMINISTRATIVO,
+    /// GESTOR_FROTA ou ADMINISTRADOR); criar e alterar exigem a politica GestorFrota (GESTOR_FROTA ou
+    /// ADMINISTRADOR). Sem regra de negocio: a entrada e validada pelo FluentValidation (antes da
     /// action), a logica fica no ISeguroService e a resposta sai so em VO. Erros viram
     /// ProblemDetails no ErrorHandlingMiddleware.
     /// </summary>
@@ -34,8 +37,11 @@ namespace AutoVia.Api.Controllers
         /// opcional por veiculo e por apolices que vencem em ate 60 dias (apenasAVencer).
         /// </summary>
         [HttpGet]
+        [Authorize(Policy = ConstantsValues.PoliticaAcessoSeguros)]
         [ProducesResponseType(typeof(PaginaVO<ReturnSeguroVO>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> GetAll([FromQuery] FiltroSeguroVO filtro)
         {
             try
@@ -63,8 +69,11 @@ namespace AutoVia.Api.Controllers
         /// GetById - Consulta uma apolice ativa pelo id. Desativada conta como inexistente (404).
         /// </summary>
         [HttpGet("{id:int}")]
+        [Authorize(Policy = ConstantsValues.PoliticaAcessoSeguros)]
         [ProducesResponseType(typeof(ReturnSeguroVO), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> GetById(int id)
         {
             try
@@ -92,10 +101,13 @@ namespace AutoVia.Api.Controllers
         /// Insert - Cadastra uma apolice para um veiculo. Devolve 201 com o header Location apontando para a consulta.
         /// </summary>
         [HttpPost]
+        [Authorize(Policy = ConstantsValues.PoliticaGestorFrota)]
         [ProducesResponseType(typeof(ReturnSeguroVO), StatusCodes.Status201Created)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> Insert([FromBody] SeguroVO seguroVO)
         {
             try
@@ -123,10 +135,13 @@ namespace AutoVia.Api.Controllers
         /// Update - Altera os dados de uma apolice ativa. Devolve 204 sem corpo.
         /// </summary>
         [HttpPut("{id:int}")]
+        [Authorize(Policy = ConstantsValues.PoliticaGestorFrota)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> Update(int id, [FromBody] SeguroVO seguroVO)
         {
             try

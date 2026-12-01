@@ -416,5 +416,83 @@ namespace AutoVia.Tests.Api
             Assert.False(Attribute.IsDefined(assinar, typeof(AllowAnonymousAttribute)));
             Assert.False(Attribute.IsDefined(assinar, typeof(EnableRateLimitingAttribute)));
         }
+
+        /// <summary>
+        /// Z7 (30/11/2026): todas as seis acoes de sinistro exigem a politica AcessoSeguros; a classe segue com Funcionario.
+        /// </summary>
+        [Fact]
+        public void Sinistro_TodasAsAcoesExigemPoliticaAcessoSeguros()
+        {
+            Type controller = typeof(SinistroController);
+            AuthorizeAttribute? classe = controller.GetCustomAttribute<AuthorizeAttribute>();
+            MethodInfo[] acoes = controller.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly);
+
+            Assert.NotNull(classe);
+            Assert.Equal(ConstantsValues.PoliticaFuncionario, classe!.Policy);
+            Assert.Equal(6, acoes.Length);
+
+            foreach (MethodInfo acao in acoes)
+            {
+                AuthorizeAttribute? autorizacao = acao.GetCustomAttribute<AuthorizeAttribute>();
+
+                Assert.NotNull(autorizacao);
+                Assert.Equal(ConstantsValues.PoliticaAcessoSeguros, autorizacao!.Policy);
+            }
+        }
+
+        /// <summary>
+        /// Z7 (30/11/2026): as leituras da apolice (lista e detalhe) exigem AcessoSeguros; criar e alterar exigem GestorFrota
+        /// (a mesma politica da troca de status do veiculo). A classe segue com Funcionario.
+        /// </summary>
+        [Fact]
+        public void Seguro_LeiturasExigemAcessoSegurosECriarEAlterarExigemGestorFrota()
+        {
+            Type controller = typeof(SeguroController);
+            AuthorizeAttribute? classe = controller.GetCustomAttribute<AuthorizeAttribute>();
+            MethodInfo listar = controller.GetMethod(nameof(SeguroController.GetAll))!;
+            MethodInfo consultar = controller.GetMethod(nameof(SeguroController.GetById))!;
+            MethodInfo criar = controller.GetMethod(nameof(SeguroController.Insert))!;
+            MethodInfo alterar = controller.GetMethod(nameof(SeguroController.Update))!;
+
+            Assert.NotNull(classe);
+            Assert.Equal(ConstantsValues.PoliticaFuncionario, classe!.Policy);
+            Assert.Equal(ConstantsValues.PoliticaAcessoSeguros, listar.GetCustomAttribute<AuthorizeAttribute>()!.Policy);
+            Assert.Equal(ConstantsValues.PoliticaAcessoSeguros, consultar.GetCustomAttribute<AuthorizeAttribute>()!.Policy);
+            Assert.Equal(ConstantsValues.PoliticaGestorFrota, criar.GetCustomAttribute<AuthorizeAttribute>()!.Policy);
+            Assert.Equal(ConstantsValues.PoliticaGestorFrota, alterar.GetCustomAttribute<AuthorizeAttribute>()!.Policy);
+        }
+
+        /// <summary>
+        /// Z8 (30/11/2026): criar e alterar veiculo exigem GestorFrota; as leituras (lista e detalhe) nao ganham politica propria.
+        /// </summary>
+        [Fact]
+        public void Veiculo_CadastroExigeGestorFrotaELeiturasSoComAClasse()
+        {
+            Type controller = typeof(VeiculoController);
+            MethodInfo criar = controller.GetMethod(nameof(VeiculoController.Insert))!;
+            MethodInfo alterar = controller.GetMethod(nameof(VeiculoController.Update))!;
+            MethodInfo consultar = controller.GetMethod(nameof(VeiculoController.GetById))!;
+
+            Assert.Equal(ConstantsValues.PoliticaGestorFrota, criar.GetCustomAttribute<AuthorizeAttribute>()!.Policy);
+            Assert.Equal(ConstantsValues.PoliticaGestorFrota, alterar.GetCustomAttribute<AuthorizeAttribute>()!.Policy);
+            Assert.Null(consultar.GetCustomAttribute<AuthorizeAttribute>());
+        }
+
+        /// <summary>
+        /// Z8 (30/11/2026): enviar e remover foto exigem GestorFrota na acao; a listagem fica so com a politica Funcionario da classe.
+        /// </summary>
+        [Fact]
+        public void VeiculoFoto_EnviarERemoverExigemGestorFrotaELeituraSoComAClasse()
+        {
+            Type controller = typeof(VeiculoFotoController);
+            MethodInfo enviar = controller.GetMethod(nameof(VeiculoFotoController.Enviar))!;
+            MethodInfo remover = controller.GetMethod(nameof(VeiculoFotoController.Remover))!;
+            MethodInfo listar = controller.GetMethod(nameof(VeiculoFotoController.GetAll))!;
+
+            Assert.Equal(ConstantsValues.PoliticaGestorFrota, enviar.GetCustomAttribute<AuthorizeAttribute>()!.Policy);
+            Assert.Equal(ConstantsValues.PoliticaGestorFrota, remover.GetCustomAttribute<AuthorizeAttribute>()!.Policy);
+            Assert.Null(listar.GetCustomAttribute<AuthorizeAttribute>());
+            Assert.Equal(ConstantsValues.PoliticaFuncionario, typeof(VeiculoFotoController).GetCustomAttribute<AuthorizeAttribute>()!.Policy);
+        }
     }
 }

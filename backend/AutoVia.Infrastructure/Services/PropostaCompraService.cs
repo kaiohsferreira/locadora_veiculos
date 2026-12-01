@@ -100,12 +100,14 @@ namespace AutoVia.Infrastructure.Services
                 ReturnPropostaCompraVO retorno = _mapper.Map<ReturnPropostaCompraVO>(criada);
                 return retorno;
             }
-            catch (BusinessException)
+            catch (BusinessException ex)
             {
+                _logService.Write(ex, ConstantsMessage.ErroRegistrarProposta, GetType().ToString());
                 throw;
             }
-            catch (NotFoundException)
+            catch (NotFoundException ex)
             {
+                _logService.Write(ex, ConstantsMessage.ErroRegistrarProposta, GetType().ToString());
                 throw;
             }
             catch (LimiteExcedidoException)
@@ -137,8 +139,9 @@ namespace AutoVia.Infrastructure.Services
                 ReturnPropostaCompraVO retorno = _mapper.Map<ReturnPropostaCompraVO>(proposta);
                 return retorno;
             }
-            catch (NotFoundException)
+            catch (NotFoundException ex)
             {
+                _logService.Write(ex, ConstantsMessage.ErroBuscarProposta, GetType().ToString());
                 throw;
             }
             catch (Exception ex)
@@ -162,8 +165,9 @@ namespace AutoVia.Infrastructure.Services
 
                 return veiculo;
             }
-            catch (NotFoundException)
+            catch (NotFoundException ex)
             {
+                _logService.Write(ex, ConstantsMessage.ErroPropostaBuscarVeiculo, GetType().ToString());
                 throw;
             }
             catch (Exception ex)

@@ -221,6 +221,26 @@ namespace AutoVia.Core.Regras
             return referencia + "-" + pixExpiraEmAnterior.Value.ToString(ConstantsValues.PixFormatoSufixoReferencia, CultureInfo.InvariantCulture);
         }
 
+        /// <summary>
+        /// Referencia da repeticao quando o provedor devolve o PIX CANCELADO sem validade (C2, 30/11/2026, corrida em que a gravacao
+        /// perdeu): PAG-{id}-C{identificador do PIX cancelado}. Nova e deterministica, entao mantem a idempotencia. Nulo quando o
+        /// identificador vem vazio ou quando a referencia passaria do limite do provedor (64 caracteres).
+        /// </summary>
+        public static string? ReferenciaDoPixCancelado(int idPagamento, string? identificadorCancelado)
+        {
+            if (string.IsNullOrWhiteSpace(identificadorCancelado))
+            {
+                return null;
+            }
+
+            string referencia = ConstantsValues.PixPrefixoReferencia
+                + idPagamento.ToString(CultureInfo.InvariantCulture)
+                + ConstantsValues.PixSufixoReferenciaCancelado
+                + identificadorCancelado;
+
+            return referencia.Length <= ConstantsValues.TamanhoMaximoReferenciaPix ? referencia : null;
+        }
+
         /// <summary>Segundos inteiros que faltam ate a validade, para baixo; zero quando ja passou.</summary>
         public static int SegundosParaExpirar(DateTime expiraEm, DateTime agora)
         {

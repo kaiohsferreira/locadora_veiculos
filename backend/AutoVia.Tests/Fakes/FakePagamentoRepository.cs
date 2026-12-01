@@ -49,6 +49,12 @@ namespace AutoVia.Tests.Fakes
         /// <summary>Quando verdadeiro, a gravacao do PIX falha depois da chamada ao provedor (excecao generica).</summary>
         public bool FalharGravacao { get; set; }
 
+        /// <summary>
+        /// Ids de cobrancas que sao de OUTRA locadora (C4, 30/11/2026): as consultas de PIX (locadora e cliente) as tratam como
+        /// nao encontradas, como o filtro "Empresa" faz no banco. O filtro real e provado em PostgreSQL.
+        /// </summary>
+        public HashSet<int> CobrancasDeOutraLocadora { get; } = new HashSet<int>();
+
         /// <summary>Grava a cobranca PENDENTE, se a origem existir na locadora do teste; senao recusa com 404.</summary>
         public Task<Pagamento> LancarAtomicamenteAsync(Pagamento pagamento, DateTime agora)
         {
@@ -213,7 +219,7 @@ namespace AutoVia.Tests.Fakes
         /// <summary>Leitura do PIX pelo cliente, sem trava: cobranca dele, com origem ativa. 404 se nao achou.</summary>
         public Task<Pagamento> ConsultarCobrancaDoClienteParaPixAsync(int idCliente, int idPagamento)
         {
-            Pagamento? cobranca = ConsultaMeusPagamentos(idCliente).FirstOrDefault(x => x.IdPagamento == idPagamento);
+            Pagamento? cobranca = ConsultaMeusPagamentos(idCliente).FirstOrDefault(x => x.IdPagamento == idPagamento && !CobrancasDeOutraLocadora.Contains(idPagamento));
 
             return Task.FromResult(Copia(cobranca) ?? throw new NotFoundException(ConstantsMessage.ErroPagamentoNaoEncontrado));
         }
@@ -221,7 +227,7 @@ namespace AutoVia.Tests.Fakes
         /// <summary>Leitura do PIX pela locadora do contexto, sem trava: so cobrancas da locadora do teste. 404 se nao achou.</summary>
         public Task<Pagamento> ConsultarCobrancaDaLocadoraParaPixAsync(int idPagamento)
         {
-            Pagamento? cobranca = Pagamentos.FirstOrDefault(x => x.IdPagamento == idPagamento && x.DisabledAt == null && OrigemAtiva(x));
+            Pagamento? cobranca = Pagamentos.FirstOrDefault(x => x.IdPagamento == idPagamento && x.DisabledAt == null && OrigemAtiva(x) && !CobrancasDeOutraLocadora.Contains(idPagamento));
 
             return Task.FromResult(Copia(cobranca) ?? throw new NotFoundException(ConstantsMessage.ErroPagamentoNaoEncontrado));
         }

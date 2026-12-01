@@ -1,5 +1,6 @@
 using AutoVia.Integrations.Communication.Base;
 using AutoVia.Integrations.Communication.Pix;
+using AutoVia.Integrations.Helpers;
 using AutoVia.Integrations.Helpers.Pix;
 using System.Globalization;
 
@@ -24,9 +25,8 @@ namespace AutoVia.Integrations.Requests.Pix
             requisicao.AllowRetry = true;
             requisicao.Body = MontarCorpoCriacao(solicitacao, expiracaoSegundos, agora);
 
-            // E-mail e CPF do pagador nunca podem aparecer em log nem em motivo de recusa devolvido ao chamador.
-            AdicionarSeInformado(requisicao.SensitiveValues, solicitacao.Pagador.Email);
-            AdicionarSeInformado(requisicao.SensitiveValues, solicitacao.Pagador.Documento);
+            // E-mail e CPF do pagador nunca podem aparecer em log nem em motivo de recusa devolvido ao chamador (com as variantes).
+            requisicao.SensitiveValues = MontarValoresSensiveis(configuracao, accessToken, solicitacao.Pagador);
 
             return requisicao;
         }
@@ -60,7 +60,7 @@ namespace AutoVia.Integrations.Requests.Pix
                 Resource = recurso,
                 Method = metodo,
                 TimeoutMs = configuracao.TimeoutMs,
-                SensitiveValues = MontarValoresSensiveis(configuracao, accessToken)
+                SensitiveValues = MontarValoresSensiveis(configuracao, accessToken, null)
             };
 
             requisicao.Headers[ConstantsPix.CabecalhoAutorizacao] = ConstantsPix.PrefixoBearer + accessToken;
@@ -68,24 +68,29 @@ namespace AutoVia.Integrations.Requests.Pix
             return requisicao;
         }
 
-        private static List<string> MontarValoresSensiveis(ConfiguracaoIntegracao configuracao, string accessToken)
+        /// <summary>
+        /// Unica forma de montar os valores protegidos do PIX (log do ComunicacaoService, log de resposta inesperada e motivo de
+        /// recusa): os protegidos da integracao, o token (quando informado) e, no pagamento, o e-mail e o CPF do pagador, cada um
+        /// com as variantes (valor, codificado em URL, so digitos, pontuado total e parcial). O provedor usa esta mesma funcao.
+        /// </summary>
+        public static List<string> MontarValoresSensiveis(ConfiguracaoIntegracao configuracao, string? accessToken, PixPagador? pagador)
         {
-            List<string> valoresSensiveis = new List<string>(configuracao.ProtectedValues);
+            List<string> valoresSensiveis = new List<string>();
 
-            if (!valoresSensiveis.Contains(accessToken))
+            foreach (string valorProtegido in configuracao.ProtectedValues)
             {
-                valoresSensiveis.Add(accessToken);
+                SensitiveDataMasker.AdicionarVariantes(valoresSensiveis, valorProtegido);
+            }
+
+            SensitiveDataMasker.AdicionarVariantes(valoresSensiveis, accessToken);
+
+            if (pagador != null)
+            {
+                SensitiveDataMasker.AdicionarVariantes(valoresSensiveis, pagador.Email);
+                SensitiveDataMasker.AdicionarVariantesDeCpf(valoresSensiveis, pagador.Documento);
             }
 
             return valoresSensiveis;
-        }
-
-        private static void AdicionarSeInformado(List<string> valoresSensiveis, string? valor)
-        {
-            if (!string.IsNullOrWhiteSpace(valor) && !valoresSensiveis.Contains(valor))
-            {
-                valoresSensiveis.Add(valor);
-            }
         }
 
         private static MercadoPagoCriarPagamentoRequest MontarCorpoCriacao(PixCobrancaSolicitacao solicitacao, int expiracaoSegundos, DateTime agora)

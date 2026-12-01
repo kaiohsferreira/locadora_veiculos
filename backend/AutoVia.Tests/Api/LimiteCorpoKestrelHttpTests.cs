@@ -1,3 +1,5 @@
+using AutoVia.Communication.Enums;
+using AutoVia.Core.Entities.PgSql;
 using AutoVia.Core.ServicesInterface;
 using AutoVia.Helpers;
 using AutoVia.Tests.Fakes;
@@ -47,6 +49,15 @@ namespace AutoVia.Tests.Api
             public LimiteCorpoKestrelWebFactory()
                 : base(1000, null)
             {
+                // Z8 (30/11/2026): enviar foto exige GESTOR_FROTA. O funcionario do login dos testes (mesmo id e CPF) vira gestor aqui.
+                foreach (Funcionario funcionario in Repositorio.Funcionarios)
+                {
+                    if (funcionario.Cpf == CpfFuncionario)
+                    {
+                        funcionario.Cargo = CargoFuncionario.GESTOR_FROTA;
+                    }
+                }
+
                 UseKestrel(0);
             }
 

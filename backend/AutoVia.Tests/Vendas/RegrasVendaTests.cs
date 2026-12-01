@@ -23,6 +23,27 @@ namespace AutoVia.Tests.Vendas
             yield return new object[] { StatusLocacao.CANCELADA, false };
         }
 
+        /// <summary>D3 (30/11/2026): a nota gravada apara as bordas, junta os espacos internos repetidos e passa a maiusculas invariantes.</summary>
+        [Theory]
+        [InlineData(" nf-1 ", "NF-1")]
+        [InlineData("nf   1", "NF 1")]
+        [InlineData("ab\tcd", "AB CD")]
+        [InlineData("nota-42", "NOTA-42")]
+        public void NormalizarNotaFiscal_AparaJuntaEPoeEmMaiusculas(string entrada, string esperada)
+        {
+            Assert.Equal(esperada, RegrasVenda.NormalizarNotaFiscal(entrada));
+        }
+
+        /// <summary>D3 (30/11/2026): nota nula, vazia ou so com espacos nao fica gravada (nulo).</summary>
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
+        public void NormalizarNotaFiscal_NulaVaziaOuSoComEspacos_DevolveNulo(string? entrada)
+        {
+            Assert.Null(RegrasVenda.NormalizarNotaFiscal(entrada));
+        }
+
         [Fact]
         public void StatusLocacoesEmAndamento_SaoSoEmAndamentoEAtrasada()
         {

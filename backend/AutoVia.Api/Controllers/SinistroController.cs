@@ -15,7 +15,8 @@ namespace AutoVia.Api.Controllers
 {
     /// <summary>
     /// Endpoints de sinistro: abertura com apólice vigente na data (P9-BE-02, RF-42) e acompanhamento com a linha do tempo
-    /// (P9-BE-03, RF-43). Restrito a funcionários pela política Funcionario, aplicada na classe; a locadora vem do contexto.
+    /// (P9-BE-03, RF-43). Restrito a funcionários pela política Funcionario, aplicada na classe, e a ADMINISTRATIVO, GESTOR_FROTA
+    /// ou ADMINISTRADOR pela política AcessoSeguros (Z7, 30/11/2026), aplicada em cada ação; a locadora vem do contexto.
     /// Sem regra de negócio: a entrada é validada pelo FluentValidation (antes da action), a lógica fica no
     /// ISinistroService e a resposta sai só em VO. Erros viram ProblemDetails no ErrorHandlingMiddleware.
     /// </summary>
@@ -35,8 +36,11 @@ namespace AutoVia.Api.Controllers
 
         /// <summary>GetAll - Lista os sinistros da locadora, do mais recente ao mais antigo, com filtro opcional por veículo e status.</summary>
         [HttpGet]
+        [Authorize(Policy = ConstantsValues.PoliticaAcessoSeguros)]
         [ProducesResponseType(typeof(PaginaVO<ReturnSinistroVO>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> GetAll([FromQuery] FiltroSinistroVO filtro)
         {
             try
@@ -62,8 +66,11 @@ namespace AutoVia.Api.Controllers
 
         /// <summary>GetById - Consulta um sinistro da locadora pelo id (404 se não existir).</summary>
         [HttpGet("{id:int}")]
+        [Authorize(Policy = ConstantsValues.PoliticaAcessoSeguros)]
         [ProducesResponseType(typeof(ReturnSinistroVO), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> GetById(int id)
         {
             try
@@ -93,10 +100,13 @@ namespace AutoVia.Api.Controllers
         /// respondeu).
         /// </summary>
         [HttpPost]
+        [Authorize(Policy = ConstantsValues.PoliticaAcessoSeguros)]
         [ProducesResponseType(typeof(ReturnSinistroVO), StatusCodes.Status201Created)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> Insert([FromBody] SinistroVO sinistroVO)
         {
             try
@@ -126,10 +136,13 @@ namespace AutoVia.Api.Controllers
 
         /// <summary>AlterarStatus - Muda o status pelos caminhos permitidos (409 fora deles) e registra a mudança na linha do tempo.</summary>
         [HttpPatch("{id:int}/status")]
+        [Authorize(Policy = ConstantsValues.PoliticaAcessoSeguros)]
         [ProducesResponseType(typeof(ReturnSinistroVO), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> AlterarStatus(int id, [FromBody] AlteracaoStatusSinistroVO alteracaoVO)
         {
             try
@@ -158,10 +171,13 @@ namespace AutoVia.Api.Controllers
         /// informadas por ela. Sem apólice, 409; seguradora fora do ar, 502.
         /// </summary>
         [HttpPost("{id:int}/sincronizacao")]
+        [Authorize(Policy = ConstantsValues.PoliticaAcessoSeguros)]
         [ProducesResponseType(typeof(ReturnSinistroVO), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status502BadGateway)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> Sincronizar(int id)
         {
             try
@@ -191,8 +207,11 @@ namespace AutoVia.Api.Controllers
 
         /// <summary>GetHistorico - Linha do tempo do sinistro: cada mudança com o status anterior e o novo, o autor e a data.</summary>
         [HttpGet("{id:int}/historico")]
+        [Authorize(Policy = ConstantsValues.PoliticaAcessoSeguros)]
         [ProducesResponseType(typeof(List<ReturnSinistroHistoricoVO>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
         public async Task<IActionResult> GetHistorico(int id)
         {
             try

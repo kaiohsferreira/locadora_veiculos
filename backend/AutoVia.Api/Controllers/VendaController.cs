@@ -6,6 +6,7 @@ using AutoVia.Helpers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using System;
 using System.Threading.Tasks;
 
@@ -109,15 +110,18 @@ namespace AutoVia.Api.Controllers
         /// <summary>
         /// Efetivar - Efetiva a venda a partir de uma proposta enviada. Veículo locado (RP-11), já vendido, fora de DISPONIVEL,
         /// proposta que não está enviada ou nota fiscal repetida devolvem 409. Devolve 201 com Location. Restrito a VENDEDOR e ADMINISTRADOR.
+        /// Acima do limite de escritas por minuto e por IP, devolve 429 (Z5, 30/11/2026).
         /// </summary>
         [HttpPost]
         [Authorize(Policy = ConstantsValues.PoliticaOperadorVendas)]
+        [EnableRateLimiting(ConstantsValues.PoliticaLimiteEscritaVendas)]
         [ProducesResponseType(typeof(ReturnVendaVO), StatusCodes.Status201Created)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
         public async Task<IActionResult> Efetivar([FromBody] VendaVO vendaVO)
         {
             try
@@ -144,12 +148,14 @@ namespace AutoVia.Api.Controllers
         /// <summary>AlterarDocumentacao - Avança o estágio da documentação um passo (PENDENTE → EM_TRANSFERENCIA → CONCLUIDA); fora disso, 409. Restrito a VENDEDOR e ADMINISTRADOR.</summary>
         [HttpPatch("{id:int}/documentacao")]
         [Authorize(Policy = ConstantsValues.PoliticaOperadorVendas)]
+        [EnableRateLimiting(ConstantsValues.PoliticaLimiteEscritaVendas)]
         [ProducesResponseType(typeof(ReturnVendaVO), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
         public async Task<IActionResult> AlterarDocumentacao(int id, [FromBody] DocumentacaoVendaVO documentacaoVO)
         {
             try

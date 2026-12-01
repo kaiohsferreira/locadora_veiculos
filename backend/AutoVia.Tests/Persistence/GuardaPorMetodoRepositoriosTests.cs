@@ -98,7 +98,8 @@ namespace AutoVia.Tests.Persistence
             [CaminhoVendaRepository] = new string[]
             {
                 "ConsultaTravaVeiculo" + SeparadorMetodoSimbolo + "FromSql",
-                "ConsultaTravaEmpresa" + SeparadorMetodoSimbolo + "FromSql"
+                "ConsultaTravaEmpresa" + SeparadorMetodoSimbolo + "FromSql",
+                "EfetivarAsync" + SeparadorMetodoSimbolo + "ExecuteSql"
             }
         };
 

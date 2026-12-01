@@ -440,6 +440,19 @@ namespace AutoVia.Tests.Api
             Assert.Equal(HttpStatusCode.NotFound, resposta.StatusCode);
         }
 
+        /// <summary>C4 (30/11/2026): cliente pedindo PIX de cobranca de outra locadora (rota do cliente) recebe 404 e o provedor nao e chamado.</summary>
+        [Fact]
+        public async Task GerarPixDoCliente_CobrancaDeOutraLocadora_Devolve404ESemChamarOProvedor()
+        {
+            _fabrica.Pagamentos.CobrancasDeOutraLocadora.Add(IdPagamentoPendente);
+
+            HttpResponseMessage resposta = await _cliente.SendAsync(Requisicao(HttpMethod.Post, $"{RotaMeus}/{IdPagamentoPendente}/pix", TokenDoCliente(IdClienteDoTeste), null));
+
+            Assert.Equal(HttpStatusCode.NotFound, resposta.StatusCode);
+            Assert.Equal(MediaProblema, resposta.Content.Headers.ContentType?.MediaType);
+            Assert.Empty(_fabrica.PixGateway.Solicitacoes);
+        }
+
         [Fact]
         public async Task GerarPix_CobrancaPaga_Devolve409()
         {
@@ -462,6 +475,19 @@ namespace AutoVia.Tests.Api
             HttpResponseMessage resposta = await _cliente.SendAsync(Requisicao(HttpMethod.Post, $"{RotaMeus}/{IdPagamentoPendente}/pix", TokenFinanceiro(), null));
 
             Assert.Equal(HttpStatusCode.Forbidden, resposta.StatusCode);
+        }
+
+        /// <summary>C4 (30/11/2026): financeiro pedindo PIX de cobranca de outra locadora (rota da locadora) recebe 404 e o provedor nao e chamado.</summary>
+        [Fact]
+        public async Task GerarPixDaLocadora_CobrancaDeOutraLocadora_Devolve404ESemChamarOProvedor()
+        {
+            _fabrica.Pagamentos.CobrancasDeOutraLocadora.Add(IdPagamentoPendente);
+
+            HttpResponseMessage resposta = await _cliente.SendAsync(Requisicao(HttpMethod.Post, $"{RotaPagamentos}/{IdPagamentoPendente}/pix", TokenFinanceiro(), null));
+
+            Assert.Equal(HttpStatusCode.NotFound, resposta.StatusCode);
+            Assert.Equal(MediaProblema, resposta.Content.Headers.ContentType?.MediaType);
+            Assert.Empty(_fabrica.PixGateway.Solicitacoes);
         }
 
         [Fact]

@@ -1,5 +1,6 @@
 using AutoVia.Communication.CustomExceptions;
 using AutoVia.Communication.Enums;
+using AutoVia.Core.ServicesInterface;
 using AutoVia.Helpers;
 using AutoVia.Integrations.Communication.Base;
 using AutoVia.Integrations.Communication.Pix;
@@ -18,6 +19,12 @@ namespace AutoVia.Tests.Integrations.Pix
     {
         private const string TokenSecreto = "APP_USR-token-secreto-123";
         private const string Referencia = "PED-2026-0001";
+        private const string CpfDoPagador = "12345678901";
+        private const string EmailDoPagador = "maria@exemplo.com";
+        private const string MensagemComSegredosNaCriacao = "falha com " + TokenSecreto + " para o CPF " + CpfDoPagador + " e o e-mail " + EmailDoPagador;
+        private const string CpfPontuado = "123.456.789-01";
+        private const string EmailEmOutraCaixa = "MARIA@Exemplo.COM";
+        private const string EmailCodificado = "maria%40exemplo.com";
         private const string CorpoCriacaoValido = "{\"id\":123456789,\"status\":\"pending\",\"status_detail\":\"pending_waiting_transfer\",\"transaction_amount\":10.5,\"external_reference\":\"PED-2026-0001\",\"date_of_expiration\":\"2026-11-05T11:00:00.000-03:00\",\"point_of_interaction\":{\"transaction_data\":{\"qr_code\":\"00020126COPIA-E-COLA\",\"qr_code_base64\":\"iVBORw0KGgo=\",\"ticket_url\":\"https://www.mercadopago.com.br/ticket\"}}}";
 
         // ------------------------------------------------------------------
@@ -392,8 +399,184 @@ namespace AutoVia.Tests.Integrations.Pix
             IntegrationException excecao = await Assert.ThrowsAsync<IntegrationException>(() => provider.CriarAsync(CriarConfiguracao(), CriarSolicitacao(), 3600));
 
             Assert.Equal(ConstantsMessage.ErroPixCriarCobranca, excecao.Message);
-            Assert.IsType<InvalidOperationException>(excecao.InnerException);
+            Assert.NotNull(excecao.InnerException);
+            Assert.IsNotType<InvalidOperationException>(excecao.InnerException);
+            Assert.Contains(typeof(InvalidOperationException).FullName!, excecao.InnerException!.Message);
+            Assert.Contains("falha interna simulada", excecao.InnerException.Message);
             Assert.Contains(logService.Entries, entrada => entrada.Contains(ConstantsMessage.ErroPixCriarCobranca));
+        }
+
+        /// <summary>C3 (30/11/2026): na criacao, o log e o IntegrationException que sobe nao levam token, CPF nem e-mail.</summary>
+        [Fact]
+        public async Task CriarAsync_ExcecaoComSegredos_NaoVazaTokenCpfNemEmailNoLogNemNoErroQueSobe()
+        {
+            ComunicacaoRoteirizada comunicacao = new ComunicacaoRoteirizada();
+            comunicacao.ExcecaoLancada = new InvalidOperationException(MensagemComSegredosNaCriacao);
+            FakeLogService logService = new FakeLogService();
+            MercadoPagoPixProvider provider = CriarProvider(comunicacao, logService);
+
+            IntegrationException excecao = await Assert.ThrowsAsync<IntegrationException>(() => provider.CriarAsync(CriarConfiguracao(), CriarSolicitacao(), 3600));
+
+            AfirmarSegredosMascarados(excecao, logService, new[] { TokenSecreto, CpfDoPagador, EmailDoPagador });
+            Assert.Contains(typeof(InvalidOperationException).FullName!, excecao.InnerException!.Message);
+            Assert.Contains("falha com", excecao.InnerException.Message);
+        }
+
+        /// <summary>L1 (30/11/2026): a lista de valores sensiveis do pedido de criacao leva as variantes do CPF e do e-mail, e o token.</summary>
+        [Fact]
+        public void MontarValoresSensiveis_PedidoDeCriacao_TemAsVariantesDoCpfEDoEmail()
+        {
+            RequestInfo requisicao = MercadoPagoPixRequest.Criar(CriarConfiguracao(), TokenSecreto, CriarSolicitacao(), 3600, new DateTime(2026, 11, 30, 10, 0, 0));
+
+            Assert.Contains(CpfDoPagador, requisicao.SensitiveValues);
+            Assert.Contains("123.456.789-01", requisicao.SensitiveValues);
+            Assert.Contains("123456789-01", requisicao.SensitiveValues);
+            Assert.Contains("123.456.78901", requisicao.SensitiveValues);
+            Assert.Contains(EmailDoPagador, requisicao.SensitiveValues);
+            Assert.Contains(EmailCodificado, requisicao.SensitiveValues);
+            Assert.Contains(TokenSecreto, requisicao.SensitiveValues);
+        }
+
+        /// <summary>
+        /// L1 (30/11/2026): o log da resposta inesperada (RegistrarRespostaInesperada, que usa a lista do pedido) sai mascarado
+        /// quando o status ecoado pelo provedor traz o CPF pontuado, um CPF parcial ou o e-mail codificado em URL.
+        /// </summary>
+        [Theory]
+        [InlineData("123.456.789-01")]
+        [InlineData("123456789-01")]
+        [InlineData("123.456.78901")]
+        [InlineData("maria%40exemplo.com")]
+        public async Task RespostaSemReferencia_LogDoStatusSaiMascarado(string statusProvedor)
+        {
+            ComunicacaoRoteirizada comunicacao = new ComunicacaoRoteirizada();
+            comunicacao.Responder(200, "{\"id\":42,\"status\":\"" + statusProvedor + "\",\"transaction_amount\":10.5}");
+            FakeLogService logService = new FakeLogService();
+            MercadoPagoPixProvider provider = CriarProvider(comunicacao, logService);
+
+            await Assert.ThrowsAsync<IntegrationException>(() => provider.CriarAsync(CriarConfiguracao(), CriarSolicitacao(), 3600));
+
+            Assert.NotEmpty(logService.Entries);
+            Assert.DoesNotContain(logService.Entries, entrada => entrada.Contains(statusProvedor));
+            Assert.DoesNotContain(logService.Erros, entrada => entrada.Contains(statusProvedor));
+        }
+
+        /// <summary>L1/L2 (30/11/2026): CPF com pontuacao parcial (so o traco ou so os pontos) sai mascarado no log e no erro.</summary>
+        [Theory]
+        [InlineData("123456789-01")]
+        [InlineData("123.456.78901")]
+        public async Task CriarAsync_ExcecaoComCpfComPontuacaoParcial_NaoVazaNoLogNemNoErro(string cpfParcial)
+        {
+            ComunicacaoRoteirizada comunicacao = new ComunicacaoRoteirizada();
+            comunicacao.ExcecaoLancada = new InvalidOperationException("falha com " + cpfParcial);
+            FakeLogService logService = new FakeLogService();
+            MercadoPagoPixProvider provider = CriarProvider(comunicacao, logService);
+
+            IntegrationException excecao = await Assert.ThrowsAsync<IntegrationException>(() => provider.CriarAsync(CriarConfiguracao(), CriarSolicitacao(), 3600));
+
+            AfirmarSegredosMascarados(excecao, logService, new[] { cpfParcial });
+        }
+
+        /// <summary>Relogio que falha: a excecao sai da montagem da requisicao, antes de ela ser atribuida (C3 reforco, 30/11/2026).</summary>
+        private sealed class RelogioQueFalha : IRelogio
+        {
+            private readonly Exception _erro;
+
+            public RelogioQueFalha(Exception erro)
+            {
+                _erro = erro;
+            }
+
+            public DateTime Agora => throw _erro;
+        }
+
+        /// <summary>
+        /// C3 reforco (30/11/2026): o CPF pontuado, o e-mail em outra caixa e o e-mail codificado em URL nao saem no log nem no
+        /// IntegrationException que sobe. A mascara cobre as variantes do mesmo valor.
+        /// </summary>
+        [Fact]
+        public async Task CriarAsync_ExcecaoComVariantesDoCpfEDoEmail_NaoVazaNoLogNemNoErro()
+        {
+            ComunicacaoRoteirizada comunicacao = new ComunicacaoRoteirizada();
+            comunicacao.ExcecaoLancada = new InvalidOperationException("falha com " + CpfPontuado + ", " + CpfDoPagador + ", " + EmailEmOutraCaixa + " e " + EmailCodificado);
+            FakeLogService logService = new FakeLogService();
+            MercadoPagoPixProvider provider = CriarProvider(comunicacao, logService);
+
+            IntegrationException excecao = await Assert.ThrowsAsync<IntegrationException>(() => provider.CriarAsync(CriarConfiguracao(), CriarSolicitacao(), 3600));
+
+            AfirmarSegredosMascarados(excecao, logService, new[] { CpfPontuado, CpfDoPagador, EmailEmOutraCaixa, EmailCodificado, EmailDoPagador });
+            Assert.Contains(typeof(InvalidOperationException).FullName!, excecao.InnerException!.Message);
+        }
+
+        /// <summary>
+        /// C3 reforco (30/11/2026): a excecao lancada na montagem da requisicao (antes da atribuicao) sai mascarada, com o
+        /// token, o CPF, o e-mail e as variantes. Antes a lista ficava na requisicao, que nao existia nesse ponto.
+        /// </summary>
+        [Fact]
+        public async Task CriarAsync_FalhaNaMontagemDaRequisicao_SaiMascaradaComOsValoresProtegidos()
+        {
+            ComunicacaoRoteirizada comunicacao = new ComunicacaoRoteirizada();
+            FakeLogService logService = new FakeLogService();
+            string mensagem = "falha na montagem com " + TokenSecreto + ", " + CpfPontuado + ", " + EmailEmOutraCaixa + " e " + EmailCodificado;
+            MercadoPagoPixProvider provider = new MercadoPagoPixProvider(comunicacao, logService, new RelogioQueFalha(new InvalidOperationException(mensagem)));
+
+            IntegrationException excecao = await Assert.ThrowsAsync<IntegrationException>(() => provider.CriarAsync(CriarConfiguracao(), CriarSolicitacao(), 3600));
+
+            AfirmarSegredosMascarados(excecao, logService, new[] { TokenSecreto, CpfPontuado, CpfDoPagador, EmailEmOutraCaixa, EmailCodificado, EmailDoPagador });
+            Assert.Contains(typeof(InvalidOperationException).FullName!, excecao.InnerException!.Message);
+            Assert.Empty(comunicacao.Requisicoes);
+        }
+
+        /// <summary>C3 (30/11/2026): na consulta, o token nao sai no log nem no IntegrationException que sobe.</summary>
+        [Fact]
+        public async Task ConsultarAsync_ExcecaoComSegredos_NaoVazaOTokenNoLogNemNoErroQueSobe()
+        {
+            ComunicacaoRoteirizada comunicacao = new ComunicacaoRoteirizada();
+            comunicacao.ExcecaoLancada = new InvalidOperationException("falha com " + TokenSecreto + " na consulta");
+            FakeLogService logService = new FakeLogService();
+            MercadoPagoPixProvider provider = CriarProvider(comunicacao, logService);
+
+            IntegrationException excecao = await Assert.ThrowsAsync<IntegrationException>(() => provider.ConsultarAsync(CriarConfiguracao(), "42"));
+
+            AfirmarSegredosMascarados(excecao, logService, new[] { TokenSecreto });
+            Assert.Contains(typeof(InvalidOperationException).FullName!, excecao.InnerException!.Message);
+            Assert.Contains("na consulta", excecao.InnerException.Message);
+        }
+
+        /// <summary>C3 (30/11/2026): no cancelamento, o token nao sai no log nem no IntegrationException que sobe.</summary>
+        [Fact]
+        public async Task CancelarAsync_ExcecaoComSegredos_NaoVazaOTokenNoLogNemNoErroQueSobe()
+        {
+            ComunicacaoRoteirizada comunicacao = new ComunicacaoRoteirizada();
+            comunicacao.ExcecaoLancada = new InvalidOperationException("falha com " + TokenSecreto + " no cancelamento");
+            FakeLogService logService = new FakeLogService();
+            MercadoPagoPixProvider provider = CriarProvider(comunicacao, logService);
+
+            IntegrationException excecao = await Assert.ThrowsAsync<IntegrationException>(() => provider.CancelarAsync(CriarConfiguracao(), "42"));
+
+            AfirmarSegredosMascarados(excecao, logService, new[] { TokenSecreto });
+            Assert.Contains(typeof(InvalidOperationException).FullName!, excecao.InnerException!.Message);
+            Assert.Contains("no cancelamento", excecao.InnerException.Message);
+        }
+
+        /// <summary>
+        /// Confere que nenhum segredo aparece no log (mensagem e cadeia completa), no ToString do IntegrationException que sobe nem
+        /// no da excecao interna, e que a excecao interna e uma copia mascarada (nunca a crua).
+        /// </summary>
+        private static void AfirmarSegredosMascarados(IntegrationException excecao, FakeLogService logService, string[] segredos)
+        {
+            Assert.NotNull(excecao.InnerException);
+            Assert.IsNotType<InvalidOperationException>(excecao.InnerException);
+            Assert.Contains(ConstantsIntegration.Mascara, excecao.InnerException.Message);
+
+            foreach (string segredo in segredos)
+            {
+                Assert.DoesNotContain(segredo, excecao.ToString());
+                Assert.DoesNotContain(segredo, excecao.InnerException.ToString());
+                Assert.DoesNotContain(logService.Entries, entrada => entrada.Contains(segredo));
+                Assert.DoesNotContain(logService.Erros, entrada => entrada.Contains(segredo));
+            }
+
+            Assert.Contains(logService.Erros, entrada => entrada.Contains(excecao.Message));
         }
 
         // ------------------------------------------------------------------
@@ -633,6 +816,77 @@ namespace AutoVia.Tests.Integrations.Pix
 
             Assert.Equal(ConstantsMessage.ErroPixRespostaInesperada, excecao.Message);
             Assert.Contains(logService.Entries, entrada => entrada.Contains(ConstantsMessage.ErroPixRespostaInesperada));
+        }
+
+        /// <summary>C1 (30/11/2026): a data de expiracao que vai ao Mercado Pago sai do relogio do projeto (hora local do relogio, sem a hora real).</summary>
+        [Fact]
+        public async Task CriarAsync_DataDeExpiracaoDoPedido_SaiDoRelogioDoProjeto()
+        {
+            ComunicacaoRoteirizada comunicacao = new ComunicacaoRoteirizada();
+            comunicacao.Responder(201, CorpoCriacaoValido);
+            MercadoPagoPixProvider provider = new MercadoPagoPixProvider(comunicacao, new FakeLogService(), new FakeRelogio(new DateTime(2030, 1, 1, 10, 0, 0)));
+
+            await provider.CriarAsync(CriarConfiguracao(), CriarSolicitacao(), 3600);
+
+            MercadoPagoCriarPagamentoRequest corpo = Assert.IsType<MercadoPagoCriarPagamentoRequest>(comunicacao.Requisicoes[0].Body);
+            Assert.Contains("2030-01-01T11:00:00.000", corpo.DateOfExpiration);
+        }
+
+        /// <summary>C3 (30/11/2026): excecao do provedor com token, CPF e e-mail. Criar e a unica chamada com CPF e e-mail do pagador.</summary>
+        [Fact]
+        public async Task CriarAsync_ExcecaoComSegredos_LogENaoLevamTokenCpfNemEmail()
+        {
+            ComunicacaoRoteirizada comunicacao = new ComunicacaoRoteirizada { ExcecaoLancada = new InvalidOperationException(MensagemComSegredosNaCriacao) };
+            FakeLogService logService = new FakeLogService();
+            MercadoPagoPixProvider provider = CriarProvider(comunicacao, logService);
+
+            IntegrationException excecao = await Assert.ThrowsAsync<IntegrationException>(() => provider.CriarAsync(CriarConfiguracao(), CriarSolicitacao(), 3600));
+
+            AfirmarSemSegredos(logService, TokenSecreto, CpfDoPagador, EmailDoPagador);
+        }
+
+        /// <summary>C3 (30/11/2026): a consulta nao leva CPF nem e-mail; o token nao pode sair no log nem na excecao que sobe.</summary>
+        [Fact]
+        public async Task ConsultarAsync_ExcecaoComToken_LogENaoLevaOToken()
+        {
+            ComunicacaoRoteirizada comunicacao = new ComunicacaoRoteirizada { ExcecaoLancada = new InvalidOperationException("falha com " + TokenSecreto) };
+            FakeLogService logService = new FakeLogService();
+            MercadoPagoPixProvider provider = CriarProvider(comunicacao, logService);
+
+            IntegrationException excecao = await Assert.ThrowsAsync<IntegrationException>(() => provider.ConsultarAsync(CriarConfiguracao(), "42"));
+
+            AfirmarSemSegredos(logService, TokenSecreto);
+        }
+
+        /// <summary>C3 (30/11/2026): o cancelamento tambem mascara o token no log e na excecao que sobe.</summary>
+        [Fact]
+        public async Task CancelarAsync_ExcecaoComToken_LogENaoLevaOToken()
+        {
+            ComunicacaoRoteirizada comunicacao = new ComunicacaoRoteirizada { ExcecaoLancada = new InvalidOperationException("falha com " + TokenSecreto) };
+            FakeLogService logService = new FakeLogService();
+            MercadoPagoPixProvider provider = CriarProvider(comunicacao, logService);
+
+            IntegrationException excecao = await Assert.ThrowsAsync<IntegrationException>(() => provider.CancelarAsync(CriarConfiguracao(), "42"));
+
+            AfirmarSemSegredos(logService, TokenSecreto);
+        }
+
+        /// <summary>Confere que nenhum dos segredos aparece no log (mensagem e excecao gravada), e que o log foi mascarado. A excecao que sobe mantem a original por dentro (teste de InnerException).</summary>
+        private static void AfirmarSemSegredos(FakeLogService logService, params string[] segredos)
+        {
+            List<string> textos = new List<string>(logService.Entries);
+            textos.AddRange(logService.Erros);
+
+            foreach (string texto in textos)
+            {
+                foreach (string segredo in segredos)
+                {
+                    Assert.DoesNotContain(segredo, texto);
+                }
+            }
+
+            Assert.Single(logService.Erros);
+            Assert.Contains(ConstantsIntegration.Mascara, logService.Erros[0]);
         }
 
         [Fact]

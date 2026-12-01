@@ -23,25 +23,40 @@ namespace AutoVia.Integrations.Services.Pix
     {
         private readonly IComunicacaoService _comunicacao;
         private readonly ILogService _logService;
+        private readonly IRelogio _relogio;
 
+        /// <summary>Provedor com o relogio padrao (hora local do servidor), para quem nao informa o relogio do projeto.</summary>
         public MercadoPagoPixProvider(IComunicacaoService comunicacao, ILogService logService)
+            : this(comunicacao, logService, new RelogioPadraoPix())
+        {
+        }
+
+        /// <summary>Provedor com o relogio do projeto (IRelogio): a hora que vai no pedido ao Mercado Pago sai dele.</summary>
+        public MercadoPagoPixProvider(IComunicacaoService comunicacao, ILogService logService, IRelogio relogio)
         {
             _comunicacao = comunicacao;
             _logService = logService;
+            _relogio = relogio;
         }
 
         public string Nome => ConstantsPix.ProvedorMercadoPago;
 
         public async Task<PixCobrancaResultado> CriarAsync(ConfiguracaoIntegracao configuracao, PixCobrancaSolicitacao solicitacao, int expiracaoSegundos, CancellationToken cancellationToken = default)
         {
+            // Fora do try: o catch precisa dos valores protegidos para mascarar o log, mesmo que a requisicao nao seja montada.
+            RequestInfo? requisicao = null;
+            List<string> valoresProtegidos = new List<string>();
+
             try
             {
+                valoresProtegidos = MercadoPagoPixRequest.MontarValoresSensiveis(configuracao, null, solicitacao.Pagador);
                 string accessToken = configuracao.GetRequired(ConstantsPix.ChaveAccessToken);
+                valoresProtegidos = MercadoPagoPixRequest.MontarValoresSensiveis(configuracao, accessToken, solicitacao.Pagador);
 
                 // Piso de 30 minutos no Mercado Pago, com folga de 60 s para o relogio do provedor (D1 e O-1 de 30/11/2026).
                 // Expiracao maior que o piso segue como configurada.
                 int expiracaoEnviada = Math.Max(expiracaoSegundos, ConstantsPix.MercadoPagoExpiracaoMinimaSegundos + ConstantsPix.MercadoPagoFolgaExpiracaoSegundos);
-                RequestInfo requisicao = MercadoPagoPixRequest.Criar(configuracao, accessToken, solicitacao, expiracaoEnviada, DateTime.Now);
+                requisicao = MercadoPagoPixRequest.Criar(configuracao, accessToken, solicitacao, expiracaoEnviada, _relogio.Agora);
 
                 RequestResponse<MercadoPagoPaymentResponse> resposta = await _comunicacao.SendAsync<MercadoPagoPaymentResponse>(requisicao, cancellationToken);
                 MercadoPagoPaymentResponse pagamento = ObterPagamento(resposta, requisicao, configuracao.Codigo, null);
@@ -80,17 +95,24 @@ namespace AutoVia.Integrations.Services.Pix
             }
             catch (Exception ex)
             {
-                _logService.Write(ex, ConstantsMessage.ErroPixCriarCobranca, GetType().ToString());
-                throw new IntegrationException(configuracao.Codigo, ConstantsMessage.ErroPixCriarCobranca, ex);
+                Exception mascarada = SensitiveDataMasker.MaskException(ex, valoresProtegidos);
+                _logService.Write(mascarada, ConstantsMessage.ErroPixCriarCobranca, GetType().ToString());
+                throw new IntegrationException(configuracao.Codigo, ConstantsMessage.ErroPixCriarCobranca, mascarada);
             }
         }
 
         public async Task<PixCobrancaResultado> ConsultarAsync(ConfiguracaoIntegracao configuracao, string identificadorProvedor, CancellationToken cancellationToken = default)
         {
+            // Fora do try: o catch precisa dos valores protegidos para mascarar o log, mesmo que a requisicao nao seja montada.
+            RequestInfo? requisicao = null;
+            List<string> valoresProtegidos = new List<string>();
+
             try
             {
+                valoresProtegidos = MercadoPagoPixRequest.MontarValoresSensiveis(configuracao, null, null);
                 string accessToken = configuracao.GetRequired(ConstantsPix.ChaveAccessToken);
-                RequestInfo requisicao = MercadoPagoPixRequest.Consultar(configuracao, accessToken, identificadorProvedor);
+                valoresProtegidos = MercadoPagoPixRequest.MontarValoresSensiveis(configuracao, accessToken, null);
+                requisicao = MercadoPagoPixRequest.Consultar(configuracao, accessToken, identificadorProvedor);
 
                 RequestResponse<MercadoPagoPaymentResponse> resposta = await _comunicacao.SendAsync<MercadoPagoPaymentResponse>(requisicao, cancellationToken);
                 MercadoPagoPaymentResponse pagamento = ObterPagamento(resposta, requisicao, configuracao.Codigo, identificadorProvedor);
@@ -115,17 +137,24 @@ namespace AutoVia.Integrations.Services.Pix
             }
             catch (Exception ex)
             {
-                _logService.Write(ex, ConstantsMessage.ErroPixConsultarCobranca, GetType().ToString());
-                throw new IntegrationException(configuracao.Codigo, ConstantsMessage.ErroPixConsultarCobranca, ex);
+                Exception mascarada = SensitiveDataMasker.MaskException(ex, valoresProtegidos);
+                _logService.Write(mascarada, ConstantsMessage.ErroPixConsultarCobranca, GetType().ToString());
+                throw new IntegrationException(configuracao.Codigo, ConstantsMessage.ErroPixConsultarCobranca, mascarada);
             }
         }
 
         public async Task<PixCobrancaResultado> CancelarAsync(ConfiguracaoIntegracao configuracao, string identificadorProvedor, CancellationToken cancellationToken = default)
         {
+            // Fora do try: o catch precisa dos valores protegidos para mascarar o log, mesmo que a requisicao nao seja montada.
+            RequestInfo? requisicao = null;
+            List<string> valoresProtegidos = new List<string>();
+
             try
             {
+                valoresProtegidos = MercadoPagoPixRequest.MontarValoresSensiveis(configuracao, null, null);
                 string accessToken = configuracao.GetRequired(ConstantsPix.ChaveAccessToken);
-                RequestInfo requisicao = MercadoPagoPixRequest.Cancelar(configuracao, accessToken, identificadorProvedor);
+                valoresProtegidos = MercadoPagoPixRequest.MontarValoresSensiveis(configuracao, accessToken, null);
+                requisicao = MercadoPagoPixRequest.Cancelar(configuracao, accessToken, identificadorProvedor);
 
                 RequestResponse<MercadoPagoPaymentResponse> resposta = await _comunicacao.SendAsync<MercadoPagoPaymentResponse>(requisicao, cancellationToken);
                 MercadoPagoPaymentResponse pagamento = ObterPagamento(resposta, requisicao, configuracao.Codigo, identificadorProvedor);
@@ -150,8 +179,9 @@ namespace AutoVia.Integrations.Services.Pix
             }
             catch (Exception ex)
             {
-                _logService.Write(ex, ConstantsMessage.ErroPixCancelarCobranca, GetType().ToString());
-                throw new IntegrationException(configuracao.Codigo, ConstantsMessage.ErroPixCancelarCobranca, ex);
+                Exception mascarada = SensitiveDataMasker.MaskException(ex, valoresProtegidos);
+                _logService.Write(mascarada, ConstantsMessage.ErroPixCancelarCobranca, GetType().ToString());
+                throw new IntegrationException(configuracao.Codigo, ConstantsMessage.ErroPixCancelarCobranca, mascarada);
             }
         }
 

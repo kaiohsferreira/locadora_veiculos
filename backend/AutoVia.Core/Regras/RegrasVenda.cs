@@ -1,5 +1,6 @@
 using AutoVia.Communication.Enums;
 using AutoVia.Helpers;
+using System;
 
 namespace AutoVia.Core.Regras
 {
@@ -62,6 +63,22 @@ namespace AutoVia.Core.Regras
         public static bool LocacaoEmAndamento(StatusLocacao status)
         {
             return StatusLocacoesEmAndamento().Contains(status);
+        }
+
+        /// <summary>
+        /// Nota fiscal como fica gravada (Z6, 30/11/2026): apara as bordas, junta os espacos internos repetidos e passa a maiusculas
+        /// invariantes. Nulo quando nao sobra nada (nota vazia ou so com espacos). Sem indice e sem migration.
+        /// </summary>
+        public static string? NormalizarNotaFiscal(string? numeroNotaFiscal)
+        {
+            if (string.IsNullOrWhiteSpace(numeroNotaFiscal))
+            {
+                return null;
+            }
+
+            string[] partes = numeroNotaFiscal.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+
+            return string.Join(" ", partes).ToUpperInvariant();
         }
 
         /// <summary>O estágio da documentação só avança um passo: PENDENTE → EM_TRANSFERENCIA → CONCLUIDA.</summary>

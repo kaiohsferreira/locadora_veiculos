@@ -15,9 +15,10 @@ namespace AutoVia.Core.Regras
     public static class RegrasBaixaAutomaticaPix
     {
         /// <summary>
-        /// Classifica a referencia do provedor. CAUCAO-RES-n: CAUCAO, sem id. PAG-{id} com ate 9 digitos e, opcionalmente, o
-        /// sufixo de validade de 14 digitos (-yyyyMMddHHmmss): PIX_NOSSO, com o id extraido. Qualquer outra coisa, inclusive
-        /// vazia, nula ou com quebra de linha no fim: OUTRA, com id zero.
+        /// Classifica a referencia do provedor. CAUCAO-RES-n: CAUCAO, sem id. PAG-{id} com ate 9 digitos e, opcionalmente, um
+        /// dos sufixos: validade de 14 digitos (-yyyyMMddHHmmss) ou -C{identificador} (PIX recuperado, C2): PIX_NOSSO, com o id
+        /// extraido. Qualquer outra coisa, inclusive vazia, nula, acima de 64 caracteres ou com quebra de linha no fim: OUTRA,
+        /// com id zero.
         /// </summary>
         public static ReferenciaDoAviso ClassificarReferencia(string? referencia, out int idPagamento)
         {
@@ -31,6 +32,11 @@ namespace AutoVia.Core.Regras
             if (referencia.StartsWith(ConstantsValues.CaucaoPrefixoReferencia, StringComparison.Ordinal))
             {
                 return ReferenciaDoAviso.CAUCAO;
+            }
+
+            if (referencia.Length > ConstantsValues.TamanhoMaximoReferenciaPix)
+            {
+                return ReferenciaDoAviso.OUTRA;
             }
 
             Match casamento = Regex.Match(referencia, ConstantsValues.PadraoReferenciaPixNosso);

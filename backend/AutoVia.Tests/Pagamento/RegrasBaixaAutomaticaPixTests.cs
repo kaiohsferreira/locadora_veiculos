@@ -321,5 +321,96 @@ namespace AutoVia.Tests.Cobranca
             Assert.Equal(ReferenciaDoAviso.OUTRA, tipo);
             Assert.Equal(0, idPagamento);
         }
+
+        // --- Referencia do PIX recuperado (C2, PAG-{id}-C{identificador}; ida e volta com RegrasPagamento) ---
+
+        [Theory]
+        [InlineData(12, "123456789", "PAG-12-C123456789")]
+        [InlineData(12, "FAKE-3f9a1c", "PAG-12-CFAKE-3f9a1c")]
+        public void ReferenciaDoPixCancelado_IdaEVolta_ReconheceOIdDaCobranca(int idPagamento, string identificador, string referenciaEsperada)
+        {
+            string? referencia = RegrasPagamento.ReferenciaDoPixCancelado(idPagamento, identificador);
+
+            Assert.Equal(referenciaEsperada, referencia);
+
+            ReferenciaDoAviso tipo = RegrasBaixaAutomaticaPix.ClassificarReferencia(referencia, out int idReconhecido);
+
+            Assert.Equal(ReferenciaDoAviso.PIX_NOSSO, tipo);
+            Assert.Equal(idPagamento, idReconhecido);
+        }
+
+        [Theory]
+        [InlineData("PAG-12-C")]
+        [InlineData("PAG-12-C12 3")]
+        [InlineData("PAG-12-C12.3")]
+        [InlineData("PAG-12-C12/3")]
+        [InlineData("PAG-12-C12+3")]
+        [InlineData("PAG-12-C123\n")]
+        [InlineData("PAG-12-20261130101500-C123")]
+        public void ClassificarReferencia_SufixoCInvalido_E_Outra(string referencia)
+        {
+            ReferenciaDoAviso tipo = RegrasBaixaAutomaticaPix.ClassificarReferencia(referencia, out int idPagamento);
+
+            Assert.Equal(ReferenciaDoAviso.OUTRA, tipo);
+            Assert.Equal(0, idPagamento);
+        }
+
+        /// <summary>
+        /// Limite de 64 caracteres: "PAG-12-C" tem 8; com 56 no identificador a referencia tem 64 (cabe). Com 9 digitos no id,
+        /// "PAG-123456789-C" tem 15: 49 cabem; 50 passam do limite, e so a conferencia do tamanho os pega (o padrao aceita ate 56).
+        /// </summary>
+        [Fact]
+        public void ClassificarReferencia_SufixoCNoLimiteDe64_CabeEAcimaNaoCabe()
+        {
+            string noLimite = "PAG-12-C" + new string('A', 56);
+            string acimaDoLimite = "PAG-12-C" + new string('A', 57);
+            string nove = "PAG-123456789-C" + new string('A', 49);
+            string noveAcima = "PAG-123456789-C" + new string('A', 50);
+
+            Assert.Equal(64, noLimite.Length);
+            Assert.Equal(64, nove.Length);
+            Assert.Equal(65, noveAcima.Length);
+
+            Assert.Equal(ReferenciaDoAviso.PIX_NOSSO, RegrasBaixaAutomaticaPix.ClassificarReferencia(noLimite, out int idNoLimite));
+            Assert.Equal(12, idNoLimite);
+            Assert.Equal(ReferenciaDoAviso.OUTRA, RegrasBaixaAutomaticaPix.ClassificarReferencia(acimaDoLimite, out int idAcima));
+            Assert.Equal(0, idAcima);
+            Assert.Equal(ReferenciaDoAviso.PIX_NOSSO, RegrasBaixaAutomaticaPix.ClassificarReferencia(nove, out int idNove));
+            Assert.Equal(123456789, idNove);
+            Assert.Equal(ReferenciaDoAviso.OUTRA, RegrasBaixaAutomaticaPix.ClassificarReferencia(noveAcima, out int idNoveAcima));
+            Assert.Equal(0, idNoveAcima);
+        }
+
+        /// <summary>
+        /// Amarra os dois lados: toda referencia que RegrasPagamento sabe gerar (sem validade, com validade anterior e PIX
+        /// recuperado) e reconhecida pelo padrao do aviso, com o id da cobranca. Se um lado mudar sem o outro, este teste cai.
+        /// </summary>
+        [Fact]
+        public void ReferenciasGeradasPelaRegra_TodasSaoReconhecidasPeloPadraoDoAviso()
+        {
+            int[] idsPagamento = { 1, 7, 12, 999999999 };
+            string[] identificadores = { "123456789", "FAKE-3f9a1c", "ab_c-9" };
+            DateTime validadeAnterior = new DateTime(2026, 11, 30, 10, 15, 0);
+
+            foreach (int idPagamento in idsPagamento)
+            {
+                string referenciaSemValidade = RegrasPagamento.ReferenciaDaCobranca(idPagamento, null);
+                string referenciaComValidade = RegrasPagamento.ReferenciaDaCobranca(idPagamento, validadeAnterior);
+
+                Assert.Equal(ReferenciaDoAviso.PIX_NOSSO, RegrasBaixaAutomaticaPix.ClassificarReferencia(referenciaSemValidade, out int idSemValidade));
+                Assert.Equal(idPagamento, idSemValidade);
+                Assert.Equal(ReferenciaDoAviso.PIX_NOSSO, RegrasBaixaAutomaticaPix.ClassificarReferencia(referenciaComValidade, out int idComValidade));
+                Assert.Equal(idPagamento, idComValidade);
+
+                foreach (string identificador in identificadores)
+                {
+                    string? referenciaRecuperada = RegrasPagamento.ReferenciaDoPixCancelado(idPagamento, identificador);
+
+                    Assert.NotNull(referenciaRecuperada);
+                    Assert.Equal(ReferenciaDoAviso.PIX_NOSSO, RegrasBaixaAutomaticaPix.ClassificarReferencia(referenciaRecuperada, out int idRecuperado));
+                    Assert.Equal(idPagamento, idRecuperado);
+                }
+            }
+        }
     }
 }

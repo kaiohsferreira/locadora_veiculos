@@ -211,11 +211,57 @@ namespace AutoVia.Tests.Vendas
             Assert.Equal(ConstantsMessage.ErroPropostaNaoEncontrada, erro.Message);
         }
 
+        [Fact]
+        public async Task Criar_VeiculoForaDoCatalogo_Devolve404_RegistraNoLog()
+        {
+            Cenario cenario = new Cenario(IdCliente);
+            Veiculo veiculo = cenario.SemearVeiculo(80000m, StatusVeiculo.MANUTENCAO);
+            cenario.Armazenamento.Semear(IdCliente, IdEmpresa, StatusCadastroCliente.APROVADO);
+
+            await Assert.ThrowsAsync<NotFoundException>(() => cenario.Servico.CriarAsync(IdCliente, new PropostaCompraVO { IdVeiculo = veiculo.IdVeiculo, ValorEntrada = 0m, NumeroParcelas = 12 }));
+
+            Assert.Contains(cenario.Log.Erros, erro => erro.Contains(ConstantsMessage.ErroRegistrarProposta, StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public async Task Criar_ComCadastroRecusado_Devolve409_RegistraNoLog()
+        {
+            Cenario cenario = new Cenario(IdCliente);
+            Veiculo veiculo = cenario.SemearVeiculo(80000m, StatusVeiculo.DISPONIVEL);
+            cenario.Armazenamento.Semear(IdCliente, IdEmpresa, StatusCadastroCliente.RECUSADO);
+
+            await Assert.ThrowsAsync<BusinessException>(() => cenario.Servico.CriarAsync(IdCliente, new PropostaCompraVO { IdVeiculo = veiculo.IdVeiculo, ValorEntrada = 20000m, NumeroParcelas = 12 }));
+
+            Assert.Contains(cenario.Log.Erros, erro => erro.Contains(ConstantsMessage.ErroRegistrarProposta, StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public async Task GetById_DeOutroCliente_Devolve404_RegistraNoLog()
+        {
+            Cenario cenario = new Cenario(OutroCliente);
+
+            await Assert.ThrowsAsync<NotFoundException>(() => cenario.Servico.GetByIdAsync(int.MaxValue, OutroCliente));
+
+            Assert.Contains(cenario.Log.Erros, erro => erro.Contains(ConstantsMessage.ErroBuscarProposta, StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public async Task Simular_VeiculoForaDoCatalogo_Devolve404_RegistraNoLog()
+        {
+            Cenario cenario = new Cenario(IdCliente);
+            Veiculo veiculo = cenario.SemearVeiculo(80000m, StatusVeiculo.MANUTENCAO);
+
+            await Assert.ThrowsAsync<NotFoundException>(() => cenario.Servico.SimularAsync(veiculo.IdVeiculo, new SimulacaoParcelamentoVO { ValorEntrada = 0m, NumeroParcelas = 12 }));
+
+            Assert.Contains(cenario.Log.Erros, erro => erro.Contains(ConstantsMessage.ErroPropostaBuscarVeiculo, StringComparison.Ordinal));
+        }
+
         private sealed class Cenario
         {
             public Cenario(int idClienteDoContexto)
             {
                 FakeLogService log = new FakeLogService();
+                Log = log;
                 IMapper mapper = new MapperConfiguration(opcoes => opcoes.AddProfile<PropostaCompraProfile>(), NullLoggerFactory.Instance).CreateMapper();
 
                 Veiculos = new FakeVeiculoRepository();
@@ -230,6 +276,8 @@ namespace AutoVia.Tests.Vendas
 
                 Servico = new PropostaCompraService(Veiculos, Propostas, clienteLocadora, mapper, log);
             }
+
+            public FakeLogService Log { get; }
 
             public FakeVeiculoRepository Veiculos { get; }
 

@@ -44,7 +44,7 @@ namespace AutoVia.Infrastructure.Services
         {
             try
             {
-                string? notaFiscal = string.IsNullOrWhiteSpace(vendaVO.NumeroNotaFiscal) ? null : vendaVO.NumeroNotaFiscal.Trim();
+                string? notaFiscal = RegrasVenda.NormalizarNotaFiscal(vendaVO.NumeroNotaFiscal);
 
                 EfetivacaoVendaPedido pedido = new EfetivacaoVendaPedido(
                     vendaVO.IdPropostaCompra,

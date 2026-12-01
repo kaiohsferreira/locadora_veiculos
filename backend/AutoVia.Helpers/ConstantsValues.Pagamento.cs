@@ -18,6 +18,12 @@ namespace AutoVia.Helpers
         /// <summary>Sufixo da referencia de recuperacao: PAG-{id}-{validade anterior no formato abaixo}.</summary>
         public const string PixFormatoSufixoReferencia = "yyyyMMddHHmmss";
 
+        /// <summary>Sufixo da referencia de recuperacao do PIX cancelado sem validade (C2, 30/11/2026): PAG-{id}-C{identificador do PIX cancelado}.</summary>
+        public const string PixSufixoReferenciaCancelado = "-C";
+
+        /// <summary>Tamanho maximo da referencia enviada ao provedor (mesmo limite de ConstantsPix.ReferenciaTamanhoMaximo, que a camada de integracao usa).</summary>
+        public const int TamanhoMaximoReferenciaPix = 64;
+
         /// <summary>Validade do PIX mostrada na resposta (dd/MM/yyyy HH:mm:ss).</summary>
         public const string PixFormatoExpiraEm = "dd/MM/yyyy HH:mm:ss";
 

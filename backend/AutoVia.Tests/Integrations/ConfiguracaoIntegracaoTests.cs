@@ -72,6 +72,20 @@ namespace AutoVia.Tests.Integrations
         }
 
         [Fact]
+        public void SensitiveDataMasker_ValorMenorContidoNoMaiorNaoDeixaPedacoDoMaior()
+        {
+            const string cpfProtegido = "12345678909";
+            const string textoProtegido = "12345678909-SEGREDO";
+            string log = "erro ao enviar " + textoProtegido + " para o provedor";
+
+            string mascarado = SensitiveDataMasker.Mask(log, new[] { cpfProtegido, textoProtegido });
+
+            Assert.DoesNotContain("SEGREDO", mascarado);
+            Assert.DoesNotContain(cpfProtegido, mascarado);
+            Assert.Contains(ConstantsIntegration.Mascara, mascarado);
+        }
+
+        [Fact]
         public void SensitiveDataMasker_MascaraValorProtegidoNoTextoDeLog()
         {
             string log = $"POST https://sandbox.exemplo.com.br/oauth?secret={Segredo}";

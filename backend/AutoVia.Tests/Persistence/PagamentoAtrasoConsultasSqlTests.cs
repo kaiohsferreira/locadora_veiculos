@@ -4,6 +4,8 @@ using AutoVia.Infrastructure.Repositories;
 using AutoVia.Infrastructure.Services;
 using AutoVia.Tests.Fakes;
 using Microsoft.EntityFrameworkCore;
+using System.Text.RegularExpressions;
+using Xunit;
 
 namespace AutoVia.Tests.Persistence
 {
@@ -58,6 +60,21 @@ namespace AutoVia.Tests.Persistence
             string sql = repositorio.ConsultaAtrasosVencidos(HojeDoTeste).ToQueryString();
 
             Assert.Contains(FiltroEmpresa, sql);
+        }
+
+        /// <summary>C6 (30/11/2026): a rotina so alcanca cobranca de origem ativa: a locacao e a venda entram na consulta, cada uma sem desativado.</summary>
+        [Fact]
+        public void ConsultaAtrasosVencidos_SoDeOrigemAtiva_ConfereLocacaoEVendaNaoDesativadas()
+        {
+            using AutoViaDbContext db = CriarDbComContextoDeFuncionario(EmpresaDoTeste);
+            PagamentoRepository repositorio = new PagamentoRepository(db, new FakeLogService());
+
+            string sql = repositorio.ConsultaAtrasosVencidos(HojeDoTeste).SemEscopoEmpresa().ToQueryString();
+
+            // "locacao" e "venda" tambem aparecem em id_locacao e id_venda: so a junção com as tabelas prova o predicado da origem.
+            Assert.Matches(@"JOIN\s+""?locacao""?\s", sql);
+            Assert.Matches(@"JOIN\s+""?venda""?\s", sql);
+            Assert.True(Regex.Matches(sql, DisabledAtNulo).Count >= 3, "A origem ativa precisa conferir disabled_at nulo da locacao e da venda, alem da cobranca.");
         }
 
         [Fact]

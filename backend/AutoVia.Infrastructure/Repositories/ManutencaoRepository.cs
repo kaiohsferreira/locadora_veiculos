@@ -10,6 +10,7 @@ using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Npgsql;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -192,6 +193,12 @@ namespace AutoVia.Infrastructure.Repositories
                 {
                     await transacao.DisposeAsync();
                 }
+            }
+            catch (DbUpdateException ex) when (EhViolacaoDoPeriodo(ex))
+            {
+                // C5 (30/11/2026): o banco barrou o periodo (CHECK ck_manutencao_periodo) sem o codigo ter barrado antes. Vira o 400 de campo.
+                _logService.Write(ex, ConstantsMessage.ErroEncerrarManutencao, GetType().ToString());
+                throw CriarRecusaDeCampo(ConstantsValues.CampoDataSaidaManutencao, ConstantsMessage.ErroManutencaoDataSaidaAnterior);
             }
             catch (Exception ex)
             {
@@ -631,6 +638,17 @@ namespace AutoVia.Infrastructure.Repositories
                 _logService.Write(ex, ConstantsMessage.ErroListarAlertasRevisao, GetType().ToString());
                 throw;
             }
+        }
+
+        /// <summary>
+        /// Recusa do banco pela CHECK do periodo da manutencao: SQLSTATE 23514 com o nome ck_manutencao_periodo (C5, 30/11/2026).
+        /// Qualquer outra violacao continua sendo erro de banco.
+        /// </summary>
+        internal static bool EhViolacaoDoPeriodo(DbUpdateException ex)
+        {
+            return ex.InnerException is PostgresException postgres
+                && postgres.SqlState == PostgresErrorCodes.CheckViolation
+                && postgres.ConstraintName == ConstantsValues.RestricaoPeriodoManutencao;
         }
 
         /// <summary>Monta a excecao de validacao de um campo (400), com a mensagem da regra.</summary>

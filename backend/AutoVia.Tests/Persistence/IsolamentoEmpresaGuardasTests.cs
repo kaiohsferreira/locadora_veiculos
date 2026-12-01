@@ -87,7 +87,8 @@ namespace AutoVia.Tests.Persistence
         /// ClienteLocadoraConsultasSqlTests; a tabela cliente nao tem filtro Empresa, e as demais consultas do repositorio seguem pelo DbSet).
         /// PropostaCompraRepository (propostas do proprio cliente, P6-BE-02, com a posse pelo cliente do contexto; SQL provado em
         /// PropostaCompraConsultasSqlTests).
-        /// VendaRepository (efetivacao da venda, P6-BE-03, M2: dois pontos de SQL bruto na efetivacao. A trava do veiculo pelo
+        /// VendaRepository (efetivacao da venda, P6-BE-03, M2: dois pontos de SQL bruto na efetivacao, mais o terceiro do D2 de 30/11/2026, a
+        /// espera maxima da trava (SET LOCAL de constante). A trava do veiculo pelo
         /// id da locadora do contexto, com o filtro "Empresa" LIGADO, e a trava da locadora pelo id do contexto, sem filtro,
         /// porque a tabela da locadora nao tem filtro global; SQL provado em VendaConsultasSqlTests).
         /// </summary>
@@ -118,8 +119,9 @@ namespace AutoVia.Tests.Persistence
             ["AutoVia.Infrastructure/Repositories/VeiculoRepository.Status.cs"] = 1,
             // Efetivacao da venda (P6-BE-03, M2): trava FOR UPDATE do veiculo (SQL da troca de status, id da locadora do contexto
             // por parametro, filtro ligado) e trava FOR NO KEY UPDATE da locadora (id do contexto por parametro, sem filtro, a tabela
-            // nao tem filtro global); SQL provado em VendaConsultasSqlTests.
-            ["AutoVia.Infrastructure/Repositories/VendaRepository.cs"] = 2
+            // nao tem filtro global); SQL provado em VendaConsultasSqlTests. Z5 de 30/11/2026 (D2): a espera maxima da trava e um
+            // SET LOCAL de constante, sem dado de usuario, na mesma efetivacao (terceiro ponto, aprovado pelo Kaio).
+            ["AutoVia.Infrastructure/Repositories/VendaRepository.cs"] = 3
         };
 
         /// <summary>Sobe a partir da pasta do teste ate achar o AutoVia.sln (raiz do backend).</summary>

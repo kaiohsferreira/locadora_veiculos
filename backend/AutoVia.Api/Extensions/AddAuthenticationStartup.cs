@@ -160,6 +160,14 @@ namespace AutoVia.Api.Extensions
                     policy.AddRequirements(new RequisitoLeituraVendas());
                 });
 
+                // Sinistros e leitura das apolices (Z7, 30/11/2026): ADMINISTRATIVO, GESTOR_FROTA ou ADMINISTRADOR da locadora do contexto.
+                options.AddPolicy(ConstantsValues.PoliticaAcessoSeguros, policy =>
+                {
+                    policy.RequireAuthenticatedUser();
+                    policy.RequireRole(nameof(PerfilUsuario.FUNCIONARIO));
+                    policy.AddRequirements(new RequisitoAcessoSeguros());
+                });
+
                 // Rota sem nenhuma declaracao exige usuario autenticado (o teste de guarda AutorizacaoRotasTests reprova rota sem declaracao).
                 options.FallbackPolicy = new AuthorizationPolicyBuilder()
                     .RequireAuthenticatedUser()
@@ -180,6 +188,7 @@ namespace AutoVia.Api.Extensions
             services.AddScoped<IAuthorizationHandler, AutorizacaoContratoLocacaoHandler>();
             services.AddScoped<IAuthorizationHandler, AutorizacaoOperadorVendasHandler>();
             services.AddScoped<IAuthorizationHandler, AutorizacaoLeituraVendasHandler>();
+            services.AddScoped<IAuthorizationHandler, AutorizacaoAcessoSegurosHandler>();
 
             return services;
         }

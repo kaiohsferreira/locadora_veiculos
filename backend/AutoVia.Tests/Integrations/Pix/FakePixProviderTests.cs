@@ -50,6 +50,15 @@ namespace AutoVia.Tests.Integrations.Pix
             return new FakePixProvider(store, new GoogleProvaDeTeste.AmbienteFalso(ambiente ?? Environments.Development), configuracao, new FakeLogService());
         }
 
+        /// <summary>Provedor com o relogio do projeto (IRelogio) informado, para o teste avancar a hora.</summary>
+        private static FakePixProvider CriarProviderComRelogio(PixFakeStore store, FakeRelogio relogio)
+        {
+            Dictionary<string, string?> valores = new Dictionary<string, string?> { { ConstantsPix.ChavePermitirProvedorFake, "true" } };
+            IConfiguration configuracao = new ConfigurationBuilder().AddInMemoryCollection(valores).Build();
+
+            return new FakePixProvider(store, new GoogleProvaDeTeste.AmbienteFalso(Environments.Development), configuracao, new FakeLogService(), relogio);
+        }
+
         private static int LerInteiroBigEndian(byte[] bytes, int inicio)
         {
             return (bytes[inicio] << 24) | (bytes[inicio + 1] << 16) | (bytes[inicio + 2] << 8) | bytes[inicio + 3];
@@ -60,6 +69,56 @@ namespace AutoVia.Tests.Integrations.Pix
             Assert.NotNull(resultado.QrCodeBase64);
 
             return Convert.FromBase64String(resultado.QrCodeBase64!);
+        }
+
+        /// <summary>C1 (30/11/2026): com o relogio do projeto fixo, a validade e o relogio mais os segundos pedidos.</summary>
+        [Fact]
+        public async Task CriarAsync_ExpiraEm_EhORelogioDoProjetoMaisOsSegundos()
+        {
+            FakeRelogio relogio = new FakeRelogio(new DateTime(2030, 1, 1, 10, 0, 0));
+            FakePixProvider provider = CriarProviderComRelogio(new PixFakeStore(relogio), relogio);
+
+            PixCobrancaResultado cobranca = await provider.CriarAsync(CriarConfiguracao(), CriarSolicitacao(), 900);
+
+            Assert.Equal(relogio.Agora.AddSeconds(900), cobranca.ExpiraEm);
+        }
+
+        /// <summary>C1 (30/11/2026): o store usa o mesmo relogio. Avancar a hora alem da validade devolve EXPIRADA (com DateTime.Now, nao).</summary>
+        [Fact]
+        public async Task ConsultarAsync_RelogioPassaDoPrazo_DevolveExpiradaPeloRelogioDoProjeto()
+        {
+            FakeRelogio relogio = new FakeRelogio(new DateTime(2030, 1, 1, 10, 0, 0));
+            FakePixProvider provider = CriarProviderComRelogio(new PixFakeStore(relogio), relogio);
+            PixCobrancaResultado criada = await provider.CriarAsync(CriarConfiguracao(), CriarSolicitacao(), 900);
+
+            relogio.Agora = relogio.Agora.AddSeconds(901);
+            PixCobrancaResultado consultada = await provider.ConsultarAsync(CriarConfiguracao(), criada.IdentificadorProvedor);
+
+            Assert.Equal(PixStatusCobranca.EXPIRADA, consultada.Status);
+        }
+
+        /// <summary>C1 (30/11/2026): pagar pelo store grava PagoEm com a hora do relogio do projeto.</summary>
+        [Fact]
+        public void MarcarComoPaga_PagoEm_EhORelogioDoProjeto()
+        {
+            FakeRelogio relogio = new FakeRelogio(new DateTime(2030, 1, 1, 10, 0, 0));
+            PixFakeStore store = new PixFakeStore(relogio);
+            store.ObterOuCriar("FAKE-0000000000AA", () => new PixCobrancaResultado
+            {
+                IdentificadorProvedor = "FAKE-0000000000AA",
+                ReferenciaExterna = Referencia,
+                Status = PixStatusCobranca.AGUARDANDO_PAGAMENTO,
+                Valor = 10.5m,
+                ExpiraEm = relogio.Agora.AddSeconds(900),
+                Provedor = ConstantsPix.ProvedorFake
+            });
+
+            relogio.Agora = relogio.Agora.AddSeconds(120);
+            store.MarcarComoPaga("FAKE-0000000000AA");
+            PixCobrancaResultado paga = store.Obter("FAKE-0000000000AA")!;
+
+            Assert.Equal(PixStatusCobranca.PAGA, paga.Status);
+            Assert.Equal(relogio.Agora, paga.PagoEm);
         }
 
         [Fact]

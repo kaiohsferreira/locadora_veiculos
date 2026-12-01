@@ -26,13 +26,22 @@ namespace AutoVia.Integrations.Services.Pix
         private readonly IHostEnvironment _hostEnvironment;
         private readonly IConfiguration _configuration;
         private readonly ILogService _logService;
+        private readonly IRelogio _relogio;
 
+        /// <summary>Provedor com o relogio padrao (hora local do servidor), para quem nao informa o relogio do projeto.</summary>
         public FakePixProvider(PixFakeStore store, IHostEnvironment hostEnvironment, IConfiguration configuration, ILogService logService)
+            : this(store, hostEnvironment, configuration, logService, new RelogioPadraoPix())
+        {
+        }
+
+        /// <summary>Provedor com o relogio do projeto (IRelogio): a validade do PIX sai dele.</summary>
+        public FakePixProvider(PixFakeStore store, IHostEnvironment hostEnvironment, IConfiguration configuration, ILogService logService, IRelogio relogio)
         {
             _store = store;
             _hostEnvironment = hostEnvironment;
             _configuration = configuration;
             _logService = logService;
+            _relogio = relogio;
         }
 
         public string Nome => ConstantsPix.ProvedorFake;
@@ -43,7 +52,7 @@ namespace AutoVia.Integrations.Services.Pix
             {
                 ConferirTravaDupla(configuracao);
                 string identificador = GerarIdentificador(solicitacao.ReferenciaExterna);
-                PixCobrancaResultado cobranca = _store.ObterOuCriar(identificador, () => CriarCobranca(identificador, solicitacao, expiracaoSegundos));
+                PixCobrancaResultado cobranca = _store.ObterOuCriar(identificador, () => CriarCobranca(identificador, solicitacao, expiracaoSegundos, _relogio.Agora));
 
                 return Task.FromResult(cobranca);
             }
@@ -151,7 +160,7 @@ namespace AutoVia.Integrations.Services.Pix
             }
         }
 
-        private static PixCobrancaResultado CriarCobranca(string identificador, PixCobrancaSolicitacao solicitacao, int expiracaoSegundos)
+        private static PixCobrancaResultado CriarCobranca(string identificador, PixCobrancaSolicitacao solicitacao, int expiracaoSegundos, DateTime agora)
         {
             PixCobrancaResultado cobranca = new PixCobrancaResultado
             {
@@ -161,7 +170,7 @@ namespace AutoVia.Integrations.Services.Pix
                 Valor = solicitacao.Valor,
                 CopiaECola = ConstantsPix.PrefixoCopiaEColaFake + identificador,
                 QrCodeBase64 = Convert.ToBase64String(PngQrCodeFake.Gerar(identificador)),
-                ExpiraEm = DateTime.Now.AddSeconds(expiracaoSegundos),
+                ExpiraEm = agora.AddSeconds(expiracaoSegundos),
                 Provedor = ConstantsPix.ProvedorFake
             };
 

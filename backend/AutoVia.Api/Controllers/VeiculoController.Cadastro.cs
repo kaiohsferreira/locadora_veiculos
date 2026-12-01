@@ -1,6 +1,7 @@
 using AutoVia.Communication.CustomExceptions;
 using AutoVia.Communication.ViewObjects.Frota;
 using AutoVia.Helpers;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System;
@@ -12,7 +13,8 @@ namespace AutoVia.Api.Controllers
     /// Endpoints de cadastro e edicao de veiculos (P1-BE-02). Sem regra de negocio:
     /// a entrada e validada pelo FluentValidation antes da action, a logica fica no
     /// IVeiculoService e a resposta sai somente em VO. Erros viram ProblemDetails no
-    /// ErrorHandlingMiddleware.
+    /// ErrorHandlingMiddleware. Criar e alterar exigem a politica GestorFrota (GESTOR_FROTA
+    /// ou ADMINISTRADOR, Z8 de 30/11/2026); as leituras seguem abertas a qualquer funcionario.
     /// </summary>
     public partial class VeiculoController
     {
@@ -51,6 +53,7 @@ namespace AutoVia.Api.Controllers
         /// Insert - Cadastra um veiculo com status DISPONIVEL. Devolve 201 com o header Location apontando para a consulta.
         /// </summary>
         [HttpPost]
+        [Authorize(Policy = ConstantsValues.PoliticaGestorFrota)]
         [ProducesResponseType(typeof(ReturnVeiculoVO), StatusCodes.Status201Created)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
@@ -84,6 +87,7 @@ namespace AutoVia.Api.Controllers
         /// Update - Altera os dados cadastrais de um veiculo ativo; o status nao muda aqui. Devolve 204 sem corpo.
         /// </summary>
         [HttpPut("{id:int}")]
+        [Authorize(Policy = ConstantsValues.PoliticaGestorFrota)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]

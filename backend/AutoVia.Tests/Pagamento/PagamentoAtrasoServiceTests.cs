@@ -122,6 +122,20 @@ namespace AutoVia.Tests.Cobranca
             Assert.Contains(string.Format(ConstantsMessage.InfoAtrasosAtualizados, QuantidadeEsperadaUmaCobranca), log.Entries);
         }
 
+        /// <summary>C7 (30/11/2026): sem nenhuma linha marcada, a rotina devolve zero e nao grava linha de log (roda a cada hora).</summary>
+        [Fact]
+        public async Task MarcarAtrasosTodasLocadoras_SemNadaAMarcar_DevolveZeroENaoRegistraLog()
+        {
+            FakePagamentoRepository repositorio = new FakePagamentoRepository();
+            FakeLogService log = new FakeLogService();
+            PagamentoAtrasoRotinaService rotina = new PagamentoAtrasoRotinaService(repositorio, new FakeRelogio(Agora), log);
+
+            int quantidade = await rotina.MarcarAtrasosTodasLocadorasAsync();
+
+            Assert.Equal(0, quantidade);
+            Assert.Empty(log.Entries);
+        }
+
         [Fact]
         public async Task MarcarAtrasosTodasLocadoras_FalhaDoRepositorio_RelancaERegistraNoLog()
         {

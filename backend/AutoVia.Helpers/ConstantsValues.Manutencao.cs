@@ -45,6 +45,9 @@ namespace AutoVia.Helpers
         /// <summary>Nome do campo da data de saida na recusa de validacao (400) da ordem de manutencao.</summary>
         public const string CampoDataSaidaManutencao = "DataSaida";
 
+        /// <summary>Nome da CHECK do periodo da manutencao no banco (data_saida nula ou depois da entrada). C5, 30/11/2026: a violacao vira 400.</summary>
+        public const string RestricaoPeriodoManutencao = "ck_manutencao_periodo";
+
         /// <summary>Nome do campo da quilometragem na recusa de validacao (400) do encerramento da ordem de manutencao.</summary>
         public const string CampoKmAtualManutencao = "KmAtual";
 

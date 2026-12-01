@@ -430,6 +430,193 @@ namespace AutoVia.Tests.Api
             Assert.Equal(ConstantsMessage.ErroSinistroSemApolice, corpo.GetProperty(CampoDetalhe).GetString());
         }
 
+        // --- Z7 (30/11/2026): matriz de cargos nas seis rotas de sinistro. Sem cargo da politica: 403 em ProblemDetails. ---
+
+        private const string RotaListarSinistros = "LISTAR";
+        private const string RotaDetalheSinistro = "DETALHE";
+        private const string RotaAbrirSinistro = "ABRIR";
+        private const string RotaMudarStatusSinistro = "STATUS";
+        private const string RotaSincronizarSinistro = "SINCRONIZAR";
+        private const string RotaHistoricoSinistro = "HISTORICO";
+
+        private static readonly CargoFuncionario[] TodosOsCargosDoSinistro =
+        {
+            CargoFuncionario.ATENDENTE,
+            CargoFuncionario.VENDEDOR,
+            CargoFuncionario.GESTOR_FROTA,
+            CargoFuncionario.FINANCEIRO,
+            CargoFuncionario.ADMINISTRATIVO,
+            CargoFuncionario.ADMINISTRADOR
+        };
+
+        private static readonly CargoFuncionario[] CargosComAcessoAoSinistro =
+        {
+            CargoFuncionario.ADMINISTRATIVO,
+            CargoFuncionario.GESTOR_FROTA,
+            CargoFuncionario.ADMINISTRADOR
+        };
+
+        private static readonly string[] TodasAsRotasDoSinistro =
+        {
+            RotaListarSinistros,
+            RotaDetalheSinistro,
+            RotaAbrirSinistro,
+            RotaMudarStatusSinistro,
+            RotaSincronizarSinistro,
+            RotaHistoricoSinistro
+        };
+
+        public static IEnumerable<object[]> RotasDoSinistro()
+        {
+            foreach (string rota in TodasAsRotasDoSinistro)
+            {
+                yield return new object[] { rota };
+            }
+        }
+
+        public static IEnumerable<object[]> CombinacoesCargoERotaDoSinistro()
+        {
+            foreach (CargoFuncionario cargo in TodosOsCargosDoSinistro)
+            {
+                foreach (string rota in TodasAsRotasDoSinistro)
+                {
+                    yield return new object[] { cargo, rota };
+                }
+            }
+        }
+
+        /// <summary>Cliente (token de cliente) nas seis rotas: 403 em ProblemDetails, sem chegar a acao.</summary>
+        [Theory]
+        [MemberData(nameof(RotasDoSinistro))]
+        public async Task TokenDeCliente_TodasAsRotas_Devolve403ProblemJson(string rota)
+        {
+            Veiculo veiculo = SemearVeiculo(PlacaDoTeste);
+            Sinistro sinistro = SemearSinistro(veiculo.IdVeiculo, null);
+
+            using HttpResponseMessage resposta = await _cliente.SendAsync(MontarRequisicaoDoSinistro(rota, veiculo.IdVeiculo, sinistro.IdSinistro, GerarToken(PerfilUsuario.CLIENTE, null)));
+
+            Assert.Equal(HttpStatusCode.Forbidden, resposta.StatusCode);
+            Assert.Equal(MediaProblema, resposta.Content.Headers.ContentType?.MediaType);
+        }
+
+        /// <summary>
+        /// Matriz dos seis cargos nas seis rotas: ADMINISTRATIVO, GESTOR_FROTA e ADMINISTRADOR seguem (200, 201 ou 409 da sincronizacao sem
+        /// apolice); ATENDENTE, VENDEDOR e FINANCEIRO recebem 403 em ProblemDetails.
+        /// </summary>
+        [Theory]
+        [MemberData(nameof(CombinacoesCargoERotaDoSinistro))]
+        public async Task CargoPorRota_DevolveOStatusDaMatriz(CargoFuncionario cargo, string rota)
+        {
+            DefinirCargo(cargo);
+            Veiculo veiculo = SemearVeiculo(PlacaDoTeste);
+            Sinistro sinistro = SemearSinistro(veiculo.IdVeiculo, null);
+
+            using HttpResponseMessage resposta = await _cliente.SendAsync(MontarRequisicaoDoSinistro(rota, veiculo.IdVeiculo, sinistro.IdSinistro, GerarToken(PerfilUsuario.FUNCIONARIO, cargo)));
+
+            Assert.Equal(EsperadoNaMatrizDoSinistro(cargo, rota), resposta.StatusCode);
+
+            if (!CargosComAcessoAoSinistro.Contains(cargo))
+            {
+                Assert.Equal(MediaProblema, resposta.Content.Headers.ContentType?.MediaType);
+                JsonElement corpo = await LerJsonAsync(resposta);
+                Assert.Equal(ConstantsMessage.ErroAcessoNegado, corpo.GetProperty(CampoDetalhe).GetString());
+            }
+        }
+
+        /// <summary>
+        /// Cargo vem do banco, nao do token (decisao de 30/11/2026): token de GESTOR_FROTA com a sessao do banco de ATENDENTE
+        /// nao abre sinistro (403 em ProblemDetails).
+        /// </summary>
+        [Fact]
+        public async Task TokenDeGestorComSessaoDeAtendente_AbrirSinistroDevolve403()
+        {
+            DefinirCargo(CargoFuncionario.ATENDENTE);
+            Veiculo veiculo = SemearVeiculo(PlacaDoTeste);
+
+            using HttpResponseMessage resposta = await _cliente.SendAsync(Requisicao(HttpMethod.Post, RotaSinistros, GerarToken(PerfilUsuario.FUNCIONARIO, CargoFuncionario.GESTOR_FROTA), AberturaValida(veiculo.IdVeiculo)));
+
+            Assert.Equal(HttpStatusCode.Forbidden, resposta.StatusCode);
+            Assert.Equal(MediaProblema, resposta.Content.Headers.ContentType?.MediaType);
+        }
+
+        /// <summary>
+        /// Inverso (30/11/2026): token de ATENDENTE com a sessao do banco de GESTOR_FROTA abre o sinistro (201). Quem decide e a
+        /// sessao do banco, nao o cargo que vem no token.
+        /// </summary>
+        [Fact]
+        public async Task TokenDeAtendenteComSessaoDeGestor_AbrirSinistroDevolve201()
+        {
+            DefinirCargo(CargoFuncionario.GESTOR_FROTA);
+            Veiculo veiculo = SemearVeiculo(PlacaDoTeste);
+
+            using HttpResponseMessage resposta = await _cliente.SendAsync(Requisicao(HttpMethod.Post, RotaSinistros, GerarToken(PerfilUsuario.FUNCIONARIO, CargoFuncionario.ATENDENTE), AberturaValida(veiculo.IdVeiculo)));
+
+            Assert.Equal(HttpStatusCode.Created, resposta.StatusCode);
+        }
+
+        /// <summary>Troca a situacao que a conferencia de sessao devolve: cargo do funcionario na locadora do token.</summary>
+        private void DefinirCargo(CargoFuncionario cargo)
+        {
+            _fabrica.Sessao.Situacao = new SessaoSituacaoVO
+            {
+                Ativo = true,
+                IdEmpresa = IdEmpresaDoToken,
+                Cargo = cargo,
+                EmpresaAtiva = true,
+                EmpresaOperadora = false
+            };
+        }
+
+        private static HttpStatusCode EsperadoNaMatrizDoSinistro(CargoFuncionario cargo, string rota)
+        {
+            if (!CargosComAcessoAoSinistro.Contains(cargo))
+            {
+                return HttpStatusCode.Forbidden;
+            }
+
+            if (rota == RotaAbrirSinistro)
+            {
+                return HttpStatusCode.Created;
+            }
+
+            if (rota == RotaSincronizarSinistro)
+            {
+                return HttpStatusCode.Conflict;
+            }
+
+            return HttpStatusCode.OK;
+        }
+
+        private static HttpRequestMessage MontarRequisicaoDoSinistro(string rota, int idVeiculo, int idSinistro, string token)
+        {
+            if (rota == RotaListarSinistros)
+            {
+                return Requisicao(HttpMethod.Get, RotaSinistros, token);
+            }
+
+            if (rota == RotaDetalheSinistro)
+            {
+                return Requisicao(HttpMethod.Get, RotaDoSinistro(idSinistro), token);
+            }
+
+            if (rota == RotaAbrirSinistro)
+            {
+                return Requisicao(HttpMethod.Post, RotaSinistros, token, AberturaValida(idVeiculo));
+            }
+
+            if (rota == RotaMudarStatusSinistro)
+            {
+                return Requisicao(HttpMethod.Patch, RotaStatusDo(idSinistro), token, new AlteracaoStatusSinistroVO { Status = StatusSinistro.EM_ANALISE });
+            }
+
+            if (rota == RotaSincronizarSinistro)
+            {
+                return Requisicao(HttpMethod.Post, RotaSincronizacaoDo(idSinistro), token);
+            }
+
+            return Requisicao(HttpMethod.Get, RotaHistoricoDo(idSinistro), token);
+        }
+
         /// <summary>Abre um sinistro pela API, confere o 201 e devolve o id.</summary>
         private async Task<int> AbrirSinistroAsync(SinistroVO vo, string token)
         {

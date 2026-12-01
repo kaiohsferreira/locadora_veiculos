@@ -258,6 +258,44 @@ namespace AutoVia.Tests.Cobranca
             Assert.Matches(ConstantsPix.PadraoReferenciaExterna, primeira);
         }
 
+        /// <summary>C2 (30/11/2026): a referencia do PIX cancelado sem validade e PAG-{id}-C{identificador}, sempre a mesma para a mesma entrada.</summary>
+        [Fact]
+        public void ReferenciaDoPixCancelado_MontaPagIdCEIdentificadorEEhDeterministica()
+        {
+            string? primeira = RegrasPagamento.ReferenciaDoPixCancelado(12, "FAKE-0a1b2c3d4e5f");
+            string? segunda = RegrasPagamento.ReferenciaDoPixCancelado(12, "FAKE-0a1b2c3d4e5f");
+
+            Assert.NotNull(primeira);
+            Assert.NotNull(segunda);
+            Assert.Equal("PAG-12-CFAKE-0a1b2c3d4e5f", primeira);
+            Assert.Equal(primeira, segunda);
+            Assert.Matches(ConstantsPix.PadraoReferenciaExterna, primeira);
+        }
+
+        /// <summary>C2 (30/11/2026): identificador vazio ou so com espacos nao gera referencia.</summary>
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("   ")]
+        public void ReferenciaDoPixCancelado_IdentificadorVazio_Nulo(string? identificador)
+        {
+            Assert.Null(RegrasPagamento.ReferenciaDoPixCancelado(12, identificador));
+        }
+
+        /// <summary>C2 (30/11/2026): o limite do provedor (64) e inclusivo. Com o prefixo PAG-12-C (oito caracteres), cabe ate 56 do identificador.</summary>
+        [Fact]
+        public void ReferenciaDoPixCancelado_NoLimiteDe64_CabeEAcimaNaoCabe()
+        {
+            string cabe = new string('A', 56);
+            string naoCabe = new string('A', 57);
+
+            string? referenciaQueCabe = RegrasPagamento.ReferenciaDoPixCancelado(12, cabe);
+
+            Assert.NotNull(referenciaQueCabe);
+            Assert.Equal(ConstantsPix.ReferenciaTamanhoMaximo, referenciaQueCabe!.Length);
+            Assert.Null(RegrasPagamento.ReferenciaDoPixCancelado(12, naoCabe));
+        }
+
         [Theory]
         [InlineData(900, 900)]
         [InlineData(1, 1)]

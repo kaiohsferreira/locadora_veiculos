@@ -240,6 +240,48 @@ namespace AutoVia.Tests.Api
         }
 
         // ---------------------------------------------------------------------------------------------------------------------
+        // Z8 (30/11/2026): ADMINISTRADOR tem a politica GestorFrota; cargo sem gestao de fotos le a galeria com 200.
+        // ---------------------------------------------------------------------------------------------------------------------
+
+        /// <summary>Z8 (30/11/2026): ADMINISTRADOR envia (201) e remove (204) a foto: a politica GestorFrota o aceita.</summary>
+        [Fact]
+        public async Task AdministradorEnviaERemoveAFoto()
+        {
+            using FabricaArmazenamentoDisco fabrica = new FabricaArmazenamentoDisco(new OpcoesFabricaArmazenamentoDisco { UrlPublicaApi = string.Empty });
+            DefinirCargoDoLogin(fabrica, CargoFuncionario.ADMINISTRADOR);
+            using HttpClient cliente = fabrica.CreateClient();
+            string token = await LogarFuncionarioAsync(cliente);
+
+            using HttpResponseMessage envio = await EnviarFotoAsync(cliente, token, ConteudoJpeg(TamanhoFoto));
+
+            Assert.Equal(HttpStatusCode.Created, envio.StatusCode);
+            using JsonDocument documento = JsonDocument.Parse(await envio.Content.ReadAsStringAsync());
+            int idFoto = documento.RootElement.GetProperty(CampoIdFoto).GetInt32();
+
+            using HttpResponseMessage remocao = await RemoverFotoAsync(cliente, token, idFoto);
+
+            Assert.Equal(HttpStatusCode.NoContent, remocao.StatusCode);
+        }
+
+        /// <summary>Z8 (30/11/2026): cargo sem gestao de fotos le a galeria do veiculo com 200 (leitura aberta a funcionario).</summary>
+        [Theory]
+        [InlineData(CargoFuncionario.ATENDENTE)]
+        [InlineData(CargoFuncionario.VENDEDOR)]
+        [InlineData(CargoFuncionario.FINANCEIRO)]
+        [InlineData(CargoFuncionario.ADMINISTRATIVO)]
+        public async Task CargoSemGestaoDeFotos_LeAGaleriaComOK(CargoFuncionario cargo)
+        {
+            using FabricaArmazenamentoDisco fabrica = new FabricaArmazenamentoDisco(new OpcoesFabricaArmazenamentoDisco { UrlPublicaApi = string.Empty });
+            DefinirCargoDoLogin(fabrica, cargo);
+            using HttpClient cliente = fabrica.CreateClient();
+            string token = await LogarFuncionarioAsync(cliente);
+
+            using HttpResponseMessage resposta = await ListarFotosAsync(cliente, token);
+
+            Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+        }
+
+        // ---------------------------------------------------------------------------------------------------------------------
         // MA-06: troca de provedor. Com DISCO_LOCAL, capa e avaria abrem e removem; com S3_COMPATIVEL o gateway chama o S3.
         // ---------------------------------------------------------------------------------------------------------------------
 
@@ -1356,6 +1398,18 @@ namespace AutoVia.Tests.Api
             return documento.RootElement.GetProperty(CampoToken).GetString() ?? string.Empty;
         }
 
+        /// <summary>Troca o cargo do funcionario do login dos testes (antes do login): e o que o banco devolve na conferencia de sessao.</summary>
+        private static void DefinirCargoDoLogin(FabricaArmazenamentoDisco fabrica, CargoFuncionario cargo)
+        {
+            foreach (Funcionario funcionario in fabrica.Repositorio.Funcionarios)
+            {
+                if (funcionario.Cpf == CpfFuncionario)
+                {
+                    funcionario.Cargo = cargo;
+                }
+            }
+        }
+
         private static async Task<HttpResponseMessage> EnviarFotoAsync(HttpClient cliente, string token, byte[] conteudo)
         {
             using MultipartFormDataContent formulario = new MultipartFormDataContent();
@@ -1613,6 +1667,7 @@ namespace AutoVia.Tests.Api
         private const string NomeIntegracao = "Armazenamento de teste (D5)";
         private const string UrlBaseIntegracao = "https://armazenamento.exemplo.com";
         private const int VeiculoDeTeste = 1;
+        private const string CpfDoLoginDosTestes = "11144477735";
 
         private readonly OpcoesFabricaArmazenamentoDisco _opcoes;
         private readonly bool _donaDaPasta;
@@ -1622,6 +1677,15 @@ namespace AutoVia.Tests.Api
         public FabricaArmazenamentoDisco(OpcoesFabricaArmazenamentoDisco? opcoes = null)
             : base(OpcoesFabricaArmazenamentoDisco.LimiteAlto, null)
         {
+            // Z8 (30/11/2026): enviar e remover foto exigem GESTOR_FROTA. O funcionario do login dos testes (mesmo id e CPF) vira gestor aqui.
+            foreach (Funcionario funcionario in Repositorio.Funcionarios)
+            {
+                if (funcionario.Cpf == CpfDoLoginDosTestes)
+                {
+                    funcionario.Cargo = CargoFuncionario.GESTOR_FROTA;
+                }
+            }
+
             _opcoes = opcoes ?? new OpcoesFabricaArmazenamentoDisco();
             _donaDaPasta = _opcoes.PastaTemporaria == null;
             PastaTemporaria = _opcoes.PastaTemporaria ?? Path.Combine(Path.GetTempPath(), PrefixoPastaTemporaria + Guid.NewGuid().ToString(FormatoGuid));
