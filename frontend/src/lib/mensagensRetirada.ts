@@ -161,6 +161,7 @@ export const MENSAGENS_RETIRADA = {
   entradaListaVazia: 'Nenhuma retirada prevista para hoje.',
   /** Já existe em outra tela (mensagensPagamentosCliente): usado só quando a linha de locação não tem código de reserva. */
   locacaoNumero: (idLocacao: number) => `Locação nº ${idLocacao}`,
+  entradaAcesso: 'Entre com uma conta de funcionário para consultar as retiradas.',
 } as const;
 
 /**

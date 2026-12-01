@@ -11,7 +11,8 @@ export function chaveFamiliaPainelOperacional(): QueryKey {
   return [CHAVE_PAINEL_OPERACIONAL];
 }
 
-/** Lista de retiradas previstas para hoje (a página de entrada da retirada). */
-export function chaveRetiradasDeHoje(): QueryKey {
-  return [CHAVE_PAINEL_OPERACIONAL, 'hoje'];
+/** Prefixo do painel de hoje e sua chave de consulta, quando fornecida uma identidade de sessão. */
+export function chaveRetiradasDeHoje(sessao?: number | null): QueryKey {
+  const raiz = [CHAVE_PAINEL_OPERACIONAL, 'hoje'];
+  return sessao === undefined ? raiz : [...raiz, sessao];
 }

@@ -1,6 +1,5 @@
 /**
- * Painel operacional de hoje (GET /api/painel-operacional/hoje; contrato painel-operacional v2). A página de entrada da
- * retirada usa só `retiradas`; `devolucoes` existe na resposta e não é lido nesta tela.
+ * Painel operacional de hoje (GET /api/painel-operacional/hoje; contrato painel-retiradas-devolucoes v2).
  */
 export type OrigemPainelOperacional = 'RESERVA' | 'LOCACAO';
 

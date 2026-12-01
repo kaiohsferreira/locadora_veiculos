@@ -27,10 +27,14 @@ describe('buscarRetiradasDeHoje', () => {
     getMock.mockResolvedValue({ data: RESPOSTA });
   });
 
-  it('chama o endpoint do painel de hoje, sem parâmetros', async () => {
-    await buscarRetiradasDeHoje();
+  it('consulta o painel com sinal de cancelamento e sem reutilizar o cache HTTP', async () => {
+    const { signal } = new AbortController();
+    await buscarRetiradasDeHoje(signal);
 
-    expect(getMock).toHaveBeenCalledWith('/api/painel-operacional/hoje');
+    expect(getMock).toHaveBeenCalledWith('/api/painel-operacional/hoje', {
+      signal,
+      headers: { 'Cache-Control': 'no-cache, no-store' },
+    });
   });
 
   it('devolve o corpo da resposta sem alterar os campos (codigoReserva inclusive)', async () => {

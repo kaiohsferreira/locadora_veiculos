@@ -7,6 +7,7 @@ import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { obterMensagemErro } from '@/lib/erros';
 import { formatarPlaca } from '@/lib/formatters';
 import { MENSAGENS_RETIRADA as M, mensagemAcaoLinhaRetirada } from '@/lib/mensagensRetirada';
+import { useAutenticacao } from '@/routes/autenticacao/useAutenticacao';
 import { CAMINHOS } from '@/routes/caminhos';
 import type { ItemPainelOperacional } from '@/types/painelOperacional';
 import { ListaDevolucoesPendentes } from '@/features/devolucao/componentes/ListaDevolucoesPendentes';
@@ -134,6 +135,7 @@ function ListaRetiradasDeHoje({ consulta }: { consulta: Consulta }) {
  */
 export default function EntradaRetiradaPagina() {
   useTituloDocumento(M.entradaTitulo);
+  const { usuario } = useAutenticacao();
   const consulta = useRetiradasDeHoje();
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6">
@@ -142,7 +144,9 @@ export default function EntradaRetiradaPagina() {
         <p className="text-texto-suave">{M.entradaSubtitulo}</p>
       </header>
       <Cartao><CampoCodigoReserva /></Cartao>
-      <ListaRetiradasDeHoje consulta={consulta} />
+      {usuario?.perfil === 'funcionario'
+        ? <ListaRetiradasDeHoje consulta={consulta} />
+        : <EstadoErro titulo={M.entradaAcesso} />}
       <ListaDevolucoesPendentes />
     </div>
   );
