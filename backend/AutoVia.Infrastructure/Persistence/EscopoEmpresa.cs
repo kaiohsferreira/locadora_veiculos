@@ -28,7 +28,13 @@ namespace AutoVia.Infrastructure.Persistence
     /// pela conexao crua do contexto, com consulta sob o filtro antes e depois da trava); locks parametrizados de empresa e locacao
     /// das cobrancas extras (conexao crua, com o escopo validado antes da trava); contagem de veiculos ativos por categoria, de
     /// todas as locadoras, para o administrador da operadora (CategoriaRepository: ConsultaVeiculosAtivosDaCategoria e
-    /// ConsultaVeiculosAtivosPorCategoria, so numeros, sem coluna de veiculo, locadora ou cliente). Qualquer outro metodo que
+    /// ConsultaVeiculosAtivosPorCategoria, so numeros, sem coluna de veiculo, locadora ou cliente), e as cinco bases privadas de
+    /// contagem entre locadoras da area da plataforma (PlataformaLocadoraRepository: veiculos, funcionarios, vinculos aprovados,
+    /// locacoes e reservas em andamento; so numeros e ids internos de funcionario para invalidar a sessao); a consulta de funcionarios
+    /// da gestao da plataforma (PlataformaUsuarioRepository: ConsultaFuncionariosDaGestao, so colunas da lista e sem operadora nem
+    /// locadora desativada); os vinculos dos clientes entre locadoras (PlataformaUsuarioRepository: ConsultaVinculosDosClientes, so
+    /// contagem e ids); e a consulta das locacoes do cliente logado, que deixou de exigir locadora ativa (LocacaoRepository:
+    /// ConsultaLocacoesDoClienteLogado, posse pelo cliente do contexto, locacao e locadora sem exclusao logica). Qualquer outro metodo que
     /// desligue o filtro reprova a guarda. Os metodos e a quantidade de cada simbolo estao em GuardaPorMetodoRepositoriosTests
     /// e em IsolamentoEmpresaGuardasTests.
     /// </summary>

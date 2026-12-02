@@ -15,5 +15,8 @@ namespace AutoVia.Core.ServicesInterface
 
         /// <summary>Calcula a versao da sessao (claim sv): Base64Url dos 16 primeiros bytes de HMAC-SHA256(Jwt:Chave, senhaHash). Muda quando a senha muda.</summary>
         string CalcularVersaoSessao(string senhaHash);
+
+        /// <summary>Versao da sessao do cliente (claim sv): com versao 0 e igual a CalcularVersaoSessao(senhaHash); com outro numero, muda com a versao.</summary>
+        string CalcularVersaoSessao(string senhaHash, int versaoSessao);
     }
 }

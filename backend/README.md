@@ -38,7 +38,7 @@ Também funcionam a variável `ConnectionStrings__AutoViaConnection` e a `DATABA
 
 O banco **não** é criado rodando SQL à mão. Quem cria o esquema são as migrations.
 
-Hoje são **26 migrations** (scripts 01 a 08, 11 a 23 e 25 a 29 em `backend/docs/sql`; os números 09 e 10 não existem; o script 24 é de dado, não é migration). A lista completa e a conferência estão em [`docs/CONFERENCIA_ESQUEMA.md`](docs/CONFERENCIA_ESQUEMA.md). A tabela abaixo mostra só as duas primeiras:
+Hoje são **28 migrations** (scripts 01 a 08, 11 a 23 e 25 a 31 em `backend/docs/sql`; os números 09 e 10 não existem; o script 24 é de dado, não é migration). A lista completa e a conferência estão em [`docs/CONFERENCIA_ESQUEMA.md`](docs/CONFERENCIA_ESQUEMA.md). A tabela abaixo mostra só as duas primeiras:
 
 | Migration | O que faz |
 |---|---|
@@ -61,7 +61,7 @@ Depois do `database update`, rode também o script de dado `docs/sql/24_Configur
 Regras:
 - Migration já aplicada **nunca** é editada. Uma correção vira migration nova.
 - Depois de gerar, procure e remova qualquer `.Annotation("Npgsql:IdentitySequenceOptions", ...)`. Com `UseSerialColumns()`, normalmente não aparece nenhuma.
-- Conferência contra a especificação: [`docs/CONFERENCIA_ESQUEMA.md`](docs/CONFERENCIA_ESQUEMA.md). A primeira migration é igual ao Apêndice A (0 diferenças). O esquema atual é o Apêndice A mais as diferenças aprovadas e registradas; o comando de conferência acusa erro se aparecer diferença sem decisão registrada. Nada disso é prova em banco de verdade. Medido em 01/12/2026 no modo com decisões: 102 diferenças registradas, 0 sem decisão, código 0. A 26ª migration (foto da categoria) acrescenta uma coluna que o código lê e grava: aplique a migration em cada banco antes de publicar esta versão.
+- Conferência contra a especificação: [`docs/CONFERENCIA_ESQUEMA.md`](docs/CONFERENCIA_ESQUEMA.md). A primeira migration é igual ao Apêndice A (0 diferenças). O esquema atual é o Apêndice A mais as diferenças aprovadas e registradas; o comando de conferência acusa erro se aparecer diferença sem decisão registrada. Nada disso é prova em banco de verdade. Medido em 01/12/2026 no modo com decisões: 104 diferenças registradas, 0 sem decisão, código 0. A 26ª migration (foto da categoria) acrescenta uma coluna que o código lê e grava. A 27ª (`AdicionarAtivoCliente`, coluna `cliente.ativo`) e a 28ª (`AdicionarVersaoSessaoCliente`, coluna `cliente.versao_sessao`) também acrescentam colunas que o código lê e grava: sem as duas no banco, o login de todos os clientes quebra. Aplique as três, nesta ordem (26, 27 e depois 28), em cada banco antes de publicar esta versão.
 - Regra das próximas migrations: toda migration nova que muda o esquema entra, no mesmo commit, em `docs/especificacao/desvios_aprovados.json` (com os campos `migration` e `cobre`) e no quadro de `docs/CONFERENCIA_ESQUEMA.md`. Rode o comando de conferência antes de commitar: ele tem de terminar sem diferença não registrada.
 
 ## Estrutura
@@ -93,7 +93,7 @@ backend/
 │  ├─ Persistence/           AutoViaDbContext + Configurations/ (uma por entidade)
 │  ├─ Repositories/          implementação dos repositórios
 │  ├─ Services/              implementação dos serviços
-│  └─ Migrations/            26 migrations (lista em docs/CONFERENCIA_ESQUEMA.md)
+│  └─ Migrations/            28 migrations (lista em docs/CONFERENCIA_ESQUEMA.md)
 ├─ AutoVia.Api/              controllers, Extensions/Add*Startup.cs, Filters/, Middleware/
 ├─ AutoVia.Tests/            xUnit (sem PostgreSQL real)
 ├─ docs/                     especificação, SQL exportado e conferência
@@ -178,6 +178,7 @@ Para que serve: prova no PostgreSQL de verdade o que os testes sem banco só con
 - **Só roda com a variável `AUTOVIA_TESTE_PG_CONEXAO`.** Sem ela, os testes dessa suíte ficam ignorados (aparecem como "ignorados") e a suíte normal (`AutoVia.Tests`) continua sem banco.
 - **Travas:** a suíte só aceita endereço local (`127.0.0.1`, `localhost` ou `::1`) e confere, depois de conectar, que o servidor responde a partir de loopback. Só cria e apaga bancos com os prefixos `autovia_t_` (teste) e `autovia_modelo_` (modelo). Nunca lê a conexão da API (`ConnectionStrings__AutoViaConnection`) nem o `appsettings`.
 - **Migrations:** a suíte aplica as migrations só no banco modelo descartável dela, uma vez por execução. Cada teste roda em um banco próprio copiado desse modelo e apagado no fim. Cada execução põe a data e a hora de início no nome dos bancos que cria; ao fim, ela apaga o modelo e os bancos de teste que criou, e a falha nessa limpeza aparece como falha. No início, a suíte só apaga bancos órfãos de outra execução com mais de duas horas e sem conexão ativa; os outros bancos com o prefixo da suíte são só avisados na saída, porque podem ser de uma execução em andamento.
+- **Idioma do banco (busca por nome):** as buscas por nome ignoram maiúsculas e acentuadas (por exemplo "JOSÉ" acha "josé") só quando o banco foi criado com um idioma que converte UTF-8, como `en_US.UTF-8` ou `pt_BR.UTF-8`. Com idioma C, a maiúscula acentuada não é convertida e "JOSÉ" não casa com "josé". Vale para o banco de produção e para o servidor usado por esta suíte. Os testes de acento conferem isso antes e falham, com a mensagem, se o banco de teste estiver com idioma C.
 - **Como rodar** (endereço local e porta de exemplo, sem senha):
 
   ```
@@ -185,7 +186,7 @@ Para que serve: prova no PostgreSQL de verdade o que os testes sem banco só con
   ```
 
 - **O que ela prova:**
-  - banco vazio: as 26 migrations aplicam e o esquema bate com a conferência (26 tabelas, 338 colunas);
+  - banco vazio: as 28 migrations aplicam e o esquema bate com a conferência (26 tabelas, 340 colunas);
   - venda de seminovo: corrida pela mesma proposta e por propostas diferentes, RP-11, nota fiscal, token de outra locadora, trava do veículo e espera máxima de 5 s;
   - manutenção: encerramento, período (CHECK), alertas e corrida de encerramento;
   - cobrança: atraso pela origem ativa, indicadores do painel, PIX (validade, cancelamento em corrida e baixa) e webhook (assinatura e baixa uma vez);

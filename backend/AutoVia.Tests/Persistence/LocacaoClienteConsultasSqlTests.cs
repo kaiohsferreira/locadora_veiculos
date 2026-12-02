@@ -23,7 +23,8 @@ namespace AutoVia.Tests.Persistence
         private const string ParametroEmpresa = "ef_filter__IdEmpresaContexto";
         private const string PosseNegadaNoSql = "WHERE FALSE";
         private const string PredicadoDoDonoNoSql = @"WHERE l\.id_cliente = @\S+ AND l\.disabled_at IS NULL";
-        private const string LocadoraAtivaNoSql = @"e\.ativo AND e\.disabled_at IS NULL";
+        private const string LocadoraSemExclusaoNoSql = @"e\.disabled_at IS NULL";
+        private const string SituacaoDaLocadoraNoSql = @"e\.ativo";
         private const string TabelaDaConfiguracao = "configuracao_cobranca_extra";
         private const string TabelaDaVistoria = "vistoria";
         private const string TabelaDasFotos = "veiculo_foto";
@@ -59,7 +60,7 @@ namespace AutoVia.Tests.Persistence
         private static readonly IReadOnlyCollection<StatusLocacao> StatusDeAndamento = new StatusLocacao[] { StatusLocacao.EM_ANDAMENTO, StatusLocacao.ATRASADA };
 
         [Fact]
-        public void ConsultaDoCliente_DonoDoContexto_TemAPosseNoWhereELocadoraAtiva()
+        public void ConsultaDoCliente_DonoDoContexto_TemAPosseNoWhereELocadoraSemExclusao()
         {
             using AutoViaDbContext db = CriarDbComContextoDeCliente(IdClienteDoTeste);
             LocacaoRepository repositorio = new LocacaoRepository(db, new FakeLogService());
@@ -68,7 +69,18 @@ namespace AutoVia.Tests.Persistence
 
             Assert.DoesNotContain(PosseNegadaNoSql, sql);
             Assert.Matches(PredicadoDoDonoNoSql, sql);
-            Assert.Matches(LocadoraAtivaNoSql, sql);
+            Assert.Matches(LocadoraSemExclusaoNoSql, sql);
+        }
+
+        [Fact]
+        public void ConsultaDoCliente_NaoFiltraASituacaoDaLocadora_SemEActivo()
+        {
+            using AutoViaDbContext db = CriarDbComContextoDeCliente(IdClienteDoTeste);
+            LocacaoRepository repositorio = new LocacaoRepository(db, new FakeLogService());
+
+            string sql = repositorio.ConsultaLocacoesDoClienteLogado(IdClienteDoTeste).ToQueryString();
+
+            Assert.DoesNotMatch(SituacaoDaLocadoraNoSql, sql);
         }
 
         [Fact]

@@ -104,6 +104,46 @@ namespace AutoVia.Tests.Fakes
             return Task.FromResult(copia);
         }
 
+        /// <summary>Busca o cliente ativo pelo id, sem escopo de locadora (como o repositorio real). Copia com o estado de bloqueio.</summary>
+        public Task<Cliente?> FindByIdPlataformaAsync(int idCliente)
+        {
+            Cliente? encontrado = Armazenados.FirstOrDefault(x => x.DisabledAt == null && x.IdCliente == idCliente);
+            Cliente? copia = null;
+
+            if (encontrado != null)
+            {
+                copia = Copiar(encontrado);
+            }
+
+            return Task.FromResult(copia);
+        }
+
+        /// <summary>Grava Ativo e UpdatedAt do cliente ativo; falso quando nao existe. Conta a gravacao para os testes.</summary>
+        public Task<bool> SetAtivoAsync(int idCliente, bool ativo)
+        {
+            Cliente? cliente = Armazenados.FirstOrDefault(x => x.DisabledAt == null && x.IdCliente == idCliente);
+
+            if (cliente == null)
+            {
+                return Task.FromResult(false);
+            }
+
+            // Espelha o repositorio real: a versao da sessao soma so quando o estado muda.
+            if (cliente.Ativo != ativo)
+            {
+                cliente.VersaoSessao += 1;
+                cliente.Ativo = ativo;
+                cliente.UpdatedAt = DateTime.Now;
+            }
+
+            GravacoesDeSituacao++;
+
+            return Task.FromResult(true);
+        }
+
+        /// <summary>Quantas vezes SetAtivoAsync gravou. Os testes conferem que o mesmo estado nao grava.</summary>
+        public int GravacoesDeSituacao { get; private set; }
+
         /// <summary>Verifica se existe cliente ativo com o mesmo CPF.</summary>
         public Task<bool> ExistsByCpfAsync(string cpf)
         {
@@ -222,6 +262,8 @@ namespace AutoVia.Tests.Fakes
                 DataCadastro = origem.DataCadastro,
                 StatusCadastro = origem.StatusCadastro,
                 SenhaHash = origem.SenhaHash,
+                GoogleSub = origem.GoogleSub,
+                Ativo = origem.Ativo,
                 CreatedAt = origem.CreatedAt,
                 UpdatedAt = origem.UpdatedAt,
                 DisabledAt = origem.DisabledAt

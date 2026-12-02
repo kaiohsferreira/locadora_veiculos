@@ -55,6 +55,8 @@ namespace AutoVia.Api.Extensions
                 int limiteLeituraPublica = LerLimite(configuration, ConstantsValues.ChaveLimiteLeituraPublica, ConstantsValues.LimiteLeituraPublicaPorMinutoPadrao);
                 int limiteEnvioFoto = LerLimite(configuration, ConstantsValues.ChaveLimiteEnvioFotoVeiculo, ConstantsValues.LimiteEnvioFotoVeiculoPorMinutoPadrao);
                 int limiteEnvioFotoCategoria = LerLimite(configuration, ConstantsValues.ChaveLimiteEnvioFotoCategoria, ConstantsValues.LimiteEnvioFotoCategoriaPorMinutoPadrao);
+                int limiteConsultaPlataforma = LerLimite(configuration, ConstantsValues.ChaveLimiteConsultaPlataforma, ConstantsValues.LimiteConsultaPlataformaPorMinutoPadrao);
+                int limiteEscritaPlataforma = LerLimite(configuration, ConstantsValues.ChaveLimiteEscritaPlataforma, ConstantsValues.LimiteEscritaPlataformaPorMinutoPadrao);
                 int limiteLeituraPublicaCategorias = LerLimite(configuration, ConstantsValues.ChaveLimiteLeituraPublicaCategorias, ConstantsValues.LimiteLeituraPublicaCategoriasPorMinutoPadrao);
                 int limiteLeituraArquivo = LerLimite(configuration, ConstantsValues.ChaveLimiteLeituraArquivo, ConstantsValues.LimiteLeituraArquivoPorMinutoPadrao);
                 int limiteEnvioDocumento = LerLimite(configuration, ConstantsValues.ChaveLimiteEnvioDocumentoCliente, ConstantsValues.LimiteEnvioDocumentoClientePorMinutoPadrao);
@@ -84,6 +86,8 @@ namespace AutoVia.Api.Extensions
                 RegistrarPoliticaPorIp(options, ConstantsValues.PoliticaLimiteWebhookPagamento, limiteWebhookPagamento, TimeSpan.FromMinutes(1));
                 RegistrarPoliticaPorIp(options, ConstantsValues.PoliticaLimiteEscritaVendas, limiteEscritaVendas, TimeSpan.FromMinutes(1));
                 RegistrarPoliticaPorIp(options, ConstantsValues.PoliticaLimiteLeituraCnh, limiteLeituraCnh, TimeSpan.FromMinutes(1));
+                RegistrarPoliticaPorIp(options, ConstantsValues.PoliticaLimiteConsultaPlataforma, limiteConsultaPlataforma, TimeSpan.FromMinutes(1));
+                RegistrarPoliticaPorIp(options, ConstantsValues.PoliticaLimiteEscritaPlataforma, limiteEscritaPlataforma, TimeSpan.FromMinutes(1));
 
                 options.OnRejected = async (context, cancellationToken) =>
                 {
@@ -108,6 +112,7 @@ namespace AutoVia.Api.Extensions
             services.AddSingleton<TetoLeituraArquivo>();
             services.AddSingleton<TetoGeracaoPixPorCliente>();
             services.AddSingleton<TetoLeituraCnh>();
+            services.AddSingleton<TetoPlataformaPorOperador>();
             services.AddSingleton<RegistroRecusasLimiteLeitura>();
             services.TryAddSingleton(TimeProvider.System);
 

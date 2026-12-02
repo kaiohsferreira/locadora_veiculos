@@ -136,7 +136,9 @@ namespace AutoVia.Infrastructure.Services
                     return SessaoCacheada.Encerrada();
                 }
 
-                return new SessaoCacheada(true, _tokenService.CalcularVersaoSessao(cliente.SenhaHash), null, null, false, false);
+                string versaoSessaoCliente = _tokenService.CalcularVersaoSessao(cliente.SenhaHash, cliente.VersaoSessao);
+
+                return new SessaoCacheada(cliente.Ativo, versaoSessaoCliente, null, null, false, false);
             }
 
             if (perfil == PerfilUsuario.FUNCIONARIO)

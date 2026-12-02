@@ -11,7 +11,12 @@ import { CARGOS_VER_PAINEL_FINANCEIRO } from '@/features/financeiro/permissoes';
 import { CARGOS_VER_VENDAS } from '@/features/vendas/permissoes';
 import { CARGOS_VER_SEGUROS } from '@/features/seguros/permissoes';
 import { CARGOS_PLATAFORMA } from '@/features/plataforma/permissoes';
-import { MENSAGEM_PLATAFORMA_CATEGORIAS, MENSAGEM_PLATAFORMA_MENU } from '@/lib/mensagens';
+import {
+  MENSAGEM_PLATAFORMA_CATEGORIAS,
+  MENSAGEM_PLATAFORMA_LOCADORAS,
+  MENSAGEM_PLATAFORMA_MENU,
+  MENSAGEM_PLATAFORMA_USUARIOS,
+} from '@/lib/mensagens';
 import { CAMINHOS } from '@/routes/caminhos';
 import { ROTULO_CARGO_FUNCIONARIO, type CargoFuncionario } from '@/types/enums';
 
@@ -53,6 +58,20 @@ const MODULOS_PLATAFORMA: readonly ModuloMenu[] = [
     rotulo: MENSAGEM_PLATAFORMA_CATEGORIAS,
     para: CAMINHOS.plataformaCategorias,
     icone: 'category',
+    cargos: CARGOS_PLATAFORMA,
+    somenteOperadora: true,
+  },
+  {
+    rotulo: MENSAGEM_PLATAFORMA_LOCADORAS,
+    para: CAMINHOS.plataformaLocadoras,
+    icone: 'storefront',
+    cargos: CARGOS_PLATAFORMA,
+    somenteOperadora: true,
+  },
+  {
+    rotulo: MENSAGEM_PLATAFORMA_USUARIOS,
+    para: CAMINHOS.plataformaUsuarios,
+    icone: 'manage_accounts',
     cargos: CARGOS_PLATAFORMA,
     somenteOperadora: true,
   },

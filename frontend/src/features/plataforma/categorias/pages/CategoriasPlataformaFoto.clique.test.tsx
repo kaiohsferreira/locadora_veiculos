@@ -84,6 +84,9 @@ function arquivoPng(nome = 'capa.png'): File {
   return new File(['imagem'], nome, { type: 'image/png' });
 }
 
+/** Texto que o servidor manda no 429 (ConstantsMessage.ErroLimiteRequisicoes): o bloco da foto mostra como aviso. */
+const MENSAGEM_LIMITE_FOTO = 'Muitas tentativas. Aguarde alguns instantes e tente novamente.';
+
 describe('foto da categoria na gaveta (clique)', () => {
   it('nova categoria: sem o bloco de envio, só a frase de que a foto vem depois de salvar', async () => {
     definirRota('GET', CAMINHO_LISTA, respondeCom(pagina([SUV_SEM_FOTO])));
@@ -203,6 +206,36 @@ describe('foto da categoria na gaveta (clique)', () => {
 
     expect(await within(dialogo).findByText(MENSAGEM_FOTOS_ERRO_ARMAZENAMENTO)).toBeTruthy();
     expect(screen.queryByText(FRASE_ERRO_TECNICO)).toBeNull();
+  });
+
+  it('envio com 429: a frase do servidor aparece embaixo da miniatura, Enviar foto segue disponível e a categoria não muda', async () => {
+    definirRota('GET', CAMINHO_LISTA, respondeCom(pagina([SUV_SEM_FOTO])));
+    definirRota('PUT', CAMINHO_FOTO_SUV, falhaCom(429, MENSAGEM_LIMITE_FOTO));
+    renderizarComoFuncionario(<CategoriasPlataformaPagina />);
+    const user = userEvent.setup();
+    const dialogo = await abrirEdicaoSuv(user);
+
+    escolher(dialogo, arquivoPng());
+
+    expect(await within(dialogo).findByText(MENSAGEM_LIMITE_FOTO)).toBeTruthy();
+    expect(within(dialogo).getByRole('button', { name: MENSAGEM_PLATAFORMA_FOTO_ENVIAR }).getAttribute('aria-disabled')).toBeNull();
+    expect(screen.queryByText(MENSAGEM_PLATAFORMA_FOTO_ATUALIZADA)).toBeNull();
+  });
+
+  it('remover com 429: a frase do servidor aparece, o botão Remover segue na gaveta e a foto não some', async () => {
+    definirRota('GET', CAMINHO_LISTA, respondeCom(pagina([SUV_COM_FOTO])));
+    definirRota('DELETE', CAMINHO_FOTO_SUV, falhaCom(429, MENSAGEM_LIMITE_FOTO));
+    renderizarComoFuncionario(<CategoriasPlataformaPagina />);
+    const user = userEvent.setup();
+    const dialogo = await abrirEdicaoSuv(user);
+
+    const confirmacao = await pedirRemocao(dialogo, user);
+    await user.click(within(confirmacao).getByRole('button', { name: MENSAGEM_FOTOS_CONFIRMAR_REMOVER }));
+
+    expect(await within(dialogo).findByText(MENSAGEM_LIMITE_FOTO)).toBeTruthy();
+    expect(within(dialogo).getByRole('button', { name: MENSAGEM_PLATAFORMA_FOTO_REMOVER })).toBeTruthy();
+    expect(screen.queryByText(MENSAGEM_PLATAFORMA_FOTO_REMOVIDA)).toBeNull();
+    expect(chamadasDe('DELETE', CAMINHO_FOTO_SUV)).toHaveLength(1);
   });
 
   it('remover com confirmação: depois de confirmar manda DELETE, avisa, tira o botão Remover e o foco vai para Enviar foto', async () => {

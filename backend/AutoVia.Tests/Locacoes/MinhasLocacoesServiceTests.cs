@@ -150,10 +150,25 @@ namespace AutoVia.Tests.Locacoes
         }
 
         [Fact]
-        public async Task LocadoraDesativada_NaoApareceNaLista()
+        public async Task LocadoraDesativadaPorSituacao_AindaApareceNaLista()
         {
             FakeLocacaoRepository repositorio = new FakeLocacaoRepository();
             repositorio.Adicionar(CriarLocacao(1, IdClienteDoTeste, StatusLocacao.EM_ANDAMENTO, CriarEmpresa(1, false), Agora.AddDays(-1), Agora.AddDays(2)));
+            MinhasLocacoesService servico = CriarServico(repositorio, new FakeLogService(), new FakeArmazenamentoGateway());
+
+            PaginaVO<ReturnMinhaLocacaoVO> pagina = await servico.ListarAsync(IdClienteDoTeste, Filtro());
+
+            Assert.Equal(1, pagina.Total);
+            Assert.Single(pagina.Itens);
+        }
+
+        [Fact]
+        public async Task EmpresaComExclusaoLogica_SomeDaLista()
+        {
+            FakeLocacaoRepository repositorio = new FakeLocacaoRepository();
+            Empresa excluida = CriarEmpresa(1, true);
+            excluida.DisabledAt = Agora;
+            repositorio.Adicionar(CriarLocacao(1, IdClienteDoTeste, StatusLocacao.EM_ANDAMENTO, excluida, Agora.AddDays(-1), Agora.AddDays(2)));
             MinhasLocacoesService servico = CriarServico(repositorio, new FakeLogService(), new FakeArmazenamentoGateway());
 
             PaginaVO<ReturnMinhaLocacaoVO> pagina = await servico.ListarAsync(IdClienteDoTeste, Filtro());

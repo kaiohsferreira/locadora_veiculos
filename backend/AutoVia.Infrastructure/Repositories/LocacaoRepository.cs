@@ -397,7 +397,8 @@ namespace AutoVia.Infrastructure.Repositories
 
         /// <summary>
         /// Consulta nomeada: locacoes do proprio cliente, em qualquer locadora ativa. A posse e a propria consulta: vale so com
-        /// contexto de cliente positivo, igual ao id pedido e igual ao dono; sem isso nada volta. Locadora desativada fica fora.
+        /// contexto de cliente positivo, igual ao id pedido e igual ao dono; sem isso nada volta. A locadora desativada (Empresa.Ativo
+        /// falso) continua aparecendo para o cliente; so a locadora excluida logicamente (DisabledAt) fica fora.
         /// </summary>
         public IQueryable<Locacao> ConsultaLocacoesDoClienteLogado(int idCliente)
         {
@@ -409,7 +410,7 @@ namespace AutoVia.Infrastructure.Repositories
                 IQueryable<Locacao> consulta = _db.Locacoes
                     .SemEscopoEmpresa()
                     .Where(x => posseDoCliente && x.IdCliente == idCliente && x.DisabledAt == null
-                        && x.Veiculo.Empresa.Ativo && x.Veiculo.Empresa.DisabledAt == null);
+                        && x.Veiculo.Empresa.DisabledAt == null);
 
                 return consulta;
             }

@@ -28,6 +28,8 @@ namespace AutoVia.Tests.Persistence
         private const string CaminhoPropostaCompraRepository = "AutoVia.Infrastructure/Repositories/PropostaCompraRepository.cs";
         private const string CaminhoVendaRepository = "AutoVia.Infrastructure/Repositories/VendaRepository.cs";
         private const string CaminhoCategoriaRepository = "AutoVia.Infrastructure/Repositories/CategoriaRepository.cs";
+        private const string CaminhoPlataformaLocadoraRepository = "AutoVia.Infrastructure/Repositories/PlataformaLocadoraRepository.cs";
+        private const string CaminhoPlataformaUsuarioRepository = "AutoVia.Infrastructure/Repositories/PlataformaUsuarioRepository.cs";
         private const string SeparadorMetodoSimbolo = "|";
         private const string PadraoDeclaracaoDeMetodo = @"^        (public|private)\s[^=]*?\s(\w+)\(";
 
@@ -112,6 +114,19 @@ namespace AutoVia.Tests.Persistence
                 "ZerarChaveFotoSeIgualWithDisabledsAsync" + SeparadorMetodoSimbolo + "ExecuteUpdate",
                 "ConsultaVeiculosAtivosDaCategoria" + SeparadorMetodoSimbolo + "SemEscopoEmpresa(",
                 "ConsultaVeiculosAtivosPorCategoria" + SeparadorMetodoSimbolo + "SemEscopoEmpresa("
+            },
+            [CaminhoPlataformaLocadoraRepository] = new string[]
+            {
+                "ConsultaVeiculosDasLocadoras" + SeparadorMetodoSimbolo + "SemEscopoEmpresa(",
+                "ConsultaFuncionariosDasLocadoras" + SeparadorMetodoSimbolo + "SemEscopoEmpresa(",
+                "ConsultaVinculosDasLocadoras" + SeparadorMetodoSimbolo + "SemEscopoEmpresa(",
+                "ConsultaLocacoesAbertasDasLocadoras" + SeparadorMetodoSimbolo + "SemEscopoEmpresa(",
+                "ConsultaReservasAbertasDasLocadoras" + SeparadorMetodoSimbolo + "SemEscopoEmpresa("
+            },
+            [CaminhoPlataformaUsuarioRepository] = new string[]
+            {
+                "ConsultaFuncionariosDaGestao" + SeparadorMetodoSimbolo + "SemEscopoEmpresa(",
+                "ConsultaVinculosDosClientes" + SeparadorMetodoSimbolo + "SemEscopoEmpresa("
             }
         };
 
@@ -176,6 +191,8 @@ namespace AutoVia.Tests.Persistence
         [InlineData(CaminhoPropostaCompraRepository)]
         [InlineData(CaminhoVendaRepository)]
         [InlineData(CaminhoCategoriaRepository)]
+        [InlineData(CaminhoPlataformaLocadoraRepository)]
+        [InlineData(CaminhoPlataformaUsuarioRepository)]
         public void Repositorio_SimbolosDeBypassSoNosMetodosNomeadosNaQuantidadeExata(string caminhoRelativo)
         {
             string conteudo = File.ReadAllText(Path.Combine(RaizDoBackend(), caminhoRelativo.Replace('/', Path.DirectorySeparatorChar)));

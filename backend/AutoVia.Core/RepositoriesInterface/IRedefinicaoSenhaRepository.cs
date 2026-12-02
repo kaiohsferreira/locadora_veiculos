@@ -20,5 +20,8 @@ namespace AutoVia.Core.RepositoriesInterface
 
         /// <summary>Troca o hash de senha do titular e desativa este link e os demais pendentes da conta, num unico SaveChanges.</summary>
         Task ConcluirRedefinicaoAsync(RedefinicaoSenha redefinicao, string novoSenhaHash);
+
+        /// <summary>Desativa (exclusao logica, Disable) os links pendentes do cliente, num SaveChanges. Chamado ao bloquear e ao desbloquear; sem pendentes, nada muda.</summary>
+        Task DesativarPendentesDoClienteAsync(int idCliente);
     }
 }

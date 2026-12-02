@@ -27,6 +27,9 @@ namespace AutoVia.Helpers
         /// <summary>Tamanho, em bytes, da versao da sessao antes do Base64Url (16 bytes = 22 caracteres).</summary>
         public const int TamanhoVersaoSessaoBytes = 16;
 
+        /// <summary>Separador entre o hash da senha e a versao do cliente na mensagem da versao da sessao (versao diferente de zero).</summary>
+        public const string SeparadorVersaoSessao = "|";
+
         /// <summary>Validade padrao do "lembrar de mim", em dias corridos (Jwt:ExpiracaoLembrarDias).</summary>
         public const int ExpiracaoLembrarDiasPadrao = 30;
 

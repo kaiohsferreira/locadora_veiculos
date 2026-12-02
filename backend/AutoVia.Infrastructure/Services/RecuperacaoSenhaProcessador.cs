@@ -78,7 +78,7 @@ namespace AutoVia.Infrastructure.Services
             {
                 Cliente? cliente = await _autenticacaoRepository.FindClienteByCpfAsync(cpf);
 
-                if (cliente == null || string.IsNullOrWhiteSpace(cliente.SenhaHash) || string.IsNullOrWhiteSpace(cliente.Email))
+                if (cliente == null || !cliente.Ativo || string.IsNullOrWhiteSpace(cliente.SenhaHash) || string.IsNullOrWhiteSpace(cliente.Email))
                 {
                     return null;
                 }

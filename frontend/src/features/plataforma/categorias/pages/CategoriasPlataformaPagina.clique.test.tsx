@@ -79,6 +79,82 @@ async function preencherGaveta(
   await user.type(within(dialogo).getByRole('textbox', { name: /Diária base/ }), diariaDigitada);
 }
 
+/** Texto que o servidor manda no 429 (ConstantsMessage.ErroLimiteRequisicoes): a tela mostra como aviso, sem trocar. */
+const MENSAGEM_LIMITE_REQUISICOES = 'Muitas tentativas. Aguarde alguns instantes e tente novamente.';
+
+describe('categorias da plataforma em clique: 429 aparece como aviso na lista e nas ações', () => {
+  it('lista com 429: título da tela, a mensagem que o servidor mandou e Tentar novamente', async () => {
+    definirRota('GET', CAMINHO_LISTA, falhaCom(429, MENSAGEM_LIMITE_REQUISICOES));
+    renderizarComoFuncionario(<CategoriasPlataformaPagina />);
+
+    expect(await screen.findByText(MENSAGEM_PLATAFORMA_ERRO_LISTA)).toBeTruthy();
+    expect(screen.getByText(MENSAGEM_LIMITE_REQUISICOES)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Tentar novamente' })).toBeTruthy();
+  });
+
+  it('desativar com 429: o aviso mostra a mensagem do servidor, a linha segue na lista e o Desativar volta a valer', async () => {
+    prepararLista();
+    definirRota('PATCH', CAMINHO_SITUACAO_SUV, falhaCom(429, MENSAGEM_LIMITE_REQUISICOES));
+    renderizarComoFuncionario(<CategoriasPlataformaPagina />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Desativar categoria SUV' }));
+    const confirmacao = screen.getByRole('dialog', { name: MENSAGEM_PLATAFORMA_CONFIRMAR_TITULO });
+
+    await user.click(within(confirmacao).getByRole('button', { name: MENSAGEM_PLATAFORMA_ACAO_DESATIVAR }));
+
+    expect(await screen.findByText(MENSAGEM_LIMITE_REQUISICOES)).toBeTruthy();
+    expect(screen.queryByText(MENSAGEM_PLATAFORMA_SUCESSO_DESATIVADA)).toBeNull();
+    const botao = screen.getByRole('button', { name: 'Desativar categoria SUV' });
+    expect(botao.getAttribute('aria-disabled')).toBeNull();
+    expect(chamadasDe('PATCH', CAMINHO_SITUACAO_SUV)).toHaveLength(1);
+  });
+
+  it('reativar com 429: o aviso mostra a mensagem do servidor e a linha segue como estava', async () => {
+    prepararLista();
+    definirRota('PATCH', CAMINHO_SITUACAO_SEDAN, falhaCom(429, MENSAGEM_LIMITE_REQUISICOES));
+    renderizarComoFuncionario(<CategoriasPlataformaPagina />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Reativar categoria Sedan' }));
+
+    expect(await screen.findByText(MENSAGEM_LIMITE_REQUISICOES)).toBeTruthy();
+    expect(screen.queryByText(MENSAGEM_PLATAFORMA_SUCESSO_REATIVADA)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Reativar categoria Sedan' })).toBeTruthy();
+  });
+
+  it('salvar nova categoria com 429: a gaveta segue aberta com a mensagem do servidor, sem salvar nada', async () => {
+    prepararLista();
+    definirRota('POST', CAMINHO_CATEGORIAS, falhaCom(429, MENSAGEM_LIMITE_REQUISICOES));
+    renderizarComoFuncionario(<CategoriasPlataformaPagina />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: MENSAGEM_PLATAFORMA_BOTAO_NOVA }));
+    const dialogo = screen.getByRole('dialog', { name: MENSAGEM_PLATAFORMA_BOTAO_NOVA });
+
+    await preencherGaveta(dialogo, user, 'Pickup', '25000');
+    await user.click(within(dialogo).getByRole('button', { name: MENSAGEM_PLATAFORMA_BOTAO_SALVAR }));
+
+    expect(await within(dialogo).findByText(MENSAGEM_LIMITE_REQUISICOES)).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: MENSAGEM_PLATAFORMA_BOTAO_NOVA })).toBeTruthy();
+    expect(screen.queryByText(MENSAGEM_PLATAFORMA_SUCESSO_SALVA)).toBeNull();
+    expect(chamadasDe('POST', CAMINHO_CATEGORIAS)).toHaveLength(1);
+  });
+
+  it('editar com 429: a gaveta segue aberta com a mensagem do servidor, sem a confirmação de gravação', async () => {
+    prepararLista();
+    definirRota('PUT', `${CAMINHO_CATEGORIAS}/1`, falhaCom(429, MENSAGEM_LIMITE_REQUISICOES));
+    renderizarComoFuncionario(<CategoriasPlataformaPagina />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Editar categoria SUV' }));
+    const dialogo = screen.getByRole('dialog', { name: MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR });
+
+    await user.click(within(dialogo).getByRole('button', { name: MENSAGEM_PLATAFORMA_BOTAO_SALVAR }));
+
+    expect(await within(dialogo).findByText(MENSAGEM_LIMITE_REQUISICOES)).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR })).toBeTruthy();
+    expect(screen.queryByText(MENSAGEM_PLATAFORMA_SUCESSO_SALVA)).toBeNull();
+    expect(chamadasDe('PUT', `${CAMINHO_CATEGORIAS}/1`)).toHaveLength(1);
+  });
+});
+
 describe('CategoriasPlataformaPagina em clique', () => {
   it('lista: mostra nome, situação, diária e veículos; o botão da linha leva o nome da categoria', async () => {
     prepararLista();

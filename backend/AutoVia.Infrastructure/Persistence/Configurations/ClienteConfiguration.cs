@@ -69,6 +69,13 @@ namespace AutoVia.Infrastructure.Persistence.Configurations
             builder.Property(x => x.GoogleSub).IsRequired(false).HasMaxLength(255);
             builder.HasIndex(x => x.GoogleSub).HasDatabaseName("idx_cliente_google_sub");
 
+            // DEFAULT TRUE. O sentinela true faz o EF omitir a coluna no INSERT quando o valor e true (o banco aplica o DEFAULT)
+            // e enviar false explicitamente, como em FuncionarioConfiguration.
+            builder.Property(x => x.Ativo).IsRequired(true).HasDefaultValue(true).HasSentinel(true);
+
+            // DEFAULT 0. Soma so no bloqueio e no desbloqueio (IClienteRepository.SetAtivoAsync); o cadastro nao escolhe a versao.
+            builder.Property(x => x.VersaoSessao).IsRequired(true).HasDefaultValue(0);
+
             // --- BaseEntities (created_at, updated_at, disabled_at: exclusao logica) ---
             builder.ConfigureBaseEntities();
         }

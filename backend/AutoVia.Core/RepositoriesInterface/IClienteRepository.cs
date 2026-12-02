@@ -25,6 +25,18 @@ namespace AutoVia.Core.RepositoriesInterface
         /// <summary>Busca um cliente ativo pelo id, somente se tiver vinculo com a empresa; null se nao existir, estiver desativado ou for de outra empresa.</summary>
         Task<Cliente?> FindByIdAsync(int idEmpresa, int idCliente);
 
+        /// <summary>
+        /// Busca um cliente pelo id na plataforma, sem o escopo de locadora (so DisabledAt nulo), com o estado de bloqueio.
+        /// Nulo quando nao existe. Usado pela acao de bloquear e desbloquear da area do administrador geral.
+        /// </summary>
+        Task<Cliente?> FindByIdPlataformaAsync(int idCliente);
+
+        /// <summary>
+        /// Grava Ativo e UpdatedAt do cliente (entidade rastreada, nunca DisabledAt). Devolve falso quando nao existe cliente
+        /// ativo com o id informado.
+        /// </summary>
+        Task<bool> SetAtivoAsync(int idCliente, bool ativo);
+
         /// <summary>Verifica se existe cliente ativo com o CPF informado (somente digitos).</summary>
         Task<bool> ExistsByCpfAsync(string cpf);
 

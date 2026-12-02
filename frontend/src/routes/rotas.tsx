@@ -7,6 +7,7 @@ import { ExigirCadastroConcluido } from '@/features/locadoras/cadastro/ExigirCad
 import { ExigirDadosEmpresa } from '@/features/locadoras/cadastro/ExigirDadosEmpresa';
 import { ProvedorCadastroLocadora } from '@/features/locadoras/cadastro/ProvedorCadastroLocadora';
 import { ProvedorFiltrosFrota } from '@/features/frota/listagem/ProvedorFiltrosFrota';
+import LayoutUsuariosPlataforma from '@/features/plataforma/usuarios/pages/LayoutUsuariosPlataforma';
 import { CARGOS_OPERAR_MANUTENCAO } from '@/features/manutencao/permissoes';
 import { CARGOS_VER_PAINEL_FINANCEIRO } from '@/features/financeiro/permissoes';
 import { CARGOS_VER_VENDAS } from '@/features/vendas/permissoes';
@@ -39,6 +40,9 @@ import {
   GestaoVendasPagina,
   InicioPagina,
   ListagemFrotaPagina,
+  ClientesPlataformaPagina,
+  FuncionariosPlataformaPagina,
+  LocadorasPlataformaPagina,
   ManutencaoFrotaPagina,
   MinhasLocacoesPagina,
   MinhasReservasPagina,
@@ -232,6 +236,16 @@ export const rotas: RouteObject[] = [
             children: [
               { path: CAMINHOS.plataforma, element: <Navigate to={CAMINHOS.plataformaCategorias} replace /> },
               { path: CAMINHOS.plataformaCategorias, element: <CategoriasPlataformaPagina /> },
+              { path: CAMINHOS.plataformaLocadoras, element: <LocadorasPlataformaPagina /> },
+              { path: CAMINHOS.plataformaUsuarios, element: <Navigate to={CAMINHOS.plataformaUsuariosFuncionarios} replace /> },
+              {
+                // Rota pai sem caminho: as abas ficam no layout, e a página troca dentro dele (o foco da aba não se perde).
+                element: <LayoutUsuariosPlataforma />,
+                children: [
+                  { path: CAMINHOS.plataformaUsuariosFuncionarios, element: <FuncionariosPlataformaPagina /> },
+                  { path: CAMINHOS.plataformaUsuariosClientes, element: <ClientesPlataformaPagina /> },
+                ],
+              },
             ],
           },
 

@@ -36,6 +36,8 @@ CREATE TABLE cliente (
     created_at timestamp without time zone NOT NULL DEFAULT (CURRENT_TIMESTAMP),
     updated_at timestamp without time zone NOT NULL DEFAULT (CURRENT_TIMESTAMP),
     disabled_at timestamp without time zone,
+    ativo boolean NOT NULL DEFAULT TRUE,
+    versao_sessao integer NOT NULL DEFAULT 0,
     CONSTRAINT cliente_pkey PRIMARY KEY (id_cliente),
     CONSTRAINT ck_cliente_cnh_cat CHECK (cnh_categoria IN ('A', 'B', 'AB', 'C', 'D', 'E')),
     CONSTRAINT ck_cliente_status CHECK (status_cadastro IN ('PENDENTE', 'APROVADO', 'RECUSADO'))

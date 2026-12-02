@@ -78,3 +78,5 @@ export * from './mensagensContratoLocacao';
 export * from './mensagensLocacoesCliente';
 export * from './mensagensPainelReservas';
 export * from './mensagensPlataforma';
+export * from './mensagensPlataformaLocadoras';
+export * from './mensagensPlataformaUsuarios';

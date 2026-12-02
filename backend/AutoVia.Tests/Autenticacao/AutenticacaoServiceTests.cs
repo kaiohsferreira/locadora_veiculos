@@ -56,6 +56,58 @@ namespace AutoVia.Tests.Autenticacao
             return new LoginVO { Perfil = perfil, Cpf = cpf, Senha = senha };
         }
 
+        /// <summary>Claim sv (versao da sessao) de um token emitido pelo servico de teste.</summary>
+        private static string VersaoSessaoDoToken(string token)
+        {
+            JsonWebToken jwt = new JsonWebTokenHandler().ReadJsonWebToken(token);
+
+            return jwt.Claims.FirstOrDefault(claim => claim.Type == ConstantsValues.ClaimVersaoSessao)?.Value ?? string.Empty;
+        }
+
+        /// <summary>Versao da sessao que o token do cliente deve levar: a da versao_sessao atual do cliente, com a mesma chave do servico de teste.</summary>
+        private static string VersaoEsperadaDoCliente(string senhaHash, int versaoSessao)
+        {
+            JwtOptions opcoes = new JwtOptions { Emissor = "AutoVia.Api", Audiencia = "AutoVia.Web", ExpiracaoMinutos = 120, Chave = ChaveDeTeste };
+
+            return new TokenService(opcoes, new FakeLogService()).CalcularVersaoSessao(senhaHash, versaoSessao);
+        }
+
+        /// <summary>O token do cliente leva a sv da versao atual da conta: no login por senha e na emissao do Google (EmitirSessaoCliente).</summary>
+        [Fact]
+        public async Task Cliente_TokenLevaASvDaVersaoAtualDaConta_NoLoginEEmSessaoEmitida()
+        {
+            FakeAutenticacaoRepository repositorio = new FakeAutenticacaoRepository();
+            string hash = GerarHash(SenhaCliente);
+            Cliente cliente = new Cliente { Nome = "Maria Cliente", Cpf = CpfCliente, SenhaHash = hash, StatusCadastro = StatusCadastroCliente.APROVADO, VersaoSessao = 2 };
+            repositorio.AdicionarCliente(cliente);
+            FakeLogService log = new FakeLogService();
+            AutenticacaoService servico = CriarServico(repositorio, new SenhaHasher(log), log);
+
+            ReturnLoginVO login = await servico.LoginAsync(Login(PerfilUsuario.CLIENTE, CpfCliente, SenhaCliente));
+            ReturnLoginVO emitida = servico.EmitirSessaoCliente(cliente, false);
+
+            Assert.Equal(VersaoEsperadaDoCliente(hash, 2), VersaoSessaoDoToken(login.Token));
+            Assert.Equal(VersaoEsperadaDoCliente(hash, 2), VersaoSessaoDoToken(emitida.Token));
+            Assert.DoesNotContain(log.Entries, entrada => entrada.Contains(VersaoEsperadaDoCliente(hash, 2)));
+        }
+
+        /// <summary>Cliente com versao 0 (todos, antes da coluna ter efeito) recebe a sv da forma antiga: quem tem token segue valendo na publicacao.</summary>
+        [Fact]
+        public async Task Cliente_VersaoZero_TokenLevaAFormaAntigaDaSv()
+        {
+            FakeAutenticacaoRepository repositorio = new FakeAutenticacaoRepository();
+            string hash = GerarHash(SenhaCliente);
+            repositorio.AdicionarCliente(new Cliente { Nome = "Maria Cliente", Cpf = CpfCliente, SenhaHash = hash, StatusCadastro = StatusCadastroCliente.APROVADO });
+            FakeLogService log = new FakeLogService();
+            AutenticacaoService servico = CriarServico(repositorio, new SenhaHasher(log), log);
+
+            ReturnLoginVO login = await servico.LoginAsync(Login(PerfilUsuario.CLIENTE, CpfCliente, SenhaCliente));
+
+            JwtOptions opcoes = new JwtOptions { Emissor = "AutoVia.Api", Audiencia = "AutoVia.Web", ExpiracaoMinutos = 120, Chave = ChaveDeTeste };
+            string formaAntiga = new TokenService(opcoes, log).CalcularVersaoSessao(hash);
+            Assert.Equal(formaAntiga, VersaoSessaoDoToken(login.Token));
+        }
+
         [Fact]
         public async Task Cliente_CredenciaisValidasComCpfMascarado_DevolveTokenEPerfilDoCliente()
         {

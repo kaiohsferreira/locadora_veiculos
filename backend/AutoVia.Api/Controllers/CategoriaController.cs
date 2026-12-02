@@ -1,3 +1,4 @@
+using AutoVia.Api.Filters;
 using AutoVia.Communication.CustomExceptions;
 using AutoVia.Communication.ViewObjects.Frota;
 using AutoVia.Communication.ViewObjects.Utils;
@@ -101,9 +102,12 @@ namespace AutoVia.Api.Controllers
         /// </summary>
         [HttpPost]
         [Authorize(Policy = ConstantsValues.PoliticaOperadora)]
+        [EnableRateLimiting(ConstantsValues.PoliticaLimiteEscritaPlataforma)]
+        [TypeFilter(typeof(TetoPlataformaEscritaFilter))]
         [ProducesResponseType(typeof(ReturnCategoriaVO), StatusCodes.Status201Created)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
         public async Task<IActionResult> Insert([FromBody] CategoriaVO categoriaVO)
         {
             try
@@ -137,10 +141,13 @@ namespace AutoVia.Api.Controllers
         /// </summary>
         [HttpPut("{id:int}")]
         [Authorize(Policy = ConstantsValues.PoliticaOperadora)]
+        [EnableRateLimiting(ConstantsValues.PoliticaLimiteEscritaPlataforma)]
+        [TypeFilter(typeof(TetoPlataformaEscritaFilter))]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
         public async Task<IActionResult> Update(int id, [FromBody] CategoriaVO categoriaVO)
         {
             try

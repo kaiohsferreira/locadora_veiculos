@@ -516,7 +516,7 @@ namespace AutoVia.Tests.Fakes
             return Task.FromResult(pagina);
         }
 
-        /// <summary>Locacoes nao desativadas do cliente, em status pedido, de locadora ativa e nao desativada.</summary>
+        /// <summary>Locacoes nao desativadas do cliente, em status pedido, de locadora sem exclusao logica (a desativada por Ativo continua aparecendo).</summary>
         private List<Locacao> FiltrarMinhasLocacoes(int idCliente, IReadOnlyCollection<StatusLocacao> status)
         {
             List<Locacao> filtradas = _locacoes
@@ -524,7 +524,6 @@ namespace AutoVia.Tests.Fakes
                     && locacao.DisabledAt == null
                     && status.Contains(locacao.Status)
                     && locacao.Veiculo.Empresa != null
-                    && locacao.Veiculo.Empresa.Ativo
                     && locacao.Veiculo.Empresa.DisabledAt == null)
                 .ToList();
 

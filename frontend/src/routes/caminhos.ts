@@ -57,6 +57,10 @@ export const CAMINHOS = {
   // Plataforma (administrador geral, só a empresa operadora) -------------------------
   plataforma: '/back-office/plataforma',
   plataformaCategorias: '/back-office/plataforma/categorias',
+  plataformaLocadoras: '/back-office/plataforma/locadoras',
+  plataformaUsuarios: '/back-office/plataforma/usuarios',
+  plataformaUsuariosFuncionarios: '/back-office/plataforma/usuarios/funcionarios',
+  plataformaUsuariosClientes: '/back-office/plataforma/usuarios/clientes',
 } as const;
 
 /** Caminho da edição de um veículo, com o id na URL (CAMINHOS.frotaEditarVeiculo). */

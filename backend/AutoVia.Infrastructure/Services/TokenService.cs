@@ -102,22 +102,51 @@ namespace AutoVia.Infrastructure.Services
         {
             try
             {
-                byte[] chave = Encoding.UTF8.GetBytes(_options.Chave);
-                byte[] senha = Encoding.UTF8.GetBytes(senhaHash);
-
-                using HMACSHA256 hmac = new HMACSHA256(chave);
-                byte[] hash = hmac.ComputeHash(senha);
-
-                byte[] versao = new byte[ConstantsValues.TamanhoVersaoSessaoBytes];
-                Array.Copy(hash, versao, versao.Length);
-
-                return ToBase64Url(versao);
+                return CalcularHmacBase64Url(Encoding.UTF8.GetBytes(senhaHash));
             }
             catch (Exception ex)
             {
                 _logService.Write(ex, ConstantsMessage.ErroCalcularVersaoSessao, GetType().ToString());
                 throw;
             }
+        }
+
+        /// <summary>
+        /// Versao da sessao do cliente. Com versao 0 devolve EXATAMENTE a forma de um parametro (quem ja tem token segue valendo na
+        /// publicacao). Com outro numero, o mesmo HMAC sobre o hash e a versao, para que bloquear ou desbloquear mude a sv.
+        /// </summary>
+        public string CalcularVersaoSessao(string senhaHash, int versaoSessao)
+        {
+            try
+            {
+                if (versaoSessao == 0)
+                {
+                    return CalcularVersaoSessao(senhaHash);
+                }
+
+                string mensagem = senhaHash + ConstantsValues.SeparadorVersaoSessao + versaoSessao.ToString(CultureInfo.InvariantCulture);
+
+                return CalcularHmacBase64Url(Encoding.UTF8.GetBytes(mensagem));
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroCalcularVersaoSessao, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>HMAC-SHA256 com a Jwt:Chave sobre a mensagem, truncado nos 16 primeiros bytes e em Base64Url.</summary>
+        private string CalcularHmacBase64Url(byte[] mensagem)
+        {
+            byte[] chave = Encoding.UTF8.GetBytes(_options.Chave);
+
+            using HMACSHA256 hmac = new HMACSHA256(chave);
+            byte[] hash = hmac.ComputeHash(mensagem);
+
+            byte[] versao = new byte[ConstantsValues.TamanhoVersaoSessaoBytes];
+            Array.Copy(hash, versao, versao.Length);
+
+            return ToBase64Url(versao);
         }
 
         /// <summary>Base64 sem preenchimento e com os caracteres seguros para URL (RFC 4648, secao 5).</summary>

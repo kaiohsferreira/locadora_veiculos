@@ -100,6 +100,12 @@ namespace AutoVia.Tests.Persistence
             // Categoria (area da plataforma): contagem de veiculos ativos de todas as locadoras, por categoria e agrupada; so numeros.
             // Mais dois ExecuteUpdate: gravacao condicionada da chave da foto e zeragem da chave na remocao (categoria nao tem filtro de locadora).
             ["AutoVia.Infrastructure/Repositories/CategoriaRepository.cs"] = 4,
+            // Locadoras (area da plataforma): cinco bases privadas, uma por entidade (veiculo, funcionario, vinculo aprovado,
+            // locacao em andamento e reserva em andamento), cada uma com um bypass. Os metodos publicos so filtram e agrupam; devolvem numero e ids internos.
+            ["AutoVia.Infrastructure/Repositories/PlataformaLocadoraRepository.cs"] = 5,
+            // Usuarios (area da plataforma, fatia 2, etapa B): base de funcionarios de todas as locadoras (sem a operadora) e base de
+            // vinculos de cliente de todas as locadoras; um bypass em cada, so colunas de lista, sem senha nem contato.
+            ["AutoVia.Infrastructure/Repositories/PlataformaUsuarioRepository.cs"] = 2,
             ["AutoVia.Infrastructure/Repositories/EmpresaRepository.cs"] = 1,
             ["AutoVia.Infrastructure/Repositories/LocacaoRepository.cs"] = 2,
             ["AutoVia.Infrastructure/Repositories/ManutencaoRepository.cs"] = 1,

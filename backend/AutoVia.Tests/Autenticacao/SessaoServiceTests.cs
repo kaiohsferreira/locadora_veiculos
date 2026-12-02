@@ -362,6 +362,30 @@ namespace AutoVia.Tests.Autenticacao
             Assert.Equal(CargoFuncionario.ADMINISTRADOR, depois.Cargo);
         }
 
+        /// <summary>Token de cliente com a sv da versao anterior e recusado depois que a versao muda, mesmo com a conta ativa; a sv da versao nova e aceita.</summary>
+        [Fact]
+        public async Task ClienteComVersaoMudada_TokenDaVersaoAnteriorRecusado_MesmoAtivo()
+        {
+            FakeAutenticacaoRepository interno = new FakeAutenticacaoRepository();
+            Cliente cliente = ClienteComHash(HashSenhaA);
+            interno.AdicionarCliente(cliente);
+            FakeLogService log = new FakeLogService();
+            SessaoService servico = CriarServico(new RepositorioContado(interno), log);
+            TokenService tokens = CriarTokens(log);
+            string versaoAnterior = tokens.CalcularVersaoSessao(HashSenhaA, cliente.VersaoSessao);
+
+            bool antes = await servico.SessaoValidaAsync(PerfilUsuario.CLIENTE, cliente.IdCliente, versaoAnterior);
+            cliente.VersaoSessao = 1;
+            servico.Invalidar(PerfilUsuario.CLIENTE, cliente.IdCliente);
+            bool depois = await servico.SessaoValidaAsync(PerfilUsuario.CLIENTE, cliente.IdCliente, versaoAnterior);
+            bool novaVersao = await servico.SessaoValidaAsync(PerfilUsuario.CLIENTE, cliente.IdCliente, tokens.CalcularVersaoSessao(HashSenhaA, 1));
+
+            Assert.True(cliente.Ativo);
+            Assert.True(antes);
+            Assert.False(depois);
+            Assert.True(novaVersao);
+        }
+
         /// <summary>Cadastra uma empresa no fake (ativa ou nao, operadora ou nao) e devolve a entidade com o id gerado.</summary>
         private static Empresa EmpresaCadastrada(FakeAutenticacaoRepository interno, bool ativa, bool operadora)
         {

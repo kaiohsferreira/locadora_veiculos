@@ -75,6 +75,20 @@ namespace AutoVia.Core.Entities.PgSql
         [Column("google_sub")]
         public string? GoogleSub { get; set; }
 
+        /// <summary>
+        /// Falso quando a plataforma bloqueou o cliente (coluna ativo, DEFAULT TRUE). Cliente bloqueado nao entra por senha nem
+        /// pelo Google, perde a sessao e nao recebe link de recuperacao. Nunca sai em VO de cliente, de locadora ou de login.
+        /// </summary>
+        [Column("ativo")]
+        public bool Ativo { get; set; } = true;
+
+        /// <summary>
+        /// Versao da sessao do cliente (coluna versao_sessao, DEFAULT 0). Soma 1 a cada bloqueio ou desbloqueio que muda o estado:
+        /// o token emitido antes deixa de valer. Entra na claim sv junto com o hash da senha. Nunca sai em VO e nunca vai para o log.
+        /// </summary>
+        [Column("versao_sessao")]
+        public int VersaoSessao { get; set; }
+
         // --- Navegacao ---
         public virtual List<Reserva> Reservas { get; set; } = new List<Reserva>();
         public virtual List<Locacao> Locacoes { get; set; } = new List<Locacao>();

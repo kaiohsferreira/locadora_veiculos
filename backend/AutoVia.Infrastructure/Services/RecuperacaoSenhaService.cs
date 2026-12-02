@@ -167,7 +167,7 @@ namespace AutoVia.Infrastructure.Services
             {
                 Cliente cliente = redefinicao.Cliente;
 
-                if (cliente.DisabledAt != null || string.IsNullOrWhiteSpace(cliente.SenhaHash))
+                if (cliente.DisabledAt != null || !cliente.Ativo || string.IsNullOrWhiteSpace(cliente.SenhaHash))
                 {
                     throw new BusinessException(ConstantsMessage.ErroRedefinicaoLinkInvalido);
                 }

@@ -79,7 +79,13 @@ namespace AutoVia.Infrastructure.Services
         {
             try
             {
-                ReturnLoginVO retorno = EmitirSessao(PerfilUsuario.CLIENTE, cliente.IdCliente, cliente.Nome, null, cliente.SenhaHash, lembrar, null);
+                // Cliente bloqueado pela plataforma recebe a mesma recusa de senha incorreta: nenhuma sessao nova.
+                if (!cliente.Ativo)
+                {
+                    throw new UnauthorizedException(ConstantsMessage.ErroCredenciaisInvalidas);
+                }
+
+                ReturnLoginVO retorno = EmitirSessao(PerfilUsuario.CLIENTE, cliente.IdCliente, cliente.Nome, null, cliente.SenhaHash, lembrar, null, cliente.VersaoSessao);
 
                 return retorno;
             }
@@ -112,14 +118,15 @@ namespace AutoVia.Infrastructure.Services
                 throw new UnauthorizedException(ConstantsMessage.ErroCredenciaisInvalidas);
             }
 
+            // A senha e conferida mesmo com Ativo = false: o tempo gasto nao revela o bloqueio. Bloqueado recebe a mesma recusa.
             bool senhaValida = VerificarSenha(senha, cliente.SenhaHash);
 
-            if (!senhaValida)
+            if (!senhaValida || !cliente.Ativo)
             {
                 throw new UnauthorizedException(ConstantsMessage.ErroCredenciaisInvalidas);
             }
 
-            ReturnLoginVO retorno = EmitirSessao(PerfilUsuario.CLIENTE, cliente.IdCliente, cliente.Nome, null, cliente.SenhaHash, lembrar, null);
+            ReturnLoginVO retorno = EmitirSessao(PerfilUsuario.CLIENTE, cliente.IdCliente, cliente.Nome, null, cliente.SenhaHash, lembrar, null, cliente.VersaoSessao);
 
             return retorno;
         }
@@ -147,7 +154,7 @@ namespace AutoVia.Infrastructure.Services
                 throw new UnauthorizedException(ConstantsMessage.ErroCredenciaisInvalidas);
             }
 
-            ReturnLoginVO retorno = EmitirSessao(PerfilUsuario.FUNCIONARIO, funcionario.IdFuncionario, funcionario.Nome, funcionario.Cargo, funcionario.SenhaHash, lembrar, funcionario.IdEmpresa);
+            ReturnLoginVO retorno = EmitirSessao(PerfilUsuario.FUNCIONARIO, funcionario.IdFuncionario, funcionario.Nome, funcionario.Cargo, funcionario.SenhaHash, lembrar, funcionario.IdEmpresa, null);
             retorno.Cargo = funcionario.Cargo;
             retorno.IdEmpresa = funcionario.IdEmpresa;
             retorno.EmpresaNomeFantasia = empresa.NomeFantasia;
@@ -156,15 +163,21 @@ namespace AutoVia.Infrastructure.Services
             return retorno;
         }
 
-        /// <summary>Emite o token com a versao da sessao (sv) calculada a partir da senha_hash atual, e a empresa (emp) para funcionario. Sem senha_hash, recusa.</summary>
-        private ReturnLoginVO EmitirSessao(PerfilUsuario perfil, int idUsuario, string nome, CargoFuncionario? cargo, string? senhaHash, bool lembrar, int? idEmpresa)
+        /// <summary>
+        /// Emite o token com a versao da sessao (sv) calculada a partir da senha_hash atual e, para o cliente, da versao_sessao do
+        /// cliente (versaoCliente; nulo para funcionario, que usa a forma de um parametro). A empresa (emp) so vai para funcionario.
+        /// Sem senha_hash, recusa.
+        /// </summary>
+        private ReturnLoginVO EmitirSessao(PerfilUsuario perfil, int idUsuario, string nome, CargoFuncionario? cargo, string? senhaHash, bool lembrar, int? idEmpresa, int? versaoCliente)
         {
             if (string.IsNullOrWhiteSpace(senhaHash))
             {
                 throw new UnauthorizedException(ConstantsMessage.ErroCredenciaisInvalidas);
             }
 
-            string versaoSessao = _tokenService.CalcularVersaoSessao(senhaHash);
+            string versaoSessao = versaoCliente.HasValue
+                ? _tokenService.CalcularVersaoSessao(senhaHash, versaoCliente.Value)
+                : _tokenService.CalcularVersaoSessao(senhaHash);
             TokenGeradoVO token = _tokenService.GerarToken(perfil, idUsuario, nome, cargo, versaoSessao, lembrar, idEmpresa);
 
             return MontarRetorno(token, perfil, idUsuario, nome);

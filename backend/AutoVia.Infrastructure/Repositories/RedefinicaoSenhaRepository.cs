@@ -161,6 +161,29 @@ namespace AutoVia.Infrastructure.Repositories
             }
         }
 
+        /// <summary>Desativa os links pendentes do cliente (rastreados, Disable) e grava num SaveChanges. Sem pendentes, nada e gravado de fato.</summary>
+        public async Task DesativarPendentesDoClienteAsync(int idCliente)
+        {
+            try
+            {
+                List<RedefinicaoSenha> pendentes = await ConsultaDoTitular(idCliente, null)
+                    .Where(x => x.DisabledAt == null)
+                    .ToListAsync();
+
+                foreach (RedefinicaoSenha pendente in pendentes)
+                {
+                    pendente.Disable();
+                }
+
+                await _db.SaveChangesAsync();
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroSalvarRedefinicaoSenha, GetType().ToString());
+                throw;
+            }
+        }
+
         /// <summary>Consulta dos links do titular (cliente ou funcionario). Sem titular, nao ha consulta valida: nenhum registro.</summary>
         private IQueryable<RedefinicaoSenha> ConsultaDoTitular(int? idCliente, int? idFuncionario)
         {

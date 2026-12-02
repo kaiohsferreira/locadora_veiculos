@@ -1,3 +1,4 @@
+using AutoVia.Api.Filters;
 using AutoVia.Api.Requests.CategoriaFoto;
 using AutoVia.Communication.CustomExceptions;
 using AutoVia.Communication.ViewObjects.Frota;
@@ -40,10 +41,13 @@ namespace AutoVia.Api.Controllers
         /// padrao TODAS) e a quantidade de veiculos ativos de todas as locadoras em cada categoria.
         /// </summary>
         [HttpGet]
+        [EnableRateLimiting(ConstantsValues.PoliticaLimiteConsultaPlataforma)]
+        [TypeFilter(typeof(TetoPlataformaLeituraCategoriasFilter))]
         [ProducesResponseType(typeof(PaginaVO<ReturnCategoriaPlataformaVO>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
         public async Task<IActionResult> GetAll([FromQuery] FiltroCategoriaPlataformaVO filtro)
         {
             try
@@ -73,12 +77,15 @@ namespace AutoVia.Api.Controllers
         /// sem efeito.
         /// </summary>
         [HttpPatch("{id:int}/situacao")]
+        [EnableRateLimiting(ConstantsValues.PoliticaLimiteEscritaPlataforma)]
+        [TypeFilter(typeof(TetoPlataformaEscritaFilter))]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
         public async Task<IActionResult> AlterarSituacao(int id, [FromBody] SituacaoCategoriaVO situacaoVO)
         {
             try
@@ -110,6 +117,7 @@ namespace AutoVia.Api.Controllers
         [Consumes(ConstantsValues.TipoMultipartFormData)]
         [RequestSizeLimit(ConstantsValues.TamanhoMaximoCorpoFotoCategoria)]
         [EnableRateLimiting(ConstantsValues.PoliticaLimiteEnvioFotoCategoria)]
+        [TypeFilter(typeof(TetoPlataformaEscritaFilter))]
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         [ProducesResponseType(typeof(ReturnCategoriaVO), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -161,6 +169,7 @@ namespace AutoVia.Api.Controllers
         /// </summary>
         [HttpDelete("{id:int}/foto")]
         [EnableRateLimiting(ConstantsValues.PoliticaLimiteEnvioFotoCategoria)]
+        [TypeFilter(typeof(TetoPlataformaEscritaFilter))]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]

@@ -139,6 +139,24 @@ namespace AutoVia.Tests.Fakes
             return Task.CompletedTask;
         }
 
+        /// <summary>Quantas vezes DesativarPendentesDoClienteAsync foi chamado (ao bloquear e ao desbloquear, inclusive no mesmo estado).</summary>
+        public int DesativacoesDoCliente { get; private set; }
+
+        /// <summary>Desativa (Disable) os links pendentes do cliente, como o repositorio real. Conta a chamada.</summary>
+        public Task DesativarPendentesDoClienteAsync(int idCliente)
+        {
+            TotalChamadas++;
+            DesativacoesDoCliente++;
+            LancarSeConfigurado();
+
+            foreach (RedefinicaoSenha pendente in _redefinicoes.Where(x => x.DisabledAt == null && x.IdCliente == idCliente))
+            {
+                pendente.Disable();
+            }
+
+            return Task.CompletedTask;
+        }
+
         private static bool CombinaTitular(RedefinicaoSenha redefinicao, int? idCliente, int? idFuncionario)
         {
             if (idCliente.HasValue)

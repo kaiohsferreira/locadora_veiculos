@@ -1,0 +1,335 @@
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Botao, Esqueleto, EstadoErro, EstadoVazio, Modal, Paginacao, useAviso } from '@/components/ui';
+import { useTituloDocumento } from '@/hooks/useTituloDocumento';
+import { obterMensagemErro } from '@/lib/erros';
+import {
+  mensagemLocadoraConfirmarTexto,
+  MENSAGEM_LOCADORAS_CONFIRMAR_TITULO,
+  MENSAGEM_LOCADORAS_ERRO_DETALHE,
+  MENSAGEM_LOCADORAS_ERRO_LISTA,
+  mensagemLocadorasRodapeItens,
+  MENSAGEM_LOCADORAS_SUCESSO_DESATIVADA,
+  MENSAGEM_LOCADORAS_SUCESSO_REATIVADA,
+  MENSAGEM_LOCADORAS_VAZIO,
+  MENSAGEM_LOCADORAS_VAZIO_COM_FILTRO,
+  MENSAGEM_PLATAFORMA_ACAO_DESATIVAR,
+  MENSAGEM_PLATAFORMA_BOTAO_CANCELAR,
+  MENSAGEM_PLATAFORMA_DESCRICAO_LOCADORAS,
+  MENSAGEM_PLATAFORMA_LOCADORAS,
+  MENSAGEM_PLATAFORMA_MENU,
+  MENSAGEM_PLATAFORMA_TITULO_LOCADORAS,
+} from '@/lib/mensagens';
+import { useFocoAposAcaoDeLinha } from '@/features/plataforma/compartilhado/useFocoAposAcaoDeLinha';
+import type { LocadoraPlataforma, LocadoraPlataformaDetalhe, SituacaoFiltroLocadora } from '@/types/plataformaLocadoras';
+import { FiltrosLocadoras } from '../componentes/FiltrosLocadoras';
+import { GavetaDetalheLocadora } from '../componentes/GavetaDetalheLocadora';
+import { TabelaLocadoras } from '../componentes/TabelaLocadoras';
+import {
+  useAlterarSituacaoLocadora,
+  useDetalheLocadoraPlataforma,
+  useDetalheLocadoraParaConfirmacao,
+  useLocadorasPlataforma,
+} from '../hooks/useLocadorasPlataforma';
+import {
+  ATRASO_BUSCA_LOCADORAS_MS,
+  idLocadoraDaUrl,
+  montarFiltroLocadoras,
+  PARAMETRO_URL_LOCADORA,
+  SITUACAO_INICIAL_LOCADORAS,
+  TAMANHO_PAGINA_LOCADORAS,
+  temFiltroLocadoras,
+} from '../listagem/parametros';
+
+interface TextoConfirmacaoProps {
+  nome: string;
+  consulta: { data: LocadoraPlataformaDetalhe | undefined; isError: boolean; isFetching: boolean; error: unknown };
+}
+
+/**
+ * Frase da confirmação com o nome e os dois números do detalhe. A falha da releitura vem primeiro: com um detalhe guardado
+ * no cache, o número antigo não pode aparecer no lugar do erro. Enquanto o detalhe carrega, mostra o esqueleto.
+ */
+function TextoConfirmacao({ nome, consulta }: TextoConfirmacaoProps) {
+  if (consulta.isError) {
+    return (
+      <div role="alert" className="flex flex-col gap-1 text-texto-suave">
+        <p className="font-semibold text-status-perigo">{MENSAGEM_LOCADORAS_ERRO_DETALHE}</p>
+        <p>{obterMensagemErro(consulta.error)}</p>
+      </div>
+    );
+  }
+  // Enquanto a leitura nova não chega, o número antigo não aparece: a confirmação mostra o esqueleto.
+  if (consulta.isFetching) return <Esqueleto className="h-4 w-full" />;
+  if (consulta.data !== undefined) {
+    return (
+      <p className="text-texto-suave">
+        {mensagemLocadoraConfirmarTexto(nome, consulta.data.totalReservasAbertas, consulta.data.totalLocacoesAbertas)}
+      </p>
+    );
+  }
+  return <Esqueleto className="h-4 w-full" />;
+}
+
+/**
+ * Locadoras da plataforma (administrador geral, fatia 2, etapa 2a). Lista paginada com busca (nome ou CNPJ) e o filtro
+ * Todas, Ativas e Desativadas; detalhe numa gaveta (aberta também por `?locadora=ID`); desativar com confirmação que mostra
+ * as reservas e as locações em andamento; reativar direto. Só a empresa operadora chega aqui (a rota e o servidor conferem).
+ */
+export default function LocadorasPlataformaPagina() {
+  useTituloDocumento(MENSAGEM_PLATAFORMA_TITULO_LOCADORAS);
+  const aviso = useAviso();
+  const [parametrosUrl, definirParametrosUrl] = useSearchParams();
+  const idDetalhe = idLocadoraDaUrl(parametrosUrl.get(PARAMETRO_URL_LOCADORA));
+
+  const [pagina, setPagina] = useState(1);
+  const [busca, setBusca] = useState('');
+  const [situacao, setSituacao] = useState<SituacaoFiltroLocadora>(SITUACAO_INICIAL_LOCADORAS);
+  /**
+   * Busca que vai para a consulta. Digitar espera a pausa (uma consulta por pausa, não por tecla). Trocar a situação leva a
+   * busca da tela para a consulta na hora: nenhuma consulta sai com a busca antiga.
+   */
+  const [buscaConsulta, setBuscaConsulta] = useState('');
+  useEffect(() => {
+    if (buscaConsulta === busca) return undefined;
+    const temporizador = window.setTimeout(() => setBuscaConsulta(busca), ATRASO_BUSCA_LOCADORAS_MS);
+    return () => window.clearTimeout(temporizador);
+  }, [busca, buscaConsulta]);
+
+  const consulta = useLocadorasPlataforma(montarFiltroLocadoras(pagina, buscaConsulta, situacao));
+  const dados = consulta.data;
+  const alterarSituacao = useAlterarSituacaoLocadora();
+  /** Título da página: destino do foco quando o botão da ação saiu da tela. */
+  const refTitulo = useRef<HTMLHeadingElement>(null);
+  const { registrarGatilho, concluirAcao, focarTitulo } = useFocoAposAcaoDeLinha(refTitulo, dados, consulta.isFetching);
+  const detalheGaveta = useDetalheLocadoraPlataforma(idDetalhe);
+
+  /** Locadora cuja desativação está na confirmação (vinda da linha ou da gaveta). */
+  const [alvoDesativar, setAlvoDesativar] = useState<LocadoraPlataforma | null>(null);
+  const detalheConfirmacao = useDetalheLocadoraParaConfirmacao(alvoDesativar?.idEmpresa ?? null);
+
+  /** Botão que abriu a gaveta: recebe o foco de volta quando ela fecha. */
+  const refGatilhoGaveta = useRef<HTMLElement | null>(null);
+  /** A gaveta foi aberta pela URL (sem botão): ao fechar, o foco vai para o título. */
+  const focarTituloAoFecharGaveta = useRef(false);
+  /** Ação concluída a partir de um diálogo (confirmação ou gaveta): a decisão do foco espera o diálogo fechar. */
+  const concluirAoFecharDialogo = useRef(false);
+
+  // Página além da última (ex.: a última locadora saiu da lista pelo filtro): volta para a última que existe. Feito durante
+  // o render, como o React indica para estado derivado; não há efeito nem laço, pois a página passa a caber.
+  if (dados !== undefined) {
+    const ultimaPagina = Math.max(1, Math.ceil(dados.total / TAMANHO_PAGINA_LOCADORAS));
+    if (pagina > ultimaPagina) setPagina(ultimaPagina);
+  }
+
+  // Ação concluída a partir de um diálogo: quando a confirmação e a gaveta já fecharam, decide o foco (o gatilho pode ter saído).
+  useEffect(() => {
+    if (!concluirAoFecharDialogo.current || alvoDesativar !== null || idDetalhe !== null) return;
+    concluirAoFecharDialogo.current = false;
+    concluirAcao();
+  }, [alvoDesativar, idDetalhe, concluirAcao]);
+
+  // Gaveta aberta pela URL e fechada sem botão de origem: o foco vai para o título, senão ele se perde no body.
+  useEffect(() => {
+    if (idDetalhe !== null || !focarTituloAoFecharGaveta.current) return;
+    focarTituloAoFecharGaveta.current = false;
+    focarTitulo();
+  }, [idDetalhe, focarTitulo]);
+
+  function alterarBusca(valor: string) {
+    setBusca(valor);
+    setPagina(1);
+  }
+
+  /** Trocar a situação não espera a pausa da busca: a consulta já sai com a busca que está na tela. */
+  function alterarSituacaoFiltro(nova: SituacaoFiltroLocadora) {
+    setSituacao(nova);
+    setBuscaConsulta(busca);
+    setPagina(1);
+  }
+
+  function abrirDetalhes(locadora: LocadoraPlataforma, gatilho: HTMLElement) {
+    refGatilhoGaveta.current = gatilho;
+    definirParametrosUrl((anterior) => {
+      const proximo = new URLSearchParams(anterior);
+      proximo.set(PARAMETRO_URL_LOCADORA, String(locadora.idEmpresa));
+      return proximo;
+    });
+  }
+
+  /** Tira a gaveta da URL. O gatilho guardado só vale para a gaveta que acabou de fechar (ela já leu o botão ao abrir). */
+  function fecharGaveta() {
+    refGatilhoGaveta.current = null;
+    definirParametrosUrl((anterior) => {
+      const proximo = new URLSearchParams(anterior);
+      proximo.delete(PARAMETRO_URL_LOCADORA);
+      return proximo;
+    });
+  }
+
+  /** Fechamento pelo X ou pelo Esc: sem botão de origem (aberta pela URL), o foco vai para o título. */
+  function aoFecharGaveta() {
+    focarTituloAoFecharGaveta.current = refGatilhoGaveta.current === null;
+    fecharGaveta();
+  }
+
+  /** Pede a desativação: abre a confirmação. O botão que pediu fica registrado para o foco depois da ação. */
+  function pedirDesativacao(locadora: LocadoraPlataforma, gatilho: HTMLElement) {
+    registrarGatilho(gatilho);
+    setAlvoDesativar(locadora);
+  }
+
+  function confirmarDesativacao() {
+    const alvo = alvoDesativar;
+    if (alvo === null) return;
+    alterarSituacao.mutate(
+      { idEmpresa: alvo.idEmpresa, ativo: false },
+      {
+        onSuccess: () => {
+          aviso.sucesso(MENSAGEM_LOCADORAS_SUCESSO_DESATIVADA);
+          if (idDetalhe === alvo.idEmpresa) fecharGaveta();
+          concluirAoFecharDialogo.current = true;
+          setAlvoDesativar(null);
+        },
+        onError: (erro) => {
+          setAlvoDesativar(null);
+          aviso.erro(obterMensagemErro(erro));
+        },
+      },
+    );
+  }
+
+  /** Reativa direto, sem confirmação. Com a gaveta aberta, ela fecha e o foco decide depois (o botão dela sai da tela). */
+  function reativar(locadora: LocadoraPlataforma, gatilho: HTMLElement) {
+    registrarGatilho(gatilho);
+    alterarSituacao.mutate(
+      { idEmpresa: locadora.idEmpresa, ativo: true },
+      {
+        onSuccess: () => {
+          aviso.sucesso(MENSAGEM_LOCADORAS_SUCESSO_REATIVADA);
+          if (idDetalhe === locadora.idEmpresa) {
+            fecharGaveta();
+            concluirAoFecharDialogo.current = true;
+          } else {
+            concluirAcao();
+          }
+        },
+        onError: (erro) => aviso.erro(obterMensagemErro(erro)),
+      },
+    );
+  }
+
+  const idEmAndamento = alterarSituacao.isPending ? (alterarSituacao.variables?.idEmpresa ?? null) : null;
+  const gavetaOcupada = idDetalhe !== null && idEmAndamento === idDetalhe;
+  const filtrado = temFiltroLocadoras(busca, situacao);
+  /** Desativar só libera quando a leitura da confirmação chegou, não está sendo refeita e não falhou. */
+  const confirmacaoPronta =
+    detalheConfirmacao.data !== undefined && !detalheConfirmacao.isFetching && !detalheConfirmacao.isError;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col">
+          <div className="mb-1 flex flex-wrap items-center gap-2 text-legenda font-semibold uppercase tracking-wide text-texto-suave">
+            <span className="text-texto">{MENSAGEM_PLATAFORMA_MENU}</span>
+            <span aria-hidden="true">•</span>
+            <span>{MENSAGEM_PLATAFORMA_LOCADORAS}</span>
+          </div>
+          <h1 ref={refTitulo} tabIndex={-1} className="text-titulo text-navy focus:outline-none">
+            {MENSAGEM_PLATAFORMA_TITULO_LOCADORAS}
+          </h1>
+          <p className="mt-1 text-corpo text-texto-suave">{MENSAGEM_PLATAFORMA_DESCRICAO_LOCADORAS}</p>
+        </div>
+      </header>
+
+      <FiltrosLocadoras
+        busca={busca}
+        aoMudarBusca={alterarBusca}
+        situacao={situacao}
+        aoMudarSituacao={alterarSituacaoFiltro}
+      />
+
+      <section className="overflow-hidden rounded-cartao bg-branco shadow-cartao">
+        {consulta.isError && !dados ? (
+          <EstadoErro
+            titulo={MENSAGEM_LOCADORAS_ERRO_LISTA}
+            mensagem={obterMensagemErro(consulta.error)}
+            aoTentarNovamente={() => void consulta.refetch()}
+            tentando={consulta.isFetching}
+          />
+        ) : (
+          <>
+            <TabelaLocadoras
+              itens={dados?.itens ?? []}
+              carregando={consulta.isPending}
+              idEmAndamento={idEmAndamento}
+              aoDetalhes={abrirDetalhes}
+              aoDesativar={pedirDesativacao}
+              aoReativar={reativar}
+              vazio={<EstadoVazio titulo={filtrado ? MENSAGEM_LOCADORAS_VAZIO_COM_FILTRO : MENSAGEM_LOCADORAS_VAZIO} />}
+            />
+            {dados && (
+              <div className="border-t border-borda">
+                <Paginacao
+                  pagina={dados.pagina}
+                  tamanhoPagina={dados.tamanhoPagina}
+                  total={dados.total}
+                  aoMudarPagina={setPagina}
+                  desabilitada={consulta.isFetching}
+                  rotuloItens={mensagemLocadorasRodapeItens(dados.total)}
+                />
+              </div>
+            )}
+          </>
+        )}
+      </section>
+
+      <Modal
+        aberto={alvoDesativar !== null}
+        aoFechar={() => {
+          if (!alterarSituacao.isPending) setAlvoDesativar(null);
+        }}
+        titulo={MENSAGEM_LOCADORAS_CONFIRMAR_TITULO}
+        tamanho="pequeno"
+        fecharAoClicarFora={!alterarSituacao.isPending}
+        rodape={
+          <>
+            <Botao variante="contorno" onClick={() => setAlvoDesativar(null)} disabled={alterarSituacao.isPending}>
+              {MENSAGEM_PLATAFORMA_BOTAO_CANCELAR}
+            </Botao>
+            <Botao
+              variante="perigo"
+              onClick={() => {
+                if (confirmacaoPronta) confirmarDesativacao();
+              }}
+              carregando={alterarSituacao.isPending || detalheConfirmacao.isFetching}
+              aria-disabled={!confirmacaoPronta || undefined}
+              className={confirmacaoPronta ? '' : 'cursor-not-allowed opacity-60'}
+            >
+              {MENSAGEM_PLATAFORMA_ACAO_DESATIVAR}
+            </Botao>
+          </>
+        }
+      >
+        {alvoDesativar !== null && (
+          // Região de anúncio desde a abertura: vazia enquanto o detalhe carrega (o esqueleto é oculto), e o texto com os
+          // números entra no mesmo nó quando chega, para o leitor de tela anunciá-lo.
+          <div aria-live="polite" aria-atomic="true">
+            <TextoConfirmacao nome={alvoDesativar.nomeFantasia} consulta={detalheConfirmacao} />
+          </div>
+        )}
+      </Modal>
+
+      {idDetalhe !== null && (
+        <GavetaDetalheLocadora
+          consulta={detalheGaveta}
+          ocupado={gavetaOcupada}
+          refGatilho={refGatilhoGaveta}
+          aoFechar={aoFecharGaveta}
+          aoDesativar={pedirDesativacao}
+          aoReativar={reativar}
+        />
+      )}
+    </div>
+  );
+}

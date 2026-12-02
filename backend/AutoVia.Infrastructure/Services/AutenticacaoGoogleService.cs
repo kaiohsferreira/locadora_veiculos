@@ -194,6 +194,12 @@ namespace AutoVia.Infrastructure.Services
                     throw new UnauthorizedException(ConstantsMessage.ErroCredenciaisInvalidas);
                 }
 
+                // Cliente bloqueado pela plataforma: a checagem vem depois da senha e do e-mail e antes de gravar o GoogleSub.
+                if (!cliente.Ativo)
+                {
+                    throw new UnauthorizedException(ConstantsMessage.ErroCredenciaisInvalidas);
+                }
+
                 List<Cliente> candidatos = await _googleVinculoRepository.FindClientesByEmailAsync(identidade.Email, ConstantsValues.QuantidadeClientesPorEmailGoogle);
 
                 if (candidatos.Count == ConstantsValues.NenhumClienteGoogle)

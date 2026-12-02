@@ -464,7 +464,7 @@
     },
     "filters": "Filtro nomeado Empresa, fail-closed: PropostaCompra pelo Veiculo.IdEmpresa (mesmo caminho de Venda). A locadora so ve propostas dos proprios veiculos.",
     "regra_no_servico": "veiculo DISPONIVEL e com valor_venda; cadastro do cliente APROVADO na locadora do veiculo (como na reserva); parcelas de 1 a 60; parcela minima de R$ 0,01. Valores recalculados no servidor, nunca aceitos do cliente.",
-    "migrations": "Gerada em 21/11/2026 e ainda nao aplicada (computador sem PostgreSQL); manter todas as anteriores",
+    "migrations": "Gerada em 21/11/2026; aplicar antes de publicar o codigo em cada banco (quem aplica e o dono do projeto); manter todas as anteriores",
     "dados_existentes": "Nenhum backfill (tabela nova)",
     "unicidade": "Nenhuma: o cliente pode mandar mais de uma proposta; nenhum indice unico",
     "nao_muda": "demais tabelas, colunas e CHECKs; venda continua sendo a venda efetivada"
@@ -498,6 +498,32 @@
       "categoria.chave_foto": "VARCHAR(200) NULL (chave do objeto da foto da categoria: categorias/{id}/foto/{guid}.jpg; nunca sai em resposta)"
     },
     "regra_no_servico": "uma foto por categoria. Envio: le a chave atual, processa, envia o objeto novo e grava a chave nova com UPDATE condicionado a categoria ativa e a chave lida (chave nula compara com IS NULL). Se nenhuma linha muda, relê a categoria: inexistente ou desativada desfaz o envio (remove o objeto novo) e responde 404; se a chave mudou, tenta de novo com a chave lida agora, no maximo 3 tentativas; estourado, desfaz e responde 409. Gravado, remove o objeto que estava na chave lida por ultimo (falha so registra). Falha depois de tentar gravar: relê a categoria (inclusive desativada); so desfaz o objeto novo se a releitura deu certo e a chave gravada nao e a nova; se a chave gravada ja e a nova, ou se a releitura falhar, mantem o objeto e registra com o id da categoria; relanca a excecao original. Falha ao desfazer so registra, com o id da categoria, sem chave e sem URL. Remocao: a categoria precisa estar ativa (senao 404); apaga o objeto primeiro (falha = 502, chave intacta) e zera a chave com UPDATE condicionado so ao id e a chave removida (sem exigir categoria ativa); se a zeragem nao alterou nenhuma linha (troca no meio), responde 204 e registra informativo com o id da categoria",
+    "nao_muda": "demais tabelas, colunas e CHECKs; nenhum CHECK, FK ou indice novo; nenhum indice unico; nenhuma linha existente muda; a migration so acrescenta a coluna (o Down so a remove)"
+  },
+  "cliente_ativo": {
+    "aprovado_por": "dono do projeto (plano de admin geral, fatia 2, etapa 2c: 'Entra como parte 2c', 01/12/2026)",
+    "migration": ["20261201213646_AdicionarAtivoCliente"],
+    "cobre": ["coluna:cliente.ativo"],
+    "data": "2026-12-01",
+    "tarefa": "Area do administrador geral, fatia 2, etapa 2c: bloquear cliente na plataforma",
+    "motivo": "Bloqueio do cliente pela plataforma inteira. A especificacao nao tem essa coluna.",
+    "colunas_novas": {
+      "cliente.ativo": "BOOLEAN NOT NULL DEFAULT TRUE (falso = bloqueado pela plataforma; DisabledAt continua sendo a exclusao logica)"
+    },
+    "regra_no_servico": "cliente bloqueado nao entra por senha nem pelo Google, perde a sessao e nao recebe link de recuperacao; a unicidade de CPF e de e-mail nao le a coluna (o bloqueado continua ocupando os dois)",
+    "nao_muda": "demais tabelas, colunas e CHECKs; nenhum CHECK, FK ou indice novo; nenhum indice unico; nenhuma linha existente muda; a migration so acrescenta a coluna (o Down so a remove)"
+  },
+  "cliente_versao_sessao": {
+    "aprovado_por": "dono do projeto (decisao sobre a sessao antiga do cliente desbloqueado, 01/12/2026: 'Encerrar; senha continua (Recommended)')",
+    "migration": ["20261202021859_AdicionarVersaoSessaoCliente"],
+    "cobre": ["coluna:cliente.versao_sessao"],
+    "data": "2026-12-01",
+    "tarefa": "Area do administrador geral, fatia 2: bloqueio encerra as sessoes antigas do cliente",
+    "motivo": "Versao da sessao do cliente: cada bloqueio ou desbloqueio que muda o estado soma 1, e a claim sv do cliente passa a depender dela. A especificacao nao tem essa coluna.",
+    "colunas_novas": {
+      "cliente.versao_sessao": "INTEGER NOT NULL DEFAULT 0 (soma 1 a cada bloqueio ou desbloqueio que muda cliente.ativo; nunca sai em VO)"
+    },
+    "regra_no_servico": "a versao do cliente entra na claim sv junto com o hash da senha; com versao 0 o valor e o mesmo de antes (nenhuma sessao cai na publicacao); o cadastro nao escolhe a versao",
     "nao_muda": "demais tabelas, colunas e CHECKs; nenhum CHECK, FK ou indice novo; nenhum indice unico; nenhuma linha existente muda; a migration so acrescenta a coluna (o Down so a remove)"
   }
 }

@@ -1,9 +1,16 @@
 using AutoVia.Communication.Enums;
 using AutoVia.Core.Entities.PgSql;
 using AutoVia.Core.Options;
+using AutoVia.Core.ServicesInterface;
 using AutoVia.Helpers;
 using AutoVia.Infrastructure.Services;
 using AutoVia.Tests.Fakes;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -31,6 +38,10 @@ namespace AutoVia.Tests.Api
         private const string NomePickup = "Pickup";
         private const string NomeAntiga = "Antiga";
         private const decimal ValorDiariaBaseDeTeste = 150m;
+        private const string RotaLocadorasPlataforma = "/api/plataforma/locadoras";
+        private const string CpfAdminOperadoraDeTeste = "12345678909";
+        private const string NomeTetoEscritaRegistrado = "ESCRITA";
+        private const string NomeTetoLeituraCategoriasRegistrado = "LEITURA_CATEGORIAS";
 
         /// <summary>Sem token a listagem responde 401 (a politica Operadora nao deixa anonimo).</summary>
         [Fact]
@@ -277,6 +288,85 @@ namespace AutoVia.Tests.Api
             }
 
             Assert.Null(fabrica.Categorias.Armazenados[0].DisabledAt);
+        }
+
+        /// <summary>A troca de situacao da categoria entra na conta de escrita do operador junto com os outros PATCH: a segunda responde 429, sem dado pessoal no registro.</summary>
+        [Fact]
+        public async Task Situacao_EntraNaContaDeEscritaDoOperador_Responde429()
+        {
+            using CategoriaTetoWebFactory fabrica = new CategoriaTetoWebFactory(limiteEscritaOperador: 1);
+            using HttpClient cliente = fabrica.CreateClient();
+            Categoria sedan = new Categoria { Nome = "Sedan", ValorDiariaBase = ValorDiariaBaseDeTeste };
+            fabrica.Categorias.Adicionar(sedan);
+            string token = TokenDeFuncionario(fabrica, fabrica.AdminOperadora, CargoFuncionario.ADMINISTRADOR, fabrica.EmpresaOperadora.IdEmpresa);
+
+            HttpResponseMessage primeira = await cliente.SendAsync(Requisicao(HttpMethod.Patch, RotaPlataforma + "/" + sedan.IdCategoria + "/situacao", token, new { ativo = false }));
+            HttpResponseMessage segunda = await cliente.SendAsync(Requisicao(HttpMethod.Patch, RotaPlataforma + "/" + sedan.IdCategoria + "/situacao", token, new { ativo = true }));
+            string registros = string.Join("|", fabrica.Log.Snapshot());
+
+            Assert.Equal(HttpStatusCode.NoContent, primeira.StatusCode);
+            Assert.Equal((HttpStatusCode)429, segunda.StatusCode);
+            Assert.Contains(NomeTetoEscritaRegistrado, registros);
+            Assert.DoesNotContain("Sedan", registros);
+            Assert.DoesNotContain(CpfAdminOperadoraDeTeste, registros);
+        }
+
+        /// <summary>A leitura de categorias tem teto proprio: esgotado, responde 429 e nao gasta o teto de leitura de locadoras.</summary>
+        [Fact]
+        public async Task Listagem_TetoProprio_NaoGastaOTetoDeLocadoras()
+        {
+            using CategoriaTetoWebFactory fabrica = new CategoriaTetoWebFactory(limiteLeituraCategorias: 1, limiteLeituraLocadoras: 5);
+            using HttpClient cliente = fabrica.CreateClient();
+            string token = TokenDeFuncionario(fabrica, fabrica.AdminOperadora, CargoFuncionario.ADMINISTRADOR, fabrica.EmpresaOperadora.IdEmpresa);
+
+            HttpResponseMessage primeira = await cliente.SendAsync(Requisicao(HttpMethod.Get, RotaPlataforma, token, null));
+            HttpResponseMessage segunda = await cliente.SendAsync(Requisicao(HttpMethod.Get, RotaPlataforma, token, null));
+            HttpResponseMessage locadoras = await cliente.SendAsync(Requisicao(HttpMethod.Get, RotaLocadorasPlataforma, token, null));
+
+            Assert.Equal(HttpStatusCode.OK, primeira.StatusCode);
+            Assert.Equal((HttpStatusCode)429, segunda.StatusCode);
+            Assert.NotEqual((HttpStatusCode)429, locadoras.StatusCode);
+            Assert.Contains(NomeTetoLeituraCategoriasRegistrado, string.Join("|", fabrica.Log.Snapshot()));
+        }
+
+        /// <summary>Fabrica com os tetos de categoria e de escrita configurados e o log em memoria (o restante e o da fabrica de contexto de empresa).</summary>
+        public sealed class CategoriaTetoWebFactory : ContextoEmpresaWebFactory
+        {
+            private readonly Dictionary<string, string?> _valores = new Dictionary<string, string?>();
+
+            public CategoriaTetoWebFactory(int? limiteEscritaOperador = null, int? limiteLeituraCategorias = null, int? limiteLeituraLocadoras = null)
+            {
+                DefinirSeInformado(ConstantsValues.ChaveLimiteEscritaPorOperadorMinuto, limiteEscritaOperador);
+                DefinirSeInformado(ConstantsValues.ChaveLimiteLeituraCategoriasPorOperadorMinuto, limiteLeituraCategorias);
+                DefinirSeInformado(ConstantsValues.ChaveLimiteLeituraLocadorasPorOperadorMinuto, limiteLeituraLocadoras);
+            }
+
+            /// <summary>Log em memoria do servidor de teste: confere o registro de teto atingido.</summary>
+            public FakeLogService Log { get; } = new FakeLogService();
+
+            protected override void ConfigureWebHost(IWebHostBuilder builder)
+            {
+                base.ConfigureWebHost(builder);
+
+                builder.ConfigureAppConfiguration((contexto, configuracao) =>
+                {
+                    configuracao.AddInMemoryCollection(_valores);
+                });
+
+                builder.ConfigureTestServices(services =>
+                {
+                    services.RemoveAll<ILogService>();
+                    services.AddSingleton<ILogService>(Log);
+                });
+            }
+
+            private void DefinirSeInformado(string chave, int? valor)
+            {
+                if (valor.HasValue)
+                {
+                    _valores[chave] = valor.Value.ToString(CultureInfo.InvariantCulture);
+                }
+            }
         }
 
         private static bool ContemIdNaLista(JsonElement corpo, int idCategoria)
