@@ -87,11 +87,12 @@ function ResultadosBusca({ aplicados, pagina, definirParametros }: ResultadosBus
     const decisao = decidirAplicacaoFiltros(aplicados, proposta, hoje);
     if (decisao.tipo === 'erro') {
       definirErrosFiltros(decisao.erros);
-      return;
+      return false;
     }
     definirErrosFiltros({});
     definirRascunho((atual) => ({ ...atual, ...alteracao }));
     if (decisao.tipo === 'aplicar') definirParametros(decisao.parametros, { replace: decisao.substituirHistorico });
+    return true;
   }
 
   function enviar(evento: FormEvent<HTMLFormElement>) {
@@ -139,7 +140,7 @@ function ResultadosBusca({ aplicados, pagina, definirParametros }: ResultadosBus
       <form noValidate onSubmit={enviar}>
         <div className="bg-navy py-5">
           <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="rounded-cartao bg-branco p-4 shadow-cartao">
+            <div className="rounded-cartao bg-branco p-3 shadow-cartao sm:p-4">
               <CamposPeriodoBusca
                 rascunho={rascunho}
                 hoje={hoje}
@@ -152,16 +153,16 @@ function ResultadosBusca({ aplicados, pagina, definirParametros }: ResultadosBus
           </div>
         </div>
 
-        <div className="mx-auto grid w-full max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:px-8">
+        <div className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-4 px-4 py-4 sm:gap-6 sm:px-6 sm:py-8 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:px-8">
           <FiltrosDisponibilidade rascunho={rascunho} erros={erros} aoAlterar={alterar} aoLimpar={limpar} aoAplicar={aplicarFiltros} />
           <section aria-labelledby="titulo-resultados" className="min-w-0 space-y-4">
             <header className="rounded-cartao border border-borda bg-branco p-4 pl-5 shadow-cartao">
               <div className="border-l-4 border-orange pl-3">
-                <h1 id="titulo-resultados" className="text-nome-veiculo text-navy">
+                <h1 id="titulo-resultados" className="text-nome-veiculo text-navy break-words">
                   {total === undefined ? texto.tituloResultados : texto.quantidadeVeiculos(total)}
                 </h1>
                 {periodo.diarias > 0 && (
-                  <p className="mt-1 text-apoio text-texto-apoio">
+                  <p className="mt-1 text-apoio text-texto-apoio break-words">
                     {texto.resumo(
                       local ? texto.cidadeUf(local.cidade, local.uf) : texto.qualquerCidade,
                       formatarData(aplicados.dataRetirada),
@@ -198,13 +199,15 @@ function ResultadosBusca({ aplicados, pagina, definirParametros }: ResultadosBus
                   </div>
                 )}
                 {total !== undefined && total > disponibilidade.data.tamanhoPagina && (
-                  <Paginacao
-                    pagina={disponibilidade.data.pagina}
-                    tamanhoPagina={disponibilidade.data.tamanhoPagina}
-                    total={total}
-                    rotuloItens={texto.veiculos}
-                    aoMudarPagina={(novaPagina) => definirParametros(montarParametrosBusca(aplicados, novaPagina))}
-                  />
+                  <div className="max-sm:[&_nav>ul]:flex-wrap max-sm:[&_nav]:px-0 max-sm:[&_ul_button]:min-h-11 max-sm:[&_ul_button]:min-w-11">
+                    <Paginacao
+                      pagina={disponibilidade.data.pagina}
+                      tamanhoPagina={disponibilidade.data.tamanhoPagina}
+                      total={total}
+                      rotuloItens={texto.veiculos}
+                      aoMudarPagina={(novaPagina) => definirParametros(montarParametrosBusca(aplicados, novaPagina))}
+                    />
+                  </div>
                 )}
               </>
             )}

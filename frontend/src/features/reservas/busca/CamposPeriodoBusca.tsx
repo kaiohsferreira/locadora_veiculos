@@ -15,6 +15,9 @@ export interface CamposPeriodoBuscaProps {
 /** Pílula "N diárias" no fim da linha do rótulo da devolução, como nos desenhos 03 e 04. */
 const CLASSES_PILULA_DIARIAS = 'whitespace-nowrap rounded bg-steel-suave px-1.5 py-0.5 text-micro font-semibold text-navy';
 
+// A largura mínima do input de data varia por navegador. No celular, basta o botão nativo de calendário.
+const CLASSES_DATA = 'min-w-0 max-w-full max-sm:!h-11 max-sm:!px-2';
+
 export function CamposPeriodoBusca({ rascunho, hoje, erros, aoAlterar, textoBotao, buscando }: CamposPeriodoBuscaProps) {
   const cidades = useCidadesLocadoras();
   const periodo = avaliarPeriodo(rascunho, hoje);
@@ -30,37 +33,42 @@ export function CamposPeriodoBusca({ rascunho, hoje, erros, aoAlterar, textoBota
 
   return (
     <div className="space-y-3">
-      <div className="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
-        <Select
-          rotulo={texto.local}
-          name="local"
-          opcoes={opcoes}
-          opcaoVazia={texto.qualquerCidade}
-          erro={erros.local}
-          value={rascunho.local}
-          iconeInicial="location_on"
-          onChange={(evento) => aoAlterar('local', evento.target.value)}
-        />
-        <Campo
-          rotulo={texto.retirada}
-          name="dataRetirada"
-          type="date"
-          className="min-w-0"
-          obrigatorio
-          required
-          min={hoje}
-          max="9999-12-30"
-          erro={erros.dataRetirada}
-          value={rascunho.dataRetirada}
-          iconeInicial="calendar_today"
-          onChange={(evento) => aoAlterar('dataRetirada', evento.target.value)}
-        />
-        <div className="min-w-0">
+      <div className="grid grid-cols-2 items-start gap-2 sm:gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+        <div className="min-w-0 max-md:col-span-2">
+          <Select
+            rotulo={texto.local}
+            name="local"
+            opcoes={opcoes}
+            opcaoVazia={texto.qualquerCidade}
+            erro={erros.local}
+            value={rascunho.local}
+            className="min-w-0 max-w-full truncate max-sm:!h-11"
+            iconeInicial="location_on"
+            onChange={(evento) => aoAlterar('local', evento.target.value)}
+          />
+        </div>
+        <div className="min-w-0 max-sm:[&_.material-symbols-outlined]:hidden">
+          <Campo
+            rotulo={texto.retirada}
+            name="dataRetirada"
+            type="date"
+            className={CLASSES_DATA}
+            obrigatorio
+            required
+            min={hoje}
+            max="9999-12-30"
+            erro={erros.dataRetirada}
+            value={rascunho.dataRetirada}
+            iconeInicial="calendar_today"
+            onChange={(evento) => aoAlterar('dataRetirada', evento.target.value)}
+          />
+        </div>
+        <div className="min-w-0 max-sm:[&_.material-symbols-outlined]:hidden max-sm:[&>div>div:first-child]:flex-wrap">
           <Campo
             rotulo={texto.devolucao}
             name="dataDevolucao"
             type="date"
-            className="min-w-0"
+            className={CLASSES_DATA}
             obrigatorio
             required
             min={periodo.minimoDevolucao}
@@ -74,7 +82,7 @@ export function CamposPeriodoBusca({ rascunho, hoje, erros, aoAlterar, textoBota
             onChange={(evento) => aoAlterar('dataDevolucao', evento.target.value)}
           />
         </div>
-        <Botao type="submit" larguraTotal icone="search" className="!text-navy lg:mt-6" carregando={buscando}>
+        <Botao type="submit" larguraTotal icone="search" className="!text-navy max-md:col-span-2 max-sm:min-h-11 lg:mt-6" carregando={buscando}>
           {textoBotao}
         </Botao>
       </div>

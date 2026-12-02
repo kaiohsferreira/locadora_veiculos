@@ -102,6 +102,40 @@ describe('ResultadosBuscaPagina', () => {
     expect(html).toContain('type="range"');
   });
 
+  it('recolhe um único painel de filtros no celular e mantém os controles para desktop', () => {
+    const html = renderizarResultados();
+    const vinculo = html.match(/<button[^>]*aria-expanded="false" aria-controls="([^"]+)"/)?.[1];
+
+    expect(vinculo).toBeTruthy();
+    expect(html).toContain(`id="${vinculo}" class="hidden lg:block"`);
+    expect(html).toContain('Aplicar filtros');
+    expect(html.match(/<fieldset/g)).toHaveLength(2);
+    expect(html.match(/name="valorDiariaMin"/g)).toHaveLength(1);
+    expect(html.match(/name="valorDiariaMax"/g)).toHaveLength(1);
+  });
+
+  it('abre os filtros no celular se um campo de filtro chega com erro da API', () => {
+    simularDisponibilidade({ isError: true, error: new ErroApi({
+      status: 400, mensagem: 'Verifique os campos.', erros: { ValorDiariaMax: ['Faixa inválida.'] },
+    }) });
+    const html = renderizarResultados();
+    expect(html).toMatch(/<button[^>]*aria-expanded="true"/);
+    expect(html).toContain('Faixa inválida.');
+  });
+
+  it('preserva local, datas e filtros nos links dos veículos', () => {
+    simularDisponibilidade({ data: pagina([VEICULO]) });
+    const consulta = `${PERIODO}&idCategoria=3&valorDiariaMin=95`;
+    const html = renderizarResultados(consulta);
+    const href = html.match(/href="(\/veiculos\/7\?[^"]+)"/)?.[1]?.replace(/&amp;/g, '&');
+    expect(href).toBeDefined();
+    const params = new URL(href ?? '', 'https://autovia.test').searchParams;
+    expect(Object.fromEntries(params)).toMatchObject({
+      cidade: 'São Paulo', uf: 'SP', dataRetirada: '2099-06-10', dataDevolucao: '2099-06-13',
+      idCategoria: '3', valorDiariaMin: '95',
+    });
+  });
+
   it('mostra o estado de carregamento e consulta com o par cidade/UF', () => {
     simularDisponibilidade({ isPending: true });
     const html = renderizarResultados();
@@ -220,7 +254,7 @@ describe('acertos da busca pública (telas 03 e 04)', () => {
     expect(renderizarInicio()).toMatch(/text-frota-oficina[^>]*>car_rental</);
     const html = renderizarResultados(`${PERIODO}&valorDiariaMin=100`);
     expect(html).toMatch(/class="text-dado-tabular font-bold text-frota-oficina" aria-hidden="true">R\$ 100 – R\$ 500\+</);
-    expect(html).toMatch(/class="min-h-10 text-rotulo font-semibold text-frota-oficina hover:underline">Limpar tudo</);
+    expect(html).toMatch(/class="min-h-11 text-rotulo font-semibold text-frota-oficina hover:underline lg:min-h-10">Limpar tudo</);
     expect(html).not.toContain('text-status-pendente');
   });
 

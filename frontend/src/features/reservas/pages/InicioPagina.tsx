@@ -44,15 +44,15 @@ export default function InicioPagina() {
     <div className="bg-offwhite">
       {/* O protótipo também traz horários, mapa, selos, modelos, vantagens e indicadores comerciais sem suporte nos
           dados da página. O preço inicial por categoria segue em decisão. */}
-      <section aria-labelledby="titulo-inicio" className="bg-gradient-to-br from-navy-escuro via-navy to-navy-claro pb-24 pt-12 sm:pt-16 lg:pb-32">
+      <section aria-labelledby="titulo-inicio" className="bg-gradient-to-br from-navy-escuro via-navy to-navy-claro pb-6 pt-5 sm:pb-24 sm:pt-16 lg:pb-32">
         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-          <h1 id="titulo-inicio" className="max-w-xl text-titulo-hero text-branco">{texto.tituloInicio}</h1>
+          <h1 id="titulo-inicio" className="max-w-xl break-words text-titulo text-branco sm:text-titulo-hero">{texto.tituloInicio}</h1>
         </div>
       </section>
 
-      <div className="mx-auto -mt-12 w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-7xl px-4 pt-3 sm:-mt-12 sm:px-6 sm:pt-0 lg:px-8">
         <div className="overflow-hidden rounded-cartao bg-branco shadow-elevado">
-          <nav aria-label={texto.modalidade} className="flex flex-wrap gap-2 bg-steel-fundo px-2 pt-2 sm:px-4">
+          <nav aria-label={texto.modalidade} className="hidden flex-wrap gap-2 bg-steel-fundo px-4 pt-2 md:flex">
             <span aria-current="page" className="inline-flex items-center gap-2 rounded-t-cartao bg-branco px-4 py-3 text-corpo-denso font-semibold text-navy">
               <Icone nome="car_rental" tamanho={18} className="text-frota-oficina" /> {texto.alugar}
             </span>
@@ -60,13 +60,13 @@ export default function InicioPagina() {
               <Icone nome="sell" tamanho={18} /> {texto.comprar}
             </Link>
           </nav>
-          <form noValidate onSubmit={enviar} className="p-4 sm:p-6">
+          <form noValidate onSubmit={enviar} className="p-3 sm:p-6">
             <CamposPeriodoBusca rascunho={rascunho} hoje={hoje} erros={erros} aoAlterar={alterar} textoBotao={texto.buscarVeiculos} />
           </form>
         </div>
       </div>
 
-      <section aria-labelledby="titulo-categorias" className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <section aria-labelledby="titulo-categorias" className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-12 lg:px-8">
         <h2 id="titulo-categorias" className="mb-6 text-titulo-acesso text-navy">{texto.categorias}</h2>
         {categorias.isPending ? (
           <output className="block text-corpo-denso text-texto-apoio">{texto.carregandoCategorias}</output>
@@ -93,7 +93,7 @@ export default function InicioPagina() {
                         to={{ pathname: CAMINHOS.resultadosBusca, search: parametros.toString() }}
                         variante="secundario"
                         iconeDireita="chevron_right"
-                        className="mt-auto"
+                        className="mt-auto max-sm:min-h-11 max-sm:whitespace-normal"
                         aria-label={texto.verCategoriaNome(categoria.nome)}
                       >
                         {texto.verCategoria}

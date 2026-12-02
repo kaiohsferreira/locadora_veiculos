@@ -21,6 +21,7 @@ import { LIMITE_DIARIAS_RESERVA } from '../limitesReserva';
 
 const MAIOR_ID_VEICULO = 2_147_483_647;
 const CARTAO = 'min-w-0 overflow-hidden rounded-cartao border border-borda bg-branco shadow-cartao';
+const ACAO_CHECKOUT = 'max-sm:min-h-11 max-sm:h-auto max-sm:whitespace-normal max-sm:py-2';
 
 export default function CheckoutReservaPagina() {
   const { veiculoId = '' } = useParams<'veiculoId'>();
@@ -71,9 +72,18 @@ interface EstruturaCheckoutProps {
 function EstruturaCheckout({ voltar, rotuloVoltar, children }: EstruturaCheckoutProps) {
   return (
     <div className="bg-offwhite">
-      <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-        <BotaoLink to={voltar} variante="fantasma" icone="arrow_back">{rotuloVoltar}</BotaoLink>
-        <h1 className="text-titulo text-navy sm:text-titulo-hero">{texto.titulo}</h1>
+      <div className="mx-auto w-full max-w-7xl space-y-4 px-4 py-4 sm:space-y-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
+        <div className="flex min-w-0 items-center gap-2 sm:block sm:space-y-5">
+          <BotaoLink
+            to={voltar}
+            variante="fantasma"
+            icone="arrow_back"
+            className="max-sm:!h-11 max-sm:w-11 max-sm:shrink-0 max-sm:!px-0"
+          >
+            <span className="max-sm:sr-only">{rotuloVoltar}</span>
+          </BotaoLink>
+          <h1 className="min-w-0 break-words text-titulo text-navy sm:text-titulo-hero">{texto.titulo}</h1>
+        </div>
         {children}
       </div>
     </div>
@@ -161,8 +171,8 @@ function CheckoutVeiculo({ idVeiculo, datas, nomeCondutor }: CheckoutVeiculoProp
   else situacao = disponivel ? texto.disponivel : texto.indisponivel;
 
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
-      <div className="min-w-0 space-y-5">
+    <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(19rem,1fr)]">
+      <div className="min-w-0 space-y-4 sm:space-y-5">
         <VeiculoSelecionado
           veiculo={veiculo}
           datas={datas}
@@ -170,7 +180,7 @@ function CheckoutVeiculo({ idVeiculo, datas, nomeCondutor }: CheckoutVeiculoProp
             if (consulta.fetchStatus === 'idle') atualizarFotos();
           }}
         />
-        <section aria-labelledby="titulo-condutor-checkout" className={`${CARTAO} space-y-3 p-4 sm:p-6`}>
+        <section aria-labelledby="titulo-condutor-checkout" className={`${CARTAO} space-y-3 p-3 sm:p-6`}>
           <h2 id="titulo-condutor-checkout" className="flex items-center gap-2 text-marca text-navy">
             <Icone nome="badge" className="text-orange-escuro" />
             {texto.condutor}
@@ -181,7 +191,7 @@ function CheckoutVeiculo({ idVeiculo, datas, nomeCondutor }: CheckoutVeiculoProp
             <dd className="break-words font-semibold text-navy">{nomeCondutor || texto.semNome}</dd>
           </dl>
         </section>
-        <section aria-labelledby="titulo-pagamento-checkout" className={`${CARTAO} space-y-2 p-4 sm:p-6`}>
+        <section aria-labelledby="titulo-pagamento-checkout" className={`${CARTAO} space-y-2 p-3 sm:p-6`}>
           <h2 id="titulo-pagamento-checkout" className="flex items-center gap-2 text-marca text-navy">
             <Icone nome="payments" className="text-orange-escuro" />
             {texto.pagamento}
@@ -191,24 +201,24 @@ function CheckoutVeiculo({ idVeiculo, datas, nomeCondutor }: CheckoutVeiculoProp
         </section>
       </div>
 
-      <section aria-labelledby="titulo-extrato-checkout" className={`${CARTAO} space-y-4 p-4 sm:p-6`}>
+      <section aria-labelledby="titulo-extrato-checkout" className={`${CARTAO} space-y-4 p-3 sm:p-6`}>
         <h2 id="titulo-extrato-checkout" className="text-marca text-navy">{texto.extrato}</h2>
         <dl className="space-y-2 text-corpo-denso">
           <LinhaExtrato rotulo={texto.diaria}>{veiculo.valorDiariaStr}</LinhaExtrato>
           {periodoValido && <LinhaExtrato rotulo={texto.periodo}>{texto.numeroDiarias(diarias)}</LinhaExtrato>}
           {disponivel && (
-            <LinhaExtrato rotulo={texto.total} className="border-t border-borda pt-3">
+            <LinhaExtrato rotulo={texto.total} className="border-t border-borda pt-3 max-sm:[&>dd]:text-titulo-md">
               {formatarTotalLocacao(veiculo.valorDiaria, diarias)}
             </LinhaExtrato>
           )}
         </dl>
         <output
-          className={`block rounded-md px-3 py-2 text-corpo-denso ${disponivel ? 'bg-status-sucesso-fundo text-status-sucesso' : 'bg-steel-fundo text-navy'}`}
+          className={`block break-words rounded-md px-3 py-2 text-corpo-denso ${disponivel ? 'bg-status-sucesso-fundo text-status-sucesso' : 'bg-steel-fundo text-navy'}`}
         >
           {situacao}
         </output>
         {consulta.isError && !respostaIncerta && (
-          <Botao variante="contorno" icone="refresh" larguraTotal onClick={refazerConsulta} carregando={consulta.fetchStatus !== 'idle'}>
+          <Botao variante="contorno" icone="refresh" larguraTotal className={ACAO_CHECKOUT} onClick={refazerConsulta} carregando={consulta.fetchStatus !== 'idle'}>
             {texto.tentarNovamente}
           </Botao>
         )}
@@ -221,18 +231,18 @@ function CheckoutVeiculo({ idVeiculo, datas, nomeCondutor }: CheckoutVeiculoProp
           {cadastroEmAnalise && (
             <>
               <Icone nome="schedule" tamanho={18} />
-              <span>{obterMensagemErro(criacao.error)}</span>
+              <span className="min-w-0 break-words">{obterMensagemErro(criacao.error)}</span>
             </>
           )}
         </output>
         {criacao.isError && !cadastroEmAnalise && (
-          <div className="space-y-2 rounded-md bg-status-perigo-fundo px-3 py-2 text-corpo-denso text-status-perigo">
+          <div className="space-y-2 break-words rounded-md bg-status-perigo-fundo px-3 py-2 text-corpo-denso text-status-perigo">
             <div role="alert">
               <p>{obterMensagemErro(criacao.error)}</p>
               {respostaIncerta && <p className="mt-1">{texto.verificarAntesDeRepetir}</p>}
             </div>
             {respostaIncerta && (
-              <BotaoLink to={CAMINHOS.minhasReservas} variante="contorno" larguraTotal>
+              <BotaoLink to={CAMINHOS.minhasReservas} variante="contorno" larguraTotal className={ACAO_CHECKOUT}>
                 {texto.minhasReservas}
               </BotaoLink>
             )}
@@ -243,6 +253,7 @@ function CheckoutVeiculo({ idVeiculo, datas, nomeCondutor }: CheckoutVeiculoProp
             variante="contorno"
             icone="refresh"
             larguraTotal
+            className={ACAO_CHECKOUT}
             carregando={consulta.fetchStatus !== 'idle'}
             disabled={!periodoValido}
             onClick={revalidarDisponibilidade}
@@ -253,7 +264,7 @@ function CheckoutVeiculo({ idVeiculo, datas, nomeCondutor }: CheckoutVeiculoProp
         <Botao
           larguraTotal
           icone="check_circle"
-          className="!text-navy"
+          className={`${ACAO_CHECKOUT} !text-navy`}
           disabled={!disponivel || respostaIncerta || cadastroEmAnalise}
           carregando={criacao.isPending}
           onClick={confirmar}
@@ -276,22 +287,22 @@ function VeiculoSelecionado({ veiculo, datas, aoFalharFoto }: VeiculoSelecionado
   const local = [veiculo.locadoraCidade, veiculo.locadoraUf].filter(Boolean).join(' – ');
   return (
     <section className={CARTAO} aria-labelledby="titulo-veiculo-checkout">
-      <h2 id="titulo-veiculo-checkout" className="flex items-center gap-2 border-b border-borda bg-steel-fundo px-4 py-4 text-marca text-navy sm:px-6">
+      <h2 id="titulo-veiculo-checkout" className="flex items-center gap-2 border-b border-borda bg-steel-fundo px-3 py-3 text-marca text-navy sm:px-6 sm:py-4">
         <Icone nome="directions_car" className="text-orange-escuro" />
         {texto.selecionado}
       </h2>
-      <div className="grid gap-4 p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:p-6">
-        <div className="space-y-2">
+      <div className="grid grid-cols-1 items-start gap-3 p-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:grid-rows-[auto_1fr] sm:gap-x-4 sm:p-6">
+        <div className="min-w-0 sm:col-start-2 sm:row-start-1">
+          <h3 className="break-words text-marca text-navy">{titulo}</h3>
+          <p className="break-words text-corpo-denso text-texto-apoio">
+            {[veiculo.categoriaNome, veiculo.anoModelo, veiculo.cor].filter(Boolean).join(' · ')}
+          </p>
+        </div>
+        <div className="min-w-0 space-y-2 sm:col-start-1 sm:row-span-2 sm:row-start-1">
           <FotoVeiculo fotoCapa={veiculo.fotos[0]} descricao={titulo} aoFalhar={aoFalharFoto} />
           {veiculo.erroFotos && <AvisoFotosReservas mensagem={veiculo.erroFotos} />}
         </div>
-        <div className="min-w-0 space-y-3">
-          <div>
-            <h3 className="break-words text-marca text-navy">{titulo}</h3>
-            <p className="break-words text-corpo-denso text-texto-apoio">
-              {[veiculo.categoriaNome, veiculo.anoModelo, veiculo.cor].filter(Boolean).join(' · ')}
-            </p>
-          </div>
+        <div className="min-w-0 space-y-3 sm:col-start-2 sm:row-start-2">
           <div className="flex items-start gap-2 text-corpo-denso text-navy">
             <Icone nome="location_on" tamanho={18} />
             <p className="min-w-0 break-words">
@@ -299,7 +310,7 @@ function VeiculoSelecionado({ veiculo, datas, aoFalharFoto }: VeiculoSelecionado
               {local}
             </p>
           </div>
-          <dl className="grid gap-2 text-corpo-denso sm:grid-cols-2">
+          <dl className="grid grid-cols-1 gap-2 text-corpo-denso min-[375px]:grid-cols-2">
             <DataSelecionada rotulo={texto.retirada} data={datas.dataRetirada} />
             <DataSelecionada rotulo={texto.devolucao} data={datas.dataDevolucao} />
           </dl>
@@ -312,7 +323,7 @@ function VeiculoSelecionado({ veiculo, datas, aoFalharFoto }: VeiculoSelecionado
 function DataSelecionada({ rotulo, data }: { rotulo: string; data: string }) {
   const formatada = isoParaDataBr(data);
   return (
-    <div className="rounded-md bg-steel-fundo p-3">
+    <div className="min-w-0 break-words rounded-md bg-steel-fundo p-3">
       <dt className="text-texto-apoio">{rotulo}</dt>
       <dd className="font-semibold text-navy">{formatada ? <time dateTime={data}>{formatada}</time> : '—'}</dd>
     </div>
@@ -322,8 +333,8 @@ function DataSelecionada({ rotulo, data }: { rotulo: string; data: string }) {
 function LinhaExtrato({ rotulo, children, className = '' }: { rotulo: string; children: ReactNode; className?: string }) {
   return (
     <div className={`flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 ${className}`}>
-      <dt className="text-texto-apoio">{rotulo}</dt>
-      <dd className="break-words text-right font-semibold text-navy">{children}</dd>
+      <dt className="min-w-0 break-words text-texto-apoio">{rotulo}</dt>
+      <dd className="min-w-0 break-words text-right font-semibold text-navy">{children}</dd>
     </div>
   );
 }

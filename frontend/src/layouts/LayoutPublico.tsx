@@ -1,10 +1,11 @@
-import { Suspense, useId, useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Suspense, useId, useRef, useState } from 'react';
+import { Link, NavLink, Outlet, matchPath, useLocation } from 'react-router-dom';
 import { AvisoModoDesenvolvimento } from '@/components/AvisoModoDesenvolvimento';
 import { CarregandoPagina } from '@/components/CarregandoPagina';
 import { Logotipo } from '@/components/Logotipo';
 import { Botao, BotaoLink } from '@/components/ui/Botao';
 import { Icone } from '@/components/ui/Icone';
+import { MENSAGENS_BUSCA as busca } from '@/lib/mensagensBusca';
 import { useAutenticacao } from '@/routes/autenticacao/useAutenticacao';
 import { CAMINHOS } from '@/routes/caminhos';
 
@@ -22,6 +23,14 @@ const LINKS_NAVEGACAO: readonly LinkNavegacao[] = [
   { rotulo: 'Minhas locações', para: CAMINHOS.minhasLocacoes },
   { rotulo: 'Pagamentos', para: CAMINHOS.meusPagamentos },
 ];
+
+const CLASSES_ATALHO_MOVEL =
+  'flex min-h-16 min-w-0 w-full flex-col items-center justify-center gap-1 px-1 text-center text-legenda font-semibold';
+const ATALHOS_ALUGUEL = [
+  { para: CAMINHOS.inicio, rotulo: busca.aluguel, icone: 'car_rental' },
+  { para: CAMINHOS.seminovos, rotulo: busca.seminovos, icone: 'sell' },
+  { para: CAMINHOS.minhasReservas, rotulo: busca.reservas, icone: 'confirmation_number' },
+] as const;
 
 /** Ano exibido no rodapé (calculado uma vez, ao carregar a aplicação). */
 const ANO_ATUAL = new Date().getFullYear();
@@ -48,10 +57,19 @@ function classesLinkMobile({ isActive }: EstadoLink): string {
 export function LayoutPublico() {
   const [menuAberto, setMenuAberto] = useState(false);
   const idMenuMobile = useId();
+  const botaoMenuMobile = useRef<HTMLButtonElement>(null);
+  const { pathname } = useLocation();
+  const noInicio = matchPath(CAMINHOS.inicio, pathname) !== null;
+  const naBusca = noInicio || matchPath(CAMINHOS.resultadosBusca, pathname) !== null;
   const { usuario, autenticado, sair } = useAutenticacao();
 
   function fecharMenu() {
     setMenuAberto(false);
+  }
+
+  function alternarMenuPeloAtalho() {
+    setMenuAberto((aberto) => !aberto);
+    botaoMenuMobile.current?.focus();
   }
 
   function aoSair() {
@@ -60,7 +78,7 @@ export function LayoutPublico() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-offwhite">
+    <div className={`flex min-h-screen flex-col bg-offwhite${naBusca ? ' max-md:pb-[calc(4rem_+_env(safe-area-inset-bottom,0px))]' : ''}`}>
       <a
         href="#conteudo"
         className="sr-only z-50 rounded-md bg-navy px-4 py-2 text-branco focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
@@ -69,10 +87,15 @@ export function LayoutPublico() {
       </a>
       <AvisoModoDesenvolvimento />
 
-      <header className="sticky top-0 z-40 border-b border-borda bg-branco">
+      <header className={`sticky top-0 z-40 border-b border-borda bg-branco${naBusca ? ' max-md:border-navy max-md:bg-navy' : ''}`}>
         <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <Link to={CAMINHOS.inicio} onClick={fecharMenu} aria-label="AutoVia, ir para o início">
-            <Logotipo />
+            {naBusca ? (
+              <>
+                <span className="md:hidden"><Logotipo tema="escuro" subtitulo={busca.aluguel} /></span>
+                <span className="hidden md:inline"><Logotipo /></span>
+              </>
+            ) : <Logotipo />}
           </Link>
 
           <nav aria-label="Navegação principal" className="hidden md:block">
@@ -110,8 +133,11 @@ export function LayoutPublico() {
           </div>
 
           <button
+            ref={botaoMenuMobile}
             type="button"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-md text-navy hover:bg-offwhite md:hidden"
+            className={`inline-flex items-center justify-center rounded-md md:hidden ${naBusca
+              ? 'h-11 w-11 text-branco hover:bg-navy-claro'
+              : 'h-10 w-10 text-navy hover:bg-offwhite'}`}
             aria-expanded={menuAberto}
             aria-controls={idMenuMobile}
             aria-label={menuAberto ? 'Fechar menu' : 'Abrir menu'}
@@ -124,7 +150,8 @@ export function LayoutPublico() {
         <nav
           id={idMenuMobile}
           aria-label="Navegação principal (celular)"
-          className={`${menuAberto ? 'block' : 'hidden'} border-t border-borda bg-branco px-4 pb-4 pt-2 md:hidden`}
+          className={`${menuAberto ? 'block' : 'hidden'} border-t border-borda bg-branco px-4 pb-4 pt-2 md:hidden${naBusca
+            ? ' max-h-[calc(100dvh_-_8rem_-_env(safe-area-inset-bottom,0px))] overflow-y-auto' : ''}`}
         >
           <ul className="flex flex-col gap-1">
             {LINKS_NAVEGACAO.map((link) => (
@@ -171,6 +198,44 @@ export function LayoutPublico() {
           <p>© {ANO_ATUAL} AutoVia</p>
         </div>
       </footer>
+
+      {naBusca && (
+        <nav
+          aria-label={busca.navegacaoMovel}
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-borda bg-branco pb-[env(safe-area-inset-bottom,0px)] md:hidden"
+        >
+          <ul className="grid grid-cols-4">
+            {ATALHOS_ALUGUEL.map(({ para, rotulo, icone }) => {
+              const aluguel = para === CAMINHOS.inicio;
+              return (
+                <li key={para} className="min-w-0">
+                  <Link
+                    to={para}
+                    aria-current={aluguel ? (noInicio ? 'page' : 'true') : undefined}
+                    className={`${CLASSES_ATALHO_MOVEL} ${aluguel ? 'text-frota-oficina' : 'text-navy hover:bg-steel-fundo'}`}
+                    onClick={fecharMenu}
+                  >
+                    <Icone nome={icone} tamanho={22} />
+                    <span className="min-w-0 break-words">{rotulo}</span>
+                  </Link>
+                </li>
+              );
+            })}
+            <li className="min-w-0">
+              <button
+                type="button"
+                aria-expanded={menuAberto}
+                aria-controls={idMenuMobile}
+                className={`${CLASSES_ATALHO_MOVEL} text-navy hover:bg-steel-fundo`}
+                onClick={alternarMenuPeloAtalho}
+              >
+                <Icone nome="account_circle" tamanho={22} />
+                {busca.conta}
+              </button>
+            </li>
+          </ul>
+        </nav>
+      )}
     </div>
   );
 }
