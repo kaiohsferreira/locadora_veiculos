@@ -26,7 +26,7 @@ export default function CheckoutDevolucaoPagina() {
             : contexto && (
               <>
                 {consulta.isError && <p role="alert" className="text-corpo-denso text-status-perigo">{obterMensagemErro(consulta.error)}</p>}
-                <ConteudoDevolucao contexto={contexto} atualizando={consulta.isFetching} />
+                <ConteudoDevolucao key={id} contexto={contexto} atualizando={consulta.isFetching} />
               </>
             )}
     </div>

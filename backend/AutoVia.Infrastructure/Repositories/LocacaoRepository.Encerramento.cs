@@ -7,6 +7,7 @@ using AutoVia.Core.ServicesInterface;
 using AutoVia.Helpers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -120,8 +121,8 @@ namespace AutoVia.Infrastructure.Repositories
                 await LockActiveRowAsync(SqlBloquearPagamentosEncerramento, registro.IdLocacao);
 
                 Locacao? locacao = await ConsultaLocacaoAtiva(registro.IdLocacao)
+                    .AsNoTracking()
                     .Include(x => x.Veiculo)
-                    .Include(x => x.Pagamentos.Where(pagamento => pagamento.DisabledAt == null))
                     .FirstOrDefaultAsync();
 
                 if (locacao == null)
@@ -167,6 +168,27 @@ namespace AutoVia.Infrastructure.Repositories
                     throw new BusinessException(ConstantsMessage.ErroDevolucaoVeiculoEstadoInvalido);
                 }
 
+                List<Pagamento> pagamentosFrescos = await _db.Pagamentos
+                    .AsNoTracking()
+                    .Where(x => x.IdLocacao == registro.IdLocacao && x.DisabledAt == null)
+                    .OrderBy(x => x.IdPagamento)
+                    .ToListAsync();
+
+                ResultadoReconciliacaoCobrancaFaltante reconciliacao = RegrasCobrancaFaltanteEncerramento.Decidir(
+                    registro.IdLocacao, registro.LancarCobrancaFaltante, registro.ValorCobrancaFaltante,
+                    registro.CobrancaFaltanteRetida, pagamentosFrescos);
+
+                if (reconciliacao.Conflito)
+                {
+                    throw new BusinessException(ConstantsMessage.ErroApuracaoCobrancasExtrasConflito);
+                }
+
+                // A consulta sem rastreamento e a fonte das decisoes. Renova apenas as instancias
+                // que esta transacao usara, sem limpar o contexto nem substituir navegacoes.
+                veiculo = await RastrearVeiculoAtualizadoAsync(veiculo);
+                locacao = await RastrearLocacaoAtualizadaAsync(locacao);
+                List<Pagamento> pagamentos = await RastrearPagamentosAtualizadosAsync(pagamentosFrescos);
+
                 locacao.Status = StatusLocacao.FINALIZADA;
                 locacao.KmChegada = registro.KmChegada;
                 locacao.DataDevolucaoEfetiva = registro.DataDevolucaoEfetiva;
@@ -177,12 +199,19 @@ namespace AutoVia.Infrastructure.Repositories
                 veiculo.KmAtual = registro.KmChegada;
                 veiculo.UpdatedAt = registro.Agora;
 
-                RegravarCaucaoSeNecessario(locacao, registro);
-                QuitarAlvoSeNecessario(locacao, registro);
+                RegravarCaucaoSeNecessario(pagamentos, registro);
+                QuitarAlvoSeNecessario(pagamentos, registro);
 
-                Pagamento? faltante = null;
+                Pagamento? faltante = reconciliacao.IdExistente.HasValue
+                    ? pagamentos.Single(x => x.IdPagamento == reconciliacao.IdExistente.Value)
+                    : null;
 
-                if (registro.LancarCobrancaFaltante && registro.ValorCobrancaFaltante > 0m)
+                if (reconciliacao.QuitarExistente && faltante != null)
+                {
+                    QuitarPagamentoRetido(faltante, registro);
+                }
+
+                if (reconciliacao.Criar)
                 {
                     StatusPagamento statusFaltante = registro.CobrancaFaltanteRetida ? StatusPagamento.PAGO : StatusPagamento.PENDENTE;
                     faltante = CriarPagamentoDaLocacao(locacao.IdLocacao, TipoPagamento.COBRANCA_EXTRA, registro.ValorCobrancaFaltante, statusFaltante, registro);
@@ -190,7 +219,7 @@ namespace AutoVia.Infrastructure.Repositories
                 }
 
                 Pagamento? diaria = null;
-                bool diariaAtiva = locacao.Pagamentos.Any(x => x.Tipo == TipoPagamento.DIARIA && x.DisabledAt == null);
+                bool diariaAtiva = pagamentos.Any(x => x.Tipo == TipoPagamento.DIARIA && x.DisabledAt == null);
 
                 if (registro.LancarDiaria && !diariaAtiva && registro.ValorDiaria > 0m)
                 {
@@ -231,7 +260,7 @@ namespace AutoVia.Infrastructure.Repositories
         }
 
         /// <summary>Regrava a caucao quando a leitura sob trava ainda a mostra PENDENTE; se ja foi resolvida, so registra o log.</summary>
-        private void RegravarCaucaoSeNecessario(Locacao locacao, EncerramentoRegistro registro)
+        private void RegravarCaucaoSeNecessario(List<Pagamento> pagamentos, EncerramentoRegistro registro)
         {
             try
             {
@@ -240,7 +269,7 @@ namespace AutoVia.Infrastructure.Repositories
                     return;
                 }
 
-                Pagamento? caucao = locacao.Pagamentos.FirstOrDefault(x => x.IdPagamento == registro.IdPagamentoCaucao.Value && x.Tipo == TipoPagamento.CAUCAO);
+                Pagamento? caucao = pagamentos.FirstOrDefault(x => x.IdPagamento == registro.IdPagamentoCaucao.Value && x.Tipo == TipoPagamento.CAUCAO);
 
                 if (caucao == null)
                 {
@@ -249,7 +278,7 @@ namespace AutoVia.Infrastructure.Repositories
 
                 if (caucao.Status != StatusPagamento.PENDENTE)
                 {
-                    string registroLog = string.Format(CultureInfo.InvariantCulture, ConstantsMessage.LogDevolucaoRetentativa, caucao.IdPagamento, caucao.Status.ToString(), locacao.IdLocacao);
+                    string registroLog = string.Format(CultureInfo.InvariantCulture, ConstantsMessage.LogDevolucaoRetentativa, caucao.IdPagamento, caucao.Status.ToString(), registro.IdLocacao);
                     _logService.WriteInfo(registroLog, GetType().ToString());
 
                     return;
@@ -277,7 +306,7 @@ namespace AutoVia.Infrastructure.Repositories
         }
 
         /// <summary>Quita a COBRANCA_EXTRA alvo da retencao: PAGO, forma CARTAO, data de hoje e id_transacao nulo (P-3).</summary>
-        private void QuitarAlvoSeNecessario(Locacao locacao, EncerramentoRegistro registro)
+        private void QuitarAlvoSeNecessario(List<Pagamento> pagamentos, EncerramentoRegistro registro)
         {
             try
             {
@@ -286,21 +315,114 @@ namespace AutoVia.Infrastructure.Repositories
                     return;
                 }
 
-                Pagamento? alvo = locacao.Pagamentos.FirstOrDefault(x => x.IdPagamento == registro.IdPagamentoAlvo.Value && x.Tipo == TipoPagamento.COBRANCA_EXTRA);
+                Pagamento? alvo = pagamentos.FirstOrDefault(x => x.IdPagamento == registro.IdPagamentoAlvo.Value && x.Tipo == TipoPagamento.COBRANCA_EXTRA);
 
                 if (alvo == null || !RegrasDevolucao.AlvoRetencaoEmAberto(alvo.Status))
                 {
-                    string registroLog = string.Format(CultureInfo.InvariantCulture, ConstantsMessage.LogDevolucaoAlvoRetencaoInconsistente, locacao.IdLocacao, registro.IdPagamentoAlvo.Value);
+                    string registroLog = string.Format(CultureInfo.InvariantCulture, ConstantsMessage.LogDevolucaoAlvoRetencaoInconsistente, registro.IdLocacao, registro.IdPagamentoAlvo.Value);
                     _logService.WriteInfo(registroLog, GetType().ToString());
 
                     throw new BusinessException(ConstantsMessage.ErroApuracaoCobrancasExtrasConflito);
                 }
 
+                QuitarPagamentoRetido(alvo, registro);
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroEncerrarLocacao, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>Quita somente a linha selecionada com o valor retido, preservando seu identificador.</summary>
+        private void QuitarPagamentoRetido(Pagamento alvo, EncerramentoRegistro registro)
+        {
+            try
+            {
                 alvo.Status = StatusPagamento.PAGO;
                 alvo.Forma = ConstantsValues.FormaCartao;
                 alvo.DataPagamento = registro.Hoje;
                 alvo.IdTransacao = null;
                 alvo.UpdatedAt = registro.Agora;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroEncerrarLocacao, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>Renova a locacao ja rastreada ou associa somente a entidade lida sob trava.</summary>
+        private async Task<Locacao> RastrearLocacaoAtualizadaAsync(Locacao fresca)
+        {
+            try
+            {
+                Locacao? rastreada = _db.Locacoes.Local.FirstOrDefault(x => x.IdLocacao == fresca.IdLocacao);
+
+                if (rastreada != null)
+                {
+                    await _db.Entry(rastreada).ReloadAsync();
+                    return rastreada;
+                }
+
+                _db.Entry(fresca).State = EntityState.Unchanged;
+                return fresca;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroEncerrarLocacao, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>Renova o veiculo por identificador sem associar o grafo de navegacoes.</summary>
+        private async Task<Veiculo> RastrearVeiculoAtualizadoAsync(Veiculo fresco)
+        {
+            try
+            {
+                Veiculo? rastreado = _db.Veiculos.Local.FirstOrDefault(x => x.IdVeiculo == fresco.IdVeiculo);
+
+                if (rastreado != null)
+                {
+                    await _db.Entry(rastreado).ReloadAsync();
+                    return rastreado;
+                }
+
+                _db.Entry(fresco).State = EntityState.Unchanged;
+                return fresco;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroEncerrarLocacao, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>Resolve as linhas da leitura fresca por id e renova valores eventualmente mantidos no tracker.</summary>
+        private async Task<List<Pagamento>> RastrearPagamentosAtualizadosAsync(List<Pagamento> frescos)
+        {
+            try
+            {
+                List<Pagamento> pagamentos = new List<Pagamento>();
+
+                foreach (Pagamento fresco in frescos)
+                {
+                    Pagamento? rastreado = _db.Pagamentos.Local.FirstOrDefault(x => x.IdPagamento == fresco.IdPagamento);
+
+                    if (rastreado != null)
+                    {
+                        await _db.Entry(rastreado).ReloadAsync();
+                        pagamentos.Add(rastreado);
+                    }
+                    else
+                    {
+                        EntityEntry<Pagamento> entrada = _db.Entry(fresco);
+                        entrada.State = EntityState.Unchanged;
+                        pagamentos.Add(fresco);
+                    }
+                }
+
+                return pagamentos;
             }
             catch (Exception ex)
             {

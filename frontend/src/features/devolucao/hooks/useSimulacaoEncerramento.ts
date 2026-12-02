@@ -1,18 +1,25 @@
 import { useQuery } from '@tanstack/react-query';
-import { simularCobrancasExtras } from '@/api/cobrancasExtras';
+import { buscarApuracaoCobrancasExtras, simularCobrancasExtras } from '@/api/cobrancasExtras';
+import type { CalculoCobrancasExtras } from '@/types/cobrancasExtras';
 import { chaveSimulacaoEncerramento } from './chavesDevolucao';
 
 /**
- * Detalhamento das cobranças extras (memória de cálculo) para o cartão da tela 06. Usa a simulação do servidor, que não grava
- * nada. O total confirmado NÃO sai daqui: vem de valorTotalPrevisto do contexto. Só roda com a vistoria de saída registrada e
+ * Detalhamento das cobranças extras para o cartão da tela 06. Prioriza a apuração registrada, inclusive com total zero;
+ * só simula quando ainda não existe apuração. O total confirmado vem do contexto. Só roda com a vistoria de saída registrada e
  * para quem pode encerrar; a chave muda com a vistoria de saída, para não mostrar uma memória antiga.
  */
 export function useSimulacaoEncerramento(id: number, versaoSaida: number | null, habilitada: boolean) {
-  return useQuery({
+  const consulta = useQuery<CalculoCobrancasExtras>({
     queryKey: [...chaveSimulacaoEncerramento(id), versaoSaida],
-    queryFn: () => simularCobrancasExtras(id),
+    queryFn: async ({ signal }) => {
+      const apuracao = await buscarApuracaoCobrancasExtras(id, signal);
+      return apuracao !== null ? apuracao.calculo : simularCobrancasExtras(id);
+    },
     enabled: habilitada && versaoSaida !== null,
     retry: false,
     gcTime: 0,
   });
+  // Durante a atualização, contexto e memória podem representar versões diferentes.
+  // Todos os consumidores aguardam uma consulta bem-sucedida antes de exibir a memória.
+  return { ...consulta, data: consulta.isFetching || consulta.isError ? undefined : consulta.data };
 }
