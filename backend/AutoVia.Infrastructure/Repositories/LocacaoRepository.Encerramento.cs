@@ -174,9 +174,13 @@ namespace AutoVia.Infrastructure.Repositories
                     .OrderBy(x => x.IdPagamento)
                     .ToListAsync();
 
+                int? idPagamentoApuracao = registro.LancarCobrancaFaltante && registro.ValorCobrancaFaltante > 0m
+                    ? await LerIdPagamentoApuracaoAsync(registro.IdLocacao)
+                    : null;
+
                 ResultadoReconciliacaoCobrancaFaltante reconciliacao = RegrasCobrancaFaltanteEncerramento.Decidir(
                     registro.IdLocacao, registro.LancarCobrancaFaltante, registro.ValorCobrancaFaltante,
-                    registro.CobrancaFaltanteRetida, pagamentosFrescos);
+                    registro.CobrancaFaltanteRetida, idPagamentoApuracao, pagamentosFrescos);
 
                 if (reconciliacao.Conflito)
                 {
@@ -206,6 +210,11 @@ namespace AutoVia.Infrastructure.Repositories
                     ? pagamentos.Single(x => x.IdPagamento == reconciliacao.IdExistente.Value)
                     : null;
 
+                if (!idPagamentoApuracao.HasValue && faltante != null)
+                {
+                    _logService.WriteInfo(string.Format(CultureInfo.InvariantCulture, ConstantsMessage.LogDevolucaoCasamentoPorValor, registro.IdLocacao, faltante.IdPagamento), GetType().ToString());
+                }
+
                 if (reconciliacao.QuitarExistente && faltante != null)
                 {
                     QuitarPagamentoRetido(faltante, registro);
@@ -228,6 +237,18 @@ namespace AutoVia.Infrastructure.Repositories
                 }
 
                 await _db.SaveChangesAsync();
+
+                if (reconciliacao.Criar && faltante != null)
+                {
+                    await GravarLigacaoApuracaoAsync(registro, faltante.IdPagamento);
+                    await _db.SaveChangesAsync();
+                }
+                else if (!idPagamentoApuracao.HasValue && reconciliacao.IdExistente.HasValue && registro.LancarCobrancaFaltante)
+                {
+                    await GravarLigacaoApuracaoAsync(registro, reconciliacao.IdExistente.Value);
+                    await _db.SaveChangesAsync();
+                }
+
                 await transacao.CommitAsync();
 
                 ResultadoEncerramento resultado = new ResultadoEncerramento
@@ -251,6 +272,66 @@ namespace AutoVia.Infrastructure.Repositories
             {
                 _logService.Write(ex, ConstantsMessage.ErroEncerrarLocacao, GetType().ToString());
                 throw;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroEncerrarLocacao, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>Identificador do pagamento lancado pela apuracao, lido sob trava. Nulo quando nao existe apuracao ou ela nao tem ligacao.</summary>
+        private async Task<int?> LerIdPagamentoApuracaoAsync(int idLocacao)
+        {
+            try
+            {
+                string? snapshot = await _db.ApuracoesCobrancasExtras
+                    .AsNoTracking()
+                    .Where(x => x.IdLocacao == idLocacao && x.DisabledAt == null)
+                    .OrderBy(x => x.IdApuracao)
+                    .Select(x => x.SnapshotJson)
+                    .FirstOrDefaultAsync();
+
+                if (snapshot == null)
+                {
+                    return null;
+                }
+
+                int? idPagamento = LigacaoApuracaoSnapshot.LerIdPagamentoLancado(snapshot);
+
+                return idPagamento;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroEncerrarLocacao, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>Grava na apuracao o pagamento da cobranca que faltava, para o encerramento seguinte casar por identificador (mesma transacao).</summary>
+        private async Task GravarLigacaoApuracaoAsync(EncerramentoRegistro registro, int idPagamento)
+        {
+            try
+            {
+                ApuracaoCobrancaExtra? apuracao = await _db.ApuracoesCobrancasExtras
+                    .FirstOrDefaultAsync(x => x.IdLocacao == registro.IdLocacao && x.DisabledAt == null);
+
+                if (apuracao == null)
+                {
+                    return;
+                }
+
+                string? snapshotGravado = LigacaoApuracaoSnapshot.GravarIdPagamentoLancado(apuracao.SnapshotJson, idPagamento);
+
+                if (snapshotGravado == null)
+                {
+                    _logService.WriteInfo(string.Format(CultureInfo.InvariantCulture, ConstantsMessage.LogLigacaoApuracaoSemResultado, registro.IdLocacao), GetType().ToString());
+
+                    return;
+                }
+
+                apuracao.SnapshotJson = snapshotGravado;
+                apuracao.UpdatedAt = registro.Agora;
             }
             catch (Exception ex)
             {

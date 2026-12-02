@@ -28,10 +28,12 @@ namespace AutoVia.Helpers
         public const string LogDevolucaoCaucaoDecidida = "Caução da locação {0} (referência {1}, pagamento {2}): estado {3}, ação {4}, motivo {5}.";
         public const string LogDevolucaoCaucaoReconsulta = "Reconsulta da caução da locação {0} depois de falha na ação no provedor (pagamento {1}).";
         public const string LogDevolucaoCaucaoNaoEncontrada = "Caução da locação {0} não encontrada no provedor (pagamento {1}); o encerramento segue pela tabela C12.";
+        public const string LogLigacaoApuracaoSemResultado = "Apuração da locação {0} sem objeto Resultado: a cobrança foi criada, mas a ligação não foi gravada no snapshot.";
         public const string LogDevolucaoRetentativa = "Caução do pagamento {0} já estava com status {1} na transação final; não regravada (locação {2}).";
         public const string LogDevolucaoTotalDivergente = "Total confirmado difere do apurado na locação {0}; apuração gravada com total {1}.";
         public const string LogDevolucaoAlvoRetencaoInconsistente = "Alvo da retenção da caução inconsistente na locação {0}: pagamento {1}.";
         public const string LogDevolucaoSemApuracao = "Locação {0} sem apuração de cobranças extras: totais zerados na leitura da devolução.";
         public const string LogDevolucaoTotaisSemCalculo = "Locação {0} sem cálculo de cobranças extras (sem vistoria de saída ou sem política ativa): totais nulos na leitura da devolução.";
+        public const string LogDevolucaoCasamentoPorValor = "Cobrança extra da locação {0} casada por valor com a apuração sem ligação: pagamento {1}.";
     }
 }

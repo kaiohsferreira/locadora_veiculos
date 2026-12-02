@@ -104,3 +104,15 @@ concorrente, apuração com três e quatro cobranças, repetição, histórico c
 e apuração sem incidências. O navegador verifica os fluxos com API simulada.
 Os comandos e resultados da entrega são registrados no relatório de validação.
 Testes com fakes e API simulada não equivalem a integração com PostgreSQL real.
+
+## Atualização da semana 4: contrato assinado
+
+Desde a semana 4, enquanto a locação ainda não tem apuração registrada, a fonte dos valores depende do contrato da locação:
+
+- Contrato assinado com tabela de cobranças: valem sempre os valores assinados, na simulação, nos totais do contexto da devolução, no total para o encerramento e no registro da apuração. A configuração da locadora entra só como referência (identificador, categoria e data de atualização; nenhum valor de cobrança). Se essa referência não existir (o identificador guardado no contrato não está na locadora e na categoria ou, em contrato sem identificador, a categoria não tem nenhuma configuração), simular, apurar e encerrar respondem 409. O texto guardado do contrato é conferido pelo hash antes da leitura; com documento alterado ou ilegível, simular, apurar e encerrar respondem 409.
+- Contrato assinado sem tabela, ou locação sem contrato: vale a configuração ativa da locadora e da categoria, como descrito acima.
+- Sem tabela e sem configuração ativa: simular, apurar e encerrar respondem 409.
+
+A leitura do contexto da devolução nunca falha por causa do cálculo: quando ele não é possível, responde 200 com os totais nulos.
+
+Depois que a apuração é registrada, os quatro caminhos leem o registro gravado, sem consultar de novo o contrato nem a configuração.

@@ -45,7 +45,7 @@ public sealed class ApuracaoCobrancasExtrasService : IApuracaoCobrancasExtrasSer
                 Locacao locacao = await ObterLocacaoAsync(idLocacao);
                 ApuracaoCobrancaExtra? anterior = await _repository.BuscarApuracaoAsync(idLocacao);
                 if (anterior != null) return LerSnapshot(anterior).Calculo;
-                FonteConfiguracao fonte = await ObterConfiguracaoAsync(locacao);
+                FonteConfiguracao fonte = await ObterConfiguracaoAsync(locacao, true);
                 return Calcular(locacao, fonte.Configuracao);
             });
         }
@@ -96,9 +96,10 @@ public sealed class ApuracaoCobrancasExtrasService : IApuracaoCobrancasExtrasSer
                 AdicionarCobranca(apuracao, TipoCobrancaExtra.ATRASO, calculo.Atraso.Valor, ConstantsMessage.DescricaoCobrancaAtraso, agora);
                 AdicionarCobranca(apuracao, TipoCobrancaExtra.AVARIA, calculo.Avarias.Valor, ConstantsMessage.DescricaoCobrancaAvaria, agora);
                 SnapshotApuracao snapshot = CriarSnapshot(locacao, calculo);
-                snapshot.Origem = fonte.Contrato == null ? ConstantsMessage.OrigemCobrancasConfiguracaoAtual : ConstantsMessage.OrigemCobrancasContrato;
-                snapshot.IdContratoLocacao = fonte.Contrato?.IdContratoLocacao;
-                snapshot.HashSha256 = fonte.Contrato?.HashSha256;
+                bool daTabelaDoContrato = fonte.Origem == ConstantsMessage.OrigemCobrancasContrato;
+                snapshot.Origem = fonte.Origem;
+                snapshot.IdContratoLocacao = daTabelaDoContrato ? fonte.Contrato?.IdContratoLocacao : null;
+                snapshot.HashSha256 = daTabelaDoContrato ? fonte.Contrato?.HashSha256 : null;
                 apuracao.SnapshotJson = JsonSerializer.Serialize(snapshot);
                 await _repository.InserirApuracaoAsync(apuracao);
                 if (calculo.Total > 0m)
@@ -179,7 +180,7 @@ public sealed class ApuracaoCobrancasExtrasService : IApuracaoCobrancasExtrasSer
             }
             try
             {
-                FonteConfiguracao fonte = await ObterConfiguracaoAsync(locacao);
+                FonteConfiguracao fonte = await ObterConfiguracaoAsync(locacao, false);
                 totais.IdConfiguracao = fonte.Configuracao.IdConfiguracao;
                 totais.VersaoEsperada = fonte.Configuracao.Versao;
                 ReturnSimulacaoCobrancasExtrasVO calculo = Calcular(locacao, fonte.Configuracao);
@@ -209,7 +210,7 @@ public sealed class ApuracaoCobrancasExtrasService : IApuracaoCobrancasExtrasSer
                 throw new BusinessException(ConstantsMessage.ErroVistoriaFuncionarioInativo);
             if (!RegrasVistoria.LocacaoAceitaVistoria(locacao.Status))
                 throw new BusinessException(ConstantsMessage.ErroApuracaoCobrancasExtrasStatus);
-            FonteConfiguracao fonte = await ObterConfiguracaoAsync(locacao);
+            FonteConfiguracao fonte = await ObterConfiguracaoAsync(locacao, true);
             ConfiguracaoCobrancaExtra configuracao = fonte.Configuracao;
             if (configuracao.IdConfiguracao != idConfiguracao || configuracao.Versao != versaoEsperada)
                 throw new BusinessException(ConstantsMessage.ErroConfiguracaoCobrancasExtrasVersao);
@@ -241,34 +242,69 @@ public sealed class ApuracaoCobrancasExtrasService : IApuracaoCobrancasExtrasSer
         catch (Exception ex) { _logService.Write(ex, ConstantsMessage.ErroApuracaoCobrancasExtras, GetType().ToString()); throw; }
     }
 
-    private sealed record FonteConfiguracao(ConfiguracaoCobrancaExtra Configuracao, ContratoLocacao? Contrato);
+    private sealed record FonteConfiguracao(ConfiguracaoCobrancaExtra Configuracao, ContratoLocacao? Contrato, string Origem);
 
-    private async Task<FonteConfiguracao> ObterConfiguracaoAsync(Locacao locacao)
+    /// <summary>Fonte dos valores. Com bloquear = true so pode ser chamada dentro de ComLocacaoBloqueadaAsync (ha transacao); leitura sem trava usa false.</summary>
+    private async Task<FonteConfiguracao> ObterConfiguracaoAsync(Locacao locacao, bool bloquear)
     {
         try
         {
             ContratoLocacao? contrato = await _contratos.FindAtivoByLocacaoAsync(locacao.IdLocacao);
             if (contrato != null)
             {
-                ConfiguracaoCobrancaExtra assinada;
-                try { assinada = RegrasTabelaCobrancasContrato.Ler(contrato, locacao); }
-                catch (JsonException) { throw new BusinessException(ConstantsMessage.ErroTabelaCobrancasContrato); }
-                List<ConfiguracaoCobrancaExtra> referencias = await _repository.ListarConfiguracoesCategoriaWithDisabledsAsync(locacao.Veiculo.IdCategoria);
-                List<ConfiguracaoCobrancaExtra> candidatas = referencias.Where(x => x.IdEmpresa == _contexto.IdEmpresa
-                    && x.IdCategoria == locacao.Veiculo.IdCategoria
-                    && (assinada.IdConfiguracao > 0 ? x.IdConfiguracao == assinada.IdConfiguracao : RegrasTabelaCobrancasContrato.MesmasRegras(x, assinada))).ToList();
-                if (candidatas.Count != 1) throw new BusinessException(ConstantsMessage.ErroTabelaCobrancasContrato);
-                ConfiguracaoCobrancaExtra referencia = candidatas[0];
-                assinada.IdConfiguracao = referencia.IdConfiguracao;
-                assinada.Categoria = referencia.Categoria;
-                return new FonteConfiguracao(assinada, contrato);
+                ConfiguracaoCobrancaExtra? assinada = LerTabelaAssinada(contrato, locacao);
+                if (assinada != null)
+                {
+                    List<ConfiguracaoCobrancaExtra> referencias = await _repository.ListarConfiguracoesCategoriaWithDisabledsAsync(locacao.Veiculo.IdCategoria);
+                    List<ConfiguracaoCobrancaExtra> daLocadoraECategoria = referencias.Where(x => x.IdEmpresa == _contexto.IdEmpresa
+                        && x.IdCategoria == locacao.Veiculo.IdCategoria).ToList();
+                    ConfiguracaoCobrancaExtra? referencia = RegrasTabelaCobrancasContrato.EscolherReferencia(assinada, daLocadoraECategoria);
+
+                    if (referencia == null)
+                    {
+                        // Versao 2 com identificador inexistente na locadora e na categoria: 409. Versao 1 sem nenhuma politica: 409 de configuracao obrigatoria.
+                        if (assinada.IdConfiguracao > 0)
+                        {
+                            throw new BusinessException(ConstantsMessage.ErroTabelaCobrancasContrato);
+                        }
+
+                        throw new BusinessException(ConstantsMessage.ErroConfiguracaoCobrancasExtrasObrigatoria);
+                    }
+
+                    // Valores e versao vem SEMPRE da tabela assinada; a politica atual entra so como referencia (identificador e categoria).
+                    assinada.IdConfiguracao = referencia.IdConfiguracao;
+                    assinada.Categoria = referencia.Categoria;
+                    assinada.UpdatedAt = referencia.UpdatedAt;
+
+                    return new FonteConfiguracao(assinada, contrato, ConstantsMessage.OrigemCobrancasContrato);
+                }
             }
-            ConfiguracaoCobrancaExtra? configuracao = await _repository.BuscarConfiguracaoCategoriaAsync(locacao.Veiculo.IdCategoria, true);
+            ConfiguracaoCobrancaExtra? configuracao = await _repository.BuscarConfiguracaoCategoriaAsync(locacao.Veiculo.IdCategoria, bloquear);
             if (configuracao == null || configuracao.IdEmpresa != _contexto.IdEmpresa || configuracao.DisabledAt != null)
                 throw new BusinessException(ConstantsMessage.ErroConfiguracaoCobrancasExtrasObrigatoria);
-            return new FonteConfiguracao(configuracao, null);
+            return new FonteConfiguracao(configuracao, null, ConstantsMessage.OrigemCobrancasConfiguracaoAtual);
         }
         catch (BusinessException) { throw; }
+        catch (Exception ex) { _logService.Write(ex, ConstantsMessage.ErroApuracaoCobrancasExtras, GetType().ToString()); throw; }
+    }
+
+    /// <summary>
+    /// Tabela do contrato assinado, ou nulo quando o documento nao tem tabela de cobrancas (a locadora ainda nao tinha politica):
+    /// nesse caso vale a configuracao atual. Hash conferido antes; texto ilegivel ou adulterado e 409.
+    /// </summary>
+    private ConfiguracaoCobrancaExtra? LerTabelaAssinada(ContratoLocacao contrato, Locacao locacao)
+    {
+        try
+        {
+            if (RegrasTabelaCobrancasContrato.SemTabela(contrato))
+            {
+                return null;
+            }
+
+            return RegrasTabelaCobrancasContrato.Ler(contrato, locacao);
+        }
+        catch (BusinessException) { throw; }
+        catch (JsonException) { throw new BusinessException(ConstantsMessage.ErroTabelaCobrancasContrato); }
         catch (Exception ex) { _logService.Write(ex, ConstantsMessage.ErroApuracaoCobrancasExtras, GetType().ToString()); throw; }
     }
 

@@ -9,6 +9,8 @@ using AutoVia.Tests.Fakes;
 using AutoVia.Tests.Frota;
 using FluentValidation;
 using SkiaSharp;
+using System.Buffers.Binary;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -58,9 +60,15 @@ namespace AutoVia.Tests.Contratos
 
             public Locacao Locacao => Contratos.Locacoes[0];
 
-            public async Task<ReturnContratoLocacaoVO> AssinarAsync()
+            public Task<ReturnContratoLocacaoVO> AssinarAsync()
+            {
+                return AssinarAsync(ImagensAssinaturaContrato.PngValido());
+            }
+
+            public async Task<ReturnContratoLocacaoVO> AssinarAsync(string assinaturaPngBase64)
             {
                 AssinarContratoLocacaoVO pedido = CorpoValido();
+                pedido.AssinaturaPngBase64 = assinaturaPngBase64;
                 try
                 {
                     ReturnContratoLocacaoVO documento = await Servico.ObterAsync(IdLocacaoDoTeste);
@@ -267,6 +275,149 @@ namespace AutoVia.Tests.Contratos
             Assert.True(entrouNaTrava);
             Assert.Equal(ConstantsValues.ContratoSituacaoAssinado, retorno.Situacao);
             Assert.Equal(1, cenario.Contratos.Insercoes);
+        }
+
+        [Fact]
+        public async Task PngComBlocoDeTextoEhGuardadoRegravadoSemOBlocoEAbreComAMesmaDimensao()
+        {
+            byte[] original = Convert.FromBase64String(ImagensAssinaturaContrato.PngValido());
+            byte[] enviado = InserirBlocoDeTexto(original);
+            Assert.True(ContemAscii(enviado, "tEXt"));
+            using SKBitmap dimensoes = SKBitmap.Decode(original);
+            Cenario cenario = new Cenario();
+
+            ReturnContratoLocacaoVO retorno = await cenario.AssinarAsync(Convert.ToBase64String(enviado));
+
+            byte[] guardado = Convert.FromBase64String(retorno.Assinatura!.AssinaturaPngBase64!);
+            Assert.False(ContemAscii(guardado, "tEXt"));
+            using SKBitmap decodificado = SKBitmap.Decode(guardado);
+            Assert.NotNull(decodificado);
+            Assert.Equal(dimensoes.Width, decodificado.Width);
+            Assert.Equal(dimensoes.Height, decodificado.Height);
+        }
+
+        /// <summary>
+        /// Imagem de tons de cinza com ruido deterministico (congruencia linear, sem relogio nem sorteio): PNG de 8 bits por pixel,
+        /// pequeno o bastante para o envio; a versao RGBA guardada pelo servico fica bem maior que o teto.
+        /// </summary>
+        private static string PngCinzaDeRuidoBase64(int lado)
+        {
+            using SKBitmap cinza = new SKBitmap(new SKImageInfo(lado, lado, SKColorType.Gray8, SKAlphaType.Opaque));
+            uint estado = 12345u;
+            for (int y = 0; y < lado; y++)
+            {
+                for (int x = 0; x < lado; x++)
+                {
+                    estado = unchecked(estado * 1103515245u + 12345u);
+                    byte valor = (byte)(estado >> 16);
+                    cinza.SetPixel(x, y, new SKColor(valor, valor, valor));
+                }
+            }
+
+            using SKImage imagem = SKImage.FromBitmap(cinza);
+            using SKData png = imagem.Encode(SKEncodedImageFormat.Png, 100);
+
+            return Convert.ToBase64String(png.ToArray());
+        }
+
+        /// <summary>
+        /// Regravacao de ponta a ponta: a enviada cabe no envio, mas a regravada (RGBA) passa do teto de guarda. A guardada tem de
+        /// ser a ORIGINAL, byte a byte, e a linha informativa sai no registro sem o texto da imagem.
+        /// </summary>
+        [Fact]
+        public async Task Assinar_ImagemQueRegravadaPassaDoLimite_GuardaAOriginalELogaAInformacao()
+        {
+            const int lado = 200;
+            string enviada = PngCinzaDeRuidoBase64(lado);
+            byte[] bytesEnviados = Convert.FromBase64String(enviada);
+            Assert.True(enviada.Length <= ConstantsValues.ContratoAssinaturaBase64TamanhoMaximo);
+            Assert.True(bytesEnviados.Length <= ConstantsValues.ContratoAssinaturaTamanhoMaximoBytes);
+
+            using SKData dados = SKData.CreateCopy(bytesEnviados);
+            using SKCodec? codec = SKCodec.Create(dados);
+            Assert.NotNull(codec);
+            using SKBitmap rgba = new SKBitmap(new SKImageInfo(lado, lado, SKColorType.Rgba8888, SKAlphaType.Unpremul));
+            Assert.Equal(SKCodecResult.Success, codec.GetPixels(rgba.Info, rgba.GetPixels()));
+            using SKImage imagemRgba = SKImage.FromBitmap(rgba);
+            using SKData pngRgba = imagemRgba.Encode(SKEncodedImageFormat.Png, 100);
+            string regravadaComoSeriaGuardada = Convert.ToBase64String(pngRgba.ToArray());
+            Assert.True(regravadaComoSeriaGuardada.Length > ConstantsValues.ContratoAssinaturaBase64TamanhoMaximo);
+
+            Cenario cenario = new Cenario();
+
+            ReturnContratoLocacaoVO retorno = await cenario.AssinarAsync(enviada);
+
+            ContratoLocacao gravado = Assert.Single(cenario.Contratos.Contratos);
+            Assert.Equal(enviada, gravado.AssinaturaPngBase64);
+            Assert.Equal(enviada, retorno.Assinatura!.AssinaturaPngBase64);
+            string registro = string.Format(CultureInfo.InvariantCulture, ConstantsMessage.LogImagemAssinaturaMantidaOriginal, IdLocacaoDoTeste);
+            Assert.Contains(registro, cenario.Log.Entries);
+            Assert.DoesNotContain(cenario.Log.Entries, entrada => entrada.Contains(enviada, StringComparison.Ordinal));
+        }
+
+        /// <summary>Imagem que passa no validador do VO (cabecalho PNG e tamanho) mas nao decodifica: recusada antes da trava da locacao.</summary>
+        [Fact]
+        public async Task Assinar_ImagemQueNaoDecodifica_RecusaSemPedirATrava()
+        {
+            byte[] png = Convert.FromBase64String(ImagensAssinaturaContrato.PngValido());
+            string truncada = Convert.ToBase64String(png.AsSpan(0, png.Length / 2).ToArray());
+            Cenario cenario = new Cenario();
+            AssinarContratoLocacaoVO corpo = CorpoValido();
+            corpo.HashDocumentoEsperadoSha256 = (await cenario.Servico.ObterAsync(IdLocacaoDoTeste)).HashDocumentoPendenteSha256!;
+            corpo.AssinaturaPngBase64 = truncada;
+
+            ValidationException erro = await Assert.ThrowsAsync<ValidationException>(() =>
+                cenario.Servico.AssinarAsync(IdLocacaoDoTeste, IdFuncionarioDoTeste, corpo));
+
+            Assert.Equal(ConstantsMessage.ErroContratoAssinaturaInvalida, Assert.Single(erro.Errors).ErrorMessage);
+            Assert.Equal(0, cenario.VistoriasRepo.ChamadasNaTrava);
+            Assert.Equal(0, cenario.Contratos.Insercoes);
+        }
+
+        /// <summary>Imagem valida: a trava da locacao e pedida exatamente uma vez na assinatura.</summary>
+        [Fact]
+        public async Task Assinar_ImagemValida_PedeATravaUmaVez()
+        {
+            Cenario cenario = new Cenario();
+
+            ReturnContratoLocacaoVO retorno = await cenario.AssinarAsync();
+
+            Assert.Equal(ConstantsValues.ContratoSituacaoAssinado, retorno.Situacao);
+            Assert.Equal(1, cenario.VistoriasRepo.ChamadasNaTrava);
+        }
+
+        /// <summary>Insere um bloco tEXt logo depois do IHDR (assinatura de 8 bytes mais IHDR de 25 bytes), com CRC valido.</summary>
+        private static byte[] InserirBlocoDeTexto(byte[] png)
+        {
+            byte[] dados = Encoding.ASCII.GetBytes("Comment\0texto de teste");
+            byte[] tipoEDados = Encoding.ASCII.GetBytes("tEXt").Concat(dados).ToArray();
+            byte[] bloco = new byte[12 + dados.Length];
+            BinaryPrimitives.WriteUInt32BigEndian(bloco.AsSpan(0, 4), (uint)dados.Length);
+            tipoEDados.CopyTo(bloco, 4);
+            BinaryPrimitives.WriteUInt32BigEndian(bloco.AsSpan(8 + dados.Length, 4), CalcularCrc32(tipoEDados));
+            const int fimDoIhdr = 33;
+
+            return png[..fimDoIhdr].Concat(bloco).Concat(png[fimDoIhdr..]).ToArray();
+        }
+
+        private static uint CalcularCrc32(byte[] dados)
+        {
+            uint crc = 0xFFFFFFFFu;
+            foreach (byte b in dados)
+            {
+                crc ^= b;
+                for (int i = 0; i < 8; i++)
+                {
+                    crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB88320u : crc >> 1;
+                }
+            }
+
+            return ~crc;
+        }
+
+        private static bool ContemAscii(byte[] dados, string texto)
+        {
+            return Encoding.ASCII.GetString(dados).Contains(texto, StringComparison.Ordinal);
         }
 
         [Fact]

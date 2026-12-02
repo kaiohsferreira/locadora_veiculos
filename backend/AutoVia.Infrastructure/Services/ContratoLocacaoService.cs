@@ -11,6 +11,7 @@ using FluentValidation.Results;
 using SkiaSharp;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text.Json;
 using System.Threading.Tasks;
 
@@ -78,9 +79,9 @@ namespace AutoVia.Infrastructure.Services
         {
             try
             {
-                ValidarEntradaDaAssinatura(model);
+                RegrasFormatoAssinaturaContrato.ImagemAssinaturaGuardada imagem = ValidarEntradaDaAssinatura(model);
                 ContratoLocacao gravado = await _vistoriaRepository.ExecutarComLocacaoBloqueadaAsync(idLocacao,
-                    () => AssinarSobTravaAsync(idLocacao, idFuncionario, model));
+                    () => AssinarSobTravaAsync(idLocacao, idFuncionario, model, imagem));
 
                 return MontarRetornoAssinado(gravado);
             }
@@ -103,7 +104,7 @@ namespace AutoVia.Infrastructure.Services
             }
         }
 
-        private async Task<ContratoLocacao> AssinarSobTravaAsync(int idLocacao, int idFuncionario, AssinarContratoLocacaoVO model)
+        private async Task<ContratoLocacao> AssinarSobTravaAsync(int idLocacao, int idFuncionario, AssinarContratoLocacaoVO model, RegrasFormatoAssinaturaContrato.ImagemAssinaturaGuardada imagem)
         {
             try
             {
@@ -150,11 +151,16 @@ namespace AutoVia.Infrastructure.Services
                     NomeAssinante = model.NomeAssinante,
                     AceiteCondicoesGerais = true,
                     AceitePoliticaCombustivel = exigeCombustivel && model.AceitePoliticaCombustivel == true,
-                    AssinaturaPngBase64 = model.AssinaturaPngBase64,
+                    AssinaturaPngBase64 = imagem.Base64,
                     AssinadoEm = _relogio.Agora
                 };
 
                 await _contratoRepository.InsertAsync(contrato);
+
+                if (imagem.MantidaOriginal)
+                {
+                    _logService.WriteInfo(string.Format(CultureInfo.InvariantCulture, ConstantsMessage.LogImagemAssinaturaMantidaOriginal, idLocacao), GetType().ToString());
+                }
 
                 // Relida na mesma transacao, com o funcionario do Include: o objeto do INSERT nao traz o nome de quem coletou.
                 ContratoLocacao? gravado = await _contratoRepository.FindAtivoByLocacaoAsync(idLocacao);
@@ -241,7 +247,7 @@ namespace AutoVia.Infrastructure.Services
         }
 
         /// <summary>Confere de novo nome, imagem e aceite antes de gravar (defesa em profundidade; o validador do VO ja fez).</summary>
-        private void ValidarEntradaDaAssinatura(AssinarContratoLocacaoVO model)
+        private RegrasFormatoAssinaturaContrato.ImagemAssinaturaGuardada ValidarEntradaDaAssinatura(AssinarContratoLocacaoVO model)
         {
             try
             {
@@ -271,7 +277,8 @@ namespace AutoVia.Infrastructure.Services
                     });
                 }
 
-                ValidarDecodificacaoPng(model.AssinaturaPngBase64);
+                RegrasFormatoAssinaturaContrato.ImagemAssinaturaGuardada imagem = RegrasFormatoAssinaturaContrato.EscolherImagemGuardada(
+                    model.AssinaturaPngBase64, DecodificarERegravarPng(model.AssinaturaPngBase64));
 
                 if (!model.AceiteCondicoesGerais)
                 {
@@ -280,6 +287,8 @@ namespace AutoVia.Infrastructure.Services
                         new ValidationFailure(nameof(AssinarContratoLocacaoVO.AceiteCondicoesGerais), ConstantsMessage.ErroContratoAceiteObrigatorio)
                     });
                 }
+
+                return imagem;
             }
             catch (ValidationException)
             {
@@ -292,8 +301,13 @@ namespace AutoVia.Infrastructure.Services
             }
         }
 
-        /// <summary>Decodificacao integral antes da trava; o cabecalho conferido pelo VO sozinho nao garante uma imagem valida.</summary>
-        private void ValidarDecodificacaoPng(string base64)
+        /// <summary>
+        /// Decodificacao UNICA da imagem, antes da trava da locacao: confere formato, dimensoes e pixels, regrava o PNG so com os
+        /// pixels (sem os blocos de texto do envio) e devolve o texto pronto. A imagem regravada nao entra no hash (o hash cobre so o
+        /// documento). Imagem que nao decodifica, ou base64 invalido, vira recusa de imagem invalida (ValidationException, 400).
+        /// Falha inesperada do servidor e registrada e relancada (500), para nao se disfarcar de erro de quem assinou.
+        /// </summary>
+        private string DecodificarERegravarPng(string base64)
         {
             try
             {
@@ -302,10 +316,7 @@ namespace AutoVia.Infrastructure.Services
                 using SKCodec? codec = SKCodec.Create(dados);
                 if (codec == null || codec.EncodedFormat != SKEncodedImageFormat.Png)
                 {
-                    throw new ValidationException(new List<ValidationFailure>
-                    {
-                        new ValidationFailure(nameof(AssinarContratoLocacaoVO.AssinaturaPngBase64), ConstantsMessage.ErroContratoAssinaturaInvalida)
-                    });
+                    throw ImagemInvalida();
                 }
 
                 SKImageInfo informacao = codec.Info;
@@ -314,32 +325,46 @@ namespace AutoVia.Infrastructure.Services
                     || informacao.Height > ConstantsValues.ContratoAssinaturaDimensaoMaximaPixels
                     || (long)informacao.Width * informacao.Height > ConstantsValues.ContratoAssinaturaTotalMaximoPixels)
                 {
-                    throw new ValidationException(new List<ValidationFailure>
-                    {
-                        new ValidationFailure(nameof(AssinarContratoLocacaoVO.AssinaturaPngBase64), ConstantsMessage.ErroContratoAssinaturaInvalida)
-                    });
+                    throw ImagemInvalida();
                 }
 
-                SKImageInfo pixels = new SKImageInfo(informacao.Width, informacao.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
+                SKImageInfo pixels = new SKImageInfo(informacao.Width, informacao.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul);
                 using SKBitmap bitmap = new SKBitmap(pixels);
-                SKCodecResult resultado = codec.GetPixels(bitmap.Info, bitmap.GetPixels());
-                if (resultado != SKCodecResult.Success)
+                if (codec.GetPixels(bitmap.Info, bitmap.GetPixels()) != SKCodecResult.Success)
                 {
-                    throw new ValidationException(new List<ValidationFailure>
-                    {
-                        new ValidationFailure(nameof(AssinarContratoLocacaoVO.AssinaturaPngBase64), ConstantsMessage.ErroContratoAssinaturaInvalida)
-                    });
+                    throw ImagemInvalida();
                 }
+
+                using SKImage imagem = SKImage.FromBitmap(bitmap);
+                using SKData png = imagem.Encode(SKEncodedImageFormat.Png, 100);
+                string regravado = Convert.ToBase64String(png.ToArray());
+
+                return regravado;
             }
             catch (ValidationException)
             {
                 throw;
+            }
+            catch (FormatException ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroAssinarContratoLocacao, GetType().ToString());
+                throw ImagemInvalida();
             }
             catch (Exception ex)
             {
                 _logService.Write(ex, ConstantsMessage.ErroAssinarContratoLocacao, GetType().ToString());
                 throw;
             }
+        }
+
+        private static ValidationException ImagemInvalida()
+        {
+            ValidationException erro = new ValidationException(new List<ValidationFailure>
+            {
+                new ValidationFailure(nameof(AssinarContratoLocacaoVO.AssinaturaPngBase64), ConstantsMessage.ErroContratoAssinaturaInvalida)
+            });
+
+            return erro;
         }
 
         /// <summary>

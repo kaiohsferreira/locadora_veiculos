@@ -20,6 +20,7 @@ namespace AutoVia.Helpers
         public const string ErroContratoNomeAssinanteTamanho = "O nome do assinante deve ter no máximo 100 caracteres.";
         public const string ErroContratoNomeAssinanteInvalido = "O nome do assinante contém caracteres inválidos.";
         public const string ErroContratoAssinaturaObrigatoria = "A assinatura é obrigatória.";
+        public const string LogImagemAssinaturaMantidaOriginal = "Imagem da assinatura da locação {0} guardada na forma original: a regravada passou do limite de guarda.";
         public const string ErroContratoAssinaturaInvalida = "A assinatura deve ser uma imagem PNG válida.";
         public const string ErroContratoAssinaturaTamanho = "A assinatura excede o tamanho máximo permitido.";
 

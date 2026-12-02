@@ -1,18 +1,17 @@
 using AutoVia.Communication.Enums;
 using AutoVia.Core.Entities.PgSql;
 using AutoVia.Core.Regras;
-using AutoVia.Core.RepositoriesInterface;
 using System;
 using System.Collections.Generic;
 using Xunit;
 
 namespace AutoVia.Tests.Devolucao;
 
-/// <summary>Exercita o mesmo algoritmo usado pelo repositorio na leitura final, sem fake de persistencia.</summary>
+/// <summary>Regra pura da cobranca que falta: casa pelo identificador da apuracao, nunca por valor, tipo ou status.</summary>
 public sealed class RegrasCobrancaFaltanteEncerramentoTests
 {
     private const int IdLocacao = 71;
-    private const int IdConcorrente = 905;
+    private const int IdVinculado = 905;
     private const decimal Total = 300m;
 
     [Theory]
@@ -20,143 +19,144 @@ public sealed class RegrasCobrancaFaltanteEncerramentoTests
     [InlineData(StatusPagamento.ATRASADO, false)]
     [InlineData(StatusPagamento.PENDENTE, true)]
     [InlineData(StatusPagamento.ATRASADO, true)]
-    public void IntencaoAntigaComLinhaInseridaDuranteEspera_ReutilizaIdCorreto(StatusPagamento status, bool retida)
+    public void VinculadoEmAberto_ReutilizaOIdentificadorECotaSoQuandoRetida(StatusPagamento status, bool retida)
     {
-        EncerramentoRegistro registro = Registro(retida);
-        List<Pagamento> leituraInicial = new List<Pagamento>();
-        ResultadoReconciliacaoCobrancaFaltante inicial = Decidir(registro, leituraInicial);
-        Assert.True(inicial.Criar);
+        List<Pagamento> pagamentos = new List<Pagamento> { Linha(903, StatusPagamento.PENDENTE, Total, TipoPagamento.DIARIA), Linha(IdVinculado, status) };
 
-        List<Pagamento> leituraFinal = new List<Pagamento>
-        {
-            Linha(903, StatusPagamento.PENDENTE, Total, TipoPagamento.DIARIA),
-            Linha(904, StatusPagamento.PENDENTE, Total, TipoPagamento.CAUCAO),
-            Linha(IdConcorrente, status)
-        };
-        ResultadoReconciliacaoCobrancaFaltante final = Decidir(registro, leituraFinal);
+        ResultadoReconciliacaoCobrancaFaltante resultado = Decidir(pagamentos, IdVinculado, retida);
 
-        Assert.True(registro.LancarCobrancaFaltante);
-        Assert.False(final.Conflito);
-        Assert.False(final.Criar);
-        Assert.Equal(IdConcorrente, final.IdExistente);
-        Assert.Equal(retida, final.QuitarExistente);
-        Assert.Equal(status, leituraFinal[2].Status);
+        Assert.False(resultado.Conflito);
+        Assert.False(resultado.Criar);
+        Assert.Equal(IdVinculado, resultado.IdExistente);
+        Assert.Equal(retida, resultado.QuitarExistente);
+    }
+
+    [Fact]
+    public void VinculadoPagoSemRetencao_ReutilizaSemAlterar()
+    {
+        Pagamento paga = Linha(IdVinculado, StatusPagamento.PAGO);
+
+        ResultadoReconciliacaoCobrancaFaltante resultado = Decidir(new List<Pagamento> { paga }, IdVinculado, false);
+
+        Assert.False(resultado.Conflito);
+        Assert.False(resultado.Criar);
+        Assert.False(resultado.QuitarExistente);
+        Assert.Equal(IdVinculado, resultado.IdExistente);
+        Assert.Equal(StatusPagamento.PAGO, paga.Status);
+    }
+
+    [Fact]
+    public void VinculadoPagoComRetencao_RecusaSemNovaQuitacao()
+    {
+        ConferirConflito(Decidir(new List<Pagamento> { Linha(IdVinculado, StatusPagamento.PAGO) }, IdVinculado, true));
+    }
+
+    [Fact]
+    public void VinculadoComValorRelidoDiferente_RecusaSemAgirSobreOValorAntigo()
+    {
+        ConferirConflito(Decidir(new List<Pagamento> { Linha(IdVinculado, StatusPagamento.PENDENTE, Total - 200m) }, IdVinculado, false));
+    }
+
+    [Fact]
+    public void VinculadoInexistenteOuCancelado_Recusa()
+    {
+        ConferirConflito(Decidir(new List<Pagamento>(), IdVinculado, false));
+        ConferirConflito(Decidir(new List<Pagamento> { Linha(IdVinculado, StatusPagamento.CANCELADO) }, IdVinculado, false));
     }
 
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void SemLinhaNaLeituraFinal_PermiteUmaCriacao(bool retida)
+    public void SemVinculo_CriaUmaCobranca(bool retida)
     {
-        ResultadoReconciliacaoCobrancaFaltante resultado = Decidir(Registro(retida), new List<Pagamento>());
+        ResultadoReconciliacaoCobrancaFaltante resultado = Decidir(new List<Pagamento>(), null, retida);
 
         Assert.False(resultado.Conflito);
         Assert.True(resultado.Criar);
         Assert.Null(resultado.IdExistente);
         Assert.False(resultado.QuitarExistente);
+    }
+
+    [Fact]
+    public void SemVinculoUmaPagaDeMesmoValorSemRetencaoReaproveitaSemAlterar()
+    {
+        Pagamento paga = Linha(1, StatusPagamento.PAGO);
+
+        ResultadoReconciliacaoCobrancaFaltante resultado = Decidir(new List<Pagamento> { paga }, null, false);
+
+        Assert.False(resultado.Conflito);
+        Assert.False(resultado.Criar);
+        Assert.Equal(1, resultado.IdExistente);
+        Assert.False(resultado.QuitarExistente);
+        Assert.Equal(StatusPagamento.PAGO, paga.Status);
+    }
+
+    [Fact]
+    public void SemVinculoUmaPagaDeMesmoValorComRetencaoRecusa()
+    {
+        ConferirConflito(Decidir(new List<Pagamento> { Linha(1, StatusPagamento.PAGO) }, null, true));
     }
 
     [Theory]
     [InlineData(StatusPagamento.PENDENTE)]
     [InlineData(StatusPagamento.ATRASADO)]
-    [InlineData(StatusPagamento.PAGO)]
-    public void DuasCandidatas_RecusaSemSelecionarOuCriar(StatusPagamento segundoStatus)
+    public void SemVinculoUmaEmAbertoDeMesmoValorReaproveitaETemQuitacaoSoComRetencao(StatusPagamento status)
     {
-        List<Pagamento> pagamentos = new List<Pagamento>
-        {
-            Linha(1, StatusPagamento.PENDENTE), Linha(2, segundoStatus)
-        };
+        ResultadoReconciliacaoCobrancaFaltante semRetencao = Decidir(new List<Pagamento> { Linha(1, status) }, null, false);
+        ResultadoReconciliacaoCobrancaFaltante comRetencao = Decidir(new List<Pagamento> { Linha(1, status) }, null, true);
 
-        ResultadoReconciliacaoCobrancaFaltante resultado = Decidir(Registro(false), pagamentos);
+        Assert.False(semRetencao.Criar);
+        Assert.Equal(1, semRetencao.IdExistente);
+        Assert.False(semRetencao.QuitarExistente);
+        Assert.Equal(1, comRetencao.IdExistente);
+        Assert.True(comRetencao.QuitarExistente);
+    }
 
-        ConferirConflito(resultado);
+    [Fact]
+    public void SemVinculoDuasDeMesmoValorRecusa()
+    {
+        List<Pagamento> pagamentos = new List<Pagamento> { Linha(1, StatusPagamento.PAGO), Linha(2, StatusPagamento.PENDENTE) };
+
+        ConferirConflito(Decidir(pagamentos, null, false));
+    }
+
+    [Fact]
+    public void ComVinculoPagaSemLigacaoDoMesmoValorNaoSubstituiALigada()
+    {
+        List<Pagamento> pagamentos = new List<Pagamento> { Linha(1, StatusPagamento.PAGO), Linha(2, StatusPagamento.PENDENTE) };
+
+        ResultadoReconciliacaoCobrancaFaltante resultado = Decidir(pagamentos, 2, true);
+
+        Assert.Equal(2, resultado.IdExistente);
+        Assert.True(resultado.QuitarExistente);
     }
 
     [Theory]
-    [InlineData(StatusPagamento.PENDENTE, false)]
-    [InlineData(StatusPagamento.ATRASADO, false)]
-    [InlineData(StatusPagamento.PENDENTE, true)]
-    [InlineData(StatusPagamento.ATRASADO, true)]
-    public void AbertaDeOutroValor_RecusaMesmoQuandoExisteCompativel(StatusPagamento status, bool comCompativel)
+    [InlineData(StatusPagamento.PENDENTE)]
+    [InlineData(StatusPagamento.ATRASADO)]
+    public void SemVinculo_AbertaDeOutroValor_Recusa(StatusPagamento status)
     {
-        List<Pagamento> pagamentos = new List<Pagamento> { Linha(1, status, Total + 1m) };
-
-        if (comCompativel)
-        {
-            pagamentos.Add(Linha(2, StatusPagamento.PENDENTE));
-        }
-
-        ResultadoReconciliacaoCobrancaFaltante resultado = Decidir(Registro(true), pagamentos);
-
-        ConferirConflito(resultado);
+        ConferirConflito(Decidir(new List<Pagamento> { Linha(1, status, Total + 1m) }, null, true));
     }
 
     [Fact]
-    public void PagaSemRetencao_ReutilizaSemSolicitarQualquerAlteracao()
+    public void HaAbertaDeOutroValor_SoConsideraCobrancaExtraAbertaDeOutroValor()
     {
-        Pagamento paga = Linha(IdConcorrente, StatusPagamento.PAGO);
-        DateTime atualizada = new DateTime(2026, 11, 25, 10, 0, 0);
-        paga.UpdatedAt = atualizada;
-        paga.DataPagamento = new DateOnly(2026, 11, 25);
-        List<Pagamento> pagamentos = new List<Pagamento> { paga };
-
-        ResultadoReconciliacaoCobrancaFaltante resultado = Decidir(Registro(false), pagamentos);
-
-        Assert.False(resultado.Conflito);
-        Assert.False(resultado.Criar);
-        Assert.False(resultado.QuitarExistente);
-        Assert.Equal(IdConcorrente, resultado.IdExistente);
-        Assert.Equal(StatusPagamento.PAGO, paga.Status);
-        Assert.Equal(atualizada, paga.UpdatedAt);
-        Assert.Equal(new DateOnly(2026, 11, 25), paga.DataPagamento);
-    }
-
-    [Fact]
-    public void PagaDepoisDaRetencao_RecusaSemNovaQuitacao()
-    {
-        List<Pagamento> pagamentos = new List<Pagamento> { Linha(IdConcorrente, StatusPagamento.PAGO) };
-
-        ResultadoReconciliacaoCobrancaFaltante resultado = Decidir(Registro(true), pagamentos);
-
-        ConferirConflito(resultado);
-        Assert.Equal(StatusPagamento.PAGO, pagamentos[0].Status);
-    }
-
-    [Fact]
-    public void DesativadasOutrasOrigensCanceladasEPagasDeOutroValor_NaoSaoCandidatas()
-    {
-        Pagamento desativada = Linha(1, StatusPagamento.PENDENTE);
-        desativada.DisabledAt = new DateTime(2026, 11, 25);
-        Pagamento outraLocacao = Linha(2, StatusPagamento.PENDENTE);
-        outraLocacao.IdLocacao = IdLocacao + 1;
-        Pagamento venda = Linha(3, StatusPagamento.PENDENTE);
-        venda.IdLocacao = null;
-        venda.IdVenda = 45;
-        List<Pagamento> pagamentos = new List<Pagamento>
-        {
-            desativada, outraLocacao, venda, Linha(4, StatusPagamento.CANCELADO),
-            Linha(5, StatusPagamento.PAGO, Total + 1m)
-        };
-
-        ResultadoReconciliacaoCobrancaFaltante resultado = Decidir(Registro(false), pagamentos);
-
-        Assert.False(resultado.Conflito);
-        Assert.True(resultado.Criar);
-        Assert.Null(resultado.IdExistente);
+        Assert.True(RegrasCobrancaFaltanteEncerramento.HaAbertaDeOutroValor(new List<Pagamento> { Linha(1, StatusPagamento.PENDENTE, Total + 1m) }, Total));
+        Assert.False(RegrasCobrancaFaltanteEncerramento.HaAbertaDeOutroValor(new List<Pagamento> { Linha(1, StatusPagamento.PENDENTE) }, Total));
+        Assert.False(RegrasCobrancaFaltanteEncerramento.HaAbertaDeOutroValor(new List<Pagamento> { Linha(1, StatusPagamento.PAGO, Total + 1m) }, Total));
+        Assert.False(RegrasCobrancaFaltanteEncerramento.HaAbertaDeOutroValor(new List<Pagamento> { Linha(1, StatusPagamento.PENDENTE, Total + 1m, TipoPagamento.DIARIA) }, Total));
     }
 
     [Theory]
     [InlineData(false, 300)]
     [InlineData(true, 0)]
     [InlineData(true, -1)]
-    public void ForaDaIntencaoDeFaltantePositiva_NaoAlteraDecisaoExistente(bool lancar, decimal total)
+    public void SemIntencaoDeFaltantePositiva_NaoDecideNada(bool lancar, decimal total)
     {
-        EncerramentoRegistro registro = Registro(true);
-        registro.LancarCobrancaFaltante = lancar;
-        registro.ValorCobrancaFaltante = total;
         List<Pagamento> pagamentos = new List<Pagamento> { Linha(1, StatusPagamento.PAGO), Linha(2, StatusPagamento.PENDENTE) };
 
-        ResultadoReconciliacaoCobrancaFaltante resultado = Decidir(registro, pagamentos);
+        ResultadoReconciliacaoCobrancaFaltante resultado = RegrasCobrancaFaltanteEncerramento.Decidir(IdLocacao, lancar, total, false, IdVinculado, pagamentos);
 
         Assert.False(resultado.Conflito);
         Assert.False(resultado.Criar);
@@ -164,23 +164,9 @@ public sealed class RegrasCobrancaFaltanteEncerramentoTests
         Assert.False(resultado.QuitarExistente);
     }
 
-    private static EncerramentoRegistro Registro(bool retida)
+    private static ResultadoReconciliacaoCobrancaFaltante Decidir(List<Pagamento> pagamentos, int? idVinculado, bool retida)
     {
-        EncerramentoRegistro registro = new EncerramentoRegistro
-        {
-            IdLocacao = IdLocacao,
-            LancarCobrancaFaltante = true,
-            ValorCobrancaFaltante = Total,
-            CobrancaFaltanteRetida = retida
-        };
-        return registro;
-    }
-
-    private static ResultadoReconciliacaoCobrancaFaltante Decidir(EncerramentoRegistro registro, List<Pagamento> pagamentos)
-    {
-        ResultadoReconciliacaoCobrancaFaltante resultado = RegrasCobrancaFaltanteEncerramento.Decidir(registro.IdLocacao,
-            registro.LancarCobrancaFaltante, registro.ValorCobrancaFaltante, registro.CobrancaFaltanteRetida, pagamentos);
-        return resultado;
+        return RegrasCobrancaFaltanteEncerramento.Decidir(IdLocacao, true, Total, retida, idVinculado, pagamentos);
     }
 
     private static Pagamento Linha(int id, StatusPagamento status, decimal valor = Total, TipoPagamento tipo = TipoPagamento.COBRANCA_EXTRA)

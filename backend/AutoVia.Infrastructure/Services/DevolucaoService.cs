@@ -305,10 +305,8 @@ public sealed class DevolucaoService : IDevolucaoService
                 return alvo;
             }
 
-            List<Pagamento> iguais = pagamentos.Where(x => x.Tipo == TipoPagamento.COBRANCA_EXTRA
-                && (RegrasDevolucao.AlvoRetencaoEmAberto(x.Status) || x.Status == StatusPagamento.PAGO)
-                && x.Valor == pre.Total).ToList();
-            bool haAbertaDeOutroValor = abertas.Any(x => x.Valor != pre.Total);
+            List<Pagamento> iguais = RegrasCobrancaFaltanteEncerramento.IguaisPorValor(pagamentos, pre.Total);
+            bool haAbertaDeOutroValor = RegrasCobrancaFaltanteEncerramento.HaAbertaDeOutroValor(pagamentos, pre.Total);
 
             if (iguais.Count > 1 || haAbertaDeOutroValor)
             {
@@ -325,6 +323,7 @@ public sealed class DevolucaoService : IDevolucaoService
             }
 
             Pagamento unico = iguais[0];
+            _logService.WriteInfo(string.Format(CultureInfo.InvariantCulture, ConstantsMessage.LogDevolucaoCasamentoPorValor, idLocacao, unico.IdPagamento), GetType().ToString());
 
             if (unico.Status == StatusPagamento.PAGO)
             {

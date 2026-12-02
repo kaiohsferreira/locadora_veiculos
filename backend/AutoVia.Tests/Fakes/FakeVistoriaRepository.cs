@@ -19,6 +19,9 @@ namespace AutoVia.Tests.Fakes
         /// <summary>Gancho opcional: roda depois de entrar na trava e antes da operacao (simula mudanca feita por outra requisicao).</summary>
         public Action? AoEntrarNaTrava { get; set; }
 
+        /// <summary>Quantas vezes a trava da locacao foi pedida (uma por operacao que entra nela).</summary>
+        public int ChamadasNaTrava { get; private set; }
+
         /// <summary>Funcionarios que o Include(Funcionario) do repositorio real carrega na leitura da entrada (operadorStr).</summary>
         public List<Funcionario> Funcionarios { get; } = new List<Funcionario>();
 
@@ -48,6 +51,7 @@ namespace AutoVia.Tests.Fakes
             await _trava.WaitAsync();
             try
             {
+                ChamadasNaTrava++;
                 SobTrava = true;
                 await Task.Yield();
                 AoEntrarNaTrava?.Invoke();

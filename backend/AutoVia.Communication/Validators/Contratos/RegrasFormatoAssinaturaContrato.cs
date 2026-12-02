@@ -62,6 +62,23 @@ namespace AutoVia.Communication.Validators.Contratos
             return erro;
         }
 
+        /// <summary>Imagem que vai para a guarda: o texto e o indicador de que a original foi mantida (a regravada passou do limite).</summary>
+        public sealed record ImagemAssinaturaGuardada(string Base64, bool MantidaOriginal);
+
+        /// <summary>
+        /// Escolhe a imagem guardada: a regravada (so pixels) quando cabe no limite de guarda (o mesmo que a tela aceita mostrar);
+        /// senao, a ORIGINAL ja validada, para a assinatura valida do cliente nao ser recusada por causa da regravacao.
+        /// </summary>
+        public static ImagemAssinaturaGuardada EscolherImagemGuardada(string original, string regravada)
+        {
+            bool cabe = regravada.Length <= ConstantsValues.ContratoAssinaturaBase64TamanhoMaximo;
+            ImagemAssinaturaGuardada escolhida = cabe
+                ? new ImagemAssinaturaGuardada(regravada, false)
+                : new ImagemAssinaturaGuardada(original, true);
+
+            return escolhida;
+        }
+
         private static bool ContemCaractereDeControle(string texto)
         {
             bool contem = false;

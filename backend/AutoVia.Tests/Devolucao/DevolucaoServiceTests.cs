@@ -10,6 +10,7 @@ using AutoVia.Integrations.Communication.Caucao;
 using AutoVia.Integrations.Helpers;
 using AutoVia.Tests.Fakes;
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using Xunit;
@@ -753,6 +754,167 @@ public class DevolucaoServiceTests
         Cenario cenario = new Cenario();
 
         await Assert.ThrowsAsync<NotFoundException>(() => cenario.Servico().ListarCobrancasAsync(999));
+    }
+
+    /// <summary>Sem ligacao, cobranca PAGA de valor T: a resposta devolve o id da existente e nada e lancado de novo (O-11, caso b).</summary>
+    [Fact]
+    public async Task Encerrar_SemLigacaoComPagaDeMesmoValor_RespondeOIdDaExistenteSemLancarOutra()
+    {
+        Cenario cenario = new Cenario();
+        Locacao locacao = CriarLocacao(valorCaucao: 500m);
+        locacao.Pagamentos.Add(CriarPagamento(1, TipoPagamento.CAUCAO, StatusPagamento.PENDENTE, 500m, IdCaucao));
+        locacao.Pagamentos.Add(CriarPagamento(77, TipoPagamento.COBRANCA_EXTRA, StatusPagamento.PAGO, 300m));
+        cenario.Locacoes.Adicionar(locacao);
+        cenario.Saidas.Vistorias.Vistorias.Add(CriarSaida());
+        cenario.Apuracao.Pre = Pre(300m, apuracaoExistente: true, idLancado: null, pendentes: 0);
+
+        ReturnEncerramentoLocacaoVO resposta = await cenario.Servico().EncerrarAsync(10, Modelo(500m));
+
+        Assert.False(cenario.Locacoes.UltimoEncerramento!.LancarCobrancaFaltante);
+        Assert.Equal(77, resposta.Cobrancas.IdPagamentoCobrancaExtra);
+        Assert.Equal(1, cenario.Locacoes.LocacoesGravadas().Single().Pagamentos.Count(x => x.Tipo == TipoPagamento.COBRANCA_EXTRA));
+        Assert.Equal(0, cenario.Apuracao.ChamadasRegistrar);
+    }
+
+    /// <summary>Sem ligacao, cobranca EM ABERTO de valor T: vira o alvo, a resposta devolve o id dela e nada e lancado de novo (O-11, caso c).</summary>
+    [Theory]
+    [InlineData(StatusPagamento.PENDENTE)]
+    [InlineData(StatusPagamento.ATRASADO)]
+    public async Task Encerrar_SemLigacaoComUmaEmAbertoDeMesmoValor_RespondeOAlvoSemLancarOutra(StatusPagamento statusAlvo)
+    {
+        Cenario cenario = new Cenario();
+        cenario.Locacoes.Adicionar(CriarLocacaoComAlvo(500m, valorAlvo: 300m, statusAlvo: statusAlvo));
+        cenario.Saidas.Vistorias.Vistorias.Add(CriarSaida());
+        cenario.Apuracao.Pre = Pre(300m, apuracaoExistente: true, idLancado: null, pendentes: 1);
+
+        ReturnEncerramentoLocacaoVO resposta = await cenario.Servico().EncerrarAsync(10, Modelo(500m));
+
+        Assert.False(cenario.Locacoes.UltimoEncerramento!.LancarCobrancaFaltante);
+        Assert.Equal(77, cenario.Locacoes.UltimoEncerramento.IdPagamentoAlvo);
+        Assert.Equal(77, resposta.Cobrancas.IdPagamentoCobrancaExtra);
+        Assert.Equal(1, cenario.Locacoes.LocacoesGravadas().Single().Pagamentos.Count(x => x.Tipo == TipoPagamento.COBRANCA_EXTRA));
+        Assert.Equal(0, cenario.Apuracao.ChamadasRegistrar);
+    }
+
+    /// <summary>Sem ligacao, so uma cobranca EM ABERTO de outro valor (nenhuma de valor T): 409 sem provedor (O-11, caso e).</summary>
+    [Fact]
+    public async Task Encerrar_SemLigacaoComUmaEmAbertoDeOutroValor_Recusa409SemProvedor()
+    {
+        Cenario cenario = new Cenario();
+        Locacao locacao = CriarLocacao(valorCaucao: 500m);
+        locacao.Pagamentos.Add(CriarPagamento(1, TipoPagamento.CAUCAO, StatusPagamento.PENDENTE, 500m, IdCaucao));
+        locacao.Pagamentos.Add(CriarPagamento(78, TipoPagamento.COBRANCA_EXTRA, StatusPagamento.PENDENTE, 250m));
+        cenario.Locacoes.Adicionar(locacao);
+        cenario.Saidas.Vistorias.Vistorias.Add(CriarSaida());
+        cenario.Apuracao.Pre = Pre(300m, apuracaoExistente: true, idLancado: null, pendentes: 1);
+
+        BusinessException erro = await Assert.ThrowsAsync<BusinessException>(() => cenario.Servico().EncerrarAsync(10, Modelo(500m)));
+
+        Assert.Equal(ConstantsMessage.ErroApuracaoCobrancasExtrasConflito, erro.Message);
+        Assert.Equal(0, cenario.Gateway.TotalDeChamadas);
+        Assert.Equal(0, cenario.Locacoes.ChamadasEncerrarAtomicamente);
+    }
+
+    /// <summary>Com ligacao, quem conta e a cobranca ligada: uma PAGA de valor T sem relacao com a apuracao nao vira alvo nem "ja quitada".</summary>
+    [Fact]
+    public async Task Encerrar_ComLigacao_QuemContaEALigadaENaoAPagaDeMesmoValorSemRelacao()
+    {
+        Cenario cenario = new Cenario();
+        Locacao locacao = CriarLocacao(valorCaucao: 500m);
+        locacao.Pagamentos.Add(CriarPagamento(1, TipoPagamento.CAUCAO, StatusPagamento.PENDENTE, 500m, IdCaucao));
+        locacao.Pagamentos.Add(CriarPagamento(77, TipoPagamento.COBRANCA_EXTRA, StatusPagamento.PENDENTE, 300m));
+        locacao.Pagamentos.Add(CriarPagamento(78, TipoPagamento.COBRANCA_EXTRA, StatusPagamento.PAGO, 300m));
+        cenario.Locacoes.Adicionar(locacao);
+        cenario.Saidas.Vistorias.Vistorias.Add(CriarSaida());
+        cenario.Apuracao.Pre = Pre(300m, apuracaoExistente: true, idLancado: 77, pendentes: 1);
+
+        ReturnEncerramentoLocacaoVO resposta = await cenario.Servico().EncerrarAsync(10, Modelo(500m));
+
+        Assert.Equal(AcaoCaucaoDevolucao.RETIDA_PARCIAL.ToString(), resposta.Caucao.Acao);
+        Assert.Equal(300m, cenario.Gateway.ValoresCapturados.Single());
+        Assert.Equal(77, cenario.Locacoes.UltimoEncerramento!.IdPagamentoAlvo);
+        Assert.True(cenario.Locacoes.UltimoEncerramento.QuitarAlvo);
+        Assert.Equal(77, resposta.Cobrancas.IdPagamentoCobrancaExtra);
+        Assert.Equal(StatusPagamento.PAGO, cenario.PagamentoGravado(77).Status);
+        Assert.Equal(StatusPagamento.PAGO, cenario.PagamentoGravado(78).Status);
+        Assert.Equal(0, cenario.Apuracao.ChamadasRegistrar);
+    }
+
+    /// <summary>Texto do registro de casamento por valor antes do id da locacao (para conferir que a linha nao saiu).</summary>
+    private static string PrefixoRegistroCasamentoPorValor()
+    {
+        string modelo = ConstantsMessage.LogDevolucaoCasamentoPorValor;
+        string prefixo = modelo.Substring(0, modelo.IndexOf("{0}", StringComparison.Ordinal));
+
+        return prefixo;
+    }
+
+    /// <summary>Sem ligacao, casamento por valor com a PAGA (caso b): a linha informativa leva a locacao e o pagamento.</summary>
+    [Fact]
+    public async Task Encerrar_SemLigacaoComPagaDeMesmoValor_RegistraOCasamentoComLocacaoEPagamento()
+    {
+        Cenario cenario = new Cenario();
+        Locacao locacao = CriarLocacao(valorCaucao: 500m);
+        locacao.Pagamentos.Add(CriarPagamento(1, TipoPagamento.CAUCAO, StatusPagamento.PENDENTE, 500m, IdCaucao));
+        locacao.Pagamentos.Add(CriarPagamento(77, TipoPagamento.COBRANCA_EXTRA, StatusPagamento.PAGO, 300m));
+        cenario.Locacoes.Adicionar(locacao);
+        cenario.Saidas.Vistorias.Vistorias.Add(CriarSaida());
+        cenario.Apuracao.Pre = Pre(300m, apuracaoExistente: true, idLancado: null, pendentes: 0);
+
+        await cenario.Servico().EncerrarAsync(10, Modelo(500m));
+
+        string registro = string.Format(CultureInfo.InvariantCulture, ConstantsMessage.LogDevolucaoCasamentoPorValor, 10, 77);
+        Assert.Contains(registro, cenario.Log.Entries);
+    }
+
+    /// <summary>Sem ligacao, casamento por valor com a EM ABERTO (caso c): a linha informativa leva a locacao e o pagamento alvo.</summary>
+    [Theory]
+    [InlineData(StatusPagamento.PENDENTE)]
+    [InlineData(StatusPagamento.ATRASADO)]
+    public async Task Encerrar_SemLigacaoComUmaEmAbertoDeMesmoValor_RegistraOCasamentoComLocacaoEPagamento(StatusPagamento statusAlvo)
+    {
+        Cenario cenario = new Cenario();
+        cenario.Locacoes.Adicionar(CriarLocacaoComAlvo(500m, valorAlvo: 300m, statusAlvo: statusAlvo));
+        cenario.Saidas.Vistorias.Vistorias.Add(CriarSaida());
+        cenario.Apuracao.Pre = Pre(300m, apuracaoExistente: true, idLancado: null, pendentes: 1);
+
+        await cenario.Servico().EncerrarAsync(10, Modelo(500m));
+
+        string registro = string.Format(CultureInfo.InvariantCulture, ConstantsMessage.LogDevolucaoCasamentoPorValor, 10, 77);
+        Assert.Contains(registro, cenario.Log.Entries);
+    }
+
+    /// <summary>Sem ligacao e sem cobranca de valor T (caso a): nenhum casamento, nenhuma linha de casamento.</summary>
+    [Fact]
+    public async Task Encerrar_SemLigacaoSemCobrancaDeMesmoValor_NaoRegistraCasamento()
+    {
+        Cenario cenario = new Cenario();
+        cenario.Locacoes.Adicionar(CriarLocacao());
+        cenario.Saidas.Vistorias.Vistorias.Add(CriarSaida());
+        cenario.Apuracao.Pre = Pre(300m, apuracaoExistente: true, idLancado: null, pendentes: 0);
+
+        ReturnEncerramentoLocacaoVO resposta = await cenario.Servico().EncerrarAsync(10, Modelo(500m));
+
+        Assert.True(cenario.Locacoes.UltimoEncerramento!.LancarCobrancaFaltante);
+        Assert.DoesNotContain(cenario.Log.Entries, entrada => entrada.StartsWith(PrefixoRegistroCasamentoPorValor(), StringComparison.Ordinal));
+    }
+
+    /// <summary>Com ligacao, a cobranca ligada conta e nenhuma linha de casamento por valor sai (a PAGA de valor T nao casa).</summary>
+    [Fact]
+    public async Task Encerrar_ComLigacao_NaoRegistraCasamentoPorValor()
+    {
+        Cenario cenario = new Cenario();
+        Locacao locacao = CriarLocacao(valorCaucao: 500m);
+        locacao.Pagamentos.Add(CriarPagamento(1, TipoPagamento.CAUCAO, StatusPagamento.PENDENTE, 500m, IdCaucao));
+        locacao.Pagamentos.Add(CriarPagamento(77, TipoPagamento.COBRANCA_EXTRA, StatusPagamento.PENDENTE, 300m));
+        locacao.Pagamentos.Add(CriarPagamento(78, TipoPagamento.COBRANCA_EXTRA, StatusPagamento.PAGO, 300m));
+        cenario.Locacoes.Adicionar(locacao);
+        cenario.Saidas.Vistorias.Vistorias.Add(CriarSaida());
+        cenario.Apuracao.Pre = Pre(300m, apuracaoExistente: true, idLancado: 77, pendentes: 1);
+
+        await cenario.Servico().EncerrarAsync(10, Modelo(500m));
+
+        Assert.DoesNotContain(cenario.Log.Entries, entrada => entrada.StartsWith(PrefixoRegistroCasamentoPorValor(), StringComparison.Ordinal));
     }
 
     /// <summary>Locacao com caucao PENDENTE de R e a COBRANCA_EXTRA 77 com o valor e o status pedidos (alvo para os casos de conferencia).</summary>
