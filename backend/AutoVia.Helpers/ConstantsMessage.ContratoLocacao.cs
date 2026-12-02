@@ -6,6 +6,9 @@ namespace AutoVia.Helpers
     /// </summary>
     public static partial class ConstantsMessage
     {
+        public const string ErroContratoDocumentoAlterado = "O documento foi alterado. Revise o contrato atualizado e colete uma nova assinatura.";
+        public const string ErroContratoHashEsperado = "Informe o hash SHA-256 do documento revisado, com 64 caracteres hexadecimais minúsculos.";
+
         // --- Regras de negocio (aprovadas) ---
         public const string ErroContratoSemVistoriaEntrada = "A locação não tem vistoria de entrada registrada. Registre a vistoria antes de emitir o contrato (RP-06).";
         public const string ErroContratoLocacaoNaoAberta = "O contrato só pode ser emitido com a locação em andamento ou atrasada.";

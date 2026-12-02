@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
-import { CONTRATO_ASSINADO } from './contratoLocacao.fixture';
+import { CONTRATO_ASSINADO, CONTRATO_PENDENTE } from './contratoLocacao.fixture';
+import { MENSAGENS_CONTRATO_LOCACAO as M } from '@/lib/mensagensContratoLocacao';
 import { AreaAssinatura } from './AreaAssinatura';
 
 // O hook de assinatura puxa a instância do Axios (que lê o window). Na marcação estática da área assinada ele não é usado.
@@ -38,5 +39,13 @@ describe('AreaAssinatura (contrato assinado)', () => {
     );
     expect(html.split(CARIMBO).length - 1).toBe(1);
     expect(html.split(LINHA_REGISTRO).length - 1).toBe(1);
+  });
+
+  it.each([undefined, null, '', 'ABCDEF'.repeat(10), 'a'.repeat(63), 'g'.repeat(64)])('bloqueia coleta com hash pendente ausente ou inválido (%s)', hash => {
+    const html = renderToStaticMarkup(<AreaAssinatura contrato={{ ...CONTRATO_PENDENTE, hashDocumentoPendenteSha256: hash as string | null }} idLocacao={15} />);
+    expect(html).toContain(M.documentoSemConferencia);
+    expect(html).toContain('role="alert"');
+    expect(html).not.toContain('<form');
+    expect(html).not.toContain('type="submit"');
   });
 });

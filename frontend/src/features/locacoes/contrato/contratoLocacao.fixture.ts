@@ -88,6 +88,7 @@ export const CONTRATO_PENDENTE: ContratoLocacao = {
   idLocacao: 15,
   situacao: 'PENDENTE_ASSINATURA',
   hashSha256: null,
+  hashDocumentoPendenteSha256: 'b'.repeat(64),
   documento: DOCUMENTO_CONTRATO,
   assinatura: null,
 };
@@ -98,6 +99,7 @@ export const CONTRATO_ASSINADO: ContratoLocacao = {
   idLocacao: 15,
   situacao: 'ASSINADO',
   hashSha256: HASH_EXEMPLO,
+  hashDocumentoPendenteSha256: null,
   documento: DOCUMENTO_CONTRATO,
   assinatura: {
     nomeAssinante: 'João Pereira Silva',

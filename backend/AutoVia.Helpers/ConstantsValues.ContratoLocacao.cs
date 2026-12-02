@@ -15,7 +15,7 @@ namespace AutoVia.Helpers
         public const string ContratoSituacaoAssinado = "ASSINADO";
 
         /// <summary>Versao do formato do documento guardado no snapshot.</summary>
-        public const int ContratoVersaoDocumento = 1;
+        public const int ContratoVersaoDocumento = 2;
 
         /// <summary>Tamanho maximo do nome de quem assina (coluna nome_assinante, VARCHAR(100)).</summary>
         public const int ContratoNomeAssinanteTamanhoMaximo = 100;
@@ -25,6 +25,12 @@ namespace AutoVia.Helpers
 
         /// <summary>Teto do texto base64 da assinatura: 65.536 bytes codificados em base64 somam 87.384 caracteres.</summary>
         public const int ContratoAssinaturaBase64TamanhoMaximo = 87384;
+
+        /// <summary>Limite de cada lado da assinatura, conferido antes de alocar pixels.</summary>
+        public const int ContratoAssinaturaDimensaoMaximaPixels = 4096;
+
+        /// <summary>Limite total de pixels da assinatura (ate 16 MB em RGBA).</summary>
+        public const long ContratoAssinaturaTotalMaximoPixels = 4000000;
 
         /// <summary>Teto do corpo HTTP do POST de assinatura ([RequestSizeLimit]): o base64 mais o JSON, com folga.</summary>
         public const int ContratoAssinaturaLimiteCorpoBytes = 131072;

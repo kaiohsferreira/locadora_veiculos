@@ -11,8 +11,16 @@ namespace AutoVia.Communication.Validators.Contratos
     /// </summary>
     public sealed class AssinarContratoLocacaoVOValidator : AbstractValidator<AssinarContratoLocacaoVO>
     {
+        public static bool HashValido(string? hash)
+        {
+            return hash != null && hash.Length == 64 && hash.All(caractere =>
+                (caractere >= '0' && caractere <= '9') || (caractere >= 'a' && caractere <= 'f'));
+        }
+
         public AssinarContratoLocacaoVOValidator()
         {
+            RuleFor(x => x.HashDocumentoEsperadoSha256).Must(HashValido).WithMessage(ConstantsMessage.ErroContratoHashEsperado);
+
             RuleFor(x => x.NomeAssinante).Custom((nome, contexto) =>
             {
                 string? erro = RegrasFormatoAssinaturaContrato.ErroNomeAssinante(nome);

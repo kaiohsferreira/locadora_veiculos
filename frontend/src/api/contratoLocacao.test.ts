@@ -17,15 +17,17 @@ describe('API do contrato digital da locação', () => {
     expect(get).toHaveBeenCalledWith('/api/locacoes/15/contrato', { signal });
   });
 
-  it('envia só nome, aceites e PNG no POST de assinatura, sem campos que o servidor define', async () => {
+  it('envia hash conferido, nome, aceites e PNG no POST de assinatura', async () => {
     post.mockResolvedValueOnce({ data: CONTRATO_PENDENTE });
     await assinarContratoLocacao(15, {
+      hashDocumentoEsperadoSha256: 'b'.repeat(64),
       nomeAssinante: 'João Pereira Silva',
       aceiteCondicoesGerais: true,
       aceitePoliticaCombustivel: null,
       assinaturaPngBase64: 'iVBORw0KGgo=',
     });
     expect(post).toHaveBeenCalledWith('/api/locacoes/15/contrato/assinatura', {
+      hashDocumentoEsperadoSha256: 'b'.repeat(64),
       nomeAssinante: 'João Pereira Silva',
       aceiteCondicoesGerais: true,
       aceitePoliticaCombustivel: null,
@@ -41,7 +43,7 @@ describe('API do contrato digital da locação', () => {
     const erro = new ErroApi({ status: 400, mensagem: 'Requisição inválida.', erros });
     post.mockRejectedValueOnce(erro);
     await expect(
-      assinarContratoLocacao(15, { nomeAssinante: 'Ana', aceiteCondicoesGerais: true, aceitePoliticaCombustivel: null, assinaturaPngBase64: 'x' }),
+      assinarContratoLocacao(15, { hashDocumentoEsperadoSha256: 'b'.repeat(64), nomeAssinante: 'Ana', aceiteCondicoesGerais: true, aceitePoliticaCombustivel: null, assinaturaPngBase64: 'x' }),
     ).rejects.toMatchObject({ status: 400, erros });
   });
 
@@ -51,7 +53,8 @@ describe('API do contrato digital da locação', () => {
     post.mockRejectedValueOnce(erro);
     await expect(buscarContratoLocacao(15)).rejects.toBe(erro);
     await expect(
-      assinarContratoLocacao(15, { nomeAssinante: 'Ana', aceiteCondicoesGerais: true, aceitePoliticaCombustivel: null, assinaturaPngBase64: 'x' }),
+      assinarContratoLocacao(15, { hashDocumentoEsperadoSha256: 'b'.repeat(64), nomeAssinante: 'Ana', aceiteCondicoesGerais: true, aceitePoliticaCombustivel: null, assinaturaPngBase64: 'x' }),
     ).rejects.toBe(erro);
   });
 });
+

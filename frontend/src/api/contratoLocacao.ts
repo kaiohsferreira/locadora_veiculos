@@ -10,11 +10,12 @@ export async function buscarContratoLocacao(id: number, signal?: AbortSignal): P
 }
 
 /**
- * Coleta a assinatura (POST, 201). O corpo leva só o nome, os aceites e o PNG da assinatura; o servidor define a data,
- * o funcionário e o hash.
+ * Coleta a assinatura (POST, 201), vinculada ao hash da minuta conferida. O servidor define a data,
+ * o funcionário e o hash do documento guardado.
  */
 export async function assinarContratoLocacao(id: number, dados: AssinarContratoLocacao): Promise<ContratoLocacao> {
   const corpo: AssinarContratoLocacao = {
+    hashDocumentoEsperadoSha256: dados.hashDocumentoEsperadoSha256,
     nomeAssinante: dados.nomeAssinante,
     aceiteCondicoesGerais: dados.aceiteCondicoesGerais,
     aceitePoliticaCombustivel: dados.aceitePoliticaCombustivel,

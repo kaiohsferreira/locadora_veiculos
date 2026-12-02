@@ -251,7 +251,7 @@ namespace AutoVia.Tests.Contratos
             Assert.Equal(StaticMethods.FormateDateTimeToPTBR(Retirada), documento.Locacao.DataRetiradaStr);
             Assert.Equal(StaticMethods.FormateDateTimeToPTBR(DevolucaoPrevista), documento.Locacao.DataDevolucaoPrevistaStr);
             Assert.Equal(0.75m, documento.VistoriaEntrada.NivelCombustivel);
-            Assert.Equal(1, documento.VersaoDocumento);
+            Assert.Equal(2, documento.VersaoDocumento);
         }
 
         [Fact]
@@ -322,6 +322,7 @@ namespace AutoVia.Tests.Contratos
             AssinarContratoLocacaoVOValidator validador = new AssinarContratoLocacaoVOValidator();
             AssinarContratoLocacaoVO model = new AssinarContratoLocacaoVO
             {
+                HashDocumentoEsperadoSha256 = new string('0', 64),
                 NomeAssinante = "Maria Souza", AceiteCondicoesGerais = false, AssinaturaPngBase64 = PngBase64(8)
             };
 
@@ -337,6 +338,7 @@ namespace AutoVia.Tests.Contratos
             AssinarContratoLocacaoVOValidator validador = new AssinarContratoLocacaoVOValidator();
             AssinarContratoLocacaoVO model = new AssinarContratoLocacaoVO
             {
+                HashDocumentoEsperadoSha256 = new string('0', 64),
                 NomeAssinante = "Maria Souza", AceiteCondicoesGerais = true, AceitePoliticaCombustivel = null, AssinaturaPngBase64 = PngBase64(8)
             };
 

@@ -2,6 +2,9 @@ namespace AutoVia.Helpers;
 
 public static partial class ConstantsMessage
 {
+    public const string ErroTabelaCobrancasContrato = "A tabela de cobranças do contrato assinado não pôde ser recuperada com segurança. Regularize o contrato antes de continuar.";
+    public const string OrigemCobrancasContrato = "CONTRATO";
+    public const string OrigemCobrancasConfiguracaoAtual = "CONFIGURACAO_ATUAL";
     public const string AvisoCobrancasExtrasSimulacao = "Simulação provisória com a configuração cadastrada pela locadora; não lança cobranças nem encerra a locação. Valores de avarias são estimados.";
     public const string ErroSimularCobrancasExtras = "Não foi possível simular as cobranças extras.";
     public const string ErroCobrancasExtrasParametros = "Informe todos os parâmetros comerciais válidos; tarifas positivas com até duas casas decimais e máximo de 99999999,99.";

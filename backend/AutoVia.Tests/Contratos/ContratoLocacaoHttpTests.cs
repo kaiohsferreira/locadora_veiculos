@@ -141,13 +141,14 @@ namespace AutoVia.Tests.Contratos
 
         private static string PngBase64()
         {
-            return Convert.ToBase64String(ConstantsValues.ContratoAssinaturaCabecalhoPng);
+            return ImagensAssinaturaContrato.PngValido();
         }
 
         private static string CorpoValido(string nome = "Maria Souza", bool aceite = true, string? png = null)
         {
             return JsonSerializer.Serialize(new
             {
+                hashDocumentoEsperadoSha256 = new string('0', 64),
                 nomeAssinante = nome,
                 aceiteCondicoesGerais = aceite,
                 aceitePoliticaCombustivel = true,
@@ -157,6 +158,17 @@ namespace AutoVia.Tests.Contratos
 
         private async Task<HttpResponseMessage> Enviar(HttpMethod metodo, string rota, string? token, string? corpo = null, HttpClient? cliente = null)
         {
+            if (metodo == HttpMethod.Post && corpo != null && corpo.Contains(new string('0', 64), StringComparison.Ordinal))
+            {
+                using HttpResponseMessage previa = await Enviar(HttpMethod.Get, Rota, token, null, cliente);
+                if (previa.IsSuccessStatusCode)
+                {
+                    JsonElement documento = await LerJson(previa);
+                    string? hash = documento.GetProperty("hashDocumentoPendenteSha256").GetString()
+                        ?? documento.GetProperty("hashSha256").GetString();
+                    if (hash != null) corpo = corpo.Replace(new string('0', 64), hash, StringComparison.Ordinal);
+                }
+            }
             using HttpRequestMessage requisicao = new HttpRequestMessage(metodo, rota);
             if (token != null)
             {
@@ -176,6 +188,39 @@ namespace AutoVia.Tests.Contratos
             using JsonDocument documento = JsonDocument.Parse(json);
 
             return documento.RootElement.Clone();
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("ABCDEF")]
+        [InlineData("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")]
+        public async Task HashAusenteOuInvalidoRecusa400SemInserir(string? hash)
+        {
+            string corpo = JsonSerializer.Serialize(new
+            {
+                nomeAssinante = "Maria Souza", aceiteCondicoesGerais = true, aceitePoliticaCombustivel = true,
+                assinaturaPngBase64 = PngBase64(), hashDocumentoEsperadoSha256 = hash
+            });
+            using HttpResponseMessage resposta = await Enviar(HttpMethod.Post, RotaAssinatura, TokenDe(_fabrica), corpo);
+            Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
+            Assert.Equal(ConstantsMessage.ErroContratoHashEsperado, (await LerJson(resposta)).GetProperty(CampoDetail).GetString());
+            Assert.Empty(_fabrica.Contratos.Contratos);
+        }
+
+        [Fact]
+        public async Task HashObsoletoRecusa409SemInserir()
+        {
+            string token = TokenDe(_fabrica);
+            using HttpResponseMessage previa = await Enviar(HttpMethod.Get, Rota, token);
+            JsonElement exibido = await LerJson(previa);
+            string hash = exibido.GetProperty("hashDocumentoPendenteSha256").GetString()!;
+            _fabrica.Cobrancas.Configuracoes[0].ValorKmExcedente += 1m;
+            string corpo = CorpoValido().Replace(new string('0', 64), hash, StringComparison.Ordinal);
+            using HttpResponseMessage resposta = await Enviar(HttpMethod.Post, RotaAssinatura, token, corpo);
+            Assert.Equal(HttpStatusCode.Conflict, resposta.StatusCode);
+            Assert.Equal(ConstantsMessage.ErroContratoDocumentoAlterado, (await LerJson(resposta)).GetProperty(CampoDetail).GetString());
+            Assert.Empty(_fabrica.Contratos.Contratos);
         }
 
         [Fact]
@@ -255,6 +300,32 @@ namespace AutoVia.Tests.Contratos
             Assert.Equal(criado.GetProperty("hashSha256").GetString(), lido.GetProperty("hashSha256").GetString());
             Assert.Equal(64, lido.GetProperty("hashSha256").GetString()!.Length);
             Assert.Equal(criado.GetProperty("documento").GetRawText(), lido.GetProperty("documento").GetRawText());
+            Assert.Equal(PngBase64(), lido.GetProperty("assinatura").GetProperty("assinaturaPngBase64").GetString());
+        }
+
+        [Theory]
+        [MemberData(nameof(ImagensAssinaturaContrato.Invalidas), MemberType = typeof(ImagensAssinaturaContrato))]
+        public async Task ImagemInvalida_Recusa400SemTravaNemPersistenciaEPermiteAssinarDepois(string imagem)
+        {
+            string token = TokenDe(_fabrica);
+            bool entrouNaTrava = false;
+            _fabrica.Vistorias.AoEntrarNaTrava = () => entrouNaTrava = true;
+
+            using HttpResponseMessage resposta = await Enviar(HttpMethod.Post, RotaAssinatura, token, CorpoValido(png: imagem));
+            JsonElement problema = await LerJson(resposta);
+
+            Assert.Equal(HttpStatusCode.BadRequest, resposta.StatusCode);
+            Assert.Equal(TipoProblema, resposta.Content.Headers.ContentType?.MediaType);
+            Assert.Equal(ConstantsMessage.ErroContratoAssinaturaInvalida, problema.GetProperty(CampoDetail).GetString());
+            Assert.False(entrouNaTrava);
+            Assert.Equal(0, _fabrica.Contratos.Insercoes);
+            Assert.Empty(_fabrica.Contratos.Contratos);
+
+            using HttpResponseMessage valida = await Enviar(HttpMethod.Post, RotaAssinatura, token, CorpoValido());
+
+            Assert.Equal(HttpStatusCode.Created, valida.StatusCode);
+            Assert.True(entrouNaTrava);
+            Assert.Single(_fabrica.Contratos.Contratos);
         }
 
         [Fact]
@@ -387,6 +458,7 @@ namespace AutoVia.Tests.Contratos
             string token = TokenDe(_fabrica);
             string corpo = JsonSerializer.Serialize(new
             {
+                hashDocumentoEsperadoSha256 = new string('0', 64),
                 nomeAssinante = "Maria Souza",
                 aceiteCondicoesGerais = true,
                 assinaturaPngBase64 = PngBase64()

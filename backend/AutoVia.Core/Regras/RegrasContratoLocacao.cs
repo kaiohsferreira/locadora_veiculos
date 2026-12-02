@@ -178,6 +178,7 @@ namespace AutoVia.Core.Regras
         {
             ContratoTabelaCobrancasVO tabela = new ContratoTabelaCobrancasVO
             {
+                IdConfiguracao = configuracao.IdConfiguracao,
                 VersaoConfiguracao = configuracao.Versao,
                 FranquiaKm = configuracao.FranquiaKm,
                 BaseFranquia = configuracao.BaseFranquia,
