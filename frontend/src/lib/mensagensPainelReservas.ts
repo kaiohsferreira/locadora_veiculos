@@ -7,6 +7,10 @@ export const MENSAGEM_RESERVAS_PAINEL_SUBTITULO = 'Retiradas e devoluções prev
 export const MENSAGEM_RESERVAS_PAINEL_TITULO = 'Reservas e Locações';
 /** Texto novo: o desenho diz "Bipar Chave / QR Code", mas o sistema não lê QR Code. Leva à busca pelo código da reserva. */
 export const MENSAGEM_RESERVAS_PAINEL_BOTAO_BUSCAR = 'Buscar reserva por código';
+/** Texto novo: refaz a leitura do painel. Se a leitura falhar, os dados que já estavam na tela continuam. */
+export const MENSAGEM_RESERVAS_PAINEL_BOTAO_ATUALIZAR = 'Atualizar painel';
+/** Texto novo: anunciado a leitores de tela enquanto a consulta do painel carrega. */
+export const MENSAGEM_RESERVAS_PAINEL_CARREGANDO = 'Carregando as retiradas e devoluções do dia.';
 
 export const MENSAGEM_RESERVAS_PAINEL_CARTAO_RETIRADAS = 'Retiradas de Hoje';
 export const MENSAGEM_RESERVAS_PAINEL_CARTAO_DEVOLUCOES = 'Devoluções de Hoje';

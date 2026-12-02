@@ -68,7 +68,7 @@ export const MENSAGEM_AVARIA_FOTO_COM_ERRO = 'Não foi possível carregar esta f
 /** Registro de avaria local sem foto enviada depois de a avaria ser gravada (502 do POST). */
 export const MENSAGEM_AVARIA_FOTO_PENDENTE = 'A avaria foi registrada, mas a foto não foi enviada. Envie a foto de novo.';
 /** Sem confirmação segura do POST, conferir a lista antes de qualquer novo registro. */
-export const MENSAGEM_AVARIA_REGISTRO_NAO_CONFIRMADO = 'Não foi possível confirmar o registro desta avaria. Confira as avarias registradas antes de reenviar.';
+export const MENSAGEM_AVARIA_REGISTRO_NAO_CONFIRMADO = 'Não foi possível confirmar o registro desta avaria. Confira a lista de avarias registradas e, se ela não estiver lá, registre de novo.';
 /** Progresso da vistoria: "Vistoria registrada. 2 de 3 avarias enviadas." */
 export const mensagemProgressoAvarias = (enviadas: number, total: number): string =>
   `Vistoria registrada. ${enviadas} de ${total} avarias enviadas.`;

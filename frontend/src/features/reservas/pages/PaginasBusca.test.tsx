@@ -181,6 +181,8 @@ describe('ResultadosBuscaPagina', () => {
     expect(html).toContain('São Paulo – SP · Período de 10/06/2099 a 13/06/2099 (3 diárias)');
     expect(html).toContain('Locadora Paulista');
     expect(html).toContain('Reservar Agora');
+    // O sufixo "/ dia" desce inteiro para a linha de baixo quando não cabe (sem quebrar entre a barra e "dia").
+    expect(html).toMatch(/<span class="whitespace-nowrap">\/ dia<\/span>/);
     expect(html).toContain('Ver detalhes e regras');
     expect(html).toContain('href="/reservas/checkout/7?');
     expect(html).toContain('href="/veiculos/7?');

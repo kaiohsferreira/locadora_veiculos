@@ -1,6 +1,7 @@
 import { useId } from 'react';
-import { Icone } from '@/components/ui';
+import { Botao, Icone } from '@/components/ui';
 import {
+  MENSAGEM_RESERVAS_PAINEL_BOTAO_ATUALIZAR,
   MENSAGEM_RESERVAS_PAINEL_CARTAO_DEVOLUCOES,
   MENSAGEM_RESERVAS_PAINEL_CARTAO_OCUPACAO,
   MENSAGEM_RESERVAS_PAINEL_CARTAO_RETIRADAS,
@@ -27,6 +28,10 @@ export interface ResumoDoDiaProps {
   dataStr: string;
   /** Hora da última consulta (HH:mm). */
   atualizadoAs: string;
+  /** Refaz a leitura do painel (botão "Atualizar painel"). */
+  aoAtualizar: () => void;
+  /** Leitura em andamento: o botão fica desabilitado. */
+  atualizando: boolean;
 }
 
 /** Caminho do arco do anel da ocupação (mesmo desenho da tela 15); o traço `pathLength=100` deixa a proporção direta. */
@@ -37,7 +42,7 @@ const CAMINHO_ANEL = 'M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9
  * anel) e os três cartões de contagem: retiradas (com a barra de entregues), devoluções (concluídas e com atraso) e
  * vistorias pendentes (com a barra sobre as entregues). Cada número sai grande e a palavra ao lado.
  */
-export function ResumoDoDia({ nomeLocadora, resumo, dataStr, atualizadoAs }: ResumoDoDiaProps) {
+export function ResumoDoDia({ nomeLocadora, resumo, dataStr, atualizadoAs, aoAtualizar, atualizando }: ResumoDoDiaProps) {
   const idCartaoRetiradas = useId();
   const idCartaoDevolucoes = useId();
   const idCartaoVistorias = useId();
@@ -55,6 +60,19 @@ export function ResumoDoDia({ nomeLocadora, resumo, dataStr, atualizadoAs }: Res
               <span className="rounded bg-branco px-2 py-0.5 text-micro font-semibold text-status-pendente shadow-sm">
                 {mensagemReservasPainelAtualizado(atualizadoAs)}
               </span>
+              {/* aria-disabled (e não disabled): o foco de quem usa teclado não se perde durante a leitura. */}
+              <Botao
+                variante="contorno"
+                tamanho="medio"
+                icone="refresh"
+                aria-disabled={atualizando}
+                className="aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+                onClick={() => {
+                  if (!atualizando) aoAtualizar();
+                }}
+              >
+                {MENSAGEM_RESERVAS_PAINEL_BOTAO_ATUALIZAR}
+              </Botao>
             </div>
             <p className="mt-0.5 text-apoio text-texto-apoio">
               {partesResumoDoDia(resumo.retiradasTotal, dataStr, resumo.devolucoesTotal, resumo.vistoriasPendentes).map((parte, indice) => {

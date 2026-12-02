@@ -2,7 +2,7 @@ import type { ContratoDocumento, ContratoLocacao } from '@/types/contratoLocacao
 
 /** Documento de exemplo (dados fictícios) com as oito cláusulas e configuração de cobranças da categoria. */
 export const DOCUMENTO_CONTRATO: ContratoDocumento = {
-  versaoDocumento: 1,
+  versaoDocumento: 2,
   locadora: {
     razaoSocial: 'AutoVia Locadora de Veículos S.A.',
     nomeFantasia: 'AutoVia',

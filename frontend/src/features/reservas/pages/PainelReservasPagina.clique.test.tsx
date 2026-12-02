@@ -16,10 +16,12 @@ import { chaveFamiliaPainelOperacional, chaveRetiradasDeHoje } from '@/features/
 import {
   MENSAGEM_ERRO_API_PADRAO,
   MENSAGEM_FROTA_TENTAR_NOVAMENTE,
+  MENSAGEM_RESERVAS_PAINEL_BOTAO_ATUALIZAR,
   MENSAGEM_RESERVAS_PAINEL_BOTAO_CONTRATO,
   MENSAGEM_RESERVAS_PAINEL_BOTAO_ENTREGAR,
   MENSAGEM_RESERVAS_PAINEL_BOTAO_REGISTRAR_DEVOLUCAO,
   MENSAGEM_RESERVAS_PAINEL_BOTAO_VISTORIA,
+  MENSAGEM_RESERVAS_PAINEL_CARREGANDO,
   MENSAGEM_RESERVAS_PAINEL_CARTAO_DEVOLUCOES,
   MENSAGEM_RESERVAS_PAINEL_CARTAO_RETIRADAS,
   MENSAGEM_RESERVAS_PAINEL_VAZIO_DEVOLUCOES,
@@ -121,6 +123,13 @@ function cartao(rotulo: string): HTMLElement {
 /** Linha (item) da fila pelo nome do cliente. */
 function linhaDoCliente(nome: string): HTMLElement {
   return screen.getByText(nome).closest('li') as HTMLElement;
+}
+
+/** Região de aviso do carregamento: está sempre na tela e só muda o texto. Os testes leem o texto, não a existência do elemento. */
+function avisoCarregamento(): HTMLElement {
+  const aviso = document.querySelector('output.sr-only');
+  if (!(aviso instanceof HTMLElement)) throw new Error('O aviso de carregamento não está na tela.');
+  return aviso;
 }
 
 describe('PainelReservasPagina (tela 15) em clique', () => {
@@ -431,5 +440,108 @@ describe('PainelReservasPagina (tela 15) em clique', () => {
     await waitFor(() => expect(chamadasDe('GET', CAMINHO_HOJE)).toHaveLength(2));
     expect(await screen.findByText('Bruno Lima')).toBeTruthy();
     expect(screen.queryByText('Ana Pereira')).toBeNull();
+  });
+
+  it('"Atualizar painel" refaz a leitura e mostra o que voltou', async () => {
+    definirRota(
+      'GET',
+      CAMINHO_HOJE,
+      respostasEmSequencia(
+        respondeCom(resposta({ retiradas: [RESERVA], devolucoes: [] })),
+        respondeCom(resposta({ retiradas: [LOCACAO], devolucoes: [] })),
+      ),
+    );
+    renderizarComoFuncionario(<PainelReservasPagina />, { cargo: 'ATENDENTE', rota: CAMINHOS.reservas });
+    const user = userEvent.setup();
+    expect(await screen.findByText('Ana Pereira')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: MENSAGEM_RESERVAS_PAINEL_BOTAO_ATUALIZAR }));
+
+    expect(await screen.findByText('Bruno Lima')).toBeTruthy();
+    expect(screen.queryByText('Ana Pereira')).toBeNull();
+    expect(chamadasDe('GET', CAMINHO_HOJE)).toHaveLength(2);
+  });
+
+  it('"Atualizar painel" com falha: os dados que já estavam na tela continuam, sem a mensagem de erro', async () => {
+    definirRota(
+      'GET',
+      CAMINHO_HOJE,
+      respostasEmSequencia(
+        respondeCom(resposta({ retiradas: [RESERVA], devolucoes: [] })),
+        falhaCom(500, MENSAGEM_ERRO_API_PADRAO),
+      ),
+    );
+    const tela = renderizarComoFuncionario(<PainelReservasPagina />, { cargo: 'ATENDENTE', rota: CAMINHOS.reservas });
+    const user = userEvent.setup();
+    expect(await screen.findByText('Ana Pereira')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: MENSAGEM_RESERVAS_PAINEL_BOTAO_ATUALIZAR }));
+
+    await waitFor(() => expect(tela.cliente.getQueryState(chaveRetiradasDeHoje())?.status).toBe('error'));
+    expect(chamadasDe('GET', CAMINHO_HOJE)).toHaveLength(2);
+    expect(screen.getByText('Ana Pereira')).toBeTruthy();
+    // O erro do clique aparece no aviso (useAviso), com a mensagem de obterMensagemErro.
+    expect(await screen.findByText(MENSAGEM_ERRO_API_PADRAO)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: MENSAGEM_FROTA_TENTAR_NOVAMENTE })).toBeNull();
+  });
+
+  it('aviso de carregamento para leitor de tela: existe enquanto carrega e some quando a consulta termina', async () => {
+    const pendente = respostaAdiada();
+    definirRota('GET', CAMINHO_HOJE, pendente.resposta);
+    renderizarComoFuncionario(<PainelReservasPagina />, { cargo: 'ATENDENTE', rota: CAMINHOS.reservas });
+
+    await waitFor(() => expect(avisoCarregamento().textContent).toBe(MENSAGEM_RESERVAS_PAINEL_CARREGANDO));
+
+    pendente.liberar(resposta({ retiradas: [RESERVA], devolucoes: [] }));
+
+    expect(await screen.findByText('Ana Pereira')).toBeTruthy();
+    expect(avisoCarregamento().textContent).toBe('');
+  });
+
+  it('ao atualizar com dados na tela, o aviso de carregamento aparece e o botão fica desabilitado até a resposta', async () => {
+    const pendente = respostaAdiada();
+    definirRota(
+      'GET',
+      CAMINHO_HOJE,
+      respostasEmSequencia(respondeCom(resposta({ retiradas: [RESERVA], devolucoes: [] })), pendente.resposta),
+    );
+    renderizarComoFuncionario(<PainelReservasPagina />, { cargo: 'ATENDENTE', rota: CAMINHOS.reservas });
+    const user = userEvent.setup();
+    expect(await screen.findByText('Ana Pereira')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: MENSAGEM_RESERVAS_PAINEL_BOTAO_ATUALIZAR }));
+
+    await waitFor(() => expect(avisoCarregamento().textContent).toBe(MENSAGEM_RESERVAS_PAINEL_CARREGANDO));
+    expect(screen.getByRole('button', { name: MENSAGEM_RESERVAS_PAINEL_BOTAO_ATUALIZAR }).getAttribute('aria-disabled')).toBe('true');
+
+    pendente.liberar(resposta({ retiradas: [LOCACAO], devolucoes: [] }));
+
+    expect(await screen.findByText('Bruno Lima')).toBeTruthy();
+    expect(avisoCarregamento().textContent).toBe('');
+    expect(screen.getByRole('button', { name: MENSAGEM_RESERVAS_PAINEL_BOTAO_ATUALIZAR }).getAttribute('aria-disabled')).toBe('false');
+  });
+
+  it('"Atualizar painel" durante a leitura: aria-disabled sem disabled nativo, e um segundo clique não dispara outra leitura', async () => {
+    const pendente = respostaAdiada();
+    definirRota(
+      'GET',
+      CAMINHO_HOJE,
+      respostasEmSequencia(respondeCom(resposta({ retiradas: [RESERVA], devolucoes: [] })), pendente.resposta),
+    );
+    renderizarComoFuncionario(<PainelReservasPagina />, { cargo: 'ATENDENTE', rota: CAMINHOS.reservas });
+    const user = userEvent.setup();
+    expect(await screen.findByText('Ana Pereira')).toBeTruthy();
+    const botao = screen.getByRole('button', { name: MENSAGEM_RESERVAS_PAINEL_BOTAO_ATUALIZAR });
+
+    await user.click(botao);
+    await waitFor(() => expect(botao.getAttribute('aria-disabled')).toBe('true'));
+    expect(botao.hasAttribute('disabled')).toBe(false);
+
+    await user.click(botao);
+    expect(chamadasDe('GET', CAMINHO_HOJE)).toHaveLength(2);
+
+    pendente.liberar(resposta({ retiradas: [LOCACAO], devolucoes: [] }));
+    expect(await screen.findByText('Bruno Lima')).toBeTruthy();
+    expect(chamadasDe('GET', CAMINHO_HOJE)).toHaveLength(2);
   });
 });

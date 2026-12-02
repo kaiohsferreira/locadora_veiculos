@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useMemo, useRef, useState, type FormEvent } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
 import { BotaoLink, Botao, Campo, EstadoErro, Icone, useAviso } from '@/components/ui';
@@ -193,31 +193,8 @@ function FormularioAssinatura({ contrato, idLocacao, hashDocumento }: PropsFormu
   );
 }
 
-interface PreviaAssinatura {
-  base64: string;
-  url: string;
-}
-
 function AssinaturaRealizada({ contrato }: { contrato: ContratoLocacao }) {
   const assinatura = contrato.assinatura;
-  const base64 = assinatura?.assinaturaPngBase64 ?? null;
-  const [previa, setPrevia] = useState<PreviaAssinatura | null>(null);
-
-  useEffect(() => {
-    if (base64 === null || !imagemAssinaturaValida(base64)) return;
-    let url: string;
-    try {
-      const bytes = Uint8Array.from(atob(base64), (caractere) => caractere.charCodeAt(0));
-      url = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
-    } catch {
-      return;
-    }
-    // O recurso do navegador pertence a esta assinatura e é liberado ao trocá-la ou sair da tela.
-    // oxlint-disable-next-line react/set-state-in-effect
-    setPrevia({ base64, url });
-    return () => URL.revokeObjectURL(url);
-  }, [base64]);
-  const previaUrl = previa !== null && previa.base64 === base64 ? previa.url : null;
   if (assinatura === null) return null;
   const { locatario } = contrato.documento;
   return (
@@ -228,10 +205,9 @@ function AssinaturaRealizada({ contrato }: { contrato: ContratoLocacao }) {
       </h2>
       <div className="flex flex-col gap-2 rounded-xl bg-steel-fundo p-3">
         <span className="text-micro uppercase tracking-wider text-contorno">{M.assinaturaRotuloDepois}</span>
-        {previaUrl !== null ? (
+        {imagemAssinaturaValida(assinatura.assinaturaPngBase64) ? (
           <img
-            src={previaUrl}
-            onError={() => setPrevia(null)}
+            src={`data:image/png;base64,${assinatura.assinaturaPngBase64}`}
             alt={M.quadroNomeAcessivel}
             className="block h-28 w-full rounded-lg bg-branco object-contain"
           />

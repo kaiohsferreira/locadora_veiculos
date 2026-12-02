@@ -16,7 +16,7 @@ export interface CamposPeriodoBuscaProps {
 const CLASSES_PILULA_DIARIAS = 'whitespace-nowrap rounded bg-steel-suave px-1.5 py-0.5 text-micro font-semibold text-navy';
 
 // A largura mínima do input de data varia por navegador. No celular, basta o botão nativo de calendário.
-const CLASSES_DATA = 'min-w-0 max-w-full max-sm:!h-11 max-sm:!px-2';
+const CLASSES_DATA = 'min-w-0 max-w-full max-sm:h-11 max-sm:px-2';
 
 export function CamposPeriodoBusca({ rascunho, hoje, erros, aoAlterar, textoBotao, buscando }: CamposPeriodoBuscaProps) {
   const cidades = useCidadesLocadoras();
@@ -42,12 +42,12 @@ export function CamposPeriodoBusca({ rascunho, hoje, erros, aoAlterar, textoBota
             opcaoVazia={texto.qualquerCidade}
             erro={erros.local}
             value={rascunho.local}
-            className="min-w-0 max-w-full truncate max-sm:!h-11"
+            className="min-w-0 max-w-full truncate max-sm:h-11"
             iconeInicial="location_on"
             onChange={(evento) => aoAlterar('local', evento.target.value)}
           />
         </div>
-        <div className="min-w-0 max-sm:[&_.material-symbols-outlined]:hidden">
+        <div className="min-w-0">
           <Campo
             rotulo={texto.retirada}
             name="dataRetirada"
@@ -60,10 +60,11 @@ export function CamposPeriodoBusca({ rascunho, hoje, erros, aoAlterar, textoBota
             erro={erros.dataRetirada}
             value={rascunho.dataRetirada}
             iconeInicial="calendar_today"
+            ocultarIconeInicialNoCelular
             onChange={(evento) => aoAlterar('dataRetirada', evento.target.value)}
           />
         </div>
-        <div className="min-w-0 max-sm:[&_.material-symbols-outlined]:hidden max-sm:[&>div>div:first-child]:flex-wrap">
+        <div className="min-w-0 max-sm:[&>div>div:first-child]:flex-wrap">
           <Campo
             rotulo={texto.devolucao}
             name="dataDevolucao"
@@ -76,6 +77,7 @@ export function CamposPeriodoBusca({ rascunho, hoje, erros, aoAlterar, textoBota
             erro={erros.dataDevolucao}
             value={rascunho.dataDevolucao}
             iconeInicial="event_repeat"
+            ocultarIconeInicialNoCelular
             apoioRotulo={periodo.diarias > 0 ? texto.numeroDiarias(periodo.diarias) : undefined}
             apoioRotuloClasse={CLASSES_PILULA_DIARIAS}
             apoioRotuloEmLinha

@@ -78,7 +78,7 @@ function EstruturaCheckout({ voltar, rotuloVoltar, children }: EstruturaCheckout
             to={voltar}
             variante="fantasma"
             icone="arrow_back"
-            className="max-sm:!h-11 max-sm:w-11 max-sm:shrink-0 max-sm:!px-0"
+            className="max-sm:h-11 max-sm:w-11 max-sm:shrink-0 max-sm:px-0"
           >
             <span className="max-sm:sr-only">{rotuloVoltar}</span>
           </BotaoLink>

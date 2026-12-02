@@ -37,14 +37,14 @@ export function LinhaVeiculo({ veiculo, consulta, aoFalharFoto }: LinhaVeiculoPr
         <div className="min-w-0">
           <p className="text-micro font-semibold uppercase text-texto-apoio">{texto.valorDiaria}</p>
           <p className="mt-1 text-rotulo text-texto-apoio">
-            <strong className="break-words text-xl sm:text-titulo-hero text-navy">{veiculo.valorDiariaStr}</strong> {texto.porDia}
+            <strong className="break-words text-marca sm:text-titulo-hero text-navy">{veiculo.valorDiariaStr}</strong>{' '}<span className="whitespace-nowrap">{texto.porDia}</span>
           </p>
         </div>
         <div className="grid gap-1 sm:grid-cols-2 xl:grid-cols-1">
           <BotaoLink
             to={{ pathname: generatePath(CAMINHOS.checkoutReserva, parametrosRota), search: consulta }}
             iconeDireita="arrow_forward"
-            className="!text-navy max-sm:h-auto max-sm:min-h-11 max-sm:!whitespace-normal max-sm:!px-2 max-sm:py-1"
+            className="!text-navy max-sm:h-auto max-sm:min-h-11 max-sm:whitespace-normal max-sm:px-2 max-sm:py-1"
             aria-label={texto.reservarVeiculo(titulo)}
             larguraTotal
           >
@@ -53,7 +53,7 @@ export function LinhaVeiculo({ veiculo, consulta, aoFalharFoto }: LinhaVeiculoPr
           <BotaoLink
             to={{ pathname: generatePath(CAMINHOS.detalheVeiculo, parametrosRota), search: consulta }}
             variante="fantasma"
-            className="max-sm:h-auto max-sm:min-h-11 max-sm:!whitespace-normal max-sm:!px-2 max-sm:py-1"
+            className="max-sm:h-auto max-sm:min-h-11 max-sm:whitespace-normal max-sm:px-2 max-sm:py-1"
             aria-label={texto.detalhesVeiculo(titulo)}
             larguraTotal
           >

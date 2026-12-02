@@ -34,6 +34,8 @@ export interface CampoProps extends InputHTMLAttributes<HTMLInputElement> {
   mascara?: (valor: string) => string;
   /** Nome do ícone Material Symbols mostrado dentro do campo, à esquerda. Opcional. */
   iconeInicial?: string;
+  /** Só abaixo de `sm`: esconde o ícone inicial. O ícone de erro e o de "conferido" continuam aparecendo. Opcional. */
+  ocultarIconeInicialNoCelular?: boolean;
   /**
    * `padrao` (visual de sempre), `portal` (tela de acesso), `cadastro` (etapa de dados pessoais do
    * cadastro), `cartao` (cartão-campo da etapa de documentos) ou `desenho` (back office do cadastro de veículo).
@@ -99,6 +101,7 @@ export const Campo = forwardRef<HTMLInputElement, CampoProps>(function Campo(
     ocultarRotulo = false,
     mascara,
     iconeInicial,
+    ocultarIconeInicialNoCelular = false,
     variante = 'padrao',
     ocultarAsterisco = false,
     apoioRotulo,
@@ -203,7 +206,7 @@ export const Campo = forwardRef<HTMLInputElement, CampoProps>(function Campo(
             <Icone
               nome={iconeInicial}
               tamanho={cadastro ? 18 : 20}
-              className={`pointer-events-none absolute text-texto-suave ${cadastro ? 'left-3' : 'left-3.5'}`}
+              className={`pointer-events-none absolute text-texto-suave ${cadastro ? 'left-3' : 'left-3.5'}${ocultarIconeInicialNoCelular ? ' max-sm:hidden' : ''}`}
             />
           )}
           {prefixo !== undefined && <span className={CLASSES_PREFIXO_DESENHO}>{prefixo}</span>}

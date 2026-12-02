@@ -15,6 +15,7 @@ import {
   rotuloSeloTotal,
   type DesfechoCaucaoPrevisto,
 } from '../regras/regrasDevolucao';
+import { oitavosDoNivel } from '@/components/ui/calculoCombustivel';
 import { CaixaConfirmacaoEncerramento } from './CaixaConfirmacaoEncerramento';
 
 type ConsultaSimulacao = ReturnType<typeof useSimulacaoEncerramento>;
@@ -48,6 +49,14 @@ function LinhaCobranca({ titulo, apoio, valor, destaque }: LinhaCobrancaProps) {
   );
 }
 
+/** Apoio do item de combustível em oitavos, como na coluna da tela 06. Falta positiva menor que um oitavo tem texto próprio. */
+function apoioCombustivel(combustivel: CalculoCobrancasExtras['combustivel']): string {
+  const valorTanque = formatarMoeda(combustivel.valorTanqueCompleto);
+  const oitavos = oitavosDoNivel(combustivel.fracaoFaltante);
+  if (oitavos === 0 && combustivel.fracaoFaltante > 0) return M.combustivelMenosDeUmOitavo(valorTanque);
+  return M.combustivelApoio(oitavos, valorTanque);
+}
+
 /** Linhas do detalhamento, na ordem do desenho (km, combustível, atraso e avarias), vindas da memória do servidor. */
 function LinhasDetalhamento({ calculo }: { calculo: CalculoCobrancasExtras }) {
   const { quilometragem, combustivel, atraso, avarias } = calculo;
@@ -61,7 +70,7 @@ function LinhasDetalhamento({ calculo }: { calculo: CalculoCobrancasExtras }) {
       />
       <LinhaCobranca
         titulo={M.combustivelItem}
-        apoio={M.combustivelApoio(combustivel.fracaoFaltante, formatarMoeda(combustivel.valorTanqueCompleto))}
+        apoio={apoioCombustivel(combustivel)}
         valor={formatarMoeda(combustivel.valor)}
         destaque={combustivel.valor > 0}
       />

@@ -1,3 +1,5 @@
+import { formatarNumero } from '@/lib/formatters';
+
 /**
  * Textos da tela 06 (devolução do veículo: check-out e encerramento) e da lista de devoluções pendentes da página de entrada
  * da retirada. Os textos vêm do anexo aprovado pelo Kaio em 26/11/2026 (docs/aprovacao-eduardo-telas-26-11.md, seção "Tela 06"),
@@ -114,7 +116,10 @@ export const MENSAGENS_DEVOLUCAO = {
   kmExcedenteTitulo: 'Quilometragem excedente',
   kmExcedenteApoio: (rodados: string, franquiaKm: number) => `${rodados} km rodados (franquia ${franquiaKm} km)`,
   combustivelItem: 'Reabastecimento de combustível',
-  combustivelApoio: (fracao: number, valorTanque: string) => `${String(fracao).replace('.', ',')} de tanque faltando x tanque completo ${valorTanque}`,
+  /** Oitavos faltantes, como na coluna da tela 06 ("3/8 de tanque faltando x tanque completo R$ 150,00"). */
+  combustivelApoio: (oitavos: number, valorTanque: string) => `${formatarNumero(oitavos, 0)}/8 de tanque faltando x tanque completo ${valorTanque}`,
+  /** Falta positiva que arredonda para zero oitavos (menos de um oitavo do tanque). */
+  combustivelMenosDeUmOitavo: (valorTanque: string) => `abaixo de 1/8 de tanque faltando x tanque completo ${valorTanque}`,
   /** Aprovado (anexo, TROCAR): o título deixa de ser "Tolerância de devolução". */
   atrasoTitulo: 'Atraso na devolução',
   atrasoApoio: (dataSaida: string, minutos: number) => `Devolvido em ${dataSaida} (tolerância de ${minutos} min)`,

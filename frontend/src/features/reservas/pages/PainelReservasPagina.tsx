@@ -1,9 +1,10 @@
-import { BotaoLink, Esqueleto, EstadoErro, EstadoVazio, Icone } from '@/components/ui';
+import { BotaoLink, Esqueleto, EstadoErro, EstadoVazio, Icone, useAviso } from '@/components/ui';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { obterMensagemErro } from '@/lib/erros';
 import { formatarDiaEMes, formatarHora } from '@/lib/formatters';
 import {
   MENSAGEM_RESERVAS_PAINEL_BOTAO_BUSCAR,
+  MENSAGEM_RESERVAS_PAINEL_CARREGANDO,
   MENSAGEM_RESERVAS_PAINEL_FILA_ORDEM,
   MENSAGEM_RESERVAS_PAINEL_FILA_TITULO,
   MENSAGEM_RESERVAS_PAINEL_SELO,
@@ -36,10 +37,12 @@ interface ConteudoPainelProps {
   cargo: CargoFuncionario | null;
   /** Momento da última consulta bem-sucedida (ms), para "Atualizado às HH:mm". */
   atualizadoEm: number;
+  aoAtualizar: () => void;
+  atualizando: boolean;
 }
 
 /** Os blocos da tela com os dados da consulta: faixa e cartões, fila de retiradas e devoluções. */
-function ConteudoPainel({ resposta, nomeLocadora, cargo, atualizadoEm }: ConteudoPainelProps) {
+function ConteudoPainel({ resposta, nomeLocadora, cargo, atualizadoEm, aoAtualizar, atualizando }: ConteudoPainelProps) {
   const retiradas = retiradasOrdenadas(resposta.retiradas);
   const devolucoes = devolucoesDeLocacao(resposta.devolucoes);
   const resumo = resumirPainelReservas(resposta);
@@ -50,6 +53,8 @@ function ConteudoPainel({ resposta, nomeLocadora, cargo, atualizadoEm }: Conteud
         resumo={resumo}
         dataStr={resposta.dataStr}
         atualizadoAs={formatarHora(atualizadoEm)}
+        aoAtualizar={aoAtualizar}
+        atualizando={atualizando}
       />
 
       <div className="inline-flex w-fit items-center rounded-lg bg-steel-suave p-1">
@@ -111,7 +116,14 @@ export default function PainelReservasPagina() {
   const consulta = useRetiradasDeHoje();
   const { usuario } = useAutenticacao();
   const { cargo } = usePermissoes();
+  const aviso = useAviso();
   const dados = consulta.data;
+
+  /** Atualização pedida pelo clique: a falha aparece no aviso. Os dados que já estão na tela continuam. */
+  async function atualizarPeloClique(): Promise<void> {
+    const resultado = await consulta.refetch();
+    if (resultado.error) aviso.erro(obterMensagemErro(resultado.error));
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -128,6 +140,9 @@ export default function PainelReservasPagina() {
           {MENSAGEM_RESERVAS_PAINEL_BOTAO_BUSCAR}
         </BotaoLink>
       </header>
+
+      {/* Região de aviso sempre montada: só o texto muda (leitores de tela leem mudança de conteúdo, não elemento novo). */}
+      <output className="sr-only">{consulta.isFetching ? MENSAGEM_RESERVAS_PAINEL_CARREGANDO : ''}</output>
 
       {dados === undefined ? (
         // Sem dado ainda: esqueleto na primeira carga; erro só quando a primeira consulta falha. Uma falha depois de
@@ -147,6 +162,8 @@ export default function PainelReservasPagina() {
           nomeLocadora={usuario?.empresaNomeFantasia}
           cargo={cargo}
           atualizadoEm={consulta.dataUpdatedAt}
+          aoAtualizar={() => void atualizarPeloClique()}
+          atualizando={consulta.isFetching}
         />
       )}
     </div>

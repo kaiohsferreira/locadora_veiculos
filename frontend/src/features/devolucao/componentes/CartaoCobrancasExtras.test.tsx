@@ -52,17 +52,24 @@ describe('memórias no cartão de cobranças extras', () => {
     expect(html).toContain(M.calculoRegistrado);
   });
 
-  it('mostra a fração exata de 0,01 de tanque junto da cobrança de três reais', () => {
+  it('falta de 0,01 de tanque (menos de um oitavo) mostra "abaixo de 1/8" junto da cobrança de três reais', () => {
     const html = renderizar();
-    expect(html).toContain('0,01 de tanque faltando');
+    expect(html).toContain(`abaixo de 1/8 de tanque faltando x tanque completo ${formatarMoeda(300)}`);
+    expect(html).not.toContain('0,01 de tanque');
     expect(html).not.toContain('0/8 de tanque faltando');
     expect(html).toContain(formatarMoeda(3));
-    expect(html).toContain(formatarMoeda(300));
   });
 
-  it('preserva fração menor que a precisão padrão de números', () => {
-    expect(renderizar({ data: { ...calculo, combustivel: { ...calculo.combustivel, fracaoFaltante: 0.0001, valor: 0.03 } } }))
-      .toContain('0,0001 de tanque faltando');
+  it('falta de 0,33 de tanque mostra os oitavos da coluna da tela 06 (3/8)', () => {
+    const html = renderizar({ data: { ...calculo, combustivel: { ...calculo.combustivel, fracaoFaltante: 0.33, valor: 99 } } });
+    expect(html).toContain(`3/8 de tanque faltando x tanque completo ${formatarMoeda(300)}`);
+    expect(html).not.toContain('abaixo de 1/8');
+  });
+
+  it('falta menor que um oitavo nunca mostra a fração decimal', () => {
+    const html = renderizar({ data: { ...calculo, combustivel: { ...calculo.combustivel, fracaoFaltante: 0.0001, valor: 0.03 } } });
+    expect(html).toContain(`abaixo de 1/8 de tanque faltando x tanque completo ${formatarMoeda(300)}`);
+    expect(html).not.toContain('0,0001');
   });
 
   it('identifica a prévia e mostra total zero sem perder suas quatro memórias', () => {

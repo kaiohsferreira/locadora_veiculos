@@ -120,7 +120,7 @@ export function FiltrosDisponibilidade({ rascunho, erros, aoAlterar, aoLimpar, a
                   step="0.01"
                   inputMode="decimal"
                   placeholder={placeholder}
-                  className="min-w-0 max-w-full max-sm:!h-11 max-sm:!px-2"
+                  className="min-w-0 max-w-full max-sm:h-11 max-sm:px-2"
                   value={rascunho[campo]}
                   erro={erros[campo]}
                   onChange={(evento) => aoAlterar(campo, evento.target.value)}
