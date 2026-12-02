@@ -104,6 +104,21 @@ describe('CheckoutReservaPagina', () => {
     expect(observarBotao.mock.lastCall?.[0].disabled).toBe(false);
   });
 
+  it('mantém a identificação antes da foto e uma única confirmação depois do extrato', () => {
+    const html = renderizar();
+    const identificacao = html.indexOf('Jeep Renegade</h3>');
+    const foto = html.indexOf('src="https://fotos.example/capa"');
+    const extrato = html.indexOf('id="titulo-extrato-checkout"');
+    const confirmacao = html.indexOf('Confirmar reserva</button>');
+
+    expect(identificacao).toBeGreaterThanOrEqual(0);
+    expect(foto).toBeGreaterThan(identificacao);
+    expect(extrato).toBeGreaterThan(foto);
+    expect(confirmacao).toBeGreaterThan(extrato);
+    expect(html.match(/Confirmar reserva<\/button>/g)).toHaveLength(1);
+    expect(html).toContain('Voltar ao veículo</span>');
+  });
+
   it.each([
     ['2099-06-11', '1 diária'],
     ['2099-09-08', '90 diárias'],
