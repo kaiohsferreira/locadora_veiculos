@@ -14,6 +14,8 @@ namespace AutoVia.Communication.ViewObjects.Contratos
         /// <summary>SHA-256 do documento guardado, em hexadecimal minusculo; nulo enquanto pendente.</summary>
         public string? HashSha256 { get; set; }
 
+        public string? HashDocumentoPendenteSha256 { get; set; }
+
         public ContratoDocumentoVO Documento { get; set; } = new ContratoDocumentoVO();
 
         /// <summary>Assinatura guardada; nula enquanto pendente.</summary>

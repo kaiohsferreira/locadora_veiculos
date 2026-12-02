@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Campo, Etiqueta, Icone, useAviso } from '@/components/ui';
@@ -86,6 +86,11 @@ export function FormularioOdometro({ idLocacao, kmSaida, formId, aoRegistrada, a
   const registro = useRegistrarVistoriaEntrada(idLocacao);
   const aviso = useAviso();
   const enviando = useRef(false);
+  const montado = useRef(false);
+  useEffect(() => {
+    montado.current = true;
+    return () => { montado.current = false; };
+  }, []);
   const { register, handleSubmit, setError, control, formState: { errors, isSubmitting } } = useForm<CamposVistoriaEntrada>({
     resolver: zodResolver(esquemaVistoriaEntrada),
     defaultValues: { kmRegistrado: '', nivelCombustivel: '', observacoes: '' },
@@ -107,16 +112,18 @@ export function FormularioOdometro({ idLocacao, kmSaida, formId, aoRegistrada, a
     aoRegistrando(true);
     try {
       const vistoria = await registro.mutateAsync(converterVistoriaEntrada(campos));
+      if (!montado.current) return;
       aviso.sucesso(M.sucesso);
       await aoRegistrada(vistoria.idVistoria);
     } catch (erro: unknown) {
+      if (!montado.current) return;
       aplicarErrosDeCampo(erro, ['kmRegistrado', 'nivelCombustivel', 'observacoes'] as const,
         (campo, mensagem) => setError(campo, { type: 'server', message: mensagem }, { shouldFocus: true }));
       aviso.erro(obterMensagemErro(erro));
       if (erro instanceof ErroApi && erro.status === 409) await aoRegistroRecusado();
     } finally {
       enviando.current = false;
-      aoRegistrando(false);
+      if (montado.current) aoRegistrando(false);
     }
   }
 

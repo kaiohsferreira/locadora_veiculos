@@ -23,6 +23,8 @@ public sealed class FakeCobrancasExtrasRepository : ICobrancasExtrasRepository
     public Task<int> ContarConfiguracoesAsync(int? idCategoria) => Task.FromResult(Ativas.Count(x => !idCategoria.HasValue || x.IdCategoria == idCategoria));
     public Task<ConfiguracaoCobrancaExtra?> BuscarConfiguracaoAsync(int id) => Task.FromResult(Ativas.FirstOrDefault(x => x.IdConfiguracao == id));
     public Task<ConfiguracaoCobrancaExtra?> BuscarConfiguracaoCategoriaAsync(int idCategoria, bool bloquear) => Task.FromResult(Ativas.SingleOrDefault(x => x.IdCategoria == idCategoria));
+    public Task<List<ConfiguracaoCobrancaExtra>> ListarConfiguracoesCategoriaWithDisabledsAsync(int idCategoria) =>
+        Task.FromResult(Configuracoes.Where(x => x.IdEmpresa == _contexto.IdEmpresa && _contexto.IdEmpresa > 0 && x.IdCategoria == idCategoria).ToList());
     public Task<bool> ExisteConfiguracaoAsync(int idCategoria, int? ignorarId) => Task.FromResult(Ativas.Any(x => x.IdCategoria == idCategoria && x.IdConfiguracao != ignorarId));
     public Task<ConfiguracaoCobrancaExtra> InserirConfiguracaoAsync(ConfiguracaoCobrancaExtra configuracao)
     { configuracao.IdConfiguracao = Configuracoes.Count + 1; Configuracoes.Add(configuracao); return Task.FromResult(configuracao); }

@@ -48,7 +48,7 @@ public sealed class CobrancasExtrasDataCombinadaTests
         CobrancasExtrasService calculadora = new CobrancasExtrasService(locacoes, new FakeVistoriaRepository(), new FakeVistoriaSaidaRepository(), log);
         FakeRelogio relogio = new FakeRelogio(saida.AddHours(1));
 
-        return new ApuracaoCobrancasExtrasService(repositorio, locacoes, calculadora, contexto, relogio, configuracao.CreateMapper(), log, new FakePagamentoService());
+        return new ApuracaoCobrancasExtrasService(repositorio, locacoes, calculadora, contexto, relogio, configuracao.CreateMapper(), log, new FakePagamentoService(), new FakeContratoLocacaoRepository(() => 1));
     }
 
     [Theory]

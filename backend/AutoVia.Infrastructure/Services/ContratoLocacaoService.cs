@@ -8,6 +8,7 @@ using AutoVia.Core.ServicesInterface;
 using AutoVia.Helpers;
 using FluentValidation;
 using FluentValidation.Results;
+using SkiaSharp;
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
@@ -122,6 +123,16 @@ namespace AutoVia.Infrastructure.Services
                 ConferirEmissao(locacao, entrada);
 
                 ConfiguracaoCobrancaExtra? configuracao = await _cobrancasRepository.BuscarConfiguracaoCategoriaAsync(locacao.Veiculo.IdCategoria, false);
+                ContratoDocumentoVO documento = RegrasContratoLocacao.MontarDocumento(locacao.Veiculo.Empresa, locacao, locacao.Cliente,
+                    locacao.Veiculo, entrada!, configuracao);
+                string documentoJson = JsonSerializer.Serialize(documento, ConstantsValues.ContratoOpcoesJson);
+                string hash = RegrasContratoLocacao.CalcularHashSha256(documentoJson);
+
+                if (!string.Equals(hash, model.HashDocumentoEsperadoSha256, StringComparison.Ordinal))
+                {
+                    throw new BusinessException(ConstantsMessage.ErroContratoDocumentoAlterado);
+                }
+
                 bool exigeCombustivel = RegrasContratoLocacao.ClausulaPoliticaCombustivelConsta(configuracao);
                 string? erroAceite = RegrasContratoLocacao.ErroAceites(model.AceiteCondicoesGerais, model.AceitePoliticaCombustivel, exigeCombustivel);
                 if (erroAceite != null)
@@ -129,11 +140,6 @@ namespace AutoVia.Infrastructure.Services
                     string campo = RegrasContratoLocacao.NomeCampoAceiteRecusado(model.AceiteCondicoesGerais);
                     throw new ValidationException(new List<ValidationFailure> { new ValidationFailure(campo, erroAceite) });
                 }
-
-                ContratoDocumentoVO documento = RegrasContratoLocacao.MontarDocumento(locacao.Veiculo.Empresa, locacao, locacao.Cliente,
-                    locacao.Veiculo, entrada!, configuracao);
-                string documentoJson = JsonSerializer.Serialize(documento, ConstantsValues.ContratoOpcoesJson);
-                string hash = RegrasContratoLocacao.CalcularHashSha256(documentoJson);
 
                 ContratoLocacao contrato = new ContratoLocacao
                 {
@@ -190,6 +196,7 @@ namespace AutoVia.Infrastructure.Services
                     IdLocacao = locacao.IdLocacao,
                     Situacao = ConstantsValues.ContratoSituacaoPendente,
                     HashSha256 = null,
+                    HashDocumentoPendenteSha256 = RegrasContratoLocacao.CalcularHashSha256(JsonSerializer.Serialize(documento, ConstantsValues.ContratoOpcoesJson)),
                     Documento = documento,
                     Assinatura = null
                 };
@@ -238,6 +245,14 @@ namespace AutoVia.Infrastructure.Services
         {
             try
             {
+                if (!AssinarContratoLocacaoVOValidator.HashValido(model.HashDocumentoEsperadoSha256))
+                {
+                    throw new ValidationException(new List<ValidationFailure>
+                    {
+                        new ValidationFailure(nameof(AssinarContratoLocacaoVO.HashDocumentoEsperadoSha256), ConstantsMessage.ErroContratoHashEsperado)
+                    });
+                }
+
                 string? erroNome = RegrasFormatoAssinaturaContrato.ErroNomeAssinante(model.NomeAssinante);
                 if (erroNome != null)
                 {
@@ -256,11 +271,63 @@ namespace AutoVia.Infrastructure.Services
                     });
                 }
 
+                ValidarDecodificacaoPng(model.AssinaturaPngBase64);
+
                 if (!model.AceiteCondicoesGerais)
                 {
                     throw new ValidationException(new List<ValidationFailure>
                     {
                         new ValidationFailure(nameof(AssinarContratoLocacaoVO.AceiteCondicoesGerais), ConstantsMessage.ErroContratoAceiteObrigatorio)
+                    });
+                }
+            }
+            catch (ValidationException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroAssinarContratoLocacao, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>Decodificacao integral antes da trava; o cabecalho conferido pelo VO sozinho nao garante uma imagem valida.</summary>
+        private void ValidarDecodificacaoPng(string base64)
+        {
+            try
+            {
+                byte[] bytes = Convert.FromBase64String(base64);
+                using SKData dados = SKData.CreateCopy(bytes);
+                using SKCodec? codec = SKCodec.Create(dados);
+                if (codec == null || codec.EncodedFormat != SKEncodedImageFormat.Png)
+                {
+                    throw new ValidationException(new List<ValidationFailure>
+                    {
+                        new ValidationFailure(nameof(AssinarContratoLocacaoVO.AssinaturaPngBase64), ConstantsMessage.ErroContratoAssinaturaInvalida)
+                    });
+                }
+
+                SKImageInfo informacao = codec.Info;
+                if (informacao.Width <= 0 || informacao.Height <= 0
+                    || informacao.Width > ConstantsValues.ContratoAssinaturaDimensaoMaximaPixels
+                    || informacao.Height > ConstantsValues.ContratoAssinaturaDimensaoMaximaPixels
+                    || (long)informacao.Width * informacao.Height > ConstantsValues.ContratoAssinaturaTotalMaximoPixels)
+                {
+                    throw new ValidationException(new List<ValidationFailure>
+                    {
+                        new ValidationFailure(nameof(AssinarContratoLocacaoVO.AssinaturaPngBase64), ConstantsMessage.ErroContratoAssinaturaInvalida)
+                    });
+                }
+
+                SKImageInfo pixels = new SKImageInfo(informacao.Width, informacao.Height, SKColorType.Rgba8888, SKAlphaType.Premul);
+                using SKBitmap bitmap = new SKBitmap(pixels);
+                SKCodecResult resultado = codec.GetPixels(bitmap.Info, bitmap.GetPixels());
+                if (resultado != SKCodecResult.Success)
+                {
+                    throw new ValidationException(new List<ValidationFailure>
+                    {
+                        new ValidationFailure(nameof(AssinarContratoLocacaoVO.AssinaturaPngBase64), ConstantsMessage.ErroContratoAssinaturaInvalida)
                     });
                 }
             }

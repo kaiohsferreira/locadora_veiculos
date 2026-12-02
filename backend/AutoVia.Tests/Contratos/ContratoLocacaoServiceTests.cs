@@ -6,7 +6,9 @@ using AutoVia.Core.ServicesInterface;
 using AutoVia.Helpers;
 using AutoVia.Infrastructure.Services;
 using AutoVia.Tests.Fakes;
+using AutoVia.Tests.Frota;
 using FluentValidation;
+using SkiaSharp;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -56,17 +58,29 @@ namespace AutoVia.Tests.Contratos
 
             public Locacao Locacao => Contratos.Locacoes[0];
 
-            public Task<ReturnContratoLocacaoVO> AssinarAsync() => Servico.AssinarAsync(IdLocacaoDoTeste, IdFuncionarioDoTeste, CorpoValido());
+            public async Task<ReturnContratoLocacaoVO> AssinarAsync()
+            {
+                AssinarContratoLocacaoVO pedido = CorpoValido();
+                try
+                {
+                    ReturnContratoLocacaoVO documento = await Servico.ObterAsync(IdLocacaoDoTeste);
+                    pedido.HashDocumentoEsperadoSha256 = documento.HashDocumentoPendenteSha256 ?? documento.HashSha256!;
+                }
+                catch (BusinessException) { }
+                catch (NotFoundException) { }
+                return await Servico.AssinarAsync(IdLocacaoDoTeste, IdFuncionarioDoTeste, pedido);
+            }
         }
 
         private static AssinarContratoLocacaoVO CorpoValido()
         {
             return new AssinarContratoLocacaoVO
             {
+                HashDocumentoEsperadoSha256 = new string('0', 64),
                 NomeAssinante = NomeAssinanteDoTeste,
                 AceiteCondicoesGerais = true,
                 AceitePoliticaCombustivel = true,
-                AssinaturaPngBase64 = Convert.ToBase64String(ConstantsValues.ContratoAssinaturaCabecalhoPng)
+                AssinaturaPngBase64 = ImagensAssinaturaContrato.PngValido()
             };
         }
 
@@ -119,6 +133,45 @@ namespace AutoVia.Tests.Contratos
         private static string Serializar(ContratoDocumentoVO documento)
         {
             return JsonSerializer.Serialize(documento, ConstantsValues.ContratoOpcoesJson);
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(2)]
+        [InlineData(3)]
+        public async Task DocumentoAlteradoAposLeituraRecusaAntesDosAceitesSemInserir(int campo)
+        {
+            Cenario cenario = new Cenario();
+            ReturnContratoLocacaoVO exibido = await cenario.Servico.ObterAsync(IdLocacaoDoTeste);
+            AssinarContratoLocacaoVO pedido = CorpoValido();
+            pedido.HashDocumentoEsperadoSha256 = exibido.HashDocumentoPendenteSha256!;
+            pedido.AceitePoliticaCombustivel = null;
+            switch (campo)
+            {
+                case 0: cenario.Cobrancas.Configuracoes[0].ValorKmExcedente += 1m; break;
+                case 1: cenario.Locacao.Cliente.Nome += " Silva"; break;
+                case 2: cenario.Locacao.Veiculo.Modelo += " Novo"; break;
+                case 3: cenario.VistoriasRepo.Vistorias[0].KmRegistrado += 1; break;
+            }
+            BusinessException erro = await Assert.ThrowsAsync<BusinessException>(() =>
+                cenario.Servico.AssinarAsync(IdLocacaoDoTeste, IdFuncionarioDoTeste, pedido));
+            Assert.Equal(ConstantsMessage.ErroContratoDocumentoAlterado, erro.Message);
+            Assert.Empty(cenario.Contratos.Contratos);
+            Assert.Equal(0, cenario.Contratos.Insercoes);
+        }
+
+        [Fact]
+        public async Task DocumentoInalteradoAssinaExatamenteOHashExibido()
+        {
+            Cenario cenario = new Cenario();
+            ReturnContratoLocacaoVO exibido = await cenario.Servico.ObterAsync(IdLocacaoDoTeste);
+            AssinarContratoLocacaoVO pedido = CorpoValido();
+            pedido.HashDocumentoEsperadoSha256 = exibido.HashDocumentoPendenteSha256!;
+            ReturnContratoLocacaoVO assinado = await cenario.Servico.AssinarAsync(IdLocacaoDoTeste, IdFuncionarioDoTeste, pedido);
+            Assert.Equal(exibido.HashDocumentoPendenteSha256, assinado.HashSha256);
+            Assert.Null(assinado.HashDocumentoPendenteSha256);
+            Assert.Equal(Serializar(exibido.Documento), Assert.Single(cenario.Contratos.Contratos).DocumentoJson);
         }
 
         [Fact]
@@ -185,6 +238,62 @@ namespace AutoVia.Tests.Contratos
             Assert.Equal(gravado.HashSha256, retorno.HashSha256);
             Assert.Equal(IdFuncionarioDoTeste, gravado.IdFuncionario);
             Assert.Equal(Agora, gravado.AssinadoEm);
+            Assert.Equal(ImagensAssinaturaContrato.PngValido(), gravado.AssinaturaPngBase64);
+            Assert.Equal(gravado.AssinaturaPngBase64, retorno.Assinatura!.AssinaturaPngBase64);
+        }
+
+        [Theory]
+        [MemberData(nameof(ImagensAssinaturaContrato.Invalidas), MemberType = typeof(ImagensAssinaturaContrato))]
+        public async Task Assinar_ImagemInvalida_NaoTravaNemGravaEPermiteAssinaturaValidaPosterior(string imagem)
+        {
+            Cenario cenario = new Cenario();
+            bool entrouNaTrava = false;
+            cenario.VistoriasRepo.AoEntrarNaTrava = () => entrouNaTrava = true;
+            AssinarContratoLocacaoVO corpo = CorpoValido();
+            corpo.HashDocumentoEsperadoSha256 = (await cenario.Servico.ObterAsync(IdLocacaoDoTeste)).HashDocumentoPendenteSha256!;
+            corpo.AssinaturaPngBase64 = imagem;
+
+            ValidationException erro = await Assert.ThrowsAsync<ValidationException>(() =>
+                cenario.Servico.AssinarAsync(IdLocacaoDoTeste, IdFuncionarioDoTeste, corpo));
+
+            Assert.False(entrouNaTrava);
+            Assert.Equal(0, cenario.Contratos.Insercoes);
+            Assert.Empty(cenario.Contratos.Contratos);
+            Assert.Equal(nameof(AssinarContratoLocacaoVO.AssinaturaPngBase64), Assert.Single(erro.Errors).PropertyName);
+            Assert.Equal(ConstantsMessage.ErroContratoAssinaturaInvalida, Assert.Single(erro.Errors).ErrorMessage);
+
+            ReturnContratoLocacaoVO retorno = await cenario.AssinarAsync();
+
+            Assert.True(entrouNaTrava);
+            Assert.Equal(ConstantsValues.ContratoSituacaoAssinado, retorno.Situacao);
+            Assert.Equal(1, cenario.Contratos.Insercoes);
+        }
+
+        [Fact]
+        public void PngTruncadoDoTeste_TemCodecMasNaoDecodificaTodosOsPixels()
+        {
+            byte[] png = Convert.FromBase64String(ImagensAssinaturaContrato.PngValido());
+            using SKData dados = SKData.CreateCopy(png.AsSpan(0, png.Length / 2).ToArray());
+            using SKCodec? codec = SKCodec.Create(dados);
+
+            Assert.NotNull(codec);
+            using SKBitmap bitmap = new SKBitmap(codec.Info);
+            Assert.NotEqual(SKCodecResult.Success, codec.GetPixels(bitmap.Info, bitmap.GetPixels()));
+        }
+
+        [Theory]
+        [InlineData(4097, 1)]
+        [InlineData(1, 4097)]
+        [InlineData(2001, 2000)]
+        public void PngDeDimensoesExcessivasDoTeste_TemCodecComDimensoesDeclaradas(int largura, int altura)
+        {
+            byte[] png = ImagensDeTesteFoto.PngQueDeclaraDimensoes(largura, altura);
+            using SKData dados = SKData.CreateCopy(png);
+            using SKCodec? codec = SKCodec.Create(dados);
+
+            Assert.NotNull(codec);
+            Assert.Equal(largura, codec.Info.Width);
+            Assert.Equal(altura, codec.Info.Height);
         }
 
         [Fact]
@@ -326,6 +435,7 @@ namespace AutoVia.Tests.Contratos
         {
             Cenario cenario = new Cenario();
             AssinarContratoLocacaoVO corpo = CorpoValido();
+            corpo.HashDocumentoEsperadoSha256 = (await cenario.Servico.ObterAsync(IdLocacaoDoTeste)).HashDocumentoPendenteSha256!;
             corpo.AceitePoliticaCombustivel = null;
 
             ValidationException erro = await Assert.ThrowsAsync<ValidationException>(() =>
@@ -341,6 +451,7 @@ namespace AutoVia.Tests.Contratos
             Cenario cenario = new Cenario();
             cenario.Cobrancas.Configuracoes.Clear();
             AssinarContratoLocacaoVO corpo = CorpoValido();
+            corpo.HashDocumentoEsperadoSha256 = (await cenario.Servico.ObterAsync(IdLocacaoDoTeste)).HashDocumentoPendenteSha256!;
             corpo.AceitePoliticaCombustivel = null;
 
             ReturnContratoLocacaoVO retorno = await cenario.Servico.AssinarAsync(IdLocacaoDoTeste, IdFuncionarioDoTeste, corpo);
@@ -408,6 +519,7 @@ namespace AutoVia.Tests.Contratos
             Cenario cenario = new Cenario();
             cenario.Contratos.FalharAoInserir = new InvalidOperationException("falha de teste");
             AssinarContratoLocacaoVO corpo = CorpoValido();
+            corpo.HashDocumentoEsperadoSha256 = (await cenario.Servico.ObterAsync(IdLocacaoDoTeste)).HashDocumentoPendenteSha256!;
 
             await Assert.ThrowsAsync<InvalidOperationException>(() => cenario.Servico.AssinarAsync(IdLocacaoDoTeste, IdFuncionarioDoTeste, corpo));
 

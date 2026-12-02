@@ -60,7 +60,7 @@ public sealed class DevolucaoPreValidacaoTests
         MapperConfiguration configuracao = new MapperConfiguration(cfg => cfg.AddProfile<CobrancasExtrasProfile>(), NullLoggerFactory.Instance);
         CobrancasExtrasService calculadora = new CobrancasExtrasService(_locacoes, new FakeVistoriaRepository(), new FakeVistoriaSaidaRepository(), _log);
         FakeRelogio relogio = new FakeRelogio(Inicio.AddDays(1).AddHours(5));
-        _service = new ApuracaoCobrancasExtrasService(_repository, _locacoes, calculadora, _contexto, relogio, configuracao.CreateMapper(), _log, _pagamentos);
+        _service = new ApuracaoCobrancasExtrasService(_repository, _locacoes, calculadora, _contexto, relogio, configuracao.CreateMapper(), _log, _pagamentos, new FakeContratoLocacaoRepository(() => 1));
     }
 
     private static ApurarCobrancasExtrasVO Pedido() => new ApurarCobrancasExtrasVO { IdConfiguracao = 1, VersaoEsperada = 1 };

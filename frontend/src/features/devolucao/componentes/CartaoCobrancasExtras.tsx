@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Botao, EstadoErro, Icone } from '@/components/ui';
-import { oitavosDoNivel } from '@/components/ui/calculoCombustivel';
 import { VALOR_AUSENTE, formatarMoeda, formatarNumero } from '@/lib/formatters';
 import { obterMensagemErro } from '@/lib/erros';
 import { MENSAGENS_DEVOLUCAO as M } from '@/lib/mensagensDevolucao';
@@ -23,7 +22,7 @@ type ConsultaEncerramento = ReturnType<typeof useEncerrarLocacao>;
 
 export interface CartaoCobrancasExtrasProps {
   contexto: ContextoDevolucao;
-  /** Memória de cálculo do servidor (simulação, sem gravar). O total confirmado não sai daqui. */
+  /** Memória registrada ou simulação do servidor. O total confirmado vem do contexto. */
   simulacao: ConsultaSimulacao;
   encerramento: ConsultaEncerramento;
   /** Nulo quando o servidor não trouxe o total (sem política ou sem saída): a caução e o selo não são mostrados. */
@@ -50,19 +49,19 @@ function LinhaCobranca({ titulo, apoio, valor, destaque }: LinhaCobrancaProps) {
 }
 
 /** Linhas do detalhamento, na ordem do desenho (km, combustível, atraso e avarias), vindas da memória do servidor. */
-function LinhasDetalhamento({ calculo, franquiaKm }: { calculo: CalculoCobrancasExtras; franquiaKm: number }) {
+function LinhasDetalhamento({ calculo }: { calculo: CalculoCobrancasExtras }) {
   const { quilometragem, combustivel, atraso, avarias } = calculo;
   return (
     <>
       <LinhaCobranca
         titulo={M.kmExcedenteTitulo}
-        apoio={M.kmExcedenteApoio(formatarNumero(quilometrosRodados(quilometragem.kmEntrada, quilometragem.kmSaida)), franquiaKm)}
+        apoio={M.kmExcedenteApoio(formatarNumero(quilometrosRodados(quilometragem.kmEntrada, quilometragem.kmSaida)), quilometragem.pacoteKmTotal)}
         valor={formatarMoeda(quilometragem.valor)}
         destaque={false}
       />
       <LinhaCobranca
         titulo={M.combustivelItem}
-        apoio={M.combustivelApoio(oitavosDoNivel(combustivel.fracaoFaltante), formatarMoeda(combustivel.valorTanqueCompleto))}
+        apoio={M.combustivelApoio(combustivel.fracaoFaltante, formatarMoeda(combustivel.valorTanqueCompleto))}
         valor={formatarMoeda(combustivel.valor)}
         destaque={combustivel.valor > 0}
       />
@@ -95,7 +94,7 @@ export function CartaoCobrancasExtras({ contexto, simulacao, encerramento, desfe
   const falha = useMemo(() => (encerramento.error ? falhaDoEncerramento(encerramento.error) : null), [encerramento.error]);
   // Depois do sucesso, a caixa fica travada até a tela trocar para o estado final.
   const ocupado = encerramento.isPending || encerramento.isSuccess;
-  const memoria = simulacao.data ?? null;
+  const memoria = simulacao.isFetching || simulacao.isError ? null : simulacao.data ?? null;
   const dados = dadosDeEncerramento(contexto);
 
   useEffect(() => {
@@ -123,16 +122,16 @@ export function CartaoCobrancasExtras({ contexto, simulacao, encerramento, desfe
           <Icone nome="receipt_long" tamanho={22} className="text-orange-acao" />
           <h2 id="cobrancas-extras" className="text-valor-destaque font-bold text-navy-profundo">{M.cobrancasTitulo}</h2>
         </div>
-        <span className="rounded-sm bg-steel-alto px-2 py-0.5 text-micro font-semibold text-navy-profundo">{M.calculoAutomatico}</span>
+        <span className="rounded-sm bg-steel-alto px-2 py-0.5 text-micro font-semibold text-navy-profundo">{memoria && !memoria.provisorio ? M.calculoRegistrado : M.calculoAutomatico}</span>
       </header>
 
-      {simulacao.isPending && <output className="block text-apoio text-texto-apoio">{M.calculando}</output>}
+      {(simulacao.isPending || simulacao.isFetching) && <output className="block text-apoio text-texto-apoio">{M.calculando}</output>}
       {simulacao.isError && (
         <EstadoErro mensagem={obterMensagemErro(simulacao.error)} aoTentarNovamente={() => { void simulacao.refetch(); }} tentando={simulacao.isFetching} />
       )}
       {memoria && (
         <ul className="flex flex-col gap-3">
-          <LinhasDetalhamento calculo={memoria} franquiaKm={memoria.configuracao.franquiaKm} />
+          <LinhasDetalhamento calculo={memoria} />
         </ul>
       )}
 

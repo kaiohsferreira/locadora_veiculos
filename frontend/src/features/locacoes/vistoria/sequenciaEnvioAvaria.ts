@@ -59,6 +59,17 @@ export function localizarAvariaDoEnvio(
   return candidatas.reduce((maior, avaria) => (avaria.idAvaria > maior.idAvaria ? avaria : maior));
 }
 
+/** 502 sem id: snapshots conhecidos e exatamente uma avaria nova com correspondência completa confirmam o registro. */
+export function localizarAvariaUnicaDo502(
+  idsAntesDoPost: readonly number[] | null,
+  listaDepois: readonly AvariaRegistrada[] | null,
+  dados: DadosNovaAvaria,
+): AvariaRegistrada | null {
+  if (idsAntesDoPost === null || listaDepois === null) return null;
+  const candidatas = listaDepois.filter((avaria) => !idsAntesDoPost.includes(avaria.idAvaria) && avariaEhDoEnvio(avaria, dados));
+  return candidatas.length === 1 ? candidatas[0] : null;
+}
+
 /** Status que indicam recusa definitiva do POST: o texto do servidor vai para o item (repetir com os mesmos dados não resolve o 409). */
 export const STATUS_RECUSA_DO_POST: readonly number[] = [400, 404, 409];
 

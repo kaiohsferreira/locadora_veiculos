@@ -130,6 +130,7 @@ export const MENSAGENS_CONTRATO_LOCACAO = {
   voltarLocacoes: 'Voltar às locações',
   /** NOVO (anexo): erro ao carregar. */
   erroCarregar: 'Não foi possível carregar o contrato.',
+  documentoSemConferencia: 'Atualize o contrato antes de coletar a assinatura. Não foi possível conferir esta minuta.',
   tentarNovamente: 'Tentar novamente',
   /** NOVO (anexo): 409 sem vistoria de entrada (RP-06). */
   contratoIndisponivel: 'Contrato indisponível.',

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace AutoVia.Communication.ViewObjects.Contratos
 {
     /// <summary>
@@ -124,6 +126,9 @@ namespace AutoVia.Communication.ViewObjects.Contratos
     /// <summary>Tabela de cobrancas extras da categoria (configuracao vigente, RN-12).</summary>
     public sealed class ContratoTabelaCobrancasVO
     {
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? IdConfiguracao { get; set; }
+
         public int VersaoConfiguracao { get; set; }
 
         public int FranquiaKm { get; set; }

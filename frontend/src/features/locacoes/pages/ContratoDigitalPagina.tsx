@@ -47,7 +47,7 @@ export default function ContratoDigitalPagina() {
       />
     );
   }
-  return <ConteudoContrato contrato={consulta.data} idLocacao={id} />;
+  return <ConteudoContrato key={id} contrato={consulta.data} idLocacao={id} />;
 }
 
 interface PropsErroContrato {

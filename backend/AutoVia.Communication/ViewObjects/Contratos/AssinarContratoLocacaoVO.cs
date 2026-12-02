@@ -6,6 +6,9 @@ namespace AutoVia.Communication.ViewObjects.Contratos
     /// </summary>
     public sealed class AssinarContratoLocacaoVO
     {
+        /// <summary>Hash SHA-256 do documento revisado: obrigatorio, com 64 caracteres hexadecimais minusculos; validado pelo validador e pelo servico.</summary>
+        public string? HashDocumentoEsperadoSha256 { get; set; }
+
         /// <summary>Nome de quem assina, como digitado na tela (obrigatorio, ate 100 caracteres, sem caractere de controle).</summary>
         public string NomeAssinante { get; set; } = string.Empty;
 

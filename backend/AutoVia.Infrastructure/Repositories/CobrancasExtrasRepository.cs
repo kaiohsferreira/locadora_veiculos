@@ -74,6 +74,16 @@ public sealed class CobrancasExtrasRepository : ICobrancasExtrasRepository
         catch (Exception ex) { _logService.Write(ex, ConstantsMessage.ErroConfiguracaoCobrancasExtras, GetType().ToString()); throw; }
     }
 
+    public async Task<List<ConfiguracaoCobrancaExtra>> ListarConfiguracoesCategoriaWithDisabledsAsync(int idCategoria)
+    {
+        try
+        {
+            return await _db.ConfiguracoesCobrancasExtras.AsNoTracking().Include(x => x.Categoria)
+                .Where(x => x.IdEmpresa == _contexto.IdEmpresa && _contexto.IdEmpresa > 0 && x.IdCategoria == idCategoria).ToListAsync();
+        }
+        catch (Exception ex) { _logService.Write(ex, ConstantsMessage.ErroConfiguracaoCobrancasExtras, GetType().ToString()); throw; }
+    }
+
     public async Task<ConfiguracaoCobrancaExtra?> BuscarConfiguracaoCategoriaAsync(int idCategoria, bool bloquear)
     {
         try

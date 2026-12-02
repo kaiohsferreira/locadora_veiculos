@@ -26,13 +26,14 @@ public sealed class ApuracaoCobrancasExtrasService : IApuracaoCobrancasExtrasSer
     private readonly IMapper _mapper;
     private readonly ILogService _logService;
     private readonly IPagamentoService _pagamentos;
+    private readonly IContratoLocacaoRepository _contratos;
 
     public ApuracaoCobrancasExtrasService(ICobrancasExtrasRepository repository, ILocacaoRepository locacoes,
         ICobrancasExtrasService calculadora, IContextoEmpresa contexto, IRelogio relogio, IMapper mapper, ILogService logService,
-        IPagamentoService pagamentos)
+        IPagamentoService pagamentos, IContratoLocacaoRepository contratos)
     {
         _repository = repository; _locacoes = locacoes; _calculadora = calculadora;
-        _contexto = contexto; _relogio = relogio; _mapper = mapper; _logService = logService; _pagamentos = pagamentos;
+        _contexto = contexto; _relogio = relogio; _mapper = mapper; _logService = logService; _pagamentos = pagamentos; _contratos = contratos;
     }
 
     public async Task<ReturnSimulacaoCobrancasExtrasVO> SimularAsync(int idLocacao)
@@ -42,8 +43,10 @@ public sealed class ApuracaoCobrancasExtrasService : IApuracaoCobrancasExtrasSer
             return await _repository.ComLocacaoBloqueadaAsync(idLocacao, async () =>
             {
                 Locacao locacao = await ObterLocacaoAsync(idLocacao);
-                ConfiguracaoCobrancaExtra configuracao = await ObterConfiguracaoAsync(locacao);
-                return Calcular(locacao, configuracao);
+                ApuracaoCobrancaExtra? anterior = await _repository.BuscarApuracaoAsync(idLocacao);
+                if (anterior != null) return LerSnapshot(anterior).Calculo;
+                FonteConfiguracao fonte = await ObterConfiguracaoAsync(locacao);
+                return Calcular(locacao, fonte.Configuracao);
             });
         }
         catch (BusinessException) { throw; }
@@ -77,7 +80,8 @@ public sealed class ApuracaoCobrancasExtrasService : IApuracaoCobrancasExtrasSer
                 if (anterior != null)
                     return new ResultadoRegistroApuracaoVO { Criada = false, Apuracao = LerSnapshot(anterior) };
                 Locacao locacao = await ObterLocacaoAsync(idLocacao);
-                (ConfiguracaoCobrancaExtra configuracao, ReturnSimulacaoCobrancasExtrasVO calculo) = await ConferirNovaApuracaoAsync(idLocacao, locacao, model.IdConfiguracao ?? 0, model.VersaoEsperada ?? 0);
+                (FonteConfiguracao fonte, ReturnSimulacaoCobrancasExtrasVO calculo) = await ConferirNovaApuracaoAsync(idLocacao, locacao, model.IdConfiguracao ?? 0, model.VersaoEsperada ?? 0);
+                ConfiguracaoCobrancaExtra configuracao = fonte.Configuracao;
                 calculo.Simulacao = false; calculo.Provisorio = false; calculo.Aviso = ConstantsMessage.AvisoCobrancasExtrasApuradas;
                 DateTime agora = _relogio.Agora;
                 ApuracaoCobrancaExtra apuracao = new ApuracaoCobrancaExtra
@@ -92,6 +96,9 @@ public sealed class ApuracaoCobrancasExtrasService : IApuracaoCobrancasExtrasSer
                 AdicionarCobranca(apuracao, TipoCobrancaExtra.ATRASO, calculo.Atraso.Valor, ConstantsMessage.DescricaoCobrancaAtraso, agora);
                 AdicionarCobranca(apuracao, TipoCobrancaExtra.AVARIA, calculo.Avarias.Valor, ConstantsMessage.DescricaoCobrancaAvaria, agora);
                 SnapshotApuracao snapshot = CriarSnapshot(locacao, calculo);
+                snapshot.Origem = fonte.Contrato == null ? ConstantsMessage.OrigemCobrancasConfiguracaoAtual : ConstantsMessage.OrigemCobrancasContrato;
+                snapshot.IdContratoLocacao = fonte.Contrato?.IdContratoLocacao;
+                snapshot.HashSha256 = fonte.Contrato?.HashSha256;
                 apuracao.SnapshotJson = JsonSerializer.Serialize(snapshot);
                 await _repository.InserirApuracaoAsync(apuracao);
                 if (calculo.Total > 0m)
@@ -141,7 +148,7 @@ public sealed class ApuracaoCobrancasExtrasService : IApuracaoCobrancasExtrasSer
                     };
                     return existente;
                 }
-                (ConfiguracaoCobrancaExtra configuracao, ReturnSimulacaoCobrancasExtrasVO calculo) = await ConferirNovaApuracaoAsync(idLocacao, locacao, idConfiguracao, versaoEsperada);
+                (FonteConfiguracao fonte, ReturnSimulacaoCobrancasExtrasVO calculo) = await ConferirNovaApuracaoAsync(idLocacao, locacao, idConfiguracao, versaoEsperada);
                 PreValidacaoEncerramentoRegistro nova = new PreValidacaoEncerramentoRegistro
                 {
                     Total = calculo.Total, ApuracaoExistente = false, IdPagamentoLancado = null, QuantidadeCobrancasPendentes = quantidadePendentes
@@ -161,27 +168,21 @@ public sealed class ApuracaoCobrancasExtrasService : IApuracaoCobrancasExtrasSer
         {
             TotaisContextoApuracaoRegistro totais = new TotaisContextoApuracaoRegistro();
             Locacao locacao = await ObterLocacaoAsync(idLocacao);
-            ConfiguracaoCobrancaExtra? configuracao = await _repository.BuscarConfiguracaoCategoriaAsync(locacao.Veiculo.IdCategoria, false);
-            bool configuracaoValida = configuracao != null && configuracao.IdEmpresa == _contexto.IdEmpresa && configuracao.DisabledAt == null;
-            if (configuracaoValida)
-            {
-                totais.IdConfiguracao = configuracao!.IdConfiguracao;
-                totais.VersaoEsperada = configuracao.Versao;
-            }
             ApuracaoCobrancaExtra? anterior = await _repository.BuscarApuracaoAsync(idLocacao);
             if (anterior != null)
             {
-                totais.TotalExtras = LerSnapshot(anterior).Total;
-                return totais;
-            }
-            if (!configuracaoValida)
-            {
-                _logService.WriteInfo(string.Format(CultureInfo.InvariantCulture, ConstantsMessage.LogDevolucaoTotaisSemCalculo, idLocacao), GetType().ToString());
+                ReturnApuracaoCobrancasExtrasVO snapshot = LerSnapshot(anterior);
+                totais.TotalExtras = snapshot.Total;
+                totais.IdConfiguracao = snapshot.IdConfiguracao;
+                totais.VersaoEsperada = snapshot.VersaoConfiguracao;
                 return totais;
             }
             try
             {
-                ReturnSimulacaoCobrancasExtrasVO calculo = Calcular(locacao, configuracao!);
+                FonteConfiguracao fonte = await ObterConfiguracaoAsync(locacao);
+                totais.IdConfiguracao = fonte.Configuracao.IdConfiguracao;
+                totais.VersaoEsperada = fonte.Configuracao.Versao;
+                ReturnSimulacaoCobrancasExtrasVO calculo = Calcular(locacao, fonte.Configuracao);
                 totais.TotalExtras = calculo.Total;
             }
             catch (BusinessException)
@@ -199,7 +200,7 @@ public sealed class ApuracaoCobrancasExtrasService : IApuracaoCobrancasExtrasSer
     /// Conferencias da apuracao nova, na mesma ordem para o registro e para a pre-validacao do encerramento (uma regra so):
     /// funcionario ativo, status, politica e versao, conflitos de cobrancas soltas e recusas do calculo. Sem gravar.
     /// </summary>
-    private async Task<(ConfiguracaoCobrancaExtra Configuracao, ReturnSimulacaoCobrancasExtrasVO Calculo)> ConferirNovaApuracaoAsync(int idLocacao, Locacao locacao, int idConfiguracao, int versaoEsperada)
+    private async Task<(FonteConfiguracao Fonte, ReturnSimulacaoCobrancasExtrasVO Calculo)> ConferirNovaApuracaoAsync(int idLocacao, Locacao locacao, int idConfiguracao, int versaoEsperada)
     {
         try
         {
@@ -208,13 +209,14 @@ public sealed class ApuracaoCobrancasExtrasService : IApuracaoCobrancasExtrasSer
                 throw new BusinessException(ConstantsMessage.ErroVistoriaFuncionarioInativo);
             if (!RegrasVistoria.LocacaoAceitaVistoria(locacao.Status))
                 throw new BusinessException(ConstantsMessage.ErroApuracaoCobrancasExtrasStatus);
-            ConfiguracaoCobrancaExtra configuracao = await ObterConfiguracaoAsync(locacao);
+            FonteConfiguracao fonte = await ObterConfiguracaoAsync(locacao);
+            ConfiguracaoCobrancaExtra configuracao = fonte.Configuracao;
             if (configuracao.IdConfiguracao != idConfiguracao || configuracao.Versao != versaoEsperada)
                 throw new BusinessException(ConstantsMessage.ErroConfiguracaoCobrancasExtrasVersao);
             if (await _repository.ExistemCobrancasConflitantesAsync(idLocacao))
                 throw new BusinessException(ConstantsMessage.ErroApuracaoCobrancasExtrasConflito);
             ReturnSimulacaoCobrancasExtrasVO calculo = Calcular(locacao, configuracao);
-            return (configuracao, calculo);
+            return (fonte, calculo);
         }
         catch (BusinessException) { throw; }
         catch (Exception ex) { _logService.Write(ex, ConstantsMessage.ErroApuracaoCobrancasExtras, GetType().ToString()); throw; }
@@ -239,14 +241,32 @@ public sealed class ApuracaoCobrancasExtrasService : IApuracaoCobrancasExtrasSer
         catch (Exception ex) { _logService.Write(ex, ConstantsMessage.ErroApuracaoCobrancasExtras, GetType().ToString()); throw; }
     }
 
-    private async Task<ConfiguracaoCobrancaExtra> ObterConfiguracaoAsync(Locacao locacao)
+    private sealed record FonteConfiguracao(ConfiguracaoCobrancaExtra Configuracao, ContratoLocacao? Contrato);
+
+    private async Task<FonteConfiguracao> ObterConfiguracaoAsync(Locacao locacao)
     {
         try
         {
+            ContratoLocacao? contrato = await _contratos.FindAtivoByLocacaoAsync(locacao.IdLocacao);
+            if (contrato != null)
+            {
+                ConfiguracaoCobrancaExtra assinada;
+                try { assinada = RegrasTabelaCobrancasContrato.Ler(contrato, locacao); }
+                catch (JsonException) { throw new BusinessException(ConstantsMessage.ErroTabelaCobrancasContrato); }
+                List<ConfiguracaoCobrancaExtra> referencias = await _repository.ListarConfiguracoesCategoriaWithDisabledsAsync(locacao.Veiculo.IdCategoria);
+                List<ConfiguracaoCobrancaExtra> candidatas = referencias.Where(x => x.IdEmpresa == _contexto.IdEmpresa
+                    && x.IdCategoria == locacao.Veiculo.IdCategoria
+                    && (assinada.IdConfiguracao > 0 ? x.IdConfiguracao == assinada.IdConfiguracao : RegrasTabelaCobrancasContrato.MesmasRegras(x, assinada))).ToList();
+                if (candidatas.Count != 1) throw new BusinessException(ConstantsMessage.ErroTabelaCobrancasContrato);
+                ConfiguracaoCobrancaExtra referencia = candidatas[0];
+                assinada.IdConfiguracao = referencia.IdConfiguracao;
+                assinada.Categoria = referencia.Categoria;
+                return new FonteConfiguracao(assinada, contrato);
+            }
             ConfiguracaoCobrancaExtra? configuracao = await _repository.BuscarConfiguracaoCategoriaAsync(locacao.Veiculo.IdCategoria, true);
             if (configuracao == null || configuracao.IdEmpresa != _contexto.IdEmpresa || configuracao.DisabledAt != null)
                 throw new BusinessException(ConstantsMessage.ErroConfiguracaoCobrancasExtrasObrigatoria);
-            return configuracao;
+            return new FonteConfiguracao(configuracao, null);
         }
         catch (BusinessException) { throw; }
         catch (Exception ex) { _logService.Write(ex, ConstantsMessage.ErroApuracaoCobrancasExtras, GetType().ToString()); throw; }
@@ -328,6 +348,9 @@ public sealed class ApuracaoCobrancasExtrasService : IApuracaoCobrancasExtrasSer
 
     public sealed class SnapshotApuracao
     {
+        public string? Origem { get; set; }
+        public int? IdContratoLocacao { get; set; }
+        public string? HashSha256 { get; set; }
         public ReturnApuracaoCobrancasExtrasVO Resultado { get; set; } = new ReturnApuracaoCobrancasExtrasVO();
         public DateTime DataRetirada { get; set; }
         public DateTime DataPrevista { get; set; }

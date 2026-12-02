@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { assinarContratoLocacao, buscarContratoLocacao } from '@/api/contratoLocacao';
+import { obterToken } from '@/lib/sessao';
 import { ErroApi } from '@/types/api';
 import type { AssinarContratoLocacao, ContratoLocacao } from '@/types/contratoLocacao';
 
@@ -19,20 +20,24 @@ export function useContratoLocacao(id: number | null) {
 
 /**
  * Coleta a assinatura. Com sucesso, a resposta (201) já traz o contrato assinado e entra no cache sem nova leitura.
- * Com 409 (já assinado ou sem vistoria), relê o contrato para mostrar o estado que o servidor tem.
+ * Com 409, descarta a minuta recusada antes de reler. Uma falha de leitura não pode reexibir seu rascunho de assinatura.
  */
 export function useAssinarContratoLocacao(id: number) {
   const cliente = useQueryClient();
   return useMutation({
     mutationFn: (dados: AssinarContratoLocacao) => assinarContratoLocacao(id, dados),
     retry: false,
-    onSuccess: async (contrato) => {
+    onMutate: () => ({ token: obterToken() }),
+    onSuccess: async (contrato, _dados, contexto) => {
+      if (!contexto || contexto.token !== obterToken()) return;
       await cliente.cancelQueries({ queryKey: chaveContratoLocacao(id) });
+      if (contexto.token !== obterToken()) return;
       cliente.setQueryData<ContratoLocacao>(chaveContratoLocacao(id), contrato);
     },
-    onError: async (erro: unknown) => {
+    onError: async (erro: unknown, _dados, contexto) => {
+      if (!contexto || contexto.token !== obterToken()) return;
       if (erro instanceof ErroApi && erro.status === 409) {
-        await cliente.invalidateQueries({ queryKey: chaveContratoLocacao(id) });
+        await cliente.resetQueries({ queryKey: chaveContratoLocacao(id), exact: true });
       }
     },
   });

@@ -244,6 +244,8 @@ public sealed class CobrancasExtrasHttpTests : IDisposable
             base.ConfigureWebHost(builder);
             builder.ConfigureTestServices(services =>
             {
+                services.RemoveAll<IContratoLocacaoRepository>();
+                services.AddSingleton<IContratoLocacaoRepository>(new FakeContratoLocacaoRepository(() => 1));
                 services.RemoveAll<ICobrancasExtrasRepository>(); services.RemoveAll<ILocacaoRepository>();
                 services.RemoveAll<ISessaoService>(); services.RemoveAll<IRelogio>();
                 services.AddSingleton<ISessaoService>(Sessao); services.AddSingleton<ILocacaoRepository>(Locacoes);

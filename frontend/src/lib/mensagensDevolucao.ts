@@ -110,10 +110,11 @@ export const MENSAGENS_DEVOLUCAO = {
   cobrancasTitulo: 'Cobranças Extras',
   /** Aprovado (anexo, TROCAR): substitui "Cálculo em Tempo Real". */
   calculoAutomatico: 'Cálculo automático',
+  calculoRegistrado: 'Cobranças registradas',
   kmExcedenteTitulo: 'Quilometragem excedente',
   kmExcedenteApoio: (rodados: string, franquiaKm: number) => `${rodados} km rodados (franquia ${franquiaKm} km)`,
   combustivelItem: 'Reabastecimento de combustível',
-  combustivelApoio: (oitavos: number, valorTanque: string) => `${oitavos}/8 de tanque faltando x tanque completo ${valorTanque}`,
+  combustivelApoio: (fracao: number, valorTanque: string) => `${String(fracao).replace('.', ',')} de tanque faltando x tanque completo ${valorTanque}`,
   /** Aprovado (anexo, TROCAR): o título deixa de ser "Tolerância de devolução". */
   atrasoTitulo: 'Atraso na devolução',
   atrasoApoio: (dataSaida: string, minutos: number) => `Devolvido em ${dataSaida} (tolerância de ${minutos} min)`,

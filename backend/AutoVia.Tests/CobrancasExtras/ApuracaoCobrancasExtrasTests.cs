@@ -5,6 +5,9 @@ using AutoVia.Communication.ViewObjects.CobrancasExtras;
 using AutoVia.Communication.ViewObjects.Pagamento;
 using AutoVia.Core.Entities.PgSql;
 using AutoVia.Core.Profiles;
+using AutoVia.Core.Regras;
+using AutoVia.Core.ServicesInterface;
+using AutoVia.Communication.ViewObjects.Contratos;
 using AutoVia.Helpers;
 using AutoVia.Infrastructure.Services;
 using AutoVia.Tests.Fakes;
@@ -25,6 +28,7 @@ public sealed class ApuracaoCobrancasExtrasTests
     private readonly ConfiguracoesCobrancasExtrasService _configService;
     private readonly Locacao _locacao;
     private readonly ConfiguracaoCobrancaExtra _config;
+    private readonly FakeContratoLocacaoRepository _contratos = new FakeContratoLocacaoRepository(() => 1);
     private readonly FakePagamentoService _pagamentos = new FakePagamentoService();
     public ApuracaoCobrancasExtrasTests()
     {
@@ -36,6 +40,7 @@ public sealed class ApuracaoCobrancasExtrasTests
         _locacao.Vistorias.Add(new Vistoria { IdVistoria = 1, IdLocacao = 10, Tipo = TipoVistoria.ENTRADA, DataHora = Inicio, KmRegistrado = 100, NivelCombustivel = 1m });
         _locacao.Vistorias.Add(new Vistoria { IdVistoria = 2, IdLocacao = 10, Tipo = TipoVistoria.SAIDA, DataHora = Inicio.Date.AddDays(1).AddHours(10), KmRegistrado = 200, NivelCombustivel = 0.5m, ComparacaoRealizada = true });
         _repository.Locacoes.Add(_locacao);
+        _contratos.Locacoes.Add(_locacao);
         _config = new ConfiguracaoCobrancaExtra
         {
             IdConfiguracao = 1, IdCategoria = 1, IdEmpresa = 1, Versao = 1, Categoria = new Categoria { IdCategoria = 1, Nome = "Compacto" },
@@ -48,7 +53,7 @@ public sealed class ApuracaoCobrancasExtrasTests
         MapperConfiguration configuracao = new MapperConfiguration(cfg => cfg.AddProfile<CobrancasExtrasProfile>(), NullLoggerFactory.Instance);
         CobrancasExtrasService calculadora = new CobrancasExtrasService(_locacoes, new FakeVistoriaRepository(), new FakeVistoriaSaidaRepository(), _log);
         FakeRelogio relogio = new FakeRelogio(Inicio.AddDays(1).AddHours(5));
-        _service = new ApuracaoCobrancasExtrasService(_repository, _locacoes, calculadora, _contexto, relogio, configuracao.CreateMapper(), _log, _pagamentos);
+        _service = new ApuracaoCobrancasExtrasService(_repository, _locacoes, calculadora, _contexto, relogio, configuracao.CreateMapper(), _log, _pagamentos, _contratos);
         FakeCategoriaRepository categorias = new FakeCategoriaRepository(); categorias.Adicionar(_config.Categoria);
         _configService = new ConfiguracoesCobrancasExtrasService(_repository, categorias, _contexto, relogio, configuracao.CreateMapper(), _log);
     }
@@ -226,5 +231,184 @@ public sealed class ApuracaoCobrancasExtrasTests
         await _configService.DesativarAsync(1); Assert.NotNull(_config.DisabledAt); Assert.Single(_repository.Configuracoes);
         ReturnConfiguracaoCobrancaExtraVO nova = await _configService.InserirAsync(Valores());
         Assert.Equal(1, nova.Versao); Assert.Equal(2, _repository.Configuracoes.Count);
+    }
+
+    private ContratoLocacao AssinarTabela(int versaoDocumento = 2)
+    {
+        ContratoDocumentoVO documento = RegrasContratoLocacao.MontarDocumento(new Empresa(), _locacao, new Cliente(),
+            _locacao.Veiculo, _locacao.Vistorias[0], _config);
+        documento.VersaoDocumento = versaoDocumento;
+        if (versaoDocumento == 1) documento.TabelaCobrancas!.IdConfiguracao = null;
+        string json = JsonSerializer.Serialize(documento, ConstantsValues.ContratoOpcoesJson);
+        ContratoLocacao contrato = new ContratoLocacao
+        {
+            IdContratoLocacao = 42, IdLocacao = 10, DocumentoJson = json, HashSha256 = RegrasContratoLocacao.CalcularHashSha256(json)
+        };
+        _contratos.Contratos.Add(contrato);
+        return contrato;
+    }
+
+    [Fact]
+    public async Task ContratoV2PreservaTodasTarifasEVersaoAposAlteracaoEDesativacaoEmTodosCaminhos()
+    {
+        ContratoLocacao contrato = AssinarTabela();
+        string original = contrato.DocumentoJson;
+        _config.ValorKmExcedente = 99m; _config.ValorTanqueCompleto = 999m; _config.ValorUnidadeAtraso = 999m;
+        _config.FranquiaKm = 999; _config.ToleranciaAtrasoMinutos = 999; _config.Versao = 2; _config.Disable();
+        ReturnSimulacaoCobrancasExtrasVO simulacao = await _service.SimularAsync(10);
+        Assert.Equal(230m, simulacao.Total);
+        Assert.Equal(2m, simulacao.Configuracao.ValorKmExcedente);
+        Assert.Equal(1, simulacao.Configuracao.Versao);
+        TotaisContextoApuracaoRegistro contexto = await _service.TotaisDoContextoAsync(10);
+        Assert.Equal(simulacao.Total, contexto.TotalExtras);
+        Assert.Equal(1, contexto.IdConfiguracao); Assert.Equal(1, contexto.VersaoEsperada);
+        PreValidacaoEncerramentoRegistro pre = await _service.TotalParaEncerramentoAsync(10, 1, 1);
+        Assert.Equal(simulacao.Total, pre.Total);
+        ResultadoRegistroApuracaoVO gravada = await _service.RegistrarAsync(10, Pedido());
+        Assert.Equal(simulacao.Total, gravada.Apuracao.Total);
+        Assert.Equal(original, contrato.DocumentoJson);
+        using JsonDocument snapshot = JsonDocument.Parse(_repository.Apuracoes[0].SnapshotJson);
+        Assert.Equal(ConstantsMessage.OrigemCobrancasContrato, snapshot.RootElement.GetProperty("Origem").GetString());
+        Assert.Equal(42, snapshot.RootElement.GetProperty("IdContratoLocacao").GetInt32());
+        Assert.Equal(contrato.HashSha256, snapshot.RootElement.GetProperty("HashSha256").GetString());
+    }
+
+    [Fact]
+    public async Task LegadoUnicoExatoIncluiDesativadaERecusaAmbiguidadeOuDivergencia()
+    {
+        AssinarTabela(1); _config.Disable();
+        Assert.Equal(230m, (await _service.SimularAsync(10)).Total);
+        ConfiguracaoCobrancaExtra duplicada = JsonSerializer.Deserialize<ConfiguracaoCobrancaExtra>(JsonSerializer.Serialize(_config))!;
+        duplicada.IdConfiguracao = 2; _repository.Configuracoes.Add(duplicada);
+        await ConferirRecusaTabelaEmTodosCaminhosAsync();
+        _repository.Configuracoes.Clear(); _repository.Configuracoes.Add(_config);
+        _config.ValorKmExcedente = 99m;
+        await ConferirRecusaTabelaEmTodosCaminhosAsync();
+    }
+
+    [Theory]
+    [InlineData("tabelaCobrancas")]
+    [InlineData("franquiaKm")]
+    [InlineData("valorKmExcedenteStr")]
+    [InlineData("idConfiguracao")]
+    [InlineData("baseFranquia")]
+    public async Task TabelaAusenteOuCampoObrigatorioAusenteRecusaSemFallback(string campo)
+    {
+        ContratoLocacao contrato = AssinarTabela();
+        JsonObject documento = JsonNode.Parse(contrato.DocumentoJson)!.AsObject();
+        if (campo == "tabelaCobrancas") documento.Remove(campo);
+        else documento["tabelaCobrancas"]!.AsObject().Remove(campo);
+        contrato.DocumentoJson = documento.ToJsonString();
+        await ConferirRecusaTabelaEmTodosCaminhosAsync();
+    }
+
+    [Theory]
+    [InlineData("R$ 1.234,567")]
+    [InlineData("1,50")]
+    [InlineData("R$ 1,5")]
+    [InlineData("R$ 0,00")]
+    [InlineData("R$ 100.000.000,00")]
+    public async Task TarifaInvalidaNaoInventaPreco(string tarifa)
+    {
+        ContratoLocacao contrato = AssinarTabela();
+        JsonObject documento = JsonNode.Parse(contrato.DocumentoJson)!.AsObject();
+        documento["tabelaCobrancas"]!["valorKmExcedenteStr"] = tarifa;
+        contrato.DocumentoJson = documento.ToJsonString();
+        await ConferirRecusaTabelaEmTodosCaminhosAsync();
+    }
+
+    private async Task ConferirRecusaTabelaEmTodosCaminhosAsync()
+    {
+        BusinessException erro = await Assert.ThrowsAsync<BusinessException>(() => _service.SimularAsync(10));
+        Assert.Equal(ConstantsMessage.ErroTabelaCobrancasContrato, erro.Message);
+        await Assert.ThrowsAsync<BusinessException>(() => _service.TotalParaEncerramentoAsync(10, 1, 1));
+        await Assert.ThrowsAsync<BusinessException>(() => _service.RegistrarAsync(10, Pedido()));
+        TotaisContextoApuracaoRegistro contexto = await _service.TotaisDoContextoAsync(10);
+        Assert.Null(contexto.TotalExtras); Assert.Null(contexto.IdConfiguracao); Assert.Null(contexto.VersaoEsperada);
+        Assert.Empty(_repository.Apuracoes); Assert.Equal(0, _pagamentos.Chamadas);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ApuracaoGravadaInclusiveZeroVenceContratoInvalidoESemConfiguracao(bool zero)
+    {
+        if (zero) { _config.FranquiaKm = 1000; _config.ToleranciaAtrasoMinutos = 999; _locacao.Vistorias[1].NivelCombustivel = 1m; }
+        ResultadoRegistroApuracaoVO primeira = await _service.RegistrarAsync(10, Pedido());
+        string snapshotOriginal = _repository.Apuracoes[0].SnapshotJson;
+        ContratoLocacao contrato = AssinarTabela(); contrato.DocumentoJson = "{}";
+        _repository.Configuracoes.Clear(); _locacao.Vistorias.Clear();
+        Assert.Equal(primeira.Apuracao.Total, (await _service.SimularAsync(10)).Total);
+        TotaisContextoApuracaoRegistro contexto = await _service.TotaisDoContextoAsync(10);
+        Assert.Equal(primeira.Apuracao.Total, contexto.TotalExtras); Assert.Equal(1, contexto.IdConfiguracao);
+        Assert.Equal(primeira.Apuracao.Total, (await _service.TotalParaEncerramentoAsync(10, 99, 99)).Total);
+        Assert.False((await _service.RegistrarAsync(10, Pedido())).Criada);
+        Assert.Equal(snapshotOriginal, _repository.Apuracoes[0].SnapshotJson);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task ContratoV2ReferenciaInexistenteOuForaDoEscopoRecusaSemFallback(int caso)
+    {
+        ContratoLocacao contrato = AssinarTabela();
+        if (caso == 0)
+        {
+            JsonObject documento = JsonNode.Parse(contrato.DocumentoJson)!.AsObject();
+            documento["tabelaCobrancas"]!["idConfiguracao"] = 999;
+            contrato.DocumentoJson = documento.ToJsonString();
+        }
+        else if (caso == 1) _config.IdEmpresa = 2;
+        else _config.IdCategoria = 2;
+
+        await ConferirRecusaTabelaEmTodosCaminhosAsync();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ContratoVersaoNaoSuportadaOuTipoJsonIncorretoRecusaSemFallback(bool tipoIncorreto)
+    {
+        ContratoLocacao contrato = AssinarTabela();
+        JsonObject documento = JsonNode.Parse(contrato.DocumentoJson)!.AsObject();
+        if (tipoIncorreto) documento["tabelaCobrancas"]!["franquiaKm"] = "50";
+        else documento["versaoDocumento"] = 99;
+        contrato.DocumentoJson = documento.ToJsonString();
+
+        await ConferirRecusaTabelaEmTodosCaminhosAsync();
+    }
+
+    [Fact]
+    public async Task JsonReordenadoComoJsonbUsaTarifaAssinadaSemRevalidarHashTextualNemRegravarDocumento()
+    {
+        ContratoLocacao contrato = AssinarTabela();
+        string hashAssinado = contrato.HashSha256;
+        JsonObject documento = JsonNode.Parse(contrato.DocumentoJson)!.AsObject();
+        JsonObject tabelaReordenada = new JsonObject();
+        foreach (KeyValuePair<string, JsonNode?> campo in documento["tabelaCobrancas"]!.AsObject().Reverse())
+            tabelaReordenada.Add(campo.Key, campo.Value?.DeepClone());
+        documento["tabelaCobrancas"] = tabelaReordenada;
+        JsonObject documentoReordenado = new JsonObject();
+        foreach (KeyValuePair<string, JsonNode?> campo in documento.Reverse())
+            documentoReordenado.Add(campo.Key, campo.Value?.DeepClone());
+        string jsonbRecebido = documentoReordenado.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
+        Assert.NotEqual(hashAssinado, RegrasContratoLocacao.CalcularHashSha256(jsonbRecebido));
+        contrato.DocumentoJson = jsonbRecebido;
+        _config.ValorKmExcedente = 99m; _config.Versao = 2; _config.Disable();
+
+        ContratoLocacaoService contratos = new ContratoLocacaoService(_contratos, new FakeVistoriaRepository(), _repository,
+            new FakeRelogio(Inicio.AddDays(1)), _log);
+        ReturnContratoLocacaoVO assinado = await contratos.ObterAsync(10);
+        Assert.Equal(hashAssinado, assinado.HashSha256);
+        Assert.Null(assinado.HashDocumentoPendenteSha256);
+        Assert.Equal(230m, (await _service.SimularAsync(10)).Total);
+        Assert.Equal(230m, (await _service.TotaisDoContextoAsync(10)).TotalExtras);
+        Assert.Equal(230m, (await _service.TotalParaEncerramentoAsync(10, 1, 1)).Total);
+        Assert.Equal(230m, (await _service.RegistrarAsync(10, Pedido())).Apuracao.Total);
+        Assert.Equal(jsonbRecebido, contrato.DocumentoJson);
+        Assert.Equal(hashAssinado, contrato.HashSha256);
+        using JsonDocument apuracao = JsonDocument.Parse(_repository.Apuracoes[0].SnapshotJson);
+        Assert.Equal(hashAssinado, apuracao.RootElement.GetProperty("HashSha256").GetString());
     }
 }

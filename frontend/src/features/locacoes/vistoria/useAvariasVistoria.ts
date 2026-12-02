@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { enviarFotoAvaria, listarAvarias, listarAvariasPaginadas, registrarAvaria } from '@/api/avarias';
 import { buscarVeiculo } from '@/api/veiculos';
 import { obterMensagemErro } from '@/lib/erros';
+import { MENSAGEM_AVARIA_REGISTRO_NAO_CONFIRMADO } from '@/lib/mensagensVistoriaAvarias';
 import { prepararFotoParaEnvio, criarAmbienteReducaoDoNavegador, detectarSuporteReducao, memorizarSuporteReducao } from '@/lib/reducaoFotoVeiculo';
 import { lerCabecalhoDoArquivo } from '@/lib/cabecalhoFoto';
 import { ErroApi, type Pagina } from '@/types/api';
@@ -12,6 +13,7 @@ import { marcarAguardandoComoErro, tirarMarcadores, type ItemAvariaLocal } from 
 import {
   desfechoFalhaDoEnvio,
   localizarAvariaDoEnvio,
+  localizarAvariaUnicaDo502,
   passoDoEnvio,
   STATUS_RECUSA_DO_POST,
   STATUS_SEM_REPETICAO_DO_POST,
@@ -88,27 +90,6 @@ async function prepararFoto(arquivo: File): Promise<File> {
   const suporte = await obterSuporteReducao();
   const preparada = await prepararFotoParaEnvio(arquivo, cabecalho, suporte, criarAmbienteReducaoDoNavegador());
   return preparada.arquivo;
-}
-
-/**
- * Procura, na lista, a avaria que acabou de ser gravada sem foto: mesma descrição, gravidade e ângulo, sem arquivo.
- * Pega a de maior id. Sem achar (ou sem lista), devolve nulo e o item volta a "erro".
- */
-export async function localizarAvariaSemFoto(
-  idVistoria: number,
-  dados: DadosNovaAvaria,
-): Promise<number | null> {
-  try {
-    const lista = await listarAvarias(idVistoria);
-    const candidatas = lista.filter(
-      (avaria) =>
-        avaria.foto === null && avaria.descricao === dados.descricao && avaria.gravidade === dados.gravidade && avaria.angulo === dados.angulo,
-    );
-    if (candidatas.length === 0) return null;
-    return Math.max(...candidatas.map((avaria) => avaria.idAvaria));
-  } catch {
-    return null;
-  }
 }
 
 /** Lista da vistoria, ou nulo quando a leitura falha (a recuperação do envio então não roda; nada é repetido às cegas). */
@@ -199,13 +180,25 @@ export function useEnvioAvarias(): EnvioAvarias {
         return false;
       }
       if (desfecho.tipo === 'sem_id_no_502') {
-        // 502 sem idAvaria no corpo: procura a avaria sem foto na lista antes de qualquer nova tentativa do POST.
-        const idAvaria = await localizarAvariaSemFoto(idVistoria, item.dados);
-        if (idAvaria !== null) {
-          atualizar(item.chave, { situacao: 'foto_pendente', idAvaria });
+        // Só um registro novo com todos os dados iguais confirma o POST. Nunca selecionar uma avaria antiga.
+        const depois = idsAntesDoPost === null ? null : await listaOuNula(idVistoria);
+        const gravada = localizarAvariaUnicaDo502(idsAntesDoPost, depois, item.dados);
+        if (gravada !== null) {
+          if (gravada.foto !== null) {
+            remover([item]);
+            await queryClient.invalidateQueries({ queryKey: chaveAvarias(idVistoria) });
+            return true;
+          }
+          atualizar(item.chave, { situacao: 'foto_pendente', idAvaria: gravada.idAvaria });
           await queryClient.invalidateQueries({ queryKey: chaveAvarias(idVistoria) });
           return false;
         }
+        atualizar(item.chave, {
+          situacao: 'erro',
+          mensagemErro: MENSAGEM_AVARIA_REGISTRO_NAO_CONFIRMADO,
+          semRepeticao: true,
+        });
+        return false;
       }
       if (item.idAvaria === null && erro instanceof ErroApi && erro.status === 0 && idsAntesDoPost !== null) {
         // Sem resposta (tempo esgotado ou queda): o POST pode ter gravado. Se a lista mostra a avaria nova, ela conta como gravada.
@@ -265,7 +258,7 @@ export function useEnvioAvarias(): EnvioAvarias {
       );
     },
     async enviarPendentes(idVistoria) {
-      const pendentes = locais.filter((item) => situacoesPendentes.includes(item.situacao));
+      const pendentes = locais.filter((item) => !item.semRepeticao && situacoesPendentes.includes(item.situacao));
       if (pendentes.length === 0) return;
       setEnviando(true);
       setProgresso({ enviadas: 0, total: pendentes.length });
@@ -278,7 +271,7 @@ export function useEnvioAvarias(): EnvioAvarias {
     },
     async tentarDeNovo(idVistoria, chave) {
       const item = locais.find((candidato) => candidato.chave === chave);
-      if (!item || enviando) return;
+      if (!item || item.semRepeticao || enviando) return;
       setEnviando(true);
       setProgresso(null);
       await enviarUm(idVistoria, item);

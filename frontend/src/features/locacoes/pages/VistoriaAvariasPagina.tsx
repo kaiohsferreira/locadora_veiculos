@@ -71,6 +71,20 @@ function marcadorDaLinha(linha: LinhaAvaria): MarcadorDiagrama {
 export default function VistoriaAvariasPagina() {
   const { locacaoId } = useParams<'locacaoId'>();
   const id = lerIdLocacao(locacaoId);
+  // A mudança de locação descarta juntos formulário, fotos, marcações, envio e refs da anterior.
+  return <ConteudoVistoriaAvarias key={id} id={id} />;
+}
+
+interface ConteudoVistoriaAvariasProps {
+  id: number | null;
+}
+
+function ConteudoVistoriaAvarias({ id }: ConteudoVistoriaAvariasProps) {
+  const montada = useRef(false);
+  useEffect(() => {
+    montada.current = true;
+    return () => { montada.current = false; };
+  }, []);
   const consulta = useVistoriaEntrada(id);
   const usuario = useAutenticacao().usuario;
   const { cargo } = usePermissoes();
@@ -130,6 +144,7 @@ export default function VistoriaAvariasPagina() {
 
   /** Chamado pelo formulário depois de a vistoria ser gravada: envia cada avaria local com a sua foto. */
   async function aoRegistrarVistoria(idRegistrado: number): Promise<void> {
+    if (!montada.current) return;
     await envio.enviarPendentes(idRegistrado);
   }
 
@@ -138,8 +153,9 @@ export default function VistoriaAvariasPagina() {
    * "Tentar de novo" e o aviso de envio parcial. Nada é enviado sem o clique do usuário.
    */
   async function aoRegistroRecusado(): Promise<void> {
+    if (!montada.current) return;
     const atual = await consulta.refetch();
-    if (atual.data?.vistoria) envio.marcarNaoEnviadas();
+    if (montada.current && atual.data?.vistoria) envio.marcarNaoEnviadas();
   }
 
   async function aoTentarDeNovo(chave: number): Promise<void> {
@@ -151,8 +167,10 @@ export default function VistoriaAvariasPagina() {
     if (idVistoria === null) return;
     try {
       await envio.substituirFotoGravada(idVistoria, idAvaria, arquivo);
+      if (!montada.current) return;
       aviso.sucesso(MENSAGEM_FOTOS_ENVIADA);
     } catch (erro: unknown) {
+      if (!montada.current) return;
       // 502 do PUT: a avaria continua gravada e falta a foto. O texto aprovado diz isso; o do servidor não aparece.
       const falhaDaFoto = erro instanceof ErroApi && erro.status === 502;
       aviso.erro(falhaDaFoto ? MENSAGEM_AVARIA_FOTO_PENDENTE : obterMensagemErro(erro));

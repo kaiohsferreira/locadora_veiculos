@@ -58,6 +58,8 @@ export interface ContratoVistoriaEntrada {
 
 /** Configuração de cobranças da categoria usada no contrato (RN-12). Nula quando a categoria não tem configuração. */
 export interface ContratoTabelaCobrancas {
+  /** Referência da configuração no documento v2; ausente nos contratos legados. */
+  idConfiguracao?: number | null;
   versaoConfiguracao: number;
   franquiaKm: number;
   /** TOTAL (franquia no total da locação) ou POR_DIARIA. */
@@ -105,12 +107,15 @@ export interface ContratoLocacao {
   idLocacao: number;
   situacao: SituacaoContrato;
   hashSha256: string | null;
+  /** Hash da minuta exibida; nulo no contrato já assinado. */
+  hashDocumentoPendenteSha256: string | null;
   documento: ContratoDocumento;
   assinatura: ContratoAssinatura | null;
 }
 
 /** Corpo do POST de assinatura (AssinarContratoLocacaoVO). Nenhum valor de documento, data ou id sai daqui. */
 export interface AssinarContratoLocacao {
+  hashDocumentoEsperadoSha256: string;
   nomeAssinante: string;
   aceiteCondicoesGerais: boolean;
   /** Nulo quando a cláusula de política de combustível não consta do documento (O-6). */

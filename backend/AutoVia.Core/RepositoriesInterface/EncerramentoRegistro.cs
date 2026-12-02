@@ -86,7 +86,7 @@ namespace AutoVia.Core.RepositoriesInterface
         /// <summary>Id da DIARIA lancada nesta gravacao; nulo quando nao lancou.</summary>
         public int? IdPagamentoDiaria { get; set; }
 
-        /// <summary>Id da cobranca extra que faltava, quando foi lancada nesta gravacao.</summary>
+        /// <summary>Id da cobranca extra que faltava, criada ou reutilizada na reconciliacao sob trava.</summary>
         public int? IdPagamentoCobrancaFaltante { get; set; }
     }
 }
