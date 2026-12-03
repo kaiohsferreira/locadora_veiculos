@@ -18,5 +18,8 @@ namespace AutoVia.Core.ServicesInterface
 
         /// <summary>Desativa (ativo = false) ou reativa (ativo = true) a locadora. Lanca BusinessException para a operadora.</summary>
         Task AlterarSituacaoAsync(int idEmpresa, SituacaoLocadoraVO situacaoVO);
+
+        /// <summary>Opcoes de locadora para o filtro das telas de alugueis e vendas, com o teto e o aviso de corte.</summary>
+        Task<ReturnPlataformaLocadoraOpcoesVO> ListarOpcoesAsync();
     }
 }

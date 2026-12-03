@@ -51,6 +51,25 @@ describe('menu do back office: grupo Plataforma', () => {
     expect(html).toContain('aria-label="Administração"');
   });
 
+  it('"Vendas das locadoras" aparece depois de "Aluguéis das locadoras", só para o ADMINISTRADOR da operadora', () => {
+    const html = renderizarMenu({ nome: 'Dono', perfil: 'funcionario', cargo: 'ADMINISTRADOR', empresaOperadora: true });
+
+    expect(html).toContain(`href="${CAMINHOS.plataformaVendas}"`);
+    expect(html.indexOf('>Aluguéis das locadoras<')).toBeGreaterThan(-1);
+    expect(html.indexOf('>Vendas das locadoras<')).toBeGreaterThan(html.indexOf('>Aluguéis das locadoras<'));
+
+    const locadora = renderizarMenu({ nome: 'Marina', perfil: 'funcionario', cargo: 'ADMINISTRADOR', empresaOperadora: false });
+    expect(locadora).not.toContain(`href="${CAMINHOS.plataformaVendas}"`);
+  });
+
+  it('"Visão da plataforma" é o primeiro item do grupo, antes de Categorias, e leva à visão', () => {
+    const html = renderizarMenu({ nome: 'Dono', perfil: 'funcionario', cargo: 'ADMINISTRADOR', empresaOperadora: true });
+
+    expect(html).toContain(`href="${CAMINHOS.plataformaVisaoGeral}"`);
+    expect(html.indexOf('>Visão da plataforma<')).toBeGreaterThan(-1);
+    expect(html.indexOf('>Visão da plataforma<')).toBeLessThan(html.indexOf('>Categorias<'));
+  });
+
   it('não aparece para funcionário da operadora que não é ADMINISTRADOR', () => {
     const html = renderizarMenu({ nome: 'Equipe', perfil: 'funcionario', cargo: 'GESTOR_FROTA', empresaOperadora: true });
 

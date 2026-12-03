@@ -8,6 +8,8 @@ import { ExigirDadosEmpresa } from '@/features/locadoras/cadastro/ExigirDadosEmp
 import { ProvedorCadastroLocadora } from '@/features/locadoras/cadastro/ProvedorCadastroLocadora';
 import { ProvedorFiltrosFrota } from '@/features/frota/listagem/ProvedorFiltrosFrota';
 import LayoutUsuariosPlataforma from '@/features/plataforma/usuarios/pages/LayoutUsuariosPlataforma';
+import LayoutAlugueisPlataforma from '@/features/plataforma/alugueis/pages/LayoutAlugueisPlataforma';
+import LayoutVendasPlataforma from '@/features/plataforma/vendas/pages/LayoutVendasPlataforma';
 import { CARGOS_OPERAR_MANUTENCAO } from '@/features/manutencao/permissoes';
 import { CARGOS_VER_PAINEL_FINANCEIRO } from '@/features/financeiro/permissoes';
 import { CARGOS_VER_VENDAS } from '@/features/vendas/permissoes';
@@ -24,6 +26,7 @@ import {
   CadastroVeiculoPagina,
   CatalogoSeminovosPagina,
   CategoriasPlataformaPagina,
+  VisaoGeralPlataformaPagina,
   CheckoutDevolucaoPagina,
   CadastroLocadoraConfirmacaoPagina,
   CadastroLocadoraEmpresaPagina,
@@ -42,7 +45,11 @@ import {
   ListagemFrotaPagina,
   ClientesPlataformaPagina,
   FuncionariosPlataformaPagina,
+  LocacoesPlataformaPagina,
+  PropostasPlataformaPagina,
+  VendasPlataformaPagina,
   LocadorasPlataformaPagina,
+  ReservasPlataformaPagina,
   ManutencaoFrotaPagina,
   MinhasLocacoesPagina,
   MinhasReservasPagina,
@@ -235,6 +242,7 @@ export const rotas: RouteObject[] = [
             element: <RotaPlataforma />,
             children: [
               { path: CAMINHOS.plataforma, element: <Navigate to={CAMINHOS.plataformaCategorias} replace /> },
+              { path: CAMINHOS.plataformaVisaoGeral, element: <VisaoGeralPlataformaPagina /> },
               { path: CAMINHOS.plataformaCategorias, element: <CategoriasPlataformaPagina /> },
               { path: CAMINHOS.plataformaLocadoras, element: <LocadorasPlataformaPagina /> },
               { path: CAMINHOS.plataformaUsuarios, element: <Navigate to={CAMINHOS.plataformaUsuariosFuncionarios} replace /> },
@@ -244,6 +252,24 @@ export const rotas: RouteObject[] = [
                 children: [
                   { path: CAMINHOS.plataformaUsuariosFuncionarios, element: <FuncionariosPlataformaPagina /> },
                   { path: CAMINHOS.plataformaUsuariosClientes, element: <ClientesPlataformaPagina /> },
+                ],
+              },
+              { path: CAMINHOS.plataformaAlugueis, element: <Navigate to={CAMINHOS.plataformaAlugueisReservas} replace /> },
+              {
+                // Rota pai sem caminho: as abas de aluguéis ficam no layout; a página troca dentro dele.
+                element: <LayoutAlugueisPlataforma />,
+                children: [
+                  { path: CAMINHOS.plataformaAlugueisReservas, element: <ReservasPlataformaPagina /> },
+                  { path: CAMINHOS.plataformaAlugueisLocacoes, element: <LocacoesPlataformaPagina /> },
+                ],
+              },
+              { path: CAMINHOS.plataformaVendas, element: <Navigate to={CAMINHOS.plataformaVendasSeminovos} replace /> },
+              {
+                // Rota pai sem caminho: as abas de vendas ficam no layout; a página troca dentro dele.
+                element: <LayoutVendasPlataforma />,
+                children: [
+                  { path: CAMINHOS.plataformaVendasSeminovos, element: <VendasPlataformaPagina /> },
+                  { path: CAMINHOS.plataformaVendasPropostas, element: <PropostasPlataformaPagina /> },
                 ],
               },
             ],

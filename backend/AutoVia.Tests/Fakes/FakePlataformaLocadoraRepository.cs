@@ -133,6 +133,25 @@ namespace AutoVia.Tests.Fakes
             return Task.FromResult(Recortar(Reservas, idsEmpresas));
         }
 
+        public Task<List<PlataformaLocadoraOpcaoLinha>> ListarOpcoesAsync(int quantidade)
+        {
+            List<PlataformaLocadoraOpcaoLinha> linhas = Filtrar(null, null, SituacaoLocadoraFiltro.TODAS)
+                .OrderBy(empresa => empresa.NomeFantasia)
+                .ThenBy(empresa => empresa.IdEmpresa)
+                .Take(quantidade)
+                .Select(empresa => new PlataformaLocadoraOpcaoLinha
+                {
+                    IdLocadora = empresa.IdEmpresa,
+                    NomeFantasia = empresa.NomeFantasia,
+                    Cidade = empresa.Cidade,
+                    Uf = empresa.Uf,
+                    Ativo = empresa.Ativo
+                })
+                .ToList();
+
+            return Task.FromResult(linhas);
+        }
+
         /// <summary>Locadoras da lista: sem operadora e sem exclusao logica, com a busca e a situacao aplicadas.</summary>
         private IEnumerable<Empresa> Filtrar(string? textoBusca, string? digitosCnpj, SituacaoLocadoraFiltro situacao)
         {

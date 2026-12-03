@@ -6,6 +6,7 @@ import { CARGOS_CONTRATO_LOCACAO } from '@/features/locacoes/contrato/permissoes
 import { CAMINHOS } from './caminhos';
 import { rotas } from './rotas';
 import { CadastroVeiculoPagina, EntradaRetiradaPagina, PainelReservasPagina } from './paginas';
+import { RotaPlataforma } from './RotaPlataforma';
 
 // A árvore de rotas é lida como ela é montada no app. O roteador do navegador não existe no ambiente de teste (sem DOM),
 // então é trocado por um dublê; a API também não é chamada (a camada HTTP usa `window` ao ser importada).
@@ -141,5 +142,58 @@ describe('rotas de novo veículo e de edição em rotas.tsx (lote 4: edição em
   it('a rota de edição existe e abre CadastroVeiculoPagina (sem isto, apagar a rota também deixaria o teste acima verde)', () => {
     const elemento = elementoDaRota(CAMINHOS.frotaEditarVeiculo, rotas);
     expect(isValidElement(elemento) ? elemento.type : null).toBe(CadastroVeiculoPagina);
+  });
+});
+
+describe('raízes da área da plataforma em rotas.tsx: a raiz abre a primeira aba de cada área', () => {
+  it('a raiz da plataforma redireciona para Categorias (a primeira tela da área)', () => {
+    const elemento = elementoDaRota(CAMINHOS.plataforma, rotas);
+    expect(isValidElement(elemento) ? elemento.type : null).toBe(Navigate);
+    expect(isValidElement(elemento) ? (elemento.props as { to?: string }).to : null).toBe(CAMINHOS.plataformaCategorias);
+  });
+
+  it('a raiz de vendas redireciona para Seminovos (a primeira aba de vendas)', () => {
+    const elemento = elementoDaRota(CAMINHOS.plataformaVendas, rotas);
+    expect(isValidElement(elemento) ? elemento.type : null).toBe(Navigate);
+    expect(isValidElement(elemento) ? (elemento.props as { to?: string }).to : null).toBe(CAMINHOS.plataformaVendasSeminovos);
+  });
+});
+
+/** Todas as rotas com caminho, com a cadeia de ancestrais (a própria rota é o último item da cadeia). */
+function rotasComAncestrais(
+  arvore: readonly RouteObject[],
+  ancestrais: readonly RouteObject[] = [],
+): Array<{ caminho: string; cadeia: readonly RouteObject[] }> {
+  const achadas: Array<{ caminho: string; cadeia: readonly RouteObject[] }> = [];
+  for (const rota of arvore) {
+    const cadeia = [...ancestrais, rota];
+    if (typeof rota.path === 'string') achadas.push({ caminho: rota.path, cadeia });
+    if (rota.children !== undefined) achadas.push(...rotasComAncestrais(rota.children, cadeia));
+  }
+  return achadas;
+}
+
+/** A cadeia passa pela guarda RotaPlataforma (o elemento da rota é a própria guarda). */
+function estaDentroDaGuardaDaPlataforma(cadeia: readonly RouteObject[]): boolean {
+  return cadeia.some((rota) => isValidElement(rota.element) && rota.element.type === RotaPlataforma);
+}
+
+describe('rotas da plataforma em rotas.tsx: toda rota da área fica dentro da guarda RotaPlataforma', () => {
+  it('nenhum caminho que começa por CAMINHOS.plataforma fica fora da guarda, e toda chave plataforma* de CAMINHOS está na árvore dentro da guarda', () => {
+    const daArea = rotasComAncestrais(rotas).filter(({ caminho }) => caminho.startsWith(CAMINHOS.plataforma));
+    const foraDaGuarda = daArea.filter(({ cadeia }) => !estaDentroDaGuardaDaPlataforma(cadeia)).map(({ caminho }) => caminho);
+    const caminhosDaArea = daArea.map(({ caminho }) => caminho);
+
+    expect(foraDaGuarda).toEqual([]);
+
+    // A lista vem de CAMINHOS: chave nova esquecida na árvore (ou fora da guarda) faz este teste falhar.
+    const caminhosPorChave = CAMINHOS as Record<string, string>;
+    const chavesDaArea = Object.keys(CAMINHOS).filter((chave) => chave.startsWith('plataforma'));
+    expect(chavesDaArea.length).toBeGreaterThan(0);
+    for (const chave of chavesDaArea) {
+      const caminho = caminhosPorChave[chave];
+      expect(caminhosDaArea, chave).toContain(caminho);
+      expect(foraDaGuarda, chave).not.toContain(caminho);
+    }
   });
 });

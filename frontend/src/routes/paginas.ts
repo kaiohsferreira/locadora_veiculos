@@ -51,7 +51,12 @@ export const GestaoSegurosPagina = lazy(() => import('@/features/seguros/pages/G
 export const DetalheSinistroPagina = lazy(() => import('@/features/seguros/pages/DetalheSinistroPagina'));
 
 // Plataforma (administrador geral, parte 1: categorias) ----------------------------
+export const VisaoGeralPlataformaPagina = lazy(() => import('@/features/plataforma/visao-geral/VisaoGeralPlataformaPagina'));
 export const CategoriasPlataformaPagina = lazy(() => import('@/features/plataforma/categorias/pages/CategoriasPlataformaPagina'));
 export const LocadorasPlataformaPagina = lazy(() => import('@/features/plataforma/locadoras/pages/LocadorasPlataformaPagina'));
 export const FuncionariosPlataformaPagina = lazy(() => import('@/features/plataforma/usuarios/pages/FuncionariosPlataformaPagina'));
 export const ClientesPlataformaPagina = lazy(() => import('@/features/plataforma/usuarios/pages/ClientesPlataformaPagina'));
+export const ReservasPlataformaPagina = lazy(() => import('@/features/plataforma/alugueis/pages/ReservasPlataformaPagina'));
+export const LocacoesPlataformaPagina = lazy(() => import('@/features/plataforma/alugueis/pages/LocacoesPlataformaPagina'));
+export const VendasPlataformaPagina = lazy(() => import('@/features/plataforma/vendas/pages/VendasPlataformaPagina'));
+export const PropostasPlataformaPagina = lazy(() => import('@/features/plataforma/vendas/pages/PropostasPlataformaPagina'));

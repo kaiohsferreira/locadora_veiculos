@@ -121,6 +121,24 @@ export function renderizarComoFuncionario(ui: ReactElement, opcoes: OpcoesRender
   return { ...resultado, cliente, caminhoAtual: () => sonda.caminho };
 }
 
+/**
+ * Observa o clique sem deixar o jsdom navegar: ouvinte na window, na fase de bolha (roda depois do React). Guarda se o
+ * clique já vinha cancelado (defaultPrevented) e só então cancela. Antes de qualquer clique a leitura é undefined; quem
+ * chama tira o ouvinte com `parar()` no afterEach.
+ */
+export function observarCliqueCancelado(): { lerCancelado: () => boolean | undefined; parar: () => void } {
+  let cancelado: boolean | undefined;
+  const ouvinte = (evento: Event): void => {
+    cancelado = evento.defaultPrevented;
+    evento.preventDefault();
+  };
+  window.addEventListener('click', ouvinte);
+  return {
+    lerCancelado: () => cancelado,
+    parar: () => window.removeEventListener('click', ouvinte),
+  };
+}
+
 afterEach(() => {
   cleanup();
   limparApiDeMentira();

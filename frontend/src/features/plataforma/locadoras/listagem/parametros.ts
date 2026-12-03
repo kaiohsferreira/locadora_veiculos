@@ -4,6 +4,7 @@ import {
   MENSAGEM_PLATAFORMA_FILTRO_TODAS,
 } from '@/lib/mensagens';
 import type { FiltroLocadorasPlataforma, SituacaoFiltroLocadora } from '@/types/plataformaLocadoras';
+import { PARAMETRO_SITUACAO, ehNumeroDoEndereco } from '@/features/plataforma/compartilhado/parametrosListagem';
 
 /** Tamanho da página da lista (o padrão do contrato). */
 export const TAMANHO_PAGINA_LOCADORAS = 20;
@@ -28,6 +29,17 @@ export const OPCOES_SITUACAO_LOCADORAS: readonly { valor: SituacaoFiltroLocadora
 ];
 
 /**
+ * Situação inicial lida do endereço (`?situacao=ATIVAS` ou `?situacao=DESATIVADAS`). Qualquer outro valor, ou a falta dele, cai
+ * em "todas", como o filtro inicial de sempre.
+ */
+export function situacaoDaUrl(valor: string | null): SituacaoFiltroLocadora {
+  return valor === 'ATIVAS' || valor === 'DESATIVADAS' ? valor : SITUACAO_INICIAL_LOCADORAS;
+}
+
+/** Nome do parâmetro da situação no endereço (o mesmo das listas de compras, `situacao`). */
+export const PARAMETRO_URL_SITUACAO = PARAMETRO_SITUACAO;
+
+/**
  * Filtro enviado à consulta: página, tamanho fixo, situação e a busca aparada (sem espaços nas pontas e até 60 caracteres).
  * Busca vazia não entra no filtro, para virar parâmetro ausente.
  */
@@ -48,10 +60,10 @@ export function temFiltroLocadoras(busca: string, situacao: SituacaoFiltroLocado
 }
 
 /**
- * Id da locadora lido da URL (`?locadora=ID`). Só inteiro positivo na forma decimal; qualquer outra coisa é ignorada e
- * nenhum dado vai para a URL além do id.
+ * Id da locadora lido da URL (`?locadora=ID`). Só inteiro de 1 a 2147483647 sem zero à esquerda, pela mesma regra das listas
+ * de compras; qualquer outra coisa é ignorada e nenhum dado vai para a URL além do id.
  */
 export function idLocadoraDaUrl(valor: string | null): number | null {
-  if (valor === null || !/^[1-9]\d{0,9}$/.test(valor)) return null;
+  if (valor === null || !ehNumeroDoEndereco(valor)) return null;
   return Number(valor);
 }

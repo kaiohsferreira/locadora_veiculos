@@ -4,10 +4,11 @@ using System.Text.RegularExpressions;
 namespace AutoVia.Tests.Persistence
 {
     /// <summary>
-    /// Guarda POR METODO dos treze repositorios cobertos (CategoriaRepository, VendaRepository, ClienteLocadoraRepository, ReservaRepository, VeiculoRepository.Disponibilidade,
-    /// VeiculoRepository.Catalogo, LocacaoRepository, LocacaoRepository.Encerramento, VeiculoRepository.Status, ClienteDocumentoRepository,
-    /// ManutencaoRepository, PagamentoRepository e PropostaCompraRepository (ClienteDocumentoRepository e LocacaoRepository.Encerramento nao tem
-    /// nenhum simbolo: a lista vazia prova isso)). Cada ocorrencia dos simbolos de bypass da lista de
+    /// Guarda POR METODO dos dezessete repositorios cobertos (um InlineData por arquivo; os metodos e a quantidade de cada simbolo
+    /// estao em OcorrenciasEsperadas). Entre eles: CategoriaRepository, VendaRepository, ReservaRepository, PagamentoRepository, as
+    /// tres bases da area da plataforma (PlataformaLocadoraRepository, PlataformaUsuarioRepository, PlataformaAluguelRepository) e
+    /// PlataformaVendaRepository (ClienteDocumentoRepository e LocacaoRepository.Encerramento nao tem
+    /// nenhum simbolo: a lista vazia prova isso). Cada ocorrencia dos simbolos de bypass da lista de
     /// IsolamentoEmpresaGuardasTests (filtro desligado, SQL bruto, busca por chave, conexao crua) e atribuida ao metodo
     /// que a contem. O teste falha se um simbolo aparecer em metodo fora da lista fechada, se um metodo listado perder
     /// o simbolo, ou se a quantidade dentro de um metodo mudar. A contagem por arquivo continua em IsolamentoEmpresaGuardasTests.
@@ -30,6 +31,9 @@ namespace AutoVia.Tests.Persistence
         private const string CaminhoCategoriaRepository = "AutoVia.Infrastructure/Repositories/CategoriaRepository.cs";
         private const string CaminhoPlataformaLocadoraRepository = "AutoVia.Infrastructure/Repositories/PlataformaLocadoraRepository.cs";
         private const string CaminhoPlataformaUsuarioRepository = "AutoVia.Infrastructure/Repositories/PlataformaUsuarioRepository.cs";
+        private const string CaminhoPlataformaAluguelRepository = "AutoVia.Infrastructure/Repositories/PlataformaAluguelRepository.cs";
+        private const string CaminhoPlataformaVendaRepository = "AutoVia.Infrastructure/Repositories/PlataformaVendaRepository.cs";
+        private const string CaminhoPlataformaVisaoGeralRepository = "AutoVia.Infrastructure/Repositories/PlataformaVisaoGeralRepository.cs";
         private const string SeparadorMetodoSimbolo = "|";
         private const string PadraoDeclaracaoDeMetodo = @"^        (public|private)\s[^=]*?\s(\w+)\(";
 
@@ -127,6 +131,20 @@ namespace AutoVia.Tests.Persistence
             {
                 "ConsultaFuncionariosDaGestao" + SeparadorMetodoSimbolo + "SemEscopoEmpresa(",
                 "ConsultaVinculosDosClientes" + SeparadorMetodoSimbolo + "SemEscopoEmpresa("
+            },
+            [CaminhoPlataformaAluguelRepository] = new string[]
+            {
+                "ConsultaReservasParaPlataforma" + SeparadorMetodoSimbolo + "SemEscopoEmpresa(",
+                "ConsultaLocacoesParaPlataforma" + SeparadorMetodoSimbolo + "SemEscopoEmpresa("
+            },
+            [CaminhoPlataformaVendaRepository] = new string[]
+            {
+                "ConsultaVendasParaPlataforma" + SeparadorMetodoSimbolo + "SemEscopoEmpresa(",
+                "ConsultaPropostasParaPlataforma" + SeparadorMetodoSimbolo + "SemEscopoEmpresa("
+            },
+            [CaminhoPlataformaVisaoGeralRepository] = new string[]
+            {
+                "ConsultaVeiculosParaVisaoGeral" + SeparadorMetodoSimbolo + "SemEscopoEmpresa("
             }
         };
 
@@ -193,6 +211,9 @@ namespace AutoVia.Tests.Persistence
         [InlineData(CaminhoCategoriaRepository)]
         [InlineData(CaminhoPlataformaLocadoraRepository)]
         [InlineData(CaminhoPlataformaUsuarioRepository)]
+        [InlineData(CaminhoPlataformaAluguelRepository)]
+        [InlineData(CaminhoPlataformaVendaRepository)]
+        [InlineData(CaminhoPlataformaVisaoGeralRepository)]
         public void Repositorio_SimbolosDeBypassSoNosMetodosNomeadosNaQuantidadeExata(string caminhoRelativo)
         {
             string conteudo = File.ReadAllText(Path.Combine(RaizDoBackend(), caminhoRelativo.Replace('/', Path.DirectorySeparatorChar)));

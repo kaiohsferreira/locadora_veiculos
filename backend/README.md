@@ -192,6 +192,40 @@ Para que serve: prova no PostgreSQL de verdade o que os testes sem banco só con
   - cobrança: atraso pela origem ativa, indicadores do painel, PIX (validade, cancelamento em corrida e baixa) e webhook (assinatura e baixa uma vez);
   - cargos por grupo e isolamento por locadora nas rotas de venda, manutenção, pagamento, sinistro, apólice, reserva e cliente.
 
+## Plataforma: consulta de aluguéis, vendas e visão geral
+
+Área do administrador geral (fatia 3). Só leitura: as rotas são GET e não há nenhuma ação de escrita. Os controllers têm a política `Operadora` na classe: sem token 401; outro cargo ou cliente 403.
+
+Rotas (10):
+
+- `GET /api/plataforma/alugueis/reservas` e `GET /api/plataforma/alugueis/reservas/{id}`
+- `GET /api/plataforma/alugueis/locacoes` e `GET /api/plataforma/alugueis/locacoes/{id}`
+- `GET /api/plataforma/vendas` e `GET /api/plataforma/vendas/{id}`
+- `GET /api/plataforma/vendas/propostas` e `GET /api/plataforma/vendas/propostas/{id}`
+- `GET /api/plataforma/visao-geral`
+- `GET /api/plataforma/locadoras/opcoes`
+
+Regras comuns:
+
+- Nenhum dado de pessoa (cliente, funcionário, vendedor) em linha, detalhe ou filtro, e nenhum pagamento, contrato ou documento. Placa e quilometragem só existem no detalhe.
+- Valor por linha; nenhuma soma em reais, em lugar nenhum.
+- Período: `de` e `ate` vêm juntos, com `de` até `ate` e no máximo 12 meses (`MesesPeriodoMaximoPlataforma`). Sem datas valem os últimos 30 dias, exceto quando o filtro é uma situação em aberto (reserva ATIVA ou CONFIRMADA, locação EM_ANDAMENTO ou ATRASADA, proposta ENVIADA), que vem sem limite de data. A resposta traz o período aplicado.
+- Listas: 20 por página (`TamanhoPaginaPadrao`), no máximo 5 páginas (`PaginasMaximasCompras`), com `total` e `limiteAtingido` quando há mais linhas do que as páginas permitidas.
+- Filtro de situação só pelo nome exato do valor (por exemplo `EM_ANDAMENTO`).
+- Respostas com `Cache-Control: no-store`.
+- Códigos: 200; 400 (filtro ou período inválido); 401; 403; 404 (registro inexistente ou desativado, nos detalhes); 429 (limite de uso).
+- Mensagens de erro vêm de constantes fixas e nunca repetem o que foi digitado.
+- Visão geral (`/visao-geral`): só quantidades, em dois blocos. `agora` usa um único instante lido por requisição; `noPeriodo` usa o período aplicado. As locações têm `emAndamento` (inclui as atrasadas), `dasQuaisAtrasadas` (parte dela) e `total = emAndamento + finalizadas + canceladas`. Cada número é igual ao total da lista que ele abre. As contagens são consultas separadas, feitas uma depois da outra, sem um instantâneo comum. Por isso uma gravação no meio do pedido pode deixar dois números da mesma resposta momentaneamente incoerentes.
+- Opções de locadoras (`/locadoras/opcoes`): cada item traz `idLocadora`, `nomeFantasia`, `cidade`, `uf` e `desativada`. A operadora e a locadora com exclusão lógica nunca aparecem; ordem por nome fantasia, na ordenação de texto do banco, e depois por id; teto de 200 itens com `truncado`.
+
+Chaves de configuração (o padrão vale quando a chave está ausente, zero ou negativa; um valor que não é número inteiro, inclusive vazio, é erro de configuração e a leitura do limite falha; podem ficar no `appsettings` ou na variável de ambiente, com `__` no lugar de `:`):
+
+- `Plataforma:LimiteComprasPorOperadorMinuto` (padrão 20), `Plataforma:LimiteComprasPorOperadorDia` (300), `Plataforma:LimiteComprasPorEmpresaOperadoraMinuto` (40) e `Plataforma:LimiteComprasPorEmpresaOperadoraDia` (900): valem para aluguéis, vendas e visão geral (listas, detalhes e visão), pelo filtro `TetoPlataformaComprasLeituraFilter`, por administrador e para a operadora inteira.
+- `Plataforma:LimiteLeituraLocadorasPorOperadorMinuto` (60): vale para as opções de locadoras (`TetoPlataformaLocadorasLeituraFilter`).
+- Além das cotas, as rotas de leitura desta fatia têm limite por endereço de rede, com a política `AutoViaConsultaPlataforma`.
+
+Desvios de escopo (bases privadas com `SemEscopoEmpresa`, cada uma nomeada e guardada): aluguéis 2 (`PlataformaAluguelRepository`), vendas 2 (`PlataformaVendaRepository`), visão geral 1 (`PlataformaVisaoGeralRepository`, só contagem por situação, sem operadora nem locadora com exclusão lógica). Opções de locadoras 0: reaproveita a listagem de locadoras da fatia 2, sem bypass novo.
+
 ## Observações
 
 - **AutoMapper 16:** a partir da versão 15, o AutoMapper exige uma chave de licença; sem ela, só registra um aviso no log e continua funcionando. A licença *Community* é gratuita para uso educacional (luckypennysoftware.com). Ficamos na 16 porque a 14, a última gratuita sem chave, tem uma vulnerabilidade alta (GHSA-rvv3-g6hj-g44x) sem correção. A versão em uso é a 16.3.0; a 16.2.0 tinha dois avisos altos (NU1903), corrigidos na 16.3.0.

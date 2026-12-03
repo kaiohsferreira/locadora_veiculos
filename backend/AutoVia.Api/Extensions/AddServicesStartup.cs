@@ -22,6 +22,9 @@ namespace AutoVia.Api.Extensions
             services.AddScoped<IPlataformaLocadoraService, PlataformaLocadoraService>();
             services.AddScoped<IPlataformaUsuarioService, PlataformaUsuarioService>();
             services.AddScoped<IPlataformaClienteSituacaoService, PlataformaClienteSituacaoService>();
+            services.AddScoped<IPlataformaAluguelService, PlataformaAluguelService>();
+            services.AddScoped<IPlataformaVendaService, PlataformaVendaService>();
+            services.AddScoped<IPlataformaVisaoGeralService, PlataformaVisaoGeralService>();
 
             // --- Unicidade do e-mail entre usuarios (cliente e funcionario de qualquer locadora): Scoped, usa os repositorios da requisicao ---
             services.AddScoped<IUnicidadeUsuarioService, UnicidadeUsuarioService>();

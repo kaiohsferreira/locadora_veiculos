@@ -14,10 +14,8 @@ namespace AutoVia.Tests.Persistence
     /// (2) o bypass do filtro e as formas de SQL e de busca que o contornam (IgnoreQueryFilters, SemEscopoEmpresa,
     /// FromSql, ExecuteSql, SqlQuery, ExecuteUpdate, ExecuteDelete, GetDbConnection, FindAsync e Find) so aparecem na lista
     /// fechada abaixo, com a QUANTIDADE de ocorrencias por arquivo. Um segundo bypass no mesmo arquivo reprova o teste ate a
-    /// lista ser atualizada de proposito. Arquivo novo fora da lista tambem reprova. Por METODO, nos nove arquivos de repositorio cobertos
-    /// (ReservaRepository, VeiculoRepository.Disponibilidade, VeiculoRepository.Catalogo, LocacaoRepository,
-    /// VeiculoRepository.Status, ClienteDocumentoRepository, ManutencaoRepository, PagamentoRepository e ClienteLocadoraRepository), a guarda
-    /// esta em GuardaPorMetodoRepositoriosTests, que usa esta mesma lista de simbolos. VistoriaRepository e CobrancasExtrasRepository
+    /// lista ser atualizada de proposito. Arquivo novo fora da lista tambem reprova. A guarda POR METODO dos repositorios listados esta em
+    /// GuardaPorMetodoRepositoriosTests, que usa esta mesma lista de simbolos. VistoriaRepository e CobrancasExtrasRepository
     /// e MultasLocacaoRepository nao tem guarda por metodo: so a contagem por arquivo, nesta classe.
     /// </summary>
     public class IsolamentoEmpresaGuardasTests
@@ -106,6 +104,12 @@ namespace AutoVia.Tests.Persistence
             // Usuarios (area da plataforma, fatia 2, etapa B): base de funcionarios de todas as locadoras (sem a operadora) e base de
             // vinculos de cliente de todas as locadoras; um bypass em cada, so colunas de lista, sem senha nem contato.
             ["AutoVia.Infrastructure/Repositories/PlataformaUsuarioRepository.cs"] = 2,
+            // Alugueis (area da plataforma, fatia 3): reservas e locacoes de todas as locadoras, so leitura; uma base privada por entidade.
+            ["AutoVia.Infrastructure/Repositories/PlataformaAluguelRepository.cs"] = 2,
+            // Vendas (area da plataforma, fatia 3): vendas e propostas de compra de todas as locadoras, so leitura; uma base privada por entidade.
+            ["AutoVia.Infrastructure/Repositories/PlataformaVendaRepository.cs"] = 2,
+            // Visao geral da plataforma (BE-C1): uma base privada de veiculos (operadora, locadora e veiculo sem exclusao logica); contagem por situacao no banco.
+            ["AutoVia.Infrastructure/Repositories/PlataformaVisaoGeralRepository.cs"] = 1,
             ["AutoVia.Infrastructure/Repositories/EmpresaRepository.cs"] = 1,
             ["AutoVia.Infrastructure/Repositories/LocacaoRepository.cs"] = 2,
             ["AutoVia.Infrastructure/Repositories/ManutencaoRepository.cs"] = 1,
@@ -132,7 +136,7 @@ namespace AutoVia.Tests.Persistence
             // Efetivacao da venda (P6-BE-03, M2): trava FOR UPDATE do veiculo (SQL da troca de status, id da locadora do contexto
             // por parametro, filtro ligado) e trava FOR NO KEY UPDATE da locadora (id do contexto por parametro, sem filtro, a tabela
             // nao tem filtro global); SQL provado em VendaConsultasSqlTests. Z5 de 30/11/2026 (D2): a espera maxima da trava e um
-            // SET LOCAL de constante, sem dado de usuario, na mesma efetivacao (terceiro ponto, aprovado pelo Kaio).
+            // SET LOCAL de constante, sem dado de usuario, na mesma efetivacao (terceiro ponto, aprovado no plano de correcao de 30/11/2026).
             ["AutoVia.Infrastructure/Repositories/VendaRepository.cs"] = 3
         };
 

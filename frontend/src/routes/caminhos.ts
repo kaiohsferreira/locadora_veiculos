@@ -61,6 +61,13 @@ export const CAMINHOS = {
   plataformaUsuarios: '/back-office/plataforma/usuarios',
   plataformaUsuariosFuncionarios: '/back-office/plataforma/usuarios/funcionarios',
   plataformaUsuariosClientes: '/back-office/plataforma/usuarios/clientes',
+  plataformaVisaoGeral: '/back-office/plataforma/visao-geral',
+  plataformaAlugueis: '/back-office/plataforma/alugueis',
+  plataformaAlugueisReservas: '/back-office/plataforma/alugueis/reservas',
+  plataformaAlugueisLocacoes: '/back-office/plataforma/alugueis/locacoes',
+  plataformaVendas: '/back-office/plataforma/vendas',
+  plataformaVendasSeminovos: '/back-office/plataforma/vendas/seminovos',
+  plataformaVendasPropostas: '/back-office/plataforma/vendas/propostas',
 } as const;
 
 /** Caminho da edição de um veículo, com o id na URL (CAMINHOS.frotaEditarVeiculo). */

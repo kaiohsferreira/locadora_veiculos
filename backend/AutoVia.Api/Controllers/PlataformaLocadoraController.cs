@@ -107,6 +107,42 @@ namespace AutoVia.Api.Controllers
         }
 
         /// <summary>
+        /// GetOpcoes - Lista leve das locadoras para o filtro das telas de alugueis e vendas: id, nome fantasia, cidade, UF e se esta
+        /// desativada, por nome fantasia e id, com teto de 200 (truncado quando ha mais). A operadora nunca aparece. Gasta a cota de
+        /// leitura de locadoras, nao a de compras.
+        /// </summary>
+        [HttpGet("opcoes")]
+        [EnableRateLimiting(ConstantsValues.PoliticaLimiteConsultaPlataforma)]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+        [TypeFilter(typeof(TetoPlataformaLocadorasLeituraFilter))]
+        [ProducesResponseType(typeof(ReturnPlataformaLocadoraOpcoesVO), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
+        public async Task<IActionResult> GetOpcoes()
+        {
+            try
+            {
+                ReturnPlataformaLocadoraOpcoesVO opcoes = await _plataformaLocadoraService.ListarOpcoesAsync();
+
+                return Ok(opcoes);
+            }
+            catch (BusinessException)
+            {
+                throw;
+            }
+            catch (NotFoundException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroListarOpcoesPlataformaLocadoras, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>
         /// AlterarSituacao - Desativa (ativo = false) ou reativa (ativo = true) a locadora. Nao e exclusao fisica nem cancela reservas
         /// ou locacoes; a equipe perde o acesso em ate 1 minuto em outras instancias. A operadora responde 409. Ja no estado pedido,
         /// responde 204 sem alterar a locadora, mas invalida as sessoes da equipe.

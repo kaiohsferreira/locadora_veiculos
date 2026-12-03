@@ -21,6 +21,8 @@ namespace AutoVia.Api.Extensions
                 .AddControllers(options =>
                 {
                     options.Filters.AddService<FluentValidationActionFilter>();
+                    // Enum dos filtros da plataforma: so o nome exato do membro (antes do binder padrao, que aceita numero).
+                    options.ModelBinderProviders.Insert(0, new EnumNomeExatoModelBinderProvider());
                 })
                 .AddJsonOptions(options =>
                 {

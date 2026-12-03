@@ -30,11 +30,17 @@ namespace AutoVia.Infrastructure.Persistence
     /// todas as locadoras, para o administrador da operadora (CategoriaRepository: ConsultaVeiculosAtivosDaCategoria e
     /// ConsultaVeiculosAtivosPorCategoria, so numeros, sem coluna de veiculo, locadora ou cliente), e as cinco bases privadas de
     /// contagem entre locadoras da area da plataforma (PlataformaLocadoraRepository: veiculos, funcionarios, vinculos aprovados,
-    /// locacoes e reservas em andamento; so numeros e ids internos de funcionario para invalidar a sessao); a consulta de funcionarios
+    /// locacoes e reservas em andamento; so numeros e ids internos de funcionario para invalidar a sessao); as bases privadas da area
+    /// de alugueis da plataforma (PlataformaAluguelRepository: ConsultaReservasParaPlataforma e ConsultaLocacoesParaPlataforma, com a
+    /// projecao no banco e sem dado de pessoa) e da area de vendas (PlataformaVendaRepository: ConsultaVendasParaPlataforma e
+    /// ConsultaPropostasParaPlataforma, sem nota fiscal nem pagamento); a consulta de funcionarios
     /// da gestao da plataforma (PlataformaUsuarioRepository: ConsultaFuncionariosDaGestao, so colunas da lista e sem operadora nem
     /// locadora desativada); os vinculos dos clientes entre locadoras (PlataformaUsuarioRepository: ConsultaVinculosDosClientes, so
     /// contagem e ids); e a consulta das locacoes do cliente logado, que deixou de exigir locadora ativa (LocacaoRepository:
-    /// ConsultaLocacoesDoClienteLogado, posse pelo cliente do contexto, locacao e locadora sem exclusao logica). Qualquer outro metodo que
+    /// ConsultaLocacoesDoClienteLogado, posse pelo cliente do contexto, locacao e locadora sem exclusao logica), e a
+    /// base privada de veiculos da visao geral da plataforma (PlataformaVisaoGeralRepository:
+    /// ConsultaVeiculosParaVisaoGeral, so a contagem por situacao, sem a operadora nem locadora com exclusao
+    /// logica). Qualquer outro metodo que
     /// desligue o filtro reprova a guarda. Os metodos e a quantidade de cada simbolo estao em GuardaPorMetodoRepositoriosTests
     /// e em IsolamentoEmpresaGuardasTests.
     /// </summary>

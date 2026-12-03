@@ -1,6 +1,7 @@
 using AutoMapper;
 using AutoVia.Communication.ViewObjects.Plataforma;
 using AutoVia.Core.Entities.PgSql;
+using AutoVia.Core.RepositoriesInterface;
 using AutoVia.Helpers;
 
 namespace AutoVia.Core.Profiles
@@ -26,6 +27,10 @@ namespace AutoVia.Core.Profiles
                 .ForMember(dest => dest.TotalClientesAprovados, opt => opt.Ignore())
                 .ForMember(dest => dest.TotalReservasAbertas, opt => opt.Ignore())
                 .ForMember(dest => dest.TotalLocacoesAbertas, opt => opt.Ignore());
+
+            // Opcao do filtro: a desativada e a locadora com Ativo falso (a linha ja vem so com as cinco colunas).
+            CreateMap<PlataformaLocadoraOpcaoLinha, ReturnPlataformaLocadoraOpcaoVO>()
+                .ForMember(dest => dest.Desativada, opt => opt.MapFrom(src => !src.Ativo));
         }
     }
 }

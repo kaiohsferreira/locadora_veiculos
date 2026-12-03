@@ -12,6 +12,9 @@ import { CARGOS_VER_VENDAS } from '@/features/vendas/permissoes';
 import { CARGOS_VER_SEGUROS } from '@/features/seguros/permissoes';
 import { CARGOS_PLATAFORMA } from '@/features/plataforma/permissoes';
 import {
+  MENSAGEM_COMPRAS_MENU_ALUGUEIS,
+  MENSAGEM_COMPRAS_MENU_VENDAS,
+  MENSAGEM_COMPRAS_MENU_VISAO,
   MENSAGEM_PLATAFORMA_CATEGORIAS,
   MENSAGEM_PLATAFORMA_LOCADORAS,
   MENSAGEM_PLATAFORMA_MENU,
@@ -55,6 +58,13 @@ const MODULOS_ADMINISTRACAO: readonly ModuloMenu[] = [
 /** Área do administrador geral: só ADMINISTRADOR da empresa operadora. O grupo some quando não há item visível. */
 const MODULOS_PLATAFORMA: readonly ModuloMenu[] = [
   {
+    rotulo: MENSAGEM_COMPRAS_MENU_VISAO,
+    para: CAMINHOS.plataformaVisaoGeral,
+    icone: 'monitoring',
+    cargos: CARGOS_PLATAFORMA,
+    somenteOperadora: true,
+  },
+  {
     rotulo: MENSAGEM_PLATAFORMA_CATEGORIAS,
     para: CAMINHOS.plataformaCategorias,
     icone: 'category',
@@ -72,6 +82,20 @@ const MODULOS_PLATAFORMA: readonly ModuloMenu[] = [
     rotulo: MENSAGEM_PLATAFORMA_USUARIOS,
     para: CAMINHOS.plataformaUsuarios,
     icone: 'manage_accounts',
+    cargos: CARGOS_PLATAFORMA,
+    somenteOperadora: true,
+  },
+  {
+    rotulo: MENSAGEM_COMPRAS_MENU_ALUGUEIS,
+    para: CAMINHOS.plataformaAlugueis,
+    icone: 'receipt_long',
+    cargos: CARGOS_PLATAFORMA,
+    somenteOperadora: true,
+  },
+  {
+    rotulo: MENSAGEM_COMPRAS_MENU_VENDAS,
+    para: CAMINHOS.plataformaVendas,
+    icone: 'storefront',
     cargos: CARGOS_PLATAFORMA,
     somenteOperadora: true,
   },

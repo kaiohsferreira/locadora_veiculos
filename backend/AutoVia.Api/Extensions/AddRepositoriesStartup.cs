@@ -20,6 +20,9 @@ namespace AutoVia.Api.Extensions
             services.AddScoped<ICategoriaRepository, CategoriaRepository>();
             services.AddScoped<IPlataformaLocadoraRepository, PlataformaLocadoraRepository>();
             services.AddScoped<IPlataformaUsuarioRepository, PlataformaUsuarioRepository>();
+            services.AddScoped<IPlataformaAluguelRepository, PlataformaAluguelRepository>();
+            services.AddScoped<IPlataformaVendaRepository, PlataformaVendaRepository>();
+            services.AddScoped<IPlataformaVisaoGeralRepository, PlataformaVisaoGeralRepository>();
 
             // --- Fotos do veiculo (Scoped: um repositorio por requisicao, junto com o DbContext) ---
             services.AddScoped<IVeiculoFotoRepository, VeiculoFotoRepository>();

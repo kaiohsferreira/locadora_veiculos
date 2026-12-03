@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Expressions;
 using System.Threading.Tasks;
 
 namespace AutoVia.Infrastructure.Repositories
@@ -241,6 +242,55 @@ namespace AutoVia.Infrastructure.Repositories
                 _logService.Write(ex, ConstantsMessage.ErroConsultarPlataformaLocadora, GetType().ToString());
                 throw;
             }
+        }
+
+        /// <summary>Opcoes de locadora: a mesma lista sem busca e com todas as situacoes (sem a operadora), por nome fantasia e id, ate a quantidade pedida. Projecao no banco.</summary>
+        public async Task<List<PlataformaLocadoraOpcaoLinha>> ListarOpcoesAsync(int quantidade)
+        {
+            try
+            {
+                List<PlataformaLocadoraOpcaoLinha> linhas = await ConsultaOpcoes(quantidade).ToListAsync();
+
+                return linhas;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroListarOpcoesPlataformaLocadoras, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>Consulta das opcoes: a lista sem busca e com todas as situacoes, por nome fantasia e id, ate a quantidade, ja projetada no banco.</summary>
+        private IQueryable<PlataformaLocadoraOpcaoLinha> ConsultaOpcoes(int quantidade)
+        {
+            try
+            {
+                IQueryable<PlataformaLocadoraOpcaoLinha> consulta = ConsultaListagem(null, null, SituacaoLocadoraFiltro.TODAS)
+                    .OrderBy(x => x.NomeFantasia)
+                    .ThenBy(x => x.IdEmpresa)
+                    .Take(quantidade)
+                    .Select(ProjetarOpcaoLocadora());
+
+                return consulta;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroListarOpcoesPlataformaLocadoras, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>Projecao da opcao da locadora no banco (lista fechada: id, nome, cidade, UF e situacao; sem contato, CNPJ nem endereco).</summary>
+        private static Expression<Func<Empresa, PlataformaLocadoraOpcaoLinha>> ProjetarOpcaoLocadora()
+        {
+            return x => new PlataformaLocadoraOpcaoLinha
+            {
+                IdLocadora = x.IdEmpresa,
+                NomeFantasia = x.NomeFantasia,
+                Cidade = x.Cidade,
+                Uf = x.Uf,
+                Ativo = x.Ativo
+            };
         }
 
         /// <summary>Lista das locadoras: sem operadora e sem exclusao logica, com a busca e a situacao aplicadas. Sem rastreamento.</summary>

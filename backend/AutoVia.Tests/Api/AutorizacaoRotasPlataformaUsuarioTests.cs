@@ -30,11 +30,12 @@ namespace AutoVia.Tests.Api
             typeof(TetoPlataformaBuscaClientesFilter),
             typeof(TetoPlataformaEscritaFilter),
             typeof(TetoPlataformaLocadorasLeituraFilter),
-            typeof(TetoPlataformaLeituraCategoriasFilter)
+            typeof(TetoPlataformaLeituraCategoriasFilter),
+            typeof(TetoPlataformaComprasLeituraFilter)
         };
 
         /// <summary>Quantas acoes com politica Operadora existem hoje no assembly da API (piso: a guarda nao pode passar em branco).</summary>
-        private const int AcoesComPoliticaOperadoraEsperadas = 13;
+        private const int AcoesComPoliticaOperadoraEsperadas = 23;
 
         [Fact]
         public void Controllers_ExigemPoliticaOperadoraNaClasse()
@@ -95,7 +96,17 @@ namespace AutoVia.Tests.Api
                 (typeof(PlataformaCategoriaController), nameof(PlataformaCategoriaController.EnviarFoto), typeof(TetoPlataformaEscritaFilter), ConstantsValues.PoliticaLimiteEnvioFotoCategoria),
                 (typeof(PlataformaCategoriaController), nameof(PlataformaCategoriaController.RemoverFoto), typeof(TetoPlataformaEscritaFilter), ConstantsValues.PoliticaLimiteEnvioFotoCategoria),
                 (typeof(CategoriaController), nameof(CategoriaController.Insert), typeof(TetoPlataformaEscritaFilter), ConstantsValues.PoliticaLimiteEscritaPlataforma),
-                (typeof(CategoriaController), nameof(CategoriaController.Update), typeof(TetoPlataformaEscritaFilter), ConstantsValues.PoliticaLimiteEscritaPlataforma)
+                (typeof(CategoriaController), nameof(CategoriaController.Update), typeof(TetoPlataformaEscritaFilter), ConstantsValues.PoliticaLimiteEscritaPlataforma),
+                (typeof(PlataformaAluguelController), nameof(PlataformaAluguelController.GetReservas), typeof(TetoPlataformaComprasLeituraFilter), ConstantsValues.PoliticaLimiteConsultaPlataforma),
+                (typeof(PlataformaAluguelController), nameof(PlataformaAluguelController.GetReservaPorId), typeof(TetoPlataformaComprasLeituraFilter), ConstantsValues.PoliticaLimiteConsultaPlataforma),
+                (typeof(PlataformaAluguelController), nameof(PlataformaAluguelController.GetLocacoes), typeof(TetoPlataformaComprasLeituraFilter), ConstantsValues.PoliticaLimiteConsultaPlataforma),
+                (typeof(PlataformaAluguelController), nameof(PlataformaAluguelController.GetLocacaoPorId), typeof(TetoPlataformaComprasLeituraFilter), ConstantsValues.PoliticaLimiteConsultaPlataforma),
+                (typeof(PlataformaVendaController), nameof(PlataformaVendaController.GetVendas), typeof(TetoPlataformaComprasLeituraFilter), ConstantsValues.PoliticaLimiteConsultaPlataforma),
+                (typeof(PlataformaVendaController), nameof(PlataformaVendaController.GetVendaPorId), typeof(TetoPlataformaComprasLeituraFilter), ConstantsValues.PoliticaLimiteConsultaPlataforma),
+                (typeof(PlataformaVendaController), nameof(PlataformaVendaController.GetPropostas), typeof(TetoPlataformaComprasLeituraFilter), ConstantsValues.PoliticaLimiteConsultaPlataforma),
+                (typeof(PlataformaVendaController), nameof(PlataformaVendaController.GetPropostaPorId), typeof(TetoPlataformaComprasLeituraFilter), ConstantsValues.PoliticaLimiteConsultaPlataforma),
+                (typeof(PlataformaVisaoGeralController), nameof(PlataformaVisaoGeralController.Consultar), typeof(TetoPlataformaComprasLeituraFilter), ConstantsValues.PoliticaLimiteConsultaPlataforma),
+                (typeof(PlataformaLocadoraController), nameof(PlataformaLocadoraController.GetOpcoes), typeof(TetoPlataformaLocadorasLeituraFilter), ConstantsValues.PoliticaLimiteConsultaPlataforma)
             };
 
             foreach ((Type controller, string acao, Type filtroEsperado, string politicaEsperada) in tabela)

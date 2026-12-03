@@ -219,6 +219,48 @@ namespace AutoVia.Infrastructure.Services
             }
         }
 
+        /// <summary>
+        /// Opcoes de locadora para o filtro: le um a mais que o teto para saber se houve corte, devolve ate o teto (200) e registra so
+        /// o operador, a quantidade de itens e se houve corte.
+        /// </summary>
+        public async Task<ReturnPlataformaLocadoraOpcoesVO> ListarOpcoesAsync()
+        {
+            try
+            {
+                int limite = ConstantsValues.LimiteOpcoesLocadoras;
+                List<PlataformaLocadoraOpcaoLinha> linhas = await _repositorio.ListarOpcoesAsync(limite + 1);
+                bool truncado = linhas.Count > limite;
+
+                ReturnPlataformaLocadoraOpcoesVO resposta = new ReturnPlataformaLocadoraOpcoesVO
+                {
+                    Truncado = truncado,
+                    Limite = limite
+                };
+
+                foreach (PlataformaLocadoraOpcaoLinha linha in linhas.Take(limite))
+                {
+                    resposta.Itens.Add(_mapper.Map<ReturnPlataformaLocadoraOpcaoVO>(linha));
+                }
+
+                _logService.WriteInfo(string.Format(ConstantsMessage.LogPlataformaLocadorasOpcoes, _contextoEmpresa.IdFuncionario, resposta.Itens.Count, truncado), GetType().ToString());
+
+                return resposta;
+            }
+            catch (BusinessException)
+            {
+                throw;
+            }
+            catch (NotFoundException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroListarOpcoesPlataformaLocadoras, GetType().ToString());
+                throw;
+            }
+        }
+
         /// <summary>Monta o erro 400 quando o campo ativo nao chega (o validador ja recusa; isto e a defesa do servico).</summary>
         private static ValidationException CriarErroCampoAtivoAusente()
         {

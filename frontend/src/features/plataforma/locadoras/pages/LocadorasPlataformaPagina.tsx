@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { Botao, Esqueleto, EstadoErro, EstadoVazio, Modal, Paginacao, useAviso } from '@/components/ui';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { obterMensagemErro } from '@/lib/erros';
@@ -20,6 +20,7 @@ import {
   MENSAGEM_PLATAFORMA_MENU,
   MENSAGEM_PLATAFORMA_TITULO_LOCADORAS,
 } from '@/lib/mensagens';
+import { ehNumeroDoEndereco } from '@/features/plataforma/compartilhado/parametrosListagem';
 import { useFocoAposAcaoDeLinha } from '@/features/plataforma/compartilhado/useFocoAposAcaoDeLinha';
 import type { LocadoraPlataforma, LocadoraPlataformaDetalhe, SituacaoFiltroLocadora } from '@/types/plataformaLocadoras';
 import { FiltrosLocadoras } from '../componentes/FiltrosLocadoras';
@@ -36,7 +37,8 @@ import {
   idLocadoraDaUrl,
   montarFiltroLocadoras,
   PARAMETRO_URL_LOCADORA,
-  SITUACAO_INICIAL_LOCADORAS,
+  PARAMETRO_URL_SITUACAO,
+  situacaoDaUrl,
   TAMANHO_PAGINA_LOCADORAS,
   temFiltroLocadoras,
 } from '../listagem/parametros';
@@ -84,7 +86,10 @@ export default function LocadorasPlataformaPagina() {
 
   const [pagina, setPagina] = useState(1);
   const [busca, setBusca] = useState('');
-  const [situacao, setSituacao] = useState<SituacaoFiltroLocadora>(SITUACAO_INICIAL_LOCADORAS);
+  /** Filtro inicial lido do endereço (`?situacao=`); depois disso, quem manda é o filtro da tela. */
+  const [situacao, setSituacao] = useState<SituacaoFiltroLocadora>(() =>
+    situacaoDaUrl(parametrosUrl.get(PARAMETRO_URL_SITUACAO)),
+  );
   /**
    * Busca que vai para a consulta. Digitar espera a pausa (uma consulta por pausa, não por tecla). Trocar a situação leva a
    * busca da tela para a consulta na hora: nenhuma consulta sai com a busca antiga.
@@ -96,12 +101,34 @@ export default function LocadorasPlataformaPagina() {
     return () => window.clearTimeout(temporizador);
   }, [busca, buscaConsulta]);
 
+  /**
+   * Situação vista no endereço na última renderização. Quando ela MUDA e o parâmetro está presente (voltar no histórico,
+   * abrir por link), a tela segue o endereço: o filtro vai para o valor dele, volta à página 1 e a consulta leva a busca da
+   * tela. Parâmetro ausente não mexe no filtro. Feito durante o render, como estado derivado; sem efeito, sem laço.
+   */
+  const valorSituacaoUrl = parametrosUrl.get(PARAMETRO_URL_SITUACAO);
+  const [situacaoVista, setSituacaoVista] = useState(valorSituacaoUrl);
+  if (valorSituacaoUrl !== situacaoVista) {
+    setSituacaoVista(valorSituacaoUrl);
+    if (valorSituacaoUrl !== null) {
+      setSituacao(situacaoDaUrl(valorSituacaoUrl));
+      setBuscaConsulta(busca);
+      setPagina(1);
+    }
+  }
+
   const consulta = useLocadorasPlataforma(montarFiltroLocadoras(pagina, buscaConsulta, situacao));
   const dados = consulta.data;
   const alterarSituacao = useAlterarSituacaoLocadora();
   /** Título da página: destino do foco quando o botão da ação saiu da tela. */
   const refTitulo = useRef<HTMLHeadingElement>(null);
   const { registrarGatilho, concluirAcao, focarTitulo } = useFocoAposAcaoDeLinha(refTitulo, dados, consulta.isFetching);
+  /** Entrada pelo link "Ver locadoras" da visão geral: o foco vai ao título (a entrada pelo menu ou pelo endereço não muda). */
+  const { state: estadoEntrada } = useLocation();
+  const vindoDaVisao = typeof estadoEntrada === 'object' && estadoEntrada !== null && (estadoEntrada as { origemVisao?: unknown }).origemVisao === true;
+  useEffect(() => {
+    if (vindoDaVisao) refTitulo.current?.focus();
+  }, [vindoDaVisao]);
   const detalheGaveta = useDetalheLocadoraPlataforma(idDetalhe);
 
   /** Locadora cuja desativação está na confirmação (vinda da linha ou da gaveta). */
@@ -129,6 +156,21 @@ export default function LocadorasPlataformaPagina() {
     concluirAcao();
   }, [alvoDesativar, idDetalhe, concluirAcao]);
 
+  // Locadora com número inválido no endereço (zero, zero à esquerda, acima do teto ou texto) sai do endereço numa troca só,
+  // com replace. Esse id nunca vira pedido de detalhe.
+  const valorLocadoraUrl = parametrosUrl.get(PARAMETRO_URL_LOCADORA);
+  useEffect(() => {
+    if (valorLocadoraUrl === null || ehNumeroDoEndereco(valorLocadoraUrl)) return;
+    definirParametrosUrl(
+      (anterior) => {
+        const proximo = new URLSearchParams(anterior);
+        proximo.delete(PARAMETRO_URL_LOCADORA);
+        return proximo;
+      },
+      { replace: true },
+    );
+  }, [valorLocadoraUrl, definirParametrosUrl]);
+
   // Gaveta aberta pela URL e fechada sem botão de origem: o foco vai para o título, senão ele se perde no body.
   useEffect(() => {
     if (idDetalhe !== null || !focarTituloAoFecharGaveta.current) return;
@@ -141,11 +183,25 @@ export default function LocadorasPlataformaPagina() {
     setPagina(1);
   }
 
-  /** Trocar a situação não espera a pausa da busca: a consulta já sai com a busca que está na tela. */
+  /**
+   * Trocar a situação não espera a pausa da busca: a consulta já sai com a busca que está na tela. O parâmetro `situacao`
+   * sai do endereço, para o endereço nunca dizer uma situação diferente da tela. A troca substitui a entrada do histórico
+   * (não cria uma nova): Voltar sai da tela, em vez de voltar a um endereço com outra situação.
+   */
   function alterarSituacaoFiltro(nova: SituacaoFiltroLocadora) {
     setSituacao(nova);
     setBuscaConsulta(busca);
     setPagina(1);
+    if (parametrosUrl.has(PARAMETRO_URL_SITUACAO)) {
+      definirParametrosUrl(
+        (anterior) => {
+          const proximo = new URLSearchParams(anterior);
+          proximo.delete(PARAMETRO_URL_SITUACAO);
+          return proximo;
+        },
+        { replace: true },
+      );
+    }
   }
 
   function abrirDetalhes(locadora: LocadoraPlataforma, gatilho: HTMLElement) {

@@ -43,5 +43,8 @@ namespace AutoVia.Core.RepositoriesInterface
 
         /// <summary>Reservas em andamento (ATIVA ou CONFIRMADA) por locadora, para os ids informados.</summary>
         Task<Dictionary<int, int>> ContarReservasAbertasAsync(List<int> idsEmpresas);
+
+        /// <summary>Opcoes de locadora para o filtro (sem busca, todas as situacoes, sem a operadora), por nome fantasia e id, ate a quantidade pedida.</summary>
+        Task<List<PlataformaLocadoraOpcaoLinha>> ListarOpcoesAsync(int quantidade);
     }
 }
