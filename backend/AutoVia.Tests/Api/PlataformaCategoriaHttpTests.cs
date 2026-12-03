@@ -42,6 +42,7 @@ namespace AutoVia.Tests.Api
         private const string CpfAdminOperadoraDeTeste = "12345678909";
         private const string NomeTetoEscritaRegistrado = "ESCRITA";
         private const string NomeTetoLeituraCategoriasRegistrado = "LEITURA_CATEGORIAS";
+        private const int LeiturasQuePassamNoTesteCategorias = 1;
 
         /// <summary>Sem token a listagem responde 401 (a politica Operadora nao deixa anonimo).</summary>
         [Fact]
@@ -327,6 +328,26 @@ namespace AutoVia.Tests.Api
             Assert.Equal((HttpStatusCode)429, segunda.StatusCode);
             Assert.NotEqual((HttpStatusCode)429, locadoras.StatusCode);
             Assert.Contains(NomeTetoLeituraCategoriasRegistrado, string.Join("|", fabrica.Log.Snapshot()));
+        }
+
+        /// <summary>Recusa da leitura de categorias: o primeiro pedido passa, o segundo responde 429 com a mensagem padrao e a linha exata do registro (operador e teto).</summary>
+        [Fact]
+        public async Task Listagem_RecusaRegistraOOperadorEOTetoDeCategorias_ComMensagemPadrao()
+        {
+            using CategoriaTetoWebFactory fabrica = new CategoriaTetoWebFactory(limiteLeituraCategorias: LeiturasQuePassamNoTesteCategorias);
+            using HttpClient cliente = fabrica.CreateClient();
+            string token = TokenDeFuncionario(fabrica, fabrica.AdminOperadora, CargoFuncionario.ADMINISTRADOR, fabrica.EmpresaOperadora.IdEmpresa);
+
+            using HttpResponseMessage primeira = await cliente.SendAsync(Requisicao(HttpMethod.Get, RotaPlataforma, token, null));
+            using HttpResponseMessage segunda = await cliente.SendAsync(Requisicao(HttpMethod.Get, RotaPlataforma, token, null));
+            JsonElement detalhe = await LerJsonAsync(segunda);
+            string linhaEsperada = string.Format(ConstantsMessage.LogPlataformaTetoAtingido, fabrica.AdminOperadora.IdFuncionario, ConstantsValues.NomeTetoLeituraCategorias);
+
+            Assert.Equal(HttpStatusCode.OK, primeira.StatusCode);
+            Assert.Equal((HttpStatusCode)429, segunda.StatusCode);
+            Assert.Equal(ConstantsMessage.ErroLimiteRequisicoes, detalhe.GetProperty(CampoDetail).GetString());
+            Assert.Contains(linhaEsperada, fabrica.Log.Snapshot());
+            Assert.Empty(fabrica.Log.Erros);
         }
 
         /// <summary>Fabrica com os tetos de categoria e de escrita configurados e o log em memoria (o restante e o da fabrica de contexto de empresa).</summary>

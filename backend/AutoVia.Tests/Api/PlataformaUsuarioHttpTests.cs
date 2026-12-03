@@ -1,3 +1,4 @@
+using AutoVia.Api.Extensions;
 using AutoVia.Communication.Enums;
 using AutoVia.Core.Entities.PgSql;
 using AutoVia.Core.Options;
@@ -70,6 +71,27 @@ namespace AutoVia.Tests.Api
         private const string NomeClienteDeTeste = "Bruno Cliente";
         private const string CpfClienteDeTeste = "52998224725";
         private const string EmailClienteDeTeste = "bruno@cliente.example";
+        private const string CpfAdminOperadoraComMascara = "123.456.789-09";
+        private const int BuscasQuePassamNoMinuto = 5;
+        private const int BuscasQuePassamNoDia = 2;
+        private const int BuscasQuePassamNaOperadoraDia = 2;
+        private const int BuscasQuePassamNaOperadoraMinuto = 5;
+        private const int BuscasQuePassamNoTeste = 1;
+        private const int IdEmpresaDeOutraOperadoraDeTeste = 99;
+        private const int LimiteMinutoDoFuncionarioRecusaOperadora = 3;
+        private const int LimiteDiaDoFuncionarioRecusaOperadora = 2;
+        private const int LimiteMinutoDaOperadoraRecusaOperadora = 1;
+        private const int IdFuncionarioDeSondaB = 97;
+        private const int IdFuncionarioDeSondaC = 98;
+        private const int LimiteMinutoDoFuncionarioRecusaMinuto = 1;
+        private const int LimiteMinutoDaOperadoraRecusaMinuto = 2;
+        private const int LimiteMinutoDoFuncionarioRecusaDia = 2;
+        private const int LimiteDiaDoFuncionarioRecusaDia = 1;
+        private const int LimiteMinutoDoFuncionarioRecusaDiaOperadora = 3;
+        private const int LimiteDiaDoFuncionarioRecusaDiaOperadora = 2;
+        private const int LimiteMinutoDaOperadoraRecusaDiaOperadora = 2;
+        private const int LimiteDiaDaOperadoraRecusaDiaOperadora = 1;
+        private const int PaginaValidaDeTeste = 1;
 
         /// <summary>Chaves do item da lista de clientes (VO ReturnPlataformaClienteVO), em camelCase como saem no JSON.</summary>
         private static readonly string[] ChavesDoItemDeCliente = { "idCliente", "nome", "cpfMascarado", "email", "emailMascarado", "dataCadastro", "vinculosAprovados", "vinculosPendentes", "vinculosRecusados", "ativo" };
@@ -263,13 +285,24 @@ namespace AutoVia.Tests.Api
                 Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
             }
 
+            int consultasAntesDaSexta = fabrica.Usuarios.ConsultasDeClientes;
+            Assert.Equal(BuscasQuePassamNoMinuto, consultasAntesDaSexta);
             using HttpResponseMessage sexta = await cliente.SendAsync(Requisicao(HttpMethod.Post, RotaBuscaClientes, token, new { termo = CpfAdminOperadora }));
+            string corpoSexta = await sexta.Content.ReadAsStringAsync();
+            int consultasDepoisDaSexta = fabrica.Usuarios.ConsultasDeClientes;
             using HttpResponseMessage funcionarios = await cliente.SendAsync(Requisicao(HttpMethod.Post, RotaBuscaFuncionarios, token, new { }));
 
             Assert.Equal((HttpStatusCode)429, sexta.StatusCode);
             Assert.Equal(HttpStatusCode.OK, funcionarios.StatusCode);
             Assert.Contains("TETO_ATINGIDO", string.Join("|", fabrica.Log.Snapshot()));
             Assert.Contains("BUSCA_CLIENTES_MINUTO", string.Join("|", fabrica.Log.Snapshot()));
+            JsonElement detalheSexta = JsonSerializer.Deserialize<JsonElement>(corpoSexta);
+            Assert.Equal(ConstantsMessage.ErroLimiteRequisicoes, detalheSexta.GetProperty(CampoDetail).GetString());
+            Assert.DoesNotContain(CpfAdminOperadora, corpoSexta);
+            Assert.DoesNotContain(NomeAdminOperadora, corpoSexta);
+            Assert.DoesNotContain(CpfAdminOperadora, string.Join("|", fabrica.Log.Snapshot()));
+            Assert.DoesNotContain(NomeAdminOperadora, string.Join("|", fabrica.Log.Snapshot()));
+            Assert.Equal(consultasAntesDaSexta, consultasDepoisDaSexta);
         }
 
         [Fact]
@@ -281,10 +314,21 @@ namespace AutoVia.Tests.Api
 
             await cliente.SendAsync(Requisicao(HttpMethod.Post, RotaBuscaClientes, token, new { termo = CpfAdminOperadora }));
             await cliente.SendAsync(Requisicao(HttpMethod.Post, RotaBuscaClientes, token, new { termo = CpfAdminOperadora }));
+            int consultasAntesDaTerceira = fabrica.Usuarios.ConsultasDeClientes;
+            Assert.Equal(BuscasQuePassamNoDia, consultasAntesDaTerceira);
             using HttpResponseMessage terceira = await cliente.SendAsync(Requisicao(HttpMethod.Post, RotaBuscaClientes, token, new { termo = CpfAdminOperadora }));
+            string corpoTerceira = await terceira.Content.ReadAsStringAsync();
+            int consultasDepoisDaTerceira = fabrica.Usuarios.ConsultasDeClientes;
 
             Assert.Equal((HttpStatusCode)429, terceira.StatusCode);
             Assert.Contains("BUSCA_CLIENTES_DIA", string.Join("|", fabrica.Log.Snapshot()));
+            JsonElement detalheTerceira = JsonSerializer.Deserialize<JsonElement>(corpoTerceira);
+            Assert.Equal(ConstantsMessage.ErroLimiteRequisicoes, detalheTerceira.GetProperty(CampoDetail).GetString());
+            Assert.DoesNotContain(CpfAdminOperadora, corpoTerceira);
+            Assert.DoesNotContain(NomeAdminOperadora, corpoTerceira);
+            Assert.DoesNotContain(CpfAdminOperadora, string.Join("|", fabrica.Log.Snapshot()));
+            Assert.DoesNotContain(NomeAdminOperadora, string.Join("|", fabrica.Log.Snapshot()));
+            Assert.Equal(consultasAntesDaTerceira, consultasDepoisDaTerceira);
         }
 
         /// <summary>Dois operadores da mesma operadora dividem o teto de busca de clientes da operadora inteira: a sexta busca no minuto responde 429, e o registro nao tem dado pessoal.</summary>
@@ -303,7 +347,10 @@ namespace AutoVia.Tests.Api
                 Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
             }
 
+            int consultasAntesDaSexta = fabrica.Usuarios.ConsultasDeClientes;
             using HttpResponseMessage sexta = await cliente.SendAsync(Requisicao(HttpMethod.Post, RotaBuscaClientes, tokenDois, new { termo = CpfAdminOperadora }));
+            string corpoSexta = await sexta.Content.ReadAsStringAsync();
+            int consultasDepoisDaSexta = fabrica.Usuarios.ConsultasDeClientes;
             string registros = string.Join("|", fabrica.Log.Snapshot());
 
             Assert.Equal((HttpStatusCode)429, sexta.StatusCode);
@@ -311,6 +358,12 @@ namespace AutoVia.Tests.Api
             Assert.DoesNotContain(CpfAdminOperadora, registros);
             Assert.DoesNotContain(CpfOutroOperador, registros);
             Assert.DoesNotContain(NomeAdminOperadora, registros);
+            Assert.Equal(BuscasQuePassamNaOperadoraMinuto, consultasAntesDaSexta);
+            Assert.Equal(consultasAntesDaSexta, consultasDepoisDaSexta);
+            JsonElement detalheSexta = JsonSerializer.Deserialize<JsonElement>(corpoSexta);
+            Assert.Equal(ConstantsMessage.ErroLimiteRequisicoes, detalheSexta.GetProperty(CampoDetail).GetString());
+            Assert.DoesNotContain(CpfAdminOperadora, corpoSexta);
+            Assert.DoesNotContain(NomeAdminOperadora, corpoSexta);
         }
 
         /// <summary>O teto diario da operadora inteira (24 horas) responde 429 mesmo com o teto diario de cada funcionario livre.</summary>
@@ -324,10 +377,258 @@ namespace AutoVia.Tests.Api
 
             await cliente.SendAsync(Requisicao(HttpMethod.Post, RotaBuscaClientes, tokenUm, new { termo = CpfAdminOperadora }));
             await cliente.SendAsync(Requisicao(HttpMethod.Post, RotaBuscaClientes, tokenDois, new { termo = CpfAdminOperadora }));
+            int consultasAntesDaTerceira = fabrica.Usuarios.ConsultasDeClientes;
+            Assert.Equal(BuscasQuePassamNaOperadoraDia, consultasAntesDaTerceira);
             using HttpResponseMessage terceira = await cliente.SendAsync(Requisicao(HttpMethod.Post, RotaBuscaClientes, tokenUm, new { termo = CpfAdminOperadora }));
+            string corpoTerceira = await terceira.Content.ReadAsStringAsync();
+            int consultasDepoisDaTerceira = fabrica.Usuarios.ConsultasDeClientes;
 
             Assert.Equal((HttpStatusCode)429, terceira.StatusCode);
             Assert.Contains(TetoAtingidoEmpresaDia, string.Join("|", fabrica.Log.Snapshot()));
+            JsonElement detalheTerceira = JsonSerializer.Deserialize<JsonElement>(corpoTerceira);
+            Assert.Equal(ConstantsMessage.ErroLimiteRequisicoes, detalheTerceira.GetProperty(CampoDetail).GetString());
+            Assert.DoesNotContain(CpfAdminOperadora, corpoTerceira);
+            Assert.DoesNotContain(NomeAdminOperadora, corpoTerceira);
+            Assert.DoesNotContain(CpfAdminOperadora, string.Join("|", fabrica.Log.Snapshot()));
+            Assert.DoesNotContain(NomeAdminOperadora, string.Join("|", fabrica.Log.Snapshot()));
+            Assert.Equal(consultasAntesDaTerceira, consultasDepoisDaTerceira);
+        }
+
+        /// <summary>Recusa da leitura de funcionarios: o primeiro pedido passa, o segundo responde 429 com a mensagem padrao e a linha exata do registro (operador e teto).</summary>
+        [Fact]
+        public async Task LeituraDeFuncionarios_RecusaRegistraOOperadorEOTeto_ComMensagemPadrao()
+        {
+            using PlataformaUsuarioWebFactory fabrica = new PlataformaUsuarioWebFactory(limiteLeituraPessoas: BuscasQuePassamNoTeste);
+            using HttpClient cliente = fabrica.CreateClient();
+            string token = TokenDeFuncionario(fabrica, fabrica.AdminOperadora, CargoFuncionario.ADMINISTRADOR, fabrica.EmpresaOperadora.IdEmpresa);
+
+            using HttpResponseMessage primeira = await cliente.SendAsync(Requisicao(HttpMethod.Post, RotaBuscaFuncionarios, token, new { }));
+            using HttpResponseMessage segunda = await cliente.SendAsync(Requisicao(HttpMethod.Post, RotaBuscaFuncionarios, token, new { }));
+            JsonElement detalhe = await LerJsonAsync(segunda);
+            string linhaEsperada = string.Format(ConstantsMessage.LogPlataformaTetoAtingido, fabrica.AdminOperadora.IdFuncionario, ConstantsValues.NomeTetoLeituraFuncionarios);
+
+            Assert.Equal(HttpStatusCode.OK, primeira.StatusCode);
+            Assert.Equal((HttpStatusCode)429, segunda.StatusCode);
+            Assert.Equal(ConstantsMessage.ErroLimiteRequisicoes, detalhe.GetProperty(CampoDetail).GetString());
+            Assert.Contains(linhaEsperada, fabrica.Log.Snapshot());
+            Assert.Empty(fabrica.Log.Erros);
+        }
+
+        /// <summary>Recusa da leitura de locadoras: o primeiro pedido (pagina valida) passa com 200, o segundo responde 429 com a mensagem padrao e a linha exata do registro (operador e teto).</summary>
+        [Fact]
+        public async Task LeituraDeLocadoras_RecusaRegistraOOperadorEOTeto_ComMensagemPadrao()
+        {
+            using PlataformaUsuarioComLocadorasFakeWebFactory fabrica = new PlataformaUsuarioComLocadorasFakeWebFactory(limiteLeituraLocadoras: BuscasQuePassamNoTeste);
+            using HttpClient cliente = fabrica.CreateClient();
+            string token = TokenDeFuncionario(fabrica, fabrica.AdminOperadora, CargoFuncionario.ADMINISTRADOR, fabrica.EmpresaOperadora.IdEmpresa);
+
+            using HttpResponseMessage primeira = await cliente.SendAsync(Requisicao(HttpMethod.Get, RotaLocadoras + "?pagina=" + PaginaValidaDeTeste, token, null));
+            using HttpResponseMessage segunda = await cliente.SendAsync(Requisicao(HttpMethod.Get, RotaLocadoras + "?pagina=" + PaginaValidaDeTeste, token, null));
+            JsonElement detalhe = await LerJsonAsync(segunda);
+            string linhaEsperada = string.Format(ConstantsMessage.LogPlataformaTetoAtingido, fabrica.AdminOperadora.IdFuncionario, ConstantsValues.NomeTetoLeituraLocadoras);
+
+            Assert.Equal(HttpStatusCode.OK, primeira.StatusCode);
+            Assert.Equal((HttpStatusCode)429, segunda.StatusCode);
+            Assert.Equal(ConstantsMessage.ErroLimiteRequisicoes, detalhe.GetProperty(CampoDetail).GetString());
+            Assert.Contains(linhaEsperada, fabrica.Log.Snapshot());
+            Assert.Empty(fabrica.Log.Erros);
+        }
+
+        /// <summary>
+        /// Recusa pela operadora inteira (minuto da operadora) no servidor de teste: a recusa nao gasta o minuto nem o dia do
+        /// funcionario. O limitador singleton do servidor confirma: a 1a sonda passa (nulo) e a 2a devolve o dia, que tinha uma busca sobrando.
+        /// </summary>
+        [Fact]
+        public async Task RecusaPelaOperadora_NaoGastaOMinutoNemODiaDoFuncionario()
+        {
+            using PlataformaUsuarioWebFactory fabrica = new PlataformaUsuarioWebFactory(
+                limiteBuscaClientesMinuto: LimiteMinutoDoFuncionarioRecusaOperadora,
+                limiteBuscaClientesDia: LimiteDiaDoFuncionarioRecusaOperadora,
+                limiteBuscaClientesEmpresaMinuto: LimiteMinutoDaOperadoraRecusaOperadora);
+            using HttpClient cliente = fabrica.CreateClient();
+            string token = TokenDeFuncionario(fabrica, fabrica.AdminOperadora, CargoFuncionario.ADMINISTRADOR, fabrica.EmpresaOperadora.IdEmpresa);
+
+            using HttpResponseMessage primeira = await cliente.SendAsync(Requisicao(HttpMethod.Post, RotaBuscaClientes, token, new { termo = CpfAdminOperadora }));
+            using HttpResponseMessage recusada = await cliente.SendAsync(Requisicao(HttpMethod.Post, RotaBuscaClientes, token, new { termo = CpfAdminOperadora }));
+            string linhaEsperada = string.Format(ConstantsMessage.LogPlataformaTetoAtingido, fabrica.AdminOperadora.IdFuncionario, ConstantsValues.NomeTetoBuscaClientesEmpresaMinuto);
+
+            Assert.Equal(HttpStatusCode.OK, primeira.StatusCode);
+            Assert.Equal((HttpStatusCode)429, recusada.StatusCode);
+            Assert.Contains(linhaEsperada, fabrica.Log.Snapshot());
+            Assert.NotEqual(IdEmpresaDeOutraOperadoraDeTeste, fabrica.EmpresaOperadora.IdEmpresa);
+
+            TetoPlataformaPorOperador teto = fabrica.Services.GetRequiredService<TetoPlataformaPorOperador>();
+            string chaveFuncionario = ConstantsValues.PrefixoChaveOperadorPessoas + fabrica.AdminOperadora.IdFuncionario.ToString();
+            string chaveOutraOperadora = ConstantsValues.PrefixoChaveEmpresaOperadora + IdEmpresaDeOutraOperadoraDeTeste.ToString();
+
+            string? primeiraSonda = teto.TentarBuscaClientes(chaveFuncionario, chaveOutraOperadora);
+            string? segundaSonda = teto.TentarBuscaClientes(chaveFuncionario, chaveOutraOperadora);
+
+            Assert.Null(primeiraSonda);
+            Assert.Equal(ConstantsValues.NomeTetoBuscaClientesDia, segundaSonda);
+        }
+
+        /// <summary>
+        /// Recusa pelo minuto do funcionario (limites: minuto do funcionario 1, minuto da operadora 2): a recusa nao gasta o minuto da
+        /// operadora. Sonda com outro funcionario (B) passa e gasta a operadora; a sonda com o funcionario C recusa pela operadora, que esgotou.
+        /// O minuto do funcionario e o primeiro teto da ordem, entao a recusa nele nao gastava nada nem no codigo antigo; o teste guarda
+        /// a regra (a recusa nao gasta nenhum teto, nem os que vem depois) contra mudanca futura.
+        /// </summary>
+        [Fact]
+        public async Task RecusaPeloMinutoDoFuncionario_NaoGastaOMinutoDaOperadora()
+        {
+            using PlataformaUsuarioWebFactory fabrica = new PlataformaUsuarioWebFactory(
+                limiteBuscaClientesMinuto: LimiteMinutoDoFuncionarioRecusaMinuto,
+                limiteBuscaClientesEmpresaMinuto: LimiteMinutoDaOperadoraRecusaMinuto);
+            using HttpClient cliente = fabrica.CreateClient();
+            string token = TokenDeFuncionario(fabrica, fabrica.AdminOperadora, CargoFuncionario.ADMINISTRADOR, fabrica.EmpresaOperadora.IdEmpresa);
+
+            using HttpResponseMessage primeira = await cliente.SendAsync(Requisicao(HttpMethod.Post, RotaBuscaClientes, token, new { termo = CpfAdminOperadora }));
+            using HttpResponseMessage recusada = await cliente.SendAsync(Requisicao(HttpMethod.Post, RotaBuscaClientes, token, new { termo = CpfAdminOperadora }));
+            string linhaEsperada = string.Format(ConstantsMessage.LogPlataformaTetoAtingido, fabrica.AdminOperadora.IdFuncionario, ConstantsValues.NomeTetoBuscaClientesMinuto);
+
+            Assert.Equal(HttpStatusCode.OK, primeira.StatusCode);
+            Assert.Equal((HttpStatusCode)429, recusada.StatusCode);
+            Assert.Contains(linhaEsperada, fabrica.Log.Snapshot());
+            Assert.NotEqual(IdFuncionarioDeSondaB, fabrica.AdminOperadora.IdFuncionario);
+            Assert.NotEqual(IdFuncionarioDeSondaC, fabrica.AdminOperadora.IdFuncionario);
+
+            TetoPlataformaPorOperador teto = fabrica.Services.GetRequiredService<TetoPlataformaPorOperador>();
+            string chaveEmpresaOperadora = ChaveDaEmpresa(fabrica.EmpresaOperadora.IdEmpresa);
+
+            string? primeiraSonda = teto.TentarBuscaClientes(ChaveDoFuncionario(IdFuncionarioDeSondaB), chaveEmpresaOperadora);
+            string? segundaSonda = teto.TentarBuscaClientes(ChaveDoFuncionario(IdFuncionarioDeSondaC), chaveEmpresaOperadora);
+
+            Assert.Null(primeiraSonda);
+            Assert.Equal(ConstantsValues.NomeTetoBuscaClientesEmpresaMinuto, segundaSonda);
+        }
+
+        /// <summary>
+        /// Recusa pelo dia do funcionario (limites: minuto do funcionario 2, dia do funcionario 1): a recusa nao gasta o minuto do
+        /// funcionario. A sonda com o mesmo funcionario e outra empresa devolve o dia, porque o minuto ainda tinha uma busca sobrando.
+        /// </summary>
+        [Fact]
+        public async Task RecusaPeloDiaDoFuncionario_NaoGastaOMinutoDoFuncionario()
+        {
+            using PlataformaUsuarioWebFactory fabrica = new PlataformaUsuarioWebFactory(
+                limiteBuscaClientesMinuto: LimiteMinutoDoFuncionarioRecusaDia,
+                limiteBuscaClientesDia: LimiteDiaDoFuncionarioRecusaDia);
+            using HttpClient cliente = fabrica.CreateClient();
+            string token = TokenDeFuncionario(fabrica, fabrica.AdminOperadora, CargoFuncionario.ADMINISTRADOR, fabrica.EmpresaOperadora.IdEmpresa);
+
+            using HttpResponseMessage primeira = await cliente.SendAsync(Requisicao(HttpMethod.Post, RotaBuscaClientes, token, new { termo = CpfAdminOperadora }));
+            using HttpResponseMessage recusada = await cliente.SendAsync(Requisicao(HttpMethod.Post, RotaBuscaClientes, token, new { termo = CpfAdminOperadora }));
+            string linhaEsperada = string.Format(ConstantsMessage.LogPlataformaTetoAtingido, fabrica.AdminOperadora.IdFuncionario, ConstantsValues.NomeTetoBuscaClientesDia);
+
+            Assert.Equal(HttpStatusCode.OK, primeira.StatusCode);
+            Assert.Equal((HttpStatusCode)429, recusada.StatusCode);
+            Assert.Contains(linhaEsperada, fabrica.Log.Snapshot());
+            Assert.NotEqual(IdEmpresaDeOutraOperadoraDeTeste, fabrica.EmpresaOperadora.IdEmpresa);
+
+            TetoPlataformaPorOperador teto = fabrica.Services.GetRequiredService<TetoPlataformaPorOperador>();
+            string chaveDoMesmoFuncionario = ChaveDoFuncionario(fabrica.AdminOperadora.IdFuncionario);
+            string chaveOutraEmpresa = ChaveDaEmpresa(IdEmpresaDeOutraOperadoraDeTeste);
+
+            string? sonda = teto.TentarBuscaClientes(chaveDoMesmoFuncionario, chaveOutraEmpresa);
+
+            Assert.Equal(ConstantsValues.NomeTetoBuscaClientesDia, sonda);
+        }
+
+        /// <summary>
+        /// Recusa pelo dia da operadora (limites: minuto do funcionario 3, dia do funcionario 2, minuto da operadora 2, dia da
+        /// operadora 1): a recusa nao gasta o minuto da operadora nem os tetos do funcionario. Sondas: mesmo funcionario com outra
+        /// empresa (nulo, depois o dia do funcionario, que esgotou); funcionario B com a operadora (o dia da operadora, que esgotou).
+        /// </summary>
+        [Fact]
+        public async Task RecusaPeloDiaDaOperadora_NaoGastaOsTetosDoFuncionarioNemOMinutoDaOperadora()
+        {
+            using PlataformaUsuarioWebFactory fabrica = new PlataformaUsuarioWebFactory(
+                limiteBuscaClientesMinuto: LimiteMinutoDoFuncionarioRecusaDiaOperadora,
+                limiteBuscaClientesDia: LimiteDiaDoFuncionarioRecusaDiaOperadora,
+                limiteBuscaClientesEmpresaMinuto: LimiteMinutoDaOperadoraRecusaDiaOperadora,
+                limiteBuscaClientesEmpresaDia: LimiteDiaDaOperadoraRecusaDiaOperadora);
+            using HttpClient cliente = fabrica.CreateClient();
+            string token = TokenDeFuncionario(fabrica, fabrica.AdminOperadora, CargoFuncionario.ADMINISTRADOR, fabrica.EmpresaOperadora.IdEmpresa);
+
+            using HttpResponseMessage primeira = await cliente.SendAsync(Requisicao(HttpMethod.Post, RotaBuscaClientes, token, new { termo = CpfAdminOperadora }));
+            using HttpResponseMessage recusada = await cliente.SendAsync(Requisicao(HttpMethod.Post, RotaBuscaClientes, token, new { termo = CpfAdminOperadora }));
+            string linhaEsperada = string.Format(ConstantsMessage.LogPlataformaTetoAtingido, fabrica.AdminOperadora.IdFuncionario, ConstantsValues.NomeTetoBuscaClientesEmpresaDia);
+
+            Assert.Equal(HttpStatusCode.OK, primeira.StatusCode);
+            Assert.Equal((HttpStatusCode)429, recusada.StatusCode);
+            Assert.Contains(linhaEsperada, fabrica.Log.Snapshot());
+            Assert.NotEqual(IdFuncionarioDeSondaB, fabrica.AdminOperadora.IdFuncionario);
+            Assert.NotEqual(IdEmpresaDeOutraOperadoraDeTeste, fabrica.EmpresaOperadora.IdEmpresa);
+
+            TetoPlataformaPorOperador teto = fabrica.Services.GetRequiredService<TetoPlataformaPorOperador>();
+            string chaveDoMesmoFuncionario = ChaveDoFuncionario(fabrica.AdminOperadora.IdFuncionario);
+            string chaveOutraEmpresa = ChaveDaEmpresa(IdEmpresaDeOutraOperadoraDeTeste);
+
+            string? primeiraSonda = teto.TentarBuscaClientes(chaveDoMesmoFuncionario, chaveOutraEmpresa);
+            string? segundaSonda = teto.TentarBuscaClientes(chaveDoMesmoFuncionario, chaveOutraEmpresa);
+            string? terceiraSonda = teto.TentarBuscaClientes(ChaveDoFuncionario(IdFuncionarioDeSondaB), ChaveDaEmpresa(fabrica.EmpresaOperadora.IdEmpresa));
+
+            Assert.Null(primeiraSonda);
+            Assert.Equal(ConstantsValues.NomeTetoBuscaClientesDia, segundaSonda);
+            Assert.Equal(ConstantsValues.NomeTetoBuscaClientesEmpresaDia, terceiraSonda);
+        }
+
+        /// <summary>
+        /// Termo recusado (CPF, CPF com mascara ou e-mail) em cada um dos quatro tetos da busca de clientes (limite de uma busca so no teto do
+        /// caso; indice 0 a 3 = minuto do funcionario, dia do funcionario, minuto da operadora, dia da operadora):
+        /// o 429 nao devolve o termo nem o registro, sai com a mensagem padrao, o registro tem a linha exata com o id do operador e o nome do teto que recusou, e nenhum dos
+        /// outros tres, e o contador nao muda na recusa.
+        /// </summary>
+        [Theory]
+        [InlineData(0, CpfAdminOperadora)]
+        [InlineData(0, CpfAdminOperadoraComMascara)]
+        [InlineData(0, EmailClienteDeTeste)]
+        [InlineData(1, CpfAdminOperadora)]
+        [InlineData(1, CpfAdminOperadoraComMascara)]
+        [InlineData(1, EmailClienteDeTeste)]
+        [InlineData(2, CpfAdminOperadora)]
+        [InlineData(2, CpfAdminOperadoraComMascara)]
+        [InlineData(2, EmailClienteDeTeste)]
+        [InlineData(3, CpfAdminOperadora)]
+        [InlineData(3, CpfAdminOperadoraComMascara)]
+        [InlineData(3, EmailClienteDeTeste)]
+        public async Task TermoRecusado_NaoVoltaNoCorpoNemNoRegistro(int indiceDoTeto, string termoRecusado)
+        {
+            using PlataformaUsuarioWebFactory fabrica = CriarFabricaComLimiteNoTeto(indiceDoTeto);
+            using HttpClient cliente = fabrica.CreateClient();
+            string token = TokenDeFuncionario(fabrica, fabrica.AdminOperadora, CargoFuncionario.ADMINISTRADOR, fabrica.EmpresaOperadora.IdEmpresa);
+
+            using HttpResponseMessage primeira = await cliente.SendAsync(Requisicao(HttpMethod.Post, RotaBuscaClientes, token, new { termo = CpfAdminOperadora }));
+            int consultasAntesDaRecusa = fabrica.Usuarios.ConsultasDeClientes;
+            using HttpResponseMessage recusada = await cliente.SendAsync(Requisicao(HttpMethod.Post, RotaBuscaClientes, token, new { termo = termoRecusado }));
+            string corpo = await recusada.Content.ReadAsStringAsync();
+            string registros = string.Join("|", fabrica.Log.Snapshot());
+            string[] termosProibidos = { termoRecusado, CpfAdminOperadora, NomeAdminOperadora, EmailClienteDeTeste };
+
+            Assert.Equal(HttpStatusCode.OK, primeira.StatusCode);
+            Assert.Equal(BuscasQuePassamNoTeste, consultasAntesDaRecusa);
+            Assert.Equal((HttpStatusCode)429, recusada.StatusCode);
+            JsonElement detalhe = JsonSerializer.Deserialize<JsonElement>(corpo);
+            Assert.Equal(ConstantsMessage.ErroLimiteRequisicoes, detalhe.GetProperty(CampoDetail).GetString());
+            string[] nomesDosTetos = { ConstantsValues.NomeTetoBuscaClientesMinuto, ConstantsValues.NomeTetoBuscaClientesDia, ConstantsValues.NomeTetoBuscaClientesEmpresaMinuto, ConstantsValues.NomeTetoBuscaClientesEmpresaDia };
+            string linhaDoTeto = string.Format(ConstantsMessage.LogPlataformaTetoAtingido, fabrica.AdminOperadora.IdFuncionario, nomesDosTetos[indiceDoTeto]);
+            Assert.Contains(linhaDoTeto, fabrica.Log.Snapshot());
+
+            for (int indice = 0; indice < nomesDosTetos.Length; indice++)
+            {
+                if (indice != indiceDoTeto)
+                {
+                    Assert.DoesNotContain(nomesDosTetos[indice], registros);
+                }
+            }
+
+            foreach (string termoProibido in termosProibidos)
+            {
+                Assert.DoesNotContain(termoProibido, corpo);
+                Assert.DoesNotContain(termoProibido, registros);
+            }
+
+            Assert.Equal(consultasAntesDaRecusa, fabrica.Usuarios.ConsultasDeClientes);
         }
 
         [Fact]
@@ -437,6 +738,31 @@ namespace AutoVia.Tests.Api
             {
                 Assert.False(item.TryGetProperty(proibida, out _), proibida);
             }
+        }
+
+        /// <summary>Fabrica com o limite de uma busca (BuscasQuePassamNoTeste) so no teto indicado (0 a 3, na ordem do teto de busca de clientes); os outros tres ficam no padrao folgado.</summary>
+        private static PlataformaUsuarioWebFactory CriarFabricaComLimiteNoTeto(int indiceDoTeto)
+        {
+            int?[] limites = { null, null, null, null };
+            limites[indiceDoTeto] = BuscasQuePassamNoTeste;
+
+            return new PlataformaUsuarioWebFactory(
+                limiteBuscaClientesMinuto: limites[0],
+                limiteBuscaClientesDia: limites[1],
+                limiteBuscaClientesEmpresaMinuto: limites[2],
+                limiteBuscaClientesEmpresaDia: limites[3]);
+        }
+
+        /// <summary>Chave do funcionario no teto de busca de clientes, montada como o filtro monta (prefixo mais o id).</summary>
+        private static string ChaveDoFuncionario(int idFuncionario)
+        {
+            return ConstantsValues.PrefixoChaveOperadorPessoas + idFuncionario.ToString();
+        }
+
+        /// <summary>Chave da empresa no teto de busca de clientes da operadora inteira, montada como o filtro monta (prefixo mais o id).</summary>
+        private static string ChaveDaEmpresa(int idEmpresa)
+        {
+            return ConstantsValues.PrefixoChaveEmpresaOperadora + idEmpresa.ToString();
         }
 
         private static string[] OrdenarChaves(IEnumerable<string> chaves)
@@ -554,6 +880,26 @@ namespace AutoVia.Tests.Api
                 Repositorio.AdicionarFuncionario(funcionario);
 
                 return funcionario;
+            }
+        }
+
+        /// <summary>Servidor de teste da leitura de locadoras: a fabrica da plataforma de usuarios, com o repositorio de locadoras trocado por o fake em memoria (lista vazia), para a pagina valida responder 200.</summary>
+        public sealed class PlataformaUsuarioComLocadorasFakeWebFactory : PlataformaUsuarioWebFactory
+        {
+            public PlataformaUsuarioComLocadorasFakeWebFactory(int? limiteLeituraLocadoras)
+                : base(limiteLeituraLocadoras: limiteLeituraLocadoras)
+            {
+            }
+
+            protected override void ConfigureWebHost(IWebHostBuilder builder)
+            {
+                base.ConfigureWebHost(builder);
+
+                builder.ConfigureTestServices(services =>
+                {
+                    services.RemoveAll<IPlataformaLocadoraRepository>();
+                    services.AddSingleton<IPlataformaLocadoraRepository>(new FakePlataformaLocadoraRepository());
+                });
             }
         }
 

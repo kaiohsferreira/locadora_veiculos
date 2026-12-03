@@ -14,7 +14,8 @@ namespace AutoVia.Api.Extensions
     /// filtros de recurso chamam o teto depois da autenticacao, porque o limite por IP roda antes, no middleware. Ausente, zero ou
     /// negativo cai no padrao de cada chave. Compras (chaves FUNCIONARIO: e EMPRESA:, quatro janelas em ordem: minuto e dia do
     /// funcionario, minuto e dia da operadora inteira, com padroes 20, 300, 40 e 900): TentarCompras confere as quatro antes de
-    /// consumir, para que um pedido recusado nao gaste as janelas que estavam abertas.
+    /// consumir, para que um pedido recusado nao gaste as janelas que estavam abertas. A busca de clientes (quatro janelas, as mesmas
+    /// chaves) segue o mesmo molde: TentarBuscaClientes confere as quatro antes de consumir, sob a trava propria.
     /// </summary>
     public sealed class TetoPlataformaPorOperador : IDisposable
     {
@@ -39,6 +40,9 @@ namespace AutoVia.Api.Extensions
 
         /// <summary>Trava das quatro janelas de compras: conferir e consumir acontecem juntos, sem pedido no meio.</summary>
         private readonly object _travaCompras = new object();
+
+        /// <summary>Trava das quatro janelas de busca de clientes: conferir e consumir acontecem juntos, sem pedido no meio.</summary>
+        private readonly object _travaBuscaClientes = new object();
 
         /// <summary>Teto com os limites lidos da configuracao (ausente, zero ou negativo cai no padrao).</summary>
         public TetoPlataformaPorOperador(IConfiguration configuration)
@@ -105,28 +109,44 @@ namespace AutoVia.Api.Extensions
             return Tentar(_leituraFuncionarios, chave);
         }
 
-        /// <summary>Tenta uma busca de clientes por minuto para a chave do funcionario. Falso quando a janela atual esgotou o limite.</summary>
-        public bool TentarBuscaClientesMinuto(string chave)
+        /// <summary>
+        /// Tenta uma busca de clientes nas quatro janelas, nesta ordem: minuto do funcionario, dia do funcionario, minuto da
+        /// operadora inteira e dia da operadora inteira. Primeiro CONFERE as quatro sem consumir; so se todas aceitam consome as quatro.
+        /// Busca recusada nao gasta nenhuma janela. Devolve o nome do teto que recusou, ou nulo quando todas aceitaram.
+        /// </summary>
+        public string? TentarBuscaClientes(string chaveFuncionario, string chaveEmpresa)
         {
-            return Tentar(_buscaClientesMinuto, chave);
-        }
+            lock (_travaBuscaClientes)
+            {
+                if (!Conferir(_buscaClientesMinuto, chaveFuncionario))
+                {
+                    return ConstantsValues.NomeTetoBuscaClientesMinuto;
+                }
 
-        /// <summary>Tenta uma busca de clientes no dia (janela de 24 horas) para a chave do funcionario. Falso quando a janela esgotou o limite.</summary>
-        public bool TentarBuscaClientesDia(string chave)
-        {
-            return Tentar(_buscaClientesDia, chave);
-        }
+                if (!Conferir(_buscaClientesDia, chaveFuncionario))
+                {
+                    return ConstantsValues.NomeTetoBuscaClientesDia;
+                }
 
-        /// <summary>Tenta uma busca de clientes por minuto para a chave da operadora inteira (EMPRESA:). Falso quando a janela esgotou o limite.</summary>
-        public bool TentarBuscaClientesEmpresaMinuto(string chave)
-        {
-            return Tentar(_buscaClientesEmpresaMinuto, chave);
-        }
+                if (!Conferir(_buscaClientesEmpresaMinuto, chaveEmpresa))
+                {
+                    return ConstantsValues.NomeTetoBuscaClientesEmpresaMinuto;
+                }
 
-        /// <summary>Tenta uma busca de clientes no dia (24 horas) para a chave da operadora inteira (EMPRESA:). Falso quando a janela esgotou o limite.</summary>
-        public bool TentarBuscaClientesEmpresaDia(string chave)
-        {
-            return Tentar(_buscaClientesEmpresaDia, chave);
+                if (!Conferir(_buscaClientesEmpresaDia, chaveEmpresa))
+                {
+                    return ConstantsValues.NomeTetoBuscaClientesEmpresaDia;
+                }
+
+                // O retorno de cada Tentar abaixo e ignorado de proposito: as quatro janelas acabaram de aceitar no Conferir, sob esta trava,
+                // e so este metodo consome estas janelas. Entre o Conferir e o Tentar a janela so pode ganhar permissao (virada da janela).
+                Tentar(_buscaClientesMinuto, chaveFuncionario);
+                Tentar(_buscaClientesDia, chaveFuncionario);
+                Tentar(_buscaClientesEmpresaMinuto, chaveEmpresa);
+                Tentar(_buscaClientesEmpresaDia, chaveEmpresa);
+
+                return null;
+            }
         }
 
         /// <summary>Tenta uma leitura de locadoras para a chave. Falso quando a janela atual esgotou o limite.</summary>
@@ -176,6 +196,8 @@ namespace AutoVia.Api.Extensions
                     return ConstantsValues.NomeTetoComprasOperadoraDia;
                 }
 
+                // O retorno de cada Tentar abaixo e ignorado de proposito: as quatro janelas acabaram de aceitar no Conferir, sob esta trava,
+                // e so este metodo consome estas janelas. Entre o Conferir e o Tentar a janela so pode ganhar permissao (virada da janela).
                 Tentar(_comprasOperadorMinuto, chaveFuncionario);
                 Tentar(_comprasOperadorDia, chaveFuncionario);
                 Tentar(_comprasOperadoraMinuto, chaveEmpresa);

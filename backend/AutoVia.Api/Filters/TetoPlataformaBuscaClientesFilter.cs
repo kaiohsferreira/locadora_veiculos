@@ -12,8 +12,9 @@ namespace AutoVia.Api.Filters
     /// Filtro de recurso da busca de clientes da plataforma. Roda depois da autenticacao e da autorizacao e antes do model binding (o
     /// pedido invalido tambem consome o teto). Quatro tetos valem juntos, nesta ordem: minuto do funcionario (chave FUNCIONARIO:), dia
     /// do funcionario (FUNCIONARIO:), minuto da operadora inteira (chave EMPRESA: com o id da empresa lido do banco pela sessao) e dia
-    /// da operadora (EMPRESA:, janela de 24 horas). Na recusa registra qual teto recusou (sem dado pessoal) e lanca
-    /// LimiteExcedidoException (429), relancada sem log de erro.
+    /// da operadora (EMPRESA:, janela de 24 horas). As quatro janelas sao conferidas juntas por TentarBuscaClientes: busca recusada
+    /// nao consome nenhuma delas. Na recusa registra qual teto recusou (sem dado pessoal) e lanca LimiteExcedidoException (429),
+    /// relancada sem log de erro.
     /// </summary>
     public sealed class TetoPlataformaBuscaClientesFilter : IAsyncResourceFilter
     {
@@ -28,7 +29,7 @@ namespace AutoVia.Api.Filters
             _logService = logService;
         }
 
-        /// <summary>Consome uma busca de cada um dos quatro tetos (funcionario e operadora, minuto e dia); na recusa devolve 429 e nao executa a acao.</summary>
+        /// <summary>Confere e consome uma busca de cada um dos quatro tetos (so consome quando todos aceitam); na recusa devolve 429 e nao executa a acao.</summary>
         public async Task OnResourceExecutionAsync(ResourceExecutingContext context, ResourceExecutionDelegate next)
         {
             try
@@ -36,26 +37,12 @@ namespace AutoVia.Api.Filters
                 string chaveFuncionario = ConstantsValues.PrefixoChaveOperadorPessoas + _contextoEmpresa.IdFuncionario.ToString();
                 string chaveEmpresa = ConstantsValues.PrefixoChaveEmpresaOperadora + _contextoEmpresa.IdEmpresa.ToString();
 
-                if (!_teto.TentarBuscaClientesMinuto(chaveFuncionario))
-                {
-                    RegistrarRecusa(ConstantsValues.NomeTetoBuscaClientesMinuto);
-                }
+                string? tetoRecusado = _teto.TentarBuscaClientes(chaveFuncionario, chaveEmpresa);
 
-                if (!_teto.TentarBuscaClientesDia(chaveFuncionario))
+                if (tetoRecusado != null)
                 {
-                    RegistrarRecusa(ConstantsValues.NomeTetoBuscaClientesDia);
+                    RegistrarRecusa(tetoRecusado);
                 }
-
-                if (!_teto.TentarBuscaClientesEmpresaMinuto(chaveEmpresa))
-                {
-                    RegistrarRecusa(ConstantsValues.NomeTetoBuscaClientesEmpresaMinuto);
-                }
-
-                if (!_teto.TentarBuscaClientesEmpresaDia(chaveEmpresa))
-                {
-                    RegistrarRecusa(ConstantsValues.NomeTetoBuscaClientesEmpresaDia);
-                }
-
             }
             catch (LimiteExcedidoException)
             {

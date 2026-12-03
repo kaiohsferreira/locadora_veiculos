@@ -9,16 +9,20 @@ namespace AutoVia.Tests.Api
     /// <summary>
     /// Tetos por operador da plataforma: cada teto tem a sua particao por chave (leitura de funcionarios, busca de clientes por minuto
     /// e por dia, busca de clientes da operadora inteira por minuto e por dia, leitura de locadoras, leitura de categorias e escrita
-    /// somada). Um teto nao consome o outro, dois operadores nao se afetam, dois funcionarios da mesma operadora dividem o teto da
+    /// somada). A busca de clientes confere as quatro janelas antes de consumir (TentarBuscaClientes), entao uma recusa nao gasta
+    /// nenhuma. Um teto nao consome o outro, dois operadores nao se afetam, dois funcionarios da mesma operadora dividem o teto da
     /// operadora, e ausente, zero ou negativo cai no padrao de cada chave.
     /// </summary>
     public class TetoPlataformaPorOperadorTests
     {
         private const string ChaveOperadorA = "FUNCIONARIO:1";
         private const string ChaveOperadorB = "FUNCIONARIO:2";
+        private const string ChaveOperadorC = "FUNCIONARIO:3";
         private const string ChaveEmpresaOperadora = "EMPRESA:5";
+        private const string ChaveOutraEmpresa = "EMPRESA:6";
         private const int LimiteDoTeste = 2;
         private const int LimiteAltoDoTeste = 50;
+        private const int LimiteBuscaAltoDoTeste = 1000;
         private const int TentativasAcimaDoPadrao = 400;
 
         private static TetoPlataformaPorOperador CriarTeto(
@@ -62,6 +66,22 @@ namespace AutoVia.Tests.Api
             return passaram;
         }
 
+        /// <summary>Conta quantas buscas de clientes passam (devolvem nulo) entre as tentativas pedidas.</summary>
+        private static int QuantasPassamNaBusca(TetoPlataformaPorOperador teto, string chaveFuncionario, string chaveEmpresa, int tentativas)
+        {
+            int passaram = 0;
+
+            for (int indice = 0; indice < tentativas; indice++)
+            {
+                if (teto.TentarBuscaClientes(chaveFuncionario, chaveEmpresa) == null)
+                {
+                    passaram++;
+                }
+            }
+
+            return passaram;
+        }
+
         [Fact]
         public void LeituraDeFuncionarios_EsgotaNaChaveDoOperadorSemAfetarOutro()
         {
@@ -77,7 +97,7 @@ namespace AutoVia.Tests.Api
         {
             using TetoPlataformaPorOperador teto = CriarTeto(LimiteAltoDoTeste, LimiteDoTeste, LimiteAltoDoTeste, LimiteAltoDoTeste, LimiteAltoDoTeste, LimiteAltoDoTeste, LimiteAltoDoTeste, LimiteAltoDoTeste);
 
-            Assert.Equal(LimiteDoTeste, QuantasPassam(teto.TentarBuscaClientesMinuto, ChaveOperadorA, LimiteDoTeste + 1));
+            Assert.Equal(LimiteDoTeste, QuantasPassamNaBusca(teto, ChaveOperadorA, ChaveEmpresaOperadora, LimiteDoTeste + 1));
             Assert.True(teto.TentarLeituraFuncionarios(ChaveOperadorA));
             Assert.True(teto.TentarLeituraLocadoras(ChaveOperadorA));
             Assert.True(teto.TentarEscrita(ChaveOperadorA));
@@ -88,21 +108,20 @@ namespace AutoVia.Tests.Api
         {
             using TetoPlataformaPorOperador teto = CriarTeto(LimiteAltoDoTeste, LimiteAltoDoTeste, LimiteDoTeste, LimiteAltoDoTeste, LimiteAltoDoTeste, LimiteAltoDoTeste, LimiteAltoDoTeste, LimiteAltoDoTeste);
 
-            Assert.Equal(LimiteDoTeste, QuantasPassam(teto.TentarBuscaClientesDia, ChaveOperadorA, LimiteDoTeste + 1));
-            Assert.False(teto.TentarBuscaClientesDia(ChaveOperadorA));
-            Assert.True(teto.TentarBuscaClientesDia(ChaveOperadorB));
+            Assert.Equal(LimiteDoTeste, QuantasPassamNaBusca(teto, ChaveOperadorA, ChaveEmpresaOperadora, LimiteDoTeste + 1));
+            Assert.Equal(ConstantsValues.NomeTetoBuscaClientesDia, teto.TentarBuscaClientes(ChaveOperadorA, ChaveEmpresaOperadora));
+            Assert.Null(teto.TentarBuscaClientes(ChaveOperadorB, ChaveEmpresaOperadora));
         }
 
         [Fact]
         public void BuscaDaOperadoraPorMinuto_EhSomadaEntreOsFuncionarios()
         {
-            using TetoPlataformaPorOperador teto = CriarTeto(LimiteAltoDoTeste, LimiteAltoDoTeste, LimiteAltoDoTeste, LimiteDoTeste, LimiteAltoDoTeste, LimiteAltoDoTeste, LimiteAltoDoTeste, LimiteAltoDoTeste);
+            using TetoPlataformaPorOperador teto = CriarTeto(LimiteAltoDoTeste, LimiteDoTeste + 1, LimiteAltoDoTeste, LimiteDoTeste, LimiteAltoDoTeste, LimiteAltoDoTeste, LimiteAltoDoTeste, LimiteAltoDoTeste);
 
-            int passaram = QuantasPassam(teto.TentarBuscaClientesEmpresaMinuto, ChaveEmpresaOperadora, LimiteDoTeste + 1);
-
-            Assert.Equal(LimiteDoTeste, passaram);
-            Assert.False(teto.TentarBuscaClientesEmpresaMinuto(ChaveEmpresaOperadora));
-            Assert.True(teto.TentarBuscaClientesMinuto(ChaveOperadorA));
+            Assert.Equal(LimiteDoTeste, QuantasPassamNaBusca(teto, ChaveOperadorA, ChaveEmpresaOperadora, LimiteDoTeste + 1));
+            Assert.Equal(ConstantsValues.NomeTetoBuscaClientesEmpresaMinuto, teto.TentarBuscaClientes(ChaveOperadorA, ChaveEmpresaOperadora));
+            Assert.Null(teto.TentarBuscaClientes(ChaveOperadorA, ChaveOutraEmpresa));
+            Assert.Equal(ConstantsValues.NomeTetoBuscaClientesMinuto, teto.TentarBuscaClientes(ChaveOperadorA, ChaveOutraEmpresa));
         }
 
         [Fact]
@@ -110,9 +129,9 @@ namespace AutoVia.Tests.Api
         {
             using TetoPlataformaPorOperador teto = CriarTeto(LimiteAltoDoTeste, LimiteAltoDoTeste, LimiteAltoDoTeste, LimiteAltoDoTeste, LimiteDoTeste, LimiteAltoDoTeste, LimiteAltoDoTeste, LimiteAltoDoTeste);
 
-            Assert.Equal(LimiteDoTeste, QuantasPassam(teto.TentarBuscaClientesEmpresaDia, ChaveEmpresaOperadora, LimiteDoTeste + 1));
-            Assert.False(teto.TentarBuscaClientesEmpresaDia(ChaveEmpresaOperadora));
-            Assert.True(teto.TentarBuscaClientesEmpresaDia("EMPRESA:6"));
+            Assert.Equal(LimiteDoTeste, QuantasPassamNaBusca(teto, ChaveOperadorA, ChaveEmpresaOperadora, LimiteDoTeste + 1));
+            Assert.Equal(ConstantsValues.NomeTetoBuscaClientesEmpresaDia, teto.TentarBuscaClientes(ChaveOperadorA, ChaveEmpresaOperadora));
+            Assert.Null(teto.TentarBuscaClientes(ChaveOperadorA, ChaveOutraEmpresa));
         }
 
         [Fact]
@@ -120,11 +139,9 @@ namespace AutoVia.Tests.Api
         {
             using TetoPlataformaPorOperador teto = CriarTeto(LimiteAltoDoTeste, LimiteAltoDoTeste, LimiteAltoDoTeste, LimiteDoTeste, LimiteAltoDoTeste, LimiteAltoDoTeste, LimiteAltoDoTeste, LimiteAltoDoTeste);
 
-            int passaram = QuantasPassam(teto.TentarBuscaClientesEmpresaMinuto, ChaveEmpresaOperadora, 1)
-                + QuantasPassam(teto.TentarBuscaClientesEmpresaMinuto, ChaveEmpresaOperadora, 1)
-                + QuantasPassam(teto.TentarBuscaClientesEmpresaMinuto, ChaveEmpresaOperadora, 1);
-
-            Assert.Equal(LimiteDoTeste, passaram);
+            Assert.Null(teto.TentarBuscaClientes(ChaveOperadorA, ChaveEmpresaOperadora));
+            Assert.Null(teto.TentarBuscaClientes(ChaveOperadorB, ChaveEmpresaOperadora));
+            Assert.Equal(ConstantsValues.NomeTetoBuscaClientesEmpresaMinuto, teto.TentarBuscaClientes(ChaveOperadorC, ChaveEmpresaOperadora));
         }
 
         [Fact]
@@ -184,7 +201,7 @@ namespace AutoVia.Tests.Api
         [InlineData("-3")]
         public void Configuracao_BuscaClientesMinutoAusenteZeroOuNegativa_ValePadrao(string? valor)
         {
-            Assert.Equal(ConstantsValues.LimiteBuscaClientesPorOperadorMinutoPadrao, ContarComConfiguracao(ConstantsValues.ChaveLimiteBuscaClientesPorOperadorMinuto, valor, teto => QuantasPassam(teto.TentarBuscaClientesMinuto, ChaveOperadorA, TentativasAcimaDoPadrao)));
+            Assert.Equal(ConstantsValues.LimiteBuscaClientesPorOperadorMinutoPadrao, ContarBuscaComConfiguracao(ConstantsValues.ChaveLimiteBuscaClientesPorOperadorMinuto, valor));
         }
 
         [Theory]
@@ -193,7 +210,7 @@ namespace AutoVia.Tests.Api
         [InlineData("-3")]
         public void Configuracao_BuscaClientesDiaAusenteZeroOuNegativa_ValePadrao(string? valor)
         {
-            Assert.Equal(ConstantsValues.LimiteBuscaClientesPorOperadorDiaPadrao, ContarComConfiguracao(ConstantsValues.ChaveLimiteBuscaClientesPorOperadorDia, valor, teto => QuantasPassam(teto.TentarBuscaClientesDia, ChaveOperadorA, TentativasAcimaDoPadrao)));
+            Assert.Equal(ConstantsValues.LimiteBuscaClientesPorOperadorDiaPadrao, ContarBuscaComConfiguracao(ConstantsValues.ChaveLimiteBuscaClientesPorOperadorDia, valor));
         }
 
         [Theory]
@@ -202,7 +219,7 @@ namespace AutoVia.Tests.Api
         [InlineData("-3")]
         public void Configuracao_BuscaClientesDaOperadoraMinutoAusenteZeroOuNegativa_ValePadrao(string? valor)
         {
-            Assert.Equal(ConstantsValues.LimiteBuscaClientesPorEmpresaOperadoraMinutoPadrao, ContarComConfiguracao(ConstantsValues.ChaveLimiteBuscaClientesPorEmpresaOperadoraMinuto, valor, teto => QuantasPassam(teto.TentarBuscaClientesEmpresaMinuto, ChaveEmpresaOperadora, TentativasAcimaDoPadrao)));
+            Assert.Equal(ConstantsValues.LimiteBuscaClientesPorEmpresaOperadoraMinutoPadrao, ContarBuscaComConfiguracao(ConstantsValues.ChaveLimiteBuscaClientesPorEmpresaOperadoraMinuto, valor));
         }
 
         [Theory]
@@ -211,7 +228,7 @@ namespace AutoVia.Tests.Api
         [InlineData("-3")]
         public void Configuracao_BuscaClientesDaOperadoraDiaAusenteZeroOuNegativa_ValePadrao(string? valor)
         {
-            Assert.Equal(ConstantsValues.LimiteBuscaClientesPorEmpresaOperadoraDiaPadrao, ContarComConfiguracao(ConstantsValues.ChaveLimiteBuscaClientesPorEmpresaOperadoraDia, valor, teto => QuantasPassam(teto.TentarBuscaClientesEmpresaDia, ChaveEmpresaOperadora, TentativasAcimaDoPadrao)));
+            Assert.Equal(ConstantsValues.LimiteBuscaClientesPorEmpresaOperadoraDiaPadrao, ContarBuscaComConfiguracao(ConstantsValues.ChaveLimiteBuscaClientesPorEmpresaOperadoraDia, valor));
         }
 
         [Theory]
@@ -272,6 +289,35 @@ namespace AutoVia.Tests.Api
             using TetoPlataformaPorOperador teto = new TetoPlataformaPorOperador(configuracao);
 
             return contar(teto);
+        }
+
+        /// <summary>
+        /// Monta o teto com as quatro chaves de busca de clientes em um valor alto e troca so a chave em teste (ausente quando o
+        /// valor e nulo). Conta quantas buscas passam, com o funcionario e a empresa de sempre.
+        /// </summary>
+        private static int ContarBuscaComConfiguracao(string chave, string? valor)
+        {
+            Dictionary<string, string?> valores = new Dictionary<string, string?>
+            {
+                [ConstantsValues.ChaveLimiteBuscaClientesPorOperadorMinuto] = LimiteBuscaAltoDoTeste.ToString(),
+                [ConstantsValues.ChaveLimiteBuscaClientesPorOperadorDia] = LimiteBuscaAltoDoTeste.ToString(),
+                [ConstantsValues.ChaveLimiteBuscaClientesPorEmpresaOperadoraMinuto] = LimiteBuscaAltoDoTeste.ToString(),
+                [ConstantsValues.ChaveLimiteBuscaClientesPorEmpresaOperadoraDia] = LimiteBuscaAltoDoTeste.ToString()
+            };
+
+            if (valor == null)
+            {
+                valores.Remove(chave);
+            }
+            else
+            {
+                valores[chave] = valor;
+            }
+
+            IConfiguration configuracao = new ConfigurationBuilder().AddInMemoryCollection(valores).Build();
+            using TetoPlataformaPorOperador teto = new TetoPlataformaPorOperador(configuracao);
+
+            return QuantasPassamNaBusca(teto, ChaveOperadorA, ChaveEmpresaOperadora, TentativasAcimaDoPadrao);
         }
     }
 }
