@@ -177,7 +177,7 @@ export function LayoutBackOffice() {
           </Link>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-3 py-6">
+        <div className="rolagem-navegacao-backoffice flex-1 overflow-y-auto px-3 py-6">
           <nav aria-label="Módulos do sistema">
             <p className="px-3 pb-2 text-legenda font-semibold uppercase tracking-wider text-branco/60">
               Módulos do sistema

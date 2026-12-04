@@ -26,3 +26,37 @@
       'opsz' 24;
   }
 }
+
+/*
+ * Rolagem fina só da navegação do back office (classe rolagem-navegacao-backoffice, em LayoutBackOffice). As outras
+ * barras do site não mudam. Chrome e Edge usam os pseudo-elementos ::-webkit-scrollbar. Firefox usa scrollbar-width e
+ * scrollbar-color. O @supports separa os dois: no Chrome 121 em diante, as propriedades padrão desligariam os
+ * pseudo-elementos, então elas só valem onde ::-webkit-scrollbar não existe.
+ */
+@supports not selector(::-webkit-scrollbar) {
+  .rolagem-navegacao-backoffice {
+    scrollbar-width: thin;
+    scrollbar-color: theme('colors.branco / 40%') transparent;
+  }
+}
+
+.rolagem-navegacao-backoffice::-webkit-scrollbar {
+  width: 6px;
+}
+
+.rolagem-navegacao-backoffice::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.rolagem-navegacao-backoffice::-webkit-scrollbar-thumb {
+  background: theme('colors.branco / 40%');
+  border-radius: 9999px;
+}
+
+.rolagem-navegacao-backoffice::-webkit-scrollbar-thumb:hover {
+  background: theme('colors.branco / 60%');
+}
+
+.rolagem-navegacao-backoffice::-webkit-scrollbar-button {
+  display: none;
+}

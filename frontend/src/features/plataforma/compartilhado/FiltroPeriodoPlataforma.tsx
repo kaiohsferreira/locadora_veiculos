@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Botao, Campo } from '@/components/ui';
+import { CLASSE_ALINHAR_BOTAO_AO_CAMPO } from '@/components/ui/estilosCampo';
 import {
   MENSAGEM_COMPRAS_PERIODO_APLICAR,
   MENSAGEM_COMPRAS_PERIODO_ATE,
@@ -84,7 +85,7 @@ export function FiltroPeriodoPlataforma({ aplicado, aoAplicar }: FiltroPeriodoPl
             {...register('ate')}
           />
         </div>
-        <Botao type="submit" variante="contorno">
+        <Botao type="submit" variante="contorno" className={CLASSE_ALINHAR_BOTAO_AO_CAMPO}>
           {MENSAGEM_COMPRAS_PERIODO_APLICAR}
         </Botao>
       </form>

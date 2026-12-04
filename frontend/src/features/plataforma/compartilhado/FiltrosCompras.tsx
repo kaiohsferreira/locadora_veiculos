@@ -7,6 +7,7 @@ import {
   MENSAGEM_COMPRAS_LIMPAR_FILTROS,
 } from '@/lib/mensagens';
 import { Botao, Select } from '@/components/ui';
+import { CLASSE_ALINHAR_BOTAO_AO_CAMPO } from '@/components/ui/estilosCampo';
 import { AbrirPorCodigo } from '@/features/plataforma/compartilhado/AbrirPorCodigo';
 import { FiltroPeriodoPlataforma, type PeriodoAplicado } from '@/features/plataforma/compartilhado/FiltroPeriodoPlataforma';
 import { opcoesDoFiltroLocadora } from '@/features/plataforma/compartilhado/opcoesLocadoraCompras';
@@ -23,7 +24,10 @@ export interface FiltrosComprasProps {
   truncadoLocadoras: boolean;
   /** Limite de opções que a resposta devolveu (aparece no aviso de corte). */
   limiteLocadoras: number;
-  /** Filtros próprios da aba (estágio e forma nas vendas; situação nas propostas). */
+  /**
+   * Filtros próprios da aba (estágio e forma nas vendas; situação nas propostas). Quem passar um campo com rótulo escondido
+   * (`ocultarRotulo`) deixa o "Limpar filtros" 24 px abaixo dele, porque o botão assume rótulo visível nos vizinhos.
+   */
   extras: ReactNode;
   /** Período que o servidor aplicou (undefined enquanto a primeira resposta não chega). */
   periodo: PeriodoAplicado | undefined;
@@ -91,7 +95,7 @@ export function FiltrosCompras({
         </div>
         {extras}
         {comFiltro && (
-          <Botao variante="contorno" onClick={aoLimparFiltros}>
+          <Botao variante="contorno" onClick={aoLimparFiltros} className={CLASSE_ALINHAR_BOTAO_AO_CAMPO}>
             {MENSAGEM_COMPRAS_LIMPAR_FILTROS}
           </Botao>
         )}

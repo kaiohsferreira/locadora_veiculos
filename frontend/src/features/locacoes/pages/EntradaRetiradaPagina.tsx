@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Botao, BotaoLink, Campo, Cartao, EstadoErro, EstadoVazio, Etiqueta, Tabela, type ColunaTabela } from '@/components/ui';
+import { CLASSE_ALINHAR_BOTAO_AO_CAMPO_SM } from '@/components/ui/estilosCampo';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { obterMensagemErro } from '@/lib/erros';
 import { formatarPlaca } from '@/lib/formatters';
@@ -38,7 +39,7 @@ function CampoCodigoReserva() {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(abrir)} className="flex flex-col gap-4 sm:flex-row sm:items-end">
+    <form noValidate onSubmit={handleSubmit(abrir)} className="flex flex-col gap-4 sm:flex-row sm:items-start">
       <div className="min-w-0 flex-1">
         <Campo
           rotulo={M.entradaCampoRotulo}
@@ -49,7 +50,8 @@ function CampoCodigoReserva() {
           {...register('codigo')}
         />
       </div>
-      <Botao type="submit" icone="arrow_forward">{M.entradaCampoBotao}</Botao>
+      {/* A dica do campo fica só embaixo dele, então o botão se alinha ao campo só a partir de sm. */}
+      <Botao type="submit" icone="arrow_forward" className={CLASSE_ALINHAR_BOTAO_AO_CAMPO_SM}>{M.entradaCampoBotao}</Botao>
     </form>
   );
 }

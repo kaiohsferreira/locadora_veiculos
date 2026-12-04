@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Botao, Campo } from '@/components/ui';
+import { CLASSE_ALINHAR_BOTAO_AO_CAMPO } from '@/components/ui/estilosCampo';
 import { MENSAGEM_COMPRAS_ABRIR, MENSAGEM_COMPRAS_CODIGO_EXEMPLO } from '@/lib/mensagens';
 import { lerCodigoDaBusca } from './codigoDeBusca';
 import { criarEsquemaCodigoPlataforma, type ValoresCodigoPlataforma } from './esquemasPlataforma';
@@ -56,7 +57,7 @@ export function AbrirPorCodigo({ rotulo, aceitaPrefixo, aoAbrir, erroServidor, a
           {...register('codigo', { onChange: () => definirErroServidorEscondido(true) })}
         />
       </div>
-      <Botao type="submit" variante="contorno" carregando={abrindo}>
+      <Botao type="submit" variante="contorno" carregando={abrindo} className={CLASSE_ALINHAR_BOTAO_AO_CAMPO}>
         {MENSAGEM_COMPRAS_ABRIR}
       </Botao>
     </form>

@@ -6,6 +6,16 @@ export const CLASSES_DICA = 'text-legenda text-texto-suave';
 
 export const CLASSES_ERRO = 'flex items-center gap-1 text-legenda font-medium text-status-perigo';
 
+/**
+ * Alinha o botão ao lado de um campo com rótulo visível: 24px = linha do rótulo (`text-corpo-denso`, 20px) + `gap-1` do
+ * envoltório do campo (4px). Assim o botão médio (`h-10`) fica na altura do controle. Se o rótulo ou o `gap` mudarem
+ * neste arquivo, estas constantes mudam junto.
+ */
+export const CLASSE_ALINHAR_BOTAO_AO_CAMPO = 'mt-6';
+
+/** Igual a `CLASSE_ALINHAR_BOTAO_AO_CAMPO`, mas só a partir do breakpoint `sm` (abaixo dele o campo e o botão empilham). */
+export const CLASSE_ALINHAR_BOTAO_AO_CAMPO_SM = 'sm:mt-6';
+
 const CLASSES_CONTROLE_BASE =
   'h-10 w-full rounded-md border bg-branco px-3 text-corpo-denso text-texto transition-colors ' +
   'placeholder:text-texto-suave focus:outline-none focus:ring-2 ' +
