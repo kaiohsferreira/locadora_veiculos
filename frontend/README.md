@@ -1,10 +1,16 @@
 # AutoVia: frontend
 
-Fundação do frontend da AutoVia (locadora que aluga e vende veículos da própria frota):
-design system, componentes de base, layouts e rotas. As telas são feitas a partir
-dos protótipos e dos contratos do backend, módulo a módulo. As rotas que ainda não
-têm tela mostram a página-esqueleto (`PaginaEsqueleto`), com o título, o código da
-tarefa e o protótipo de referência.
+Front da plataforma AutoVia: o sistema em que cada locadora cadastrada aluga e vende os
+veículos da própria frota. O código tem design system, componentes de base, layouts e
+rotas, e três áreas:
+
+- **Pública e do cliente**: início, busca de veículos, seminovos, reservas e área do cliente
+  (`/`, `/veiculos`, `/minhas-reservas`...).
+- **Back office da locadora**: para os funcionários de cada locadora (`/back-office`).
+- **Plataforma**: a área da equipe da plataforma, só para o administrador da empresa
+  operadora (`/back-office/plataforma`). Veja a seção "Área da plataforma".
+
+As rotas ficam em `src/routes/rotas.tsx` e os caminhos em `src/routes/caminhos.ts`.
 
 ## Stack
 
@@ -80,7 +86,7 @@ Depois de alterar `VITE_API_URL` no Vercel, faça **Redeploy**: a variável entr
 3. Entre com uma conta de teste. O login deve chegar à API sem erro de rede.
 4. Abra o console do navegador (F12). Não deve haver erro de "Content Security Policy" nem erro de CORS nas telas testadas.
 
-Esta seção descreve o que está no repositório. O primeiro deploy real no Vercel ainda não foi feito e precisa ser conferido com os passos acima.
+Esta seção descreve o que está no repositório. O front está publicado no Vercel a partir da branch `main`: https://locadora-veiculos-umber.vercel.app. Login, login com Google e pagamento no site também dependem da configuração da API e do Google descrita acima.
 
 ## Estrutura de pastas
 
@@ -88,38 +94,34 @@ Esta seção descreve o que está no repositório. O primeiro deploy real no Ver
 frontend/
 ├── index.html               fontes (Inter e Material Symbols) e ponto de entrada
 ├── tailwind.config.js       design system (tokens de cor, tipografia, raio, sombra)
-├── vite.config.ts           atalho "@/" → src/
+├── vite.config.ts           atalho "@/" → src/ e trava do build no Vercel (VITE_API_URL)
 └── src/
     ├── main.tsx             QueryClientProvider → AvisoProvider → AutenticacaoProvider → RouterProvider
     ├── index.css            Tailwind + estilos base
-    ├── api/
+    ├── api/                 um arquivo por módulo da API, com as funções tipadas (ex.: veiculos.ts, plataformaCompras.ts)
     │   ├── client.ts        instância única do Axios + interceptadores (token e ProblemDetails → ErroApi)
-    │   ├── autenticacao.ts  login, recuperação de senha e login com Google (contratos auth*)
-    │   ├── clientes.ts      cadastro de clientes e verificação de CPF, e-mail e CNH já cadastrados (contrato cliente v2)
-    │   └── README.md        como cada módulo ganha seu arquivo quando o contrato sair
+    │   └── README.md        regras de uso da API e das consultas
     ├── assets/              imagens da interface (ex.: foto de fundo da tela de acesso)
     ├── components/
-    │   ├── ui/              componentes de base (ver lista abaixo) + index.ts
+    │   ├── ui/              componentes de base (lista em "Componentes de base") + index.ts
     │   │   └── aviso/       notificações: AvisoProvider e useAviso()
-    │   ├── PaginaEsqueleto.tsx, CarregandoPagina.tsx, Logotipo.tsx, AvisoModoDesenvolvimento.tsx, TrilhaBackOffice.tsx (trilha do back office; prop `tom`: `acao` ou `oficina`)
-    ├── features/            uma pasta por processo; cada uma com pages/ (e hooks/ quando houver contrato)
+    │   ├── PaginaEsqueleto.tsx (componente sem uso nas rotas), CarregandoPagina.tsx, Logotipo.tsx, AvisoModoDesenvolvimento.tsx, TrilhaBackOffice.tsx (trilha do back office; prop `tom`: `acao` ou `oficina`)
+    ├── features/            uma pasta por processo, com pages/ e hooks/ (algumas telas têm subpastas próprias)
+    │   ├── clientes/        acesso/ (login), cadastro/, google/ (login com Google e vínculo), recuperacao/ (recuperação de senha), hooks/, pages/
+    │   ├── locadoras/       cadastro/ (cadastro da locadora, telas 35 a 38), hooks/, pages/
     │   ├── frota/ reservas/ locacoes/ devolucao/
     │   ├── vendas/ financeiro/ manutencao/ seguros/
-    │   ├── area-cliente/    telas "Minhas ..." do cliente (tarefas T-FE)
-    │   └── clientes/        acesso/ (login, P2-FE-01), cadastro/ (cadastro, P2-FE-02), pages/
-    │       ├── google/      login com Google (N3): botão, bloco, alerta, decisão e vínculo (tela /entrar/vincular-google)
-    │       ├── recuperacao/ recuperação de senha (N1): cartões, alertas, validação e estado de navegação
-    │       └── hooks/       useEntrar (login: abre a sessão pelo contexto), useCadastrarCliente,
-    │           useVerificarCadastro (verifica CPF, e-mail e CNH ao sair do campo; nunca bloqueia por falha)
+    │   ├── area-cliente/    telas "Minhas ..." do cliente
+    │   ├── equipe/          tela Equipe (só ADMINISTRADOR)
+    │   ├── configuracoes-cobrancas/  tela de cobranças extras (só ADMINISTRADOR)
+    │   ├── visao-geral/     visão geral do back office
+    │   └── plataforma/      área da equipe da plataforma: categorias/, locadoras/, usuarios/, alugueis/, vendas/, visao-geral/, compartilhado/
     ├── hooks/               useDebounce, useTituloDocumento
     ├── layouts/             LayoutPublico, LayoutBackOffice, LayoutAcesso (tela cheia do login)
-    ├── lib/                 formatters, mensagens (+ mensagensAcesso, mensagensCadastro, mensagensRecuperacao, mensagensGoogle), sessao, erros,
-    │                        validadores, conversaoLogin, ambiente, queryClient,
-    │                        credencialGoogle (memória do login com Google), googleIdentity (carregador do script do Google),
-    │                        preenchimentoGoogle (nome e e-mail do Google para o cadastro, em memória), tokenRecuperacao (token do link)
-    ├── routes/              rotas.tsx, caminhos.ts, paginas.ts (lazy), RotaProtegida, RotaPorCargo, 404, erro e acesso negado
-    │   └── autenticacao/    contexto mínimo de autenticação (useAutenticacao)
-    └── types/               api.ts (ProblemDetails, ErroApi, Pagina<T>), enums.ts, autenticacao.ts (sessão e login), clientes.ts (cadastro), google.ts (script do Google)
+    ├── lib/                 formatters.ts (formatação), validadores.ts, erros.ts, sessao.ts, ambiente.ts, queryClient.ts e um arquivo de mensagens por tela ou processo (mensagens.ts reexporta todos)
+    ├── routes/              rotas.tsx, caminhos.ts, paginas.ts (lazy), RotaProtegida, RotaPorCargo, RotaPlataforma, PaginaNaoEncontrada, ErroInesperado, AcessoNegado
+    │   └── autenticacao/    contexto de autenticação e permissões (useAutenticacao, usePermissoes)
+    └── types/               api.ts (ProblemDetails, ErroApi, Pagina<T>), enums.ts, autenticacao.ts e um arquivo por módulo (ex.: reservas.ts, plataformaUsuarios.ts)
 ```
 
 ## Regras do projeto
@@ -131,12 +133,13 @@ frontend/
   (Mercosul e antiga), telefone e CEP. Nunca formate dentro do componente.
 - **Mensagens fixas em `@/lib/mensagens`**, incluindo `MENSAGEM_ERRO_API_PADRAO`.
   Nunca mostre a mensagem técnica do backend.
-- **API**: nenhum endpoint inventado. Cada módulo ganha `src/api/<modulo>.ts` quando o contrato
-  sair; as telas acessam a API **somente por hooks do TanStack Query**, nunca pelo Axios direto.
+- **API**: nenhum endpoint inventado. Cada módulo tem o seu `src/api/<modulo>.ts`, só com as rotas
+  do contrato; as telas acessam a API **somente por hooks do TanStack Query**, nunca pelo Axios direto.
 - **Erros da API** sempre chegam como `ErroApi { status, mensagem, erros? }`. A mensagem vem de
   `detail`, senão do primeiro item de `errors`, senão de `title`, senão de uma mensagem padrão
   (mensagens técnicas ou em inglês são descartadas; erro 500 sempre usa a genérica). Sem resposta =
-  mensagem de falha de conexão. Exiba com `obterMensagemErro(erro)` (`@/lib/erros`).
+  mensagem de falha de conexão, exceto tempo esgotado (mensagem própria) e cancelamento (mensagem
+  própria). Exiba com `obterMensagemErro(erro)` (`@/lib/erros`).
 - **Tipos**: toda prop, payload, estado e resposta tem `interface`/`type`. Proibido `any`
   (o lint acusa erro).
 - **Textos** visíveis sempre em português do Brasil.
@@ -190,10 +193,50 @@ Versões mobile usam a **mesma rota** da versão desktop (layout responsivo).
 | `/back-office/seguros/sinistros/:sinistroId`    | DetalheSinistroPagina         | P9-FE-02              | ADMINISTRATIVO, GESTOR_FROTA ou ADMINISTRADOR (Z7) |
 | `/back-office/equipe`                           | EquipePagina                  | P10-FE-03             | ADMINISTRADOR |
 | `/back-office/configuracoes/cobrancas-extras`   | ConfiguracoesCobrancasPagina  | P10-FE-03             | ADMINISTRADOR |
+| `/back-office/plataforma`                       | redireciona para `/back-office/plataforma/categorias` | – | ADMINISTRADOR da empresa operadora (`RotaPlataforma`) |
+| `/back-office/plataforma/visao-geral`           | VisaoGeralPlataformaPagina ("Visão da plataforma", só consulta) | – | ADMINISTRADOR da empresa operadora |
+| `/back-office/plataforma/categorias`            | CategoriasPlataformaPagina (criar, editar, desativar, reativar e foto) | – | ADMINISTRADOR da empresa operadora |
+| `/back-office/plataforma/locadoras`             | LocadorasPlataformaPagina (lista, detalhe, desativar e reativar) | – | ADMINISTRADOR da empresa operadora |
+| `/back-office/plataforma/usuarios`              | redireciona para `/back-office/plataforma/usuarios/funcionarios` | – | ADMINISTRADOR da empresa operadora |
+| `/back-office/plataforma/usuarios/funcionarios` | FuncionariosPlataformaPagina (lista aberta e busca por nome (3 letras ou mais), CPF completo ou e-mail completo; desativar e reativar acesso) | – | ADMINISTRADOR da empresa operadora |
+| `/back-office/plataforma/usuarios/clientes`     | ClientesPlataformaPagina (só busca, por CPF completo ou e-mail completo; bloquear e desbloquear) | – | ADMINISTRADOR da empresa operadora |
+| `/back-office/plataforma/alugueis`              | redireciona para `/back-office/plataforma/alugueis/reservas` | – | ADMINISTRADOR da empresa operadora |
+| `/back-office/plataforma/alugueis/reservas`     | ReservasPlataformaPagina (só consulta) | – | ADMINISTRADOR da empresa operadora |
+| `/back-office/plataforma/alugueis/locacoes`     | LocacoesPlataformaPagina (só consulta) | – | ADMINISTRADOR da empresa operadora |
+| `/back-office/plataforma/vendas`                | redireciona para `/back-office/plataforma/vendas/seminovos` | – | ADMINISTRADOR da empresa operadora |
+| `/back-office/plataforma/vendas/seminovos`      | VendasPlataformaPagina (só consulta) | – | ADMINISTRADOR da empresa operadora |
+| `/back-office/plataforma/vendas/propostas`      | PropostasPlataformaPagina (só consulta) | – | ADMINISTRADOR da empresa operadora |
 | qualquer outro                                  | PaginaNaoEncontrada (404)     | –                     | –           |
 
 Os caminhos ficam em `src/routes/caminhos.ts` (`CAMINHOS`). Para montar um link com parâmetro:
 `generatePath(CAMINHOS.detalheVeiculo, { veiculoId: String(id) })`.
+
+## Área da plataforma
+
+**Quem vê:** só o funcionário com cargo ADMINISTRADOR da empresa operadora. O menu mostra o grupo
+"Plataforma" só para ele (`src/layouts/LayoutBackOffice.tsx`, `MODULOS_PLATAFORMA`). As rotas
+`/back-office/plataforma/...` passam pela guarda `RotaPlataforma` (`src/routes/RotaPlataforma.tsx`),
+que mostra a tela de acesso negado para os outros. O servidor confere de novo.
+
+**O que tem** (nomes do menu):
+
+- **Visão da plataforma** (só consulta): indicadores das locadoras (locadoras, veículos, reservas,
+  locações, vendas e propostas). Rótulos em `src/lib/mensagensPlataformaCompras.ts`.
+- **Categorias**: cria, edita, desativa e reativa as categorias de veículo, e envia a foto da
+  categoria (`src/features/plataforma/categorias/hooks/useCategoriasPlataforma.ts`,
+  `useFotoCategoria.ts`).
+- **Locadoras**: lista e detalhe de cada locadora, com desativar e reativar. A área não cria
+  locadora: `src/api/plataformaLocadoras.ts` só lista, busca e muda a situação.
+- **Usuários**: dois grupos (`src/api/plataformaUsuarios.ts`).
+  - Funcionários das locadoras: lista aberta, com busca por nome (3 letras ou mais), CPF completo ou e-mail completo.
+    Ação: desativar e reativar o acesso.
+  - Clientes: só busca, por CPF completo ou e-mail completo (o servidor aceita só esses dois tipos em
+    `PlataformaUsuarioService.cs`, no método `BuscarClientesAsync`). Ações: bloquear e desbloquear.
+- **Aluguéis das locadoras**: reservas e locações (só consulta).
+- **Vendas das locadoras**: vendas de seminovos e propostas de compra (só consulta).
+
+**Só consulta:** todas as chamadas de `src/api/plataformaCompras.ts` são GET, e as telas de visão,
+aluguéis e vendas não têm mutação.
 
 ## Componentes de base
 
@@ -221,7 +264,7 @@ Também disponíveis: `useAutenticacao()` (`usuario`, `autenticado`, `autenticac
 `entrar(token, usuario)`, `sair()`, `possuiPerfil(perfis)`), `useDebounce(valor, atrasoMs?)`
 e `useTituloDocumento(titulo)`.
 
-### Padrão para as telas (Prompt 5)
+### Padrão para as telas
 
 ```tsx
 const aviso = useAviso();

@@ -1,10 +1,12 @@
 # AutoVia — Backend
 
-API REST em **ASP.NET Core (.NET 10 LTS)**, **EF Core 10 + Npgsql (PostgreSQL)**, AutoMapper, FluentValidation, RestSharp, Swashbuckle e xUnit.
+API REST da plataforma AutoVia. A plataforma é um software para terceiros: cada locadora cadastrada aluga e vende os veículos da própria frota. A empresa dona da plataforma (a operadora) não aparece como locadora.
 
-Fundação gerada a partir do Prompt 1 do guia da equipe (tarefa **T-BE-01**). Os controllers de negócio já estão em `AutoVia.Api/Controllers`.
+Stack: **ASP.NET Core** (projeto `AutoVia.Api`, SDK Web), **.NET 10** (`net10.0`, em `Directory.Build.props`), **EF Core 10.0.14** com **Npgsql 10.0.3** para PostgreSQL, **AutoMapper 16.3.0**, **FluentValidation 12.2.0**, **RestSharp 114.1.0** (integrações), **Swashbuckle 10.3.1** e **xUnit 2.9.3** (testes). A solução tem oito projetos (seção Estrutura).
 
-> **Mudança de stack:** o Prompt 1 pedia .NET 8. O suporte do .NET 8 termina em 10/11/2026, antes da entrega (30/11), por isso a solução usa o **.NET 10 (LTS, com suporte até novembro de 2028)**. Todos precisam do **SDK do .NET 10** instalado (`dotnet --list-sdks`). O `global.json` fixa a versão 10.
+A base veio do primeiro passo do guia da equipe (tarefa **T-BE-01**). Os controllers de negócio estão em `AutoVia.Api/Controllers`.
+
+> **Versão do .NET:** a solução usa o **.NET 10 (LTS)**. O guia pedia o .NET 8; a troca está explicada no comentário de `Directory.Build.props`. O `global.json` fixa o SDK em `10.0.100`. Todos precisam do **SDK do .NET 10** instalado (`dotnet --list-sdks`).
 
 ## Pré-requisitos
 
@@ -73,7 +75,7 @@ backend/
 ├─ AutoVia.Communication/    VOs por módulo, validadores FluentValidation, exceções de negócio
 │  ├─ ViewObjects/<Modulo>/  VOs de entrada ({X}VO) e de saída (Return{X}VO)
 │  ├─ Validators/<Modulo>/   um AbstractValidator por VO de entrada
-│  └─ CustomExceptions/      BusinessException (409), NotFoundException (404), IntegrationException (502)
+│  └─ CustomExceptions/      seis classes de exceção (status na seção Convenções obrigatórias)
 ├─ AutoVia.Core/             centro da solução, SEM EF Core
 │  ├─ Entities/PgSql/        as 24 entidades de negócio (todas herdam BaseEntities: auditoria e exclusão lógica)
 │  ├─ Enums/                 valores fixos (status, tipo...), gravados como texto
@@ -83,9 +85,9 @@ backend/
 ├─ AutoVia.Integrations/     biblioteca ÚNICA de integrações externas
 │  ├─ Entities/              Integration, IntegrationSetting
 │  ├─ Communication/Base/    RequestInfo, Headers, RequestResponse<T>, ConfiguracaoIntegracao
-│  ├─ Communication/<Prov>/  VOs de cada provedor (Prompt 2)
+│  ├─ Communication/<Prov>/  VOs de cada provedor
 │  ├─ Interfaces/            IIntegrationResolver, IComunicacaoService, IIntegrationRepository
-│  ├─ Requests/              cliente HTTP de cada provedor (Prompt 2)
+│  ├─ Requests/              cliente HTTP de cada provedor
 │  ├─ Services/              IntegrationResolver (cache), ComunicacaoService (RestSharp)
 │  ├─ Helpers/               códigos, serialização, máscara, HMAC
 │  └─ Extensions/            AddIntegrationsStartup.cs (registro de TODOS os provedores)
@@ -96,30 +98,32 @@ backend/
 │  └─ Migrations/            28 migrations (lista em docs/CONFERENCIA_ESQUEMA.md)
 ├─ AutoVia.Api/              controllers, Extensions/Add*Startup.cs, Filters/, Middleware/
 ├─ AutoVia.Tests/            xUnit (sem PostgreSQL real)
+├─ AutoVia.Tests.Postgres/   xUnit em PostgreSQL local descartável (só com a variável da suíte)
 ├─ docs/                     especificação, SQL exportado e conferência
 └─ tools/compare_schema.py   conferência automática do esquema
 ```
 
 Dependências (sempre para dentro): `Api → Infrastructure → Integrations → Core → Communication → Helpers`. O Core nunca referencia o EF Core, e nenhum controller acessa o DbContext.
 
-> O Prompt 1 dizia "Communication depende apenas de Core". Isso criaria uma referência circular, porque o Core guarda os Profiles e as interfaces de serviço, que usam os VOs. Por isso a seta é `Core → Communication`.
+> A primeira versão do guia dizia "Communication depende apenas de Core". Isso criaria uma referência circular, porque o Core guarda os Profiles e as interfaces de serviço, que usam os VOs. Por isso a seta é `Core → Communication`.
 
-## Para quem vai usar o Prompt 3 (módulos)
+## Onde fica cada peça de um módulo
 
-O Prompt 3 cita um projeto `AutoVia.Application`, que **não existe** nesta solução. Ao colar o prompt, indique à IA onde cada coisa fica:
+Os módulos já estão feitos. Para um módulo novo, cada peça fica nestes lugares (nomes reais desta solução; o guia antigo citava `AutoVia.Application`, que não existe):
 
-| O Prompt 3 diz | Nesta solução |
+| Peça | Onde fica |
 |---|---|
-| `AutoVia.Application/DTOs/<Modulo>` | `AutoVia.Communication/ViewObjects/<Modulo>` (`{X}VO` para entrada, `Return{X}VO` para saída) |
+| VOs de entrada (`{X}VO`) e de saída (`Return{X}VO`) | `AutoVia.Communication/ViewObjects/<Modulo>` |
 | Validadores FluentValidation | `AutoVia.Communication/Validators/<Modulo>` (modelo: `Validators/Utils/FiltroPaginacaoVOValidator.cs`) |
-| `AutoVia.Application/Interfaces` (repositório) | `AutoVia.Core/RepositoriesInterface` |
-| `AutoVia.Application/Interfaces` (serviço) | `AutoVia.Core/ServicesInterface` |
-| `AutoVia.Application/Services` | `AutoVia.Infrastructure/Services` |
-| `AutoVia.Infrastructure/Repositories` | igual |
+| Interface de repositório | `AutoVia.Core/RepositoriesInterface` |
+| Interface de serviço e `ILogService` | `AutoVia.Core/ServicesInterface` |
+| Implementação de repositório | `AutoVia.Infrastructure/Repositories` |
+| Implementação de serviço | `AutoVia.Infrastructure/Services` |
+| Profile do AutoMapper | `AutoVia.Core/Profiles` |
+| Controller | `AutoVia.Api/Controllers` |
 | Registro de DI | `AutoVia.Api/Extensions/AddRepositoriesStartup.cs` e `AddServicesStartup.cs` |
-| Profiles do AutoMapper | `AutoVia.Core/Profiles` |
-
-Para o Prompt 2 (provedores), o registro fica em `AutoVia.Integrations/Extensions/AddIntegrationsStartup.cs`.
+| Testes (sem banco) | `AutoVia.Tests/<Modulo>`, com fakes em `AutoVia.Tests/Fakes` |
+| Provedor externo | `AutoVia.Integrations`; o registro fica em `Extensions/AddIntegrationsStartup.cs` |
 
 ## Convenções obrigatórias
 
@@ -132,12 +136,18 @@ Para o Prompt 2 (provedores), o registro fica em `AutoVia.Integrations/Extension
 - **Exclusão é sempre lógica:** `entidade.Disable()` e `SaveChanges`. Nunca `Remove()` nem `DELETE`.
 - **Toda busca do repositório filtra `DisabledAt == null`.** Buscas que incluem desativados só quando o caso pedir, com o sufixo `WithDisableds` no nome (ex.: `FindByIdWithDisabledsAsync`).
 - **Unicidade é regra de código, não do banco.** Placa, chassi, renavam, CPF, CNH, matrícula, nome da categoria, apólice, nota fiscal, "uma locação ativa por reserva" e "uma venda ativa por veículo" são validados no serviço, consultando o repositório (só registros ativos), com mensagem do `ConstantsMessage`. Não crie índice único: com exclusão lógica, um registro desativado e invisível faria o banco recusar o cadastro.
-- **Formato de erro:** ProblemDetails (RFC 7807) em português, montado pelo `ErrorHandlingMiddleware`:
+- **Formato de erro:** ProblemDetails (RFC 7807) em português, montado pelo `ErrorHandlingMiddleware` (`AutoVia.Api/Middleware/ErrorHandlingMiddleware.cs`, método `WriteProblemAsync`):
   - `NotFoundException` → 404
   - `BusinessException` → 409
-  - erro de validação → 400
+  - `UnauthorizedException` → 401, com `WWW-Authenticate: Bearer`
+  - `LimiteExcedidoException` → 429, sem log de erro (teto de uso)
   - `IntegrationException` → 502
+  - erro de validação do FluentValidation (`ValidationException`) → 400
+  - corpo recusado pelo framework (`BadHttpRequestException`) → 400
+  - `DbUpdateException` com código do PostgreSQL de valor único (23505), chave estrangeira (23503), check (23514) ou not null (23502) → 409
+  - outro `DbUpdateException` → 500, sem detalhe técnico
   - qualquer outro → 500, sem detalhe técnico
+- **`AvariaUploadException`:** o `AvariaController.Criar` a trata e responde 502 com a rota de nova tentativa (`AvariaController.cs`).
 - **Códigos HTTP:** 200 leitura · 201 + Location criação · 204 atualização · 400 · 404 · 409.
 - **Listagem paginada:** `?pagina=1&tamanhoPagina=20` (máximo 100). Herde `FiltroPaginacaoVO` e devolva `PaginaVO<T>` (`itens`, `total`, `pagina`, `tamanhoPagina`).
 - **Enums** trafegam como texto (`"DISPONIVEL"`), igual ao banco. Não reordene os membros: o primeiro é o DEFAULT da coluna.
@@ -155,9 +165,19 @@ URL, timeout e credenciais **nunca** vêm de appsettings, de variável de ambien
 
 ### Escopo da P7-INT-01 (pagamento)
 
-P7-INT-01 (integração PAGAMENTO): entregue pelo RF-20, com PIX e pré-autorização de caução. Boleto pertence ao RF-32 (P7-BE-02) e webhook ao RF-33 (P7-BE-03, feito; a seção abaixo descreve a rota). Decisão de escopo de 30/11/2026: boleto e cartão na cobrança ficam fora desta entrega. O RF-32 diz "PIX, boleto ou cartão", e a comprovação pedida nesta entrega é a do PIX; não há data prevista para os outros meios. O registro da caução em pagamento é feito pela P4-BE-04.
+P7-INT-01 (integração PAGAMENTO): entregue pelo RF-20, com PIX e pré-autorização de caução. Boleto pertence ao RF-32 (P7-BE-02) e webhook ao RF-33 (P7-BE-03, feito; a seção abaixo descreve a rota). Decisão de escopo de 30/11/2026: boleto e cartão como meio de pagamento da cobrança ficam fora desta entrega (a caução da retirada usa cartão; veja abaixo). O RF-32 diz "PIX, boleto ou cartão", e a comprovação pedida nesta entrega é a do PIX; não há data prevista para os outros meios. O registro da caução em pagamento é feito pela P4-BE-04.
 
-A P4-BE-04 foi feita pela equipe. Ao iniciar a locação (`POST /api/locacoes`), o servidor pré-autoriza a caução no cartão do cliente e grava a linha `CAUCAO` em `pagamento` junto com a locação, na mesma gravação: `id_locacao` preenchido, `id_venda` nulo, forma `CARTAO`, status `PENDENTE` e o identificador do provedor em `id_transacao`. Só há caução com `Pagamentos:ValorCaucao` maior que 0, escrito com ponto (por exemplo `1200.00`); com `0`, que é o padrão, a retirada fica como antes. Capturar ou cancelar a caução na devolução é feito pela P5-BE-04: o `CaucaoDevolucaoService`, no encerramento da locação, captura ou cancela no provedor usando o `id_transacao` gravado. Limite: a prova é só com o provedor de simulação (`FAKE`); o cartão real do Mercado Pago (formulário de cartão, SDK e conta de teste) não foi feito nem medido.
+A P4-BE-04 foi feita pela equipe. Ao iniciar a locação (`POST /api/locacoes`), o servidor pré-autoriza a caução no cartão do cliente e grava a linha `CAUCAO` em `pagamento` junto com a locação, na mesma gravação: `id_locacao` preenchido, `id_venda` nulo, forma `CARTAO`, status `PENDENTE` e o identificador do provedor em `id_transacao`. Só há caução com `Pagamentos:ValorCaucao` maior que 0, escrito com ponto (por exemplo `1200.00`); com `0`, que é o padrão, a retirada fica como antes. Capturar ou cancelar a caução na devolução é feito pela P5-BE-04: o `CaucaoDevolucaoService`, no encerramento da locação, captura ou cancela no provedor usando o `id_transacao` gravado.
+
+#### Provedores da caução
+
+O provedor vem da chave `provedor` da integração PAGAMENTO, lida em `CaucaoGateway.SelecionarProvedor`. Os valores aceitos são `MERCADOPAGO` e `FAKE` (`ConstantsCaucao.ProvedorMercadoPago` e `ConstantsCaucao.ProvedorFake`). Outro valor gera `IntegrationException`, que responde 502.
+
+- **`FAKE`:** só simula. Responde apenas com a trava, feita em `FakeCaucaoProvider.ConferirTravaDupla`: chave `Pagamentos:PermitirProvedorFake` ligada, ambiente de desenvolvimento da API e integração em SANDBOX. Fora disso, responde 502.
+- **`MERCADOPAGO`:** a integração precisa das chaves `ConstantsCaucao.ChaveAccessToken` e `ConstantsCaucao.ChavePublica`, lidas em `CaucaoGateway.ObterConfiguracaoCartaoAsync`. A `public_key` não pode ser igual a nenhum valor protegido da integração (`CaucaoGateway.ChavePublicaIgualAValorProtegido`).
+- **Cartão no navegador:** `frontend/src/features/locacoes/retirada/mercadoPagoCartao.ts` carrega o SDK oficial (`URL_SDK_CARTAO`); `CartaoSeguroRetirada.tsx` (pasta `frontend/src/features/locacoes/retirada/componentes`) gera o token do cartão com `createCardToken`. A política de conteúdo de `frontend/vercel.json` libera as origens do Mercado Pago.
+
+A chave `caucao_validade_dias` é opcional. Valor fora da faixa aceita é erro de configuração (`CaucaoGateway.ObterValidadeDias`).
 
 ### Aviso de pagamento (webhook do Mercado Pago)
 
@@ -225,6 +245,24 @@ Chaves de configuração (o padrão vale quando a chave está ausente, zero ou n
 - Além das cotas, as rotas de leitura desta fatia têm limite por endereço de rede, com a política `AutoViaConsultaPlataforma`.
 
 Desvios de escopo (bases privadas com `SemEscopoEmpresa`, cada uma nomeada e guardada): aluguéis 2 (`PlataformaAluguelRepository`), vendas 2 (`PlataformaVendaRepository`), visão geral 1 (`PlataformaVisaoGeralRepository`, só contagem por situação, sem operadora nem locadora com exclusão lógica). Opções de locadoras 0: reaproveita a listagem de locadoras da fatia 2, sem bypass novo.
+
+### Demais áreas da plataforma: categorias, locadoras e usuários
+
+Os controllers `Plataforma*Controller` têm a política `Operadora` na classe. Cada rota tem o filtro de teto da sua área (`TetoPlataforma...Filter`).
+
+- **Categorias** (`PlataformaCategoriaController.cs`): lista em `GET /api/plataforma/categorias`; situação em `PATCH /api/plataforma/categorias/{id}/situacao`; foto em `PUT` e `DELETE /api/plataforma/categorias/{id}/foto`. Desativar categoria com veículos ativos responde 409 (`CategoriaService.AlterarSituacaoAsync`). O envio de foto tem limite de tamanho do corpo (`PlataformaCategoriaController.EnviarFoto`, atributo `[RequestSizeLimit]`).
+- **Locadoras** (`PlataformaLocadoraController.cs`): lista em `GET /api/plataforma/locadoras`, detalhe em `GET /api/plataforma/locadoras/{id}`, opções (descritas acima) e situação em `PATCH /api/plataforma/locadoras/{id}/situacao`.
+- **Clientes** (`PlataformaClienteController.cs` e `PlataformaClienteController.Situacao.cs`): busca em `POST /api/plataforma/clientes/busca`, que aceita só CPF completo ou e-mail completo (`PlataformaUsuarioService.BuscarClientesAsync`). Situação em `PATCH /api/plataforma/clientes/{id}/situacao`.
+- **Funcionários** (`PlataformaFuncionarioController.cs`): busca paginada em `POST /api/plataforma/funcionarios/busca`. Sem termo, lista os funcionários. Com termo, aceita só CPF completo, e-mail completo ou nome com pelo menos três letras (`RegrasBuscaPessoa.Classificar`, com `ConstantsValues.MinimoLetrasNomeBusca`); termo fora desses tipos é recusado com 400 (`PlataformaUsuarioService.BuscarFuncionariosAsync` lança `ValidationException`, do FluentValidation, que o `ErrorHandlingMiddleware` responde como 400). Situação em `PATCH /api/plataforma/funcionarios/{id}/situacao`.
+- **Limites:** as chaves de configuração dos tetos são as constantes `ConstantsValues.ChaveLimite...` (por exemplo `ChaveLimiteBuscaClientesPorOperadorMinuto`), com padrões no arquivo `ConstantsValues.PlataformaUsuario.cs`. O teto de escrita (`ConstantsValues.ChaveLimiteEscritaPorOperadorMinuto`, filtro `TetoPlataformaEscritaFilter`) é um só para oito rotas de escrita do operador, que somam no mesmo teto: `POST /api/categorias` e `PUT /api/categorias/{id}` (`CategoriaController`); `PATCH` de situação de categoria, locadora, funcionário e cliente; e `PUT` e `DELETE` da foto da categoria.
+
+## Publicação
+
+- A API vai para o Railway a partir da branch `main`. O serviço usa a pasta `backend` como raiz, e a imagem sai de `backend/Dockerfile`.
+- O Dockerfile tem dois estágios: a etapa de compilação usa o SDK 10.0 para compilar e publicar, e a imagem final leva só o runtime ASP.NET 10.0. A API escuta na porta que a plataforma injeta e, na falta dela, na 8080.
+- A API não aplica migrations ao subir. Nenhum arquivo de `AutoVia.Api` chama `Migrate`. Por isso, **aplique as migrations em cada banco antes de publicar o código**. Como aplicar: seção "Banco: criado pelas migrations".
+- A conexão com o banco e as chaves de integração não vêm do código: a conexão está em "Conexão com o banco" e as chaves de integração ficam no banco, em "Integrações: configuração no banco".
+- O front (pasta `frontend`) é publicado no Vercel a partir da branch `main`.
 
 ## Observações
 

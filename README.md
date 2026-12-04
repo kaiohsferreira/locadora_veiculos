@@ -1,9 +1,16 @@
 # locadora_veiculos — AutoVia
 
-Essa é uma aplicação para o trabalho de TI para locadora de veiculos.
+Plataforma web da **AutoVia**, um software para locadoras de veículos: cada locadora cadastrada aluga e vende os veículos da própria frota pelo sistema. A empresa dona da plataforma (a operadora) não é uma locadora: ela acompanha as locadoras e mantém as categorias de veículo.
 
-Plataforma web da **AutoVia**, locadora que aluga e vende veículos da própria frota.
 Trabalho Interdisciplinar: Aplicações para Processos de Negócio — PUC Minas, 2026.
+
+**Site:** https://locadora-veiculos-umber.vercel.app
+
+| Página inicial | Busca de veículos |
+|:---:|:---:|
+| ![Página inicial da AutoVia](.github/imagens/inicio.png) | ![Busca de veículos, antes de escolher o período](.github/imagens/veiculos.png) |
+| Seminovos | Entrar |
+| ![Vitrine de seminovos](.github/imagens/seminovos.png) | ![Tela de entrada](.github/imagens/entrar.png) |
 
 | Pasta | O que é | Como começar |
 |---|---|---|
@@ -12,7 +19,66 @@ Trabalho Interdisciplinar: Aplicações para Processos de Negócio — PUC Minas
 
 Convenções, mapa de pastas e regras de cada lado estão nos READMEs de `backend/` e `frontend/`.
 
-Branches e commits citam o código da tarefa do plano (ex.: `feature/P4-FE-02-vistoria`, `T-BE-01: ...`).
+Branches: `main`, `branch_s1` a `branch_s4` (uma por semana) e `branch_sN_<nome>` (uma por pessoa em cada semana). O trabalho vai da branch da pessoa para a da semana e depois para a `main`. A `main` publica o site (Vercel) e a API (Railway).
+
+## O que o sistema faz
+
+**Público e cliente**
+
+- Cadastro do cliente, com documentos e leitura da CNH enviada.
+- Login com CPF e senha, login com Google e recuperação de senha.
+- Busca de veículos disponíveis por período, detalhe do veículo, vitrine de seminovos e proposta de compra.
+- Reserva, acompanhamento em "Minhas reservas" e "Minhas locações", e "Meus pagamentos" com geração de PIX.
+- Cadastro de locadora pelo site (`/cadastro`, conta de locadora). A tela abre sempre, mas a API só aceita o cadastro de locadora com a chave `Locadoras:CadastroPublicoHabilitado` ligada; desligada, responde 404.
+
+**Back office da locadora (funcionários)**
+
+- Frota: cadastro e edição de veículos, troca de status e fotos.
+- Categorias: a locadora só consulta; a criação e a edição são da operadora.
+- Clientes: verificação de cadastro.
+- Reservas, retirada, contrato com assinatura, vistorias de entrada e saída, avarias com foto e devolução.
+- Cobranças extras, multas de trânsito e pagamentos (baixa, PIX e rotina de atraso).
+- Vendas de seminovos, manutenção, seguros e sinistros.
+- Painéis: visão geral, operação do dia e custo e resultado da frota.
+- Equipe da locadora e configuração de cobranças extras: só ADMINISTRADOR.
+
+**Equipe da plataforma (administrador da empresa operadora)**
+
+- Visão geral da plataforma.
+- Locadoras: lista, detalhe, desativação e reativação.
+- Funcionários das locadoras: busca e as ações "Desativar acesso" e "Reativar acesso".
+- Clientes das locadoras: busca só por CPF completo ou e-mail completo, com as ações "Bloquear" e "Desbloquear".
+- Categorias de veículo: criação, edição, desativação e reativação, e foto.
+- Aluguéis e vendas das locadoras: só consulta.
+
+**Integrações**
+
+- Mercado Pago: cobrança por PIX (criar, consultar e cancelar), caução no cartão na retirada (pré-autorizar, capturar e cancelar) e aviso de pagamento que dá a baixa do PIX.
+- Login com Google.
+- Leitura da CNH (OCR), e-mails, seguradora e consulta de multas: no código, só com provedor de teste.
+- Armazenamento de fotos e documentos: pasta da máquina ou S3 compatível.
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+    navegador["Navegador"] -->|"abre o site"| site["Site (React, Vercel)"]
+    navegador -->|"chamadas HTTP"| api["API (.NET 10, Railway)"]
+    api -->|"dados"| banco["PostgreSQL"]
+    api -->|"arquivos"| armazenamento["Fotos e documentos (pasta ou S3)"]
+    api -->|"PIX e caução"| mp["Mercado Pago"]
+    mp -->|"aviso de pagamento"| api
+    navegador -->|"token do cartão (SDK)"| mp
+    navegador -->|"script de login"| google["Google"]
+    api -->|"chaves públicas para conferir o login"| google
+```
+
+## Equipe
+
+- Kaio Henrique Dos Santos Ferreira
+- Lucas Bonsucesso
+- Maria Eduarda
+- Eduardo Mendes
 
 ---
 
@@ -149,14 +215,16 @@ No Windows, use `copy` no lugar de `cp`.
 1. Antes de subir a API, preencha `Autenticacao:AdminInicial` (passo 3). Ao subir, a API cria o administrador com o CPF e a senha informados. Se o CPF já existir, mesmo desativado, nada é criado de novo. Uma configuração inválida aparece no log, e a API continua no ar.
 2. Abra `/entrar` no front, na opção **Equipe**, e entre com o CPF e a senha do administrador. A API recebe `POST /api/auth/login` com `perfil: "FUNCIONARIO"`, `cpf` e `senha`.
 3. O administrador inicial é da empresa operadora. É ele quem cadastra as categorias de veículo: só a operadora cria e edita categoria (a locadora recebe 403).
-4. Para criar uma locadora, ligue `Locadoras:CadastroPublicoHabilitado` (`true`), abra `/cadastro`, escolha a conta de locadora e siga as três etapas. O responsável informado vira o ADMINISTRADOR da locadora. Depois a chave pode voltar para `false`.
+4. Para criar uma locadora, ligue a chave `Locadoras:CadastroPublicoHabilitado`, abra `/cadastro`, escolha a conta de locadora e siga as três etapas. O responsável informado vira o ADMINISTRADOR da locadora. Depois, desligue a chave de novo.
 5. Com a conta do responsável, cadastre a equipe da locadora em `/back-office/equipe` (só o perfil ADMINISTRADOR vê essa tela).
 6. Depois do primeiro uso, tire o `AdminInicial` da configuração: o bloco do `appsettings.Local.json` ou as variáveis `Autenticacao__AdminInicial__*`.
 7. Clientes se cadastram em `/cadastro`.
 
+> **Área da plataforma.** A área `/back-office/plataforma` é só para o administrador da empresa operadora: o acesso exige o perfil FUNCIONARIO, a empresa operadora e o cargo ADMINISTRADOR (`AutorizacaoOperadoraHandler`). Outro cargo ou outra locadora recebe 403 no servidor. As telas públicas não criam esses usuários: o cadastro público cria clientes e locadoras, e a empresa cadastrada por ele nunca é a operadora (`EmpresaService`).
+
 ### 8. Rodar os testes
 
-Backend. Os testes não precisam de banco: usam repositórios de mentira.
+Backend. A suíte `AutoVia.Tests` não usa banco: usa repositórios de mentira. A suíte `AutoVia.Tests.Postgres` roda só quando a variável `AUTOVIA_TESTE_PG_CONEXAO` existe e aponta para um PostgreSQL local descartável; sem ela, os testes dela ficam ignorados.
 
 ```bash
 cd backend
@@ -180,31 +248,43 @@ O `npm run build` local funciona sem `VITE_API_URL`. A exigência de uma URL `ht
 - [`backend/docs/CONFERENCIA_ESQUEMA.md`](backend/docs/CONFERENCIA_ESQUEMA.md): diferenças entre o esquema atual e os apêndices A e B da especificação, com a decisão de cada uma.
 - [`backend/docs/especificacao/`](backend/docs/especificacao/): apêndices A e B (SQL) e `desvios_aprovados.json`.
 - [`backend/tools/compare_schema.py`](backend/tools/compare_schema.py): o script da conferência. O uso está no início do arquivo.
-- [`backend/docs/sql/`](backend/docs/sql/): o SQL de cada migration, para conferência.
+- [`backend/docs/sql/`](backend/docs/sql/): o modelo do banco num só arquivo (`00_ModeloAtual.sql`), o SQL exportado de cada migration, para conferência, e o script de dado do passo 4 (`24_ConfigurarExpiracaoPix900.sql`).
 
 ### 10. O que é provedor de teste (FAKE) e o que depende de conta externa
 
 | Integração | Provedor de teste (FAKE) | Conta externa para valer |
 |---|---|---|
-| PAGAMENTO (PIX e caução no cartão) | Padrão `FAKE` (simulação em memória, sem chamada à operadora). O PIX e a caução de teste só respondem com a chave `Pagamentos:PermitirProvedorFake` ligada, `ASPNETCORE_ENVIRONMENT=Development` e a integração em `SANDBOX` (ver abaixo) | Conta no Mercado Pago (`MERCADOPAGO`): `access_token` e `public_key`, preenchidos no banco; para o aviso de pagamento (baixa automática do PIX), também o `webhook_secret`, como descrito em [backend/README.md](backend/README.md) |
-| EMAIL (recuperação de senha e avisos) | É o único provedor do código. Só funciona com `ASPNETCORE_ENVIRONMENT=Development` e a integração em `SANDBOX`. Os e-mails viram arquivos `.txt` em `backend/AutoVia.Api/App_Data/email-fake/`. Fora de Development o provedor recusa o envio: nenhum e-mail é gravado e a falha fica só no log | Não há provedor de e-mail real no código |
-| DOCUMENTO (OCR da CNH) | É o único provedor do código | Não há provedor real no código |
-| GOOGLE (login com conta Google) | Padrão `FAKE`. Num banco novo o login com Google fica desligado, porque o `client_id` vem como `DEFINIR_NO_BANCO`. Com o `client_id` preenchido, o `FAKE` só funciona com `ASPNETCORE_ENVIRONMENT=Development` e a integração em `SANDBOX`. Não use o `FAKE` em ambiente publicado: veja o aviso de segurança do passo 3 | Client ID do Google (`client_id`) e `provedor = GOOGLE`, trocados no mesmo passo |
-| SEGURADORA | É o único provedor do código. Só funciona com `ASPNETCORE_ENVIRONMENT=Development` e a integração em `SANDBOX`. Fora de Development o provedor recusa a chamada, com erro de integração | Não há provedor real no código |
-| MULTAS | É o único provedor do código. Exige a integração em `SANDBOX` | Não há provedor real no código |
-| ARMAZENAMENTO (fotos e documentos) | Provedor `DISCO_LOCAL`, a pasta da máquina (padrão do banco novo) | Só para o `S3_COMPATIVEL`: bucket e chaves de uma conta de armazenamento S3 |
+| PAGAMENTO (PIX e caução no cartão) | Padrão `FAKE` (simulação em memória, sem chamada ao Mercado Pago). O PIX e a caução de teste só respondem com a chave `Pagamentos:PermitirProvedorFake` ligada, com a API em modo de desenvolvimento (variável `ASPNETCORE_ENVIRONMENT`) e a integração em `SANDBOX` (ver abaixo) | Conta no Mercado Pago (`MERCADOPAGO`): `access_token` e `public_key`, preenchidos no banco; para o aviso de pagamento (baixa automática do PIX), também o `webhook_secret`, como descrito em [backend/README.md](backend/README.md) |
+| EMAIL (recuperação de senha e avisos) | É o único provedor do código. Só funciona com a API em modo de desenvolvimento (variável `ASPNETCORE_ENVIRONMENT`) e a integração em `SANDBOX`. Os e-mails viram arquivos `.txt` em `backend/AutoVia.Api/App_Data/email-fake/`. Fora desse modo o provedor recusa o envio, nenhum e-mail é gravado e o erro vai para o log | Não há provedor de e-mail real no código |
+| DOCUMENTO (OCR da CNH) | É o único provedor do código. Exige a integração em `SANDBOX` | Não há provedor real no código |
+| GOOGLE (login com conta Google) | Padrão `FAKE`. Enquanto o `client_id` tiver o valor inicial do banco, a API recusa o login com Google com erro de integração. Com o `client_id` preenchido, o `FAKE` só funciona com a API em modo de desenvolvimento (variável `ASPNETCORE_ENVIRONMENT`) e a integração em `SANDBOX`. Não use o `FAKE` em ambiente publicado: veja o aviso de segurança do passo 3 | Client ID do Google (`client_id`) e `provedor = GOOGLE`, trocados no mesmo passo |
+| SEGURADORA | É o único provedor do código. Só funciona com a API em modo de desenvolvimento e a integração em `SANDBOX`. Fora disso o provedor recusa a chamada, com erro de integração | Não há provedor real no código |
+| MULTAS | É o único provedor do código. Exige a API em modo de desenvolvimento e a integração em `SANDBOX` | Não há provedor real no código |
+| ARMAZENAMENTO (fotos e documentos) | Não há provedor de teste. O `DISCO_LOCAL` grava em pasta da máquina e é o provedor configurado no banco novo | Só para o `S3_COMPATIVEL`: bucket e chaves de uma conta de armazenamento S3 |
 
-Por isso, com o banco novo, sem contas externas e com a API em `Development`, o sistema roda com e-mail, OCR, seguradora e multas de teste, e com pagamento de teste (o PIX e a caução só com a chave `Pagamentos:PermitirProvedorFake` ligada, ver abaixo). Todo provedor `FAKE` exige a integração em `SANDBOX`, que é como as migrations criam todas. Os de EMAIL, GOOGLE, SEGURADORA e PAGAMENTO exigem também a API em `Development` (`ASPNETCORE_ENVIRONMENT=Development`): fora dele, o e-mail, a seguradora, o PIX e a caução de teste param de funcionar, e o Swagger deixa de existir (passo 5). Os valores reais dessas integrações ficam no banco, não no repositório.
+Por isso, com o banco novo, sem contas externas e com a API em modo de desenvolvimento, o sistema roda com e-mail, leitura da CNH, seguradora e multas de teste, e com pagamento de teste (o PIX e a caução só com a chave `Pagamentos:PermitirProvedorFake` ligada, ver abaixo). Todo provedor `FAKE` exige a integração em `SANDBOX`, e as migrations criam todas as integrações nesse ambiente. Os de EMAIL, GOOGLE, SEGURADORA, MULTAS e PAGAMENTO exigem também a API em modo de desenvolvimento; o de DOCUMENTO exige só `SANDBOX`. Fora do modo de desenvolvimento, o e-mail, a seguradora, as multas, o PIX, a caução e o login de teste com Google param de funcionar, e o Swagger deixa de existir (passo 5). Os valores reais dessas integrações ficam no banco, não no repositório.
 
-O `FAKE` do PIX e o da caução usam a mesma chave, `Pagamentos:PermitirProvedorFake`, que nasce desligada (`false` no `appsettings.json`): ligar a chave liga os dois. No seu computador, ligue-a no `appsettings.Local.json` (copie o bloco `Pagamentos` do `appsettings.Local.example.json`) ou pela variável de ambiente `Pagamentos__PermitirProvedorFake=true`.
+O `FAKE` do PIX e o da caução usam a mesma chave, `Pagamentos:PermitirProvedorFake`, que nasce desligada: ligar a chave liga os dois. No seu computador, ligue-a no `appsettings.Local.json` (passo 3), assim:
 
-A caução na retirada do veículo só existe com `Pagamentos:ValorCaucao` maior que 0. O valor é o mesmo para todas as locadoras e nasce `"0"` no `appsettings.json` (sem caução: a retirada fica como antes); o `appsettings.Local.example.json` traz `"1200.00"`. No `appsettings`, escreva o valor entre aspas, com ponto como separador decimal, sem separador de milhar e com no máximo 2 casas, de 0 a 99999999.99; pela variável de ambiente, `Pagamentos__ValorCaucao=1200.00`. Com outro formato (por exemplo `1200,00` ou `1.200,00`), a API não sobe e mostra a mensagem de configuração inválida. O valor é lido uma vez, quando a API sobe: para trocar, reinicie a API.
+```json
+{
+  "Pagamentos": {
+    "PermitirProvedorFake": true
+  }
+}
+```
 
-A caução foi feita e testada só com o provedor de teste: na retirada, a tela mostra um painel de simulação do cartão, e nada é reservado em cartão de verdade. O cartão real do Mercado Pago (formulário de cartão, SDK, liberação no Vercel e conta de teste) não foi feito nem medido. O `FAKE` guarda as cauções em memória: reiniciar a API apaga as cauções de teste.
+ou pela variável de ambiente `Pagamentos__PermitirProvedorFake`.
 
-No site publicado, a chave e o valor só são ligados durante a apresentação (`Pagamentos__PermitirProvedorFake=true` e `Pagamentos__ValorCaucao=1200.00`) e voltam logo depois para `false` e `0`. Enquanto estão ligados, a retirada no site aceita uma caução de simulação, que não reserva nada no cartão, e o PIX de teste também responde.
+> **Atenção (segurança):** em ambiente publicado, não deixe essa chave ligada com a API em `Development`. Com essas duas condições e a integração em `SANDBOX`, o PIX e a caução de teste passam a responder.
 
-A rotina de pagamento atrasado roda quando a API sobe e depois a cada hora: a cobrança pendente com vencimento anterior a hoje passa a `ATRASADO`, em todas as locadoras do banco. Para desligar (por exemplo, num banco que você não quer alterar), use `Pagamentos__RotinaAtrasoAtiva=false`.
+A caução na retirada do veículo só existe com `Pagamentos:ValorCaucao` maior que zero. Sem a chave, vazia ou com zero, a retirada segue sem caução. O valor é o mesmo para todas as locadoras. Ele usa ponto como separador decimal, sem separador de milhar e com até 2 casas; com outro formato (por exemplo com vírgula), a API não sobe e mostra a mensagem de configuração inválida. O valor é lido quando a API sobe: para trocar, reinicie a API.
+
+Com o provedor de teste, a tela de retirada indica o modo de simulação, e nada é reservado em cartão de verdade. O `FAKE` guarda as cauções em memória: reiniciar a API apaga as cauções de teste.
+
+O cartão real usa o provedor `MERCADOPAGO` da integração PAGAMENTO. A tela gera o token do cartão pelo SDK do Mercado Pago, e a API envia a reserva ao Mercado Pago com o `access_token` da integração (classe `MercadoPagoCaucaoProvider`).
+
+A rotina de pagamento atrasado roda quando a API sobe e depois a cada hora: a cobrança pendente com vencimento anterior a hoje (sem caução e sem registros desativados) passa a `ATRASADO`, em todas as locadoras do banco. Para desligar (por exemplo, num banco que você não quer alterar), desligue a chave `Pagamentos:RotinaAtrasoAtiva`.
 
 ---
 
@@ -214,3 +294,7 @@ A rotina de pagamento atrasado roda quando a API sobe e depois a cada hora: a co
 |---|---|
 | [`backend/`](backend/README.md) | API, banco (migrations), integrações e testes |
 | [`frontend/`](frontend/README.md) | Site: telas, rotas, componentes e testes |
+
+## Licença
+
+MIT. Veja o arquivo [LICENSE](LICENSE).

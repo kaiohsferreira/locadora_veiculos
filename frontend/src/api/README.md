@@ -1,16 +1,16 @@
 # src/api
 
-Existem `client.ts` (a instância única do Axios com os dois interceptadores:
-token na requisição e conversão do ProblemDetails em `ErroApi` na resposta) e
-`autenticacao.ts` (login, `POST /api/auth/login`).
+Há `client.ts` (a instância única do Axios, com os dois interceptadores: token na
+requisição e conversão do ProblemDetails em `ErroApi` na resposta) e um arquivo por
+módulo da API (ex.: `veiculos.ts`, `reservas.ts`, `plataformaCompras.ts`). A maior parte dos módulos tem o teste ao lado (`*.test.ts`).
 
 ## Regra: nenhum endpoint inventado
 
-Cada módulo ganha o seu arquivo aqui **somente quando o contrato do backend
-sair** (ex.: `veiculos.ts`, `reservas.ts`), com as funções tipadas de chamada.
-Os tipos dos DTOs vão para `src/types/`, exatamente como no contrato.
+Cada módulo tem o seu arquivo, com as funções tipadas para as rotas do contrato dele.
+Nenhuma rota é inventada. Os tipos dos DTOs ficam em `src/types/`, com o nome do módulo
+(ex.: `src/types/reservas.ts`).
 
-## Como cada módulo vai ficar
+## Modelo de cada módulo
 
 ```ts
 // src/api/<modulo>.ts  (funções tipadas, usando a instância única)
@@ -34,9 +34,17 @@ export function useAlgo() {
 }
 ```
 
-- Nenhum componente importa `client.ts` nem chama o Axios direto.
-- Toda falha chega como `ErroApi` (`status`, `mensagem`, `erros?`). Para exibir,
-  use `obterMensagemErro(erro)` de `@/lib/erros` com `useAviso().erro(...)` ou
-  o componente `EstadoErro`.
-- Toda mutação invalida as queries afetadas (`queryClient.invalidateQueries`)
-  e dá retorno visível com `useAviso().sucesso(...)`.
+A chave da consulta começa por uma constante da família, como em
+`CHAVE_PLATAFORMA_CATEGORIAS` (`src/features/plataforma/categorias/hooks/useCategoriasPlataforma.ts`),
+que também inclui o filtro na chave.
+
+- Nenhum componente importa `client.ts` nem chama o Axios direto. As telas (`.tsx`) só
+  usam os hooks.
+- Toda falha chega como `ErroApi` (`status`, `mensagem`, `erros?`). Para exibir, use
+  `obterMensagemErro(erro)` de `@/lib/erros` com `useAviso().erro(...)` ou o componente
+  `EstadoErro`.
+- Mutação que muda dado já mostrado em outra consulta chama `queryClient.invalidateQueries`
+  no `onSuccess`. Exemplo: `invalidarCategorias` (`useCategoriasPlataforma.ts`),
+  usado nas mutações `useCriarCategoria`, `useEditarCategoria` e `useAlterarSituacaoCategoria`.
+- Para o retorno de sucesso, use `useAviso().sucesso(...)`, como em
+  `src/features/plataforma/categorias/pages/CategoriasPlataformaPagina.tsx` (no retorno de desativar e reativar).
