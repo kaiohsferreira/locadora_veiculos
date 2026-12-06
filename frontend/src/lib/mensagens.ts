@@ -81,3 +81,4 @@ export * from './mensagensPlataforma';
 export * from './mensagensPlataformaLocadoras';
 export * from './mensagensPlataformaUsuarios';
 export * from './mensagensPlataformaCompras';
+export * from './mensagensConsultaPlataforma';

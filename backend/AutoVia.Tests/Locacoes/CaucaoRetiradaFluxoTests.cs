@@ -61,7 +61,7 @@ namespace AutoVia.Tests.Locacoes
                 Repositorio.Adicionar(CriarReserva(IdReservaA, 40));
                 Repositorio.Adicionar(CriarReserva(IdReservaB, 41));
                 Repositorio.Adicionar(new Funcionario { IdFuncionario = IdFuncionario, Ativo = true });
-                Caucao = new CaucaoRetiradaService(Gateway, Repositorio, new CaucaoRetiradaOptions(ValorDaCaucao), Log);
+                Caucao = new CaucaoRetiradaService(Gateway, Repositorio, new CaucaoRetiradaOptions(ValorDaCaucao), Log, ContextoEmpresaDeTeste.Criar());
                 Servico = new LocacaoService(Repositorio, new FakeRelogio(new DateTime(2026, 11, 24, 10, 0, 0)), CriarMapper(), Log, ContextoEmpresaDeTeste.Criar(), new FotoCapaVeiculoService(new FakeArmazenamentoGateway(), Log), new FakeClienteDocumentoRepository(), Caucao);
             }
 

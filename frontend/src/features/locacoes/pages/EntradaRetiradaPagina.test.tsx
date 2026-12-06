@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { ErroApi } from '@/types/api';
 import type { ItemPainelOperacional, RespostaPainelOperacionalHoje } from '@/types/painelOperacional';
@@ -12,6 +13,8 @@ import EntradaRetiradaPagina from './EntradaRetiradaPagina';
 
 vi.mock('../hooks/useRetiradasDeHoje', () => ({ useRetiradasDeHoje: vi.fn() }));
 vi.mock('@/features/devolucao/hooks/useDevolucoesPendentes', () => ({ useDevolucoesPendentes: vi.fn() }));
+// Este arquivo roda sem navegador simulado; o cliente HTTP lê `window` ao carregar, então a API do filtro não é importada.
+vi.mock('@/api/consultaPlataforma', () => ({ listarOpcoesLocadorasConsulta: vi.fn() }));
 
 type Consulta = ReturnType<typeof useRetiradasDeHoje>;
 
@@ -44,12 +47,15 @@ function renderizar(parcial: Partial<Consulta>): string {
   vi.mocked(useDevolucoesPendentes).mockReturnValue({
     data: { itens: [], total: 0, pagina: 1, tamanhoPagina: 10 }, isPending: false, isError: false, isFetching: false, refetch: vi.fn(),
   } as unknown as ReturnType<typeof useDevolucoesPendentes>);
+  // O filtro "Locadora" (consulta da plataforma) usa TanStack Query mesmo fora da equipe: a página precisa do provider.
   return renderToStaticMarkup(
-    <AutenticacaoContexto.Provider value={SESSAO_ATENDENTE}>
-      <MemoryRouter initialEntries={['/back-office/locacoes/retirada']}>
-        <EntradaRetiradaPagina />
-      </MemoryRouter>
-    </AutenticacaoContexto.Provider>,
+    <QueryClientProvider client={new QueryClient()}>
+      <AutenticacaoContexto.Provider value={SESSAO_ATENDENTE}>
+        <MemoryRouter initialEntries={['/back-office/locacoes/retirada']}>
+          <EntradaRetiradaPagina />
+        </MemoryRouter>
+      </AutenticacaoContexto.Provider>
+    </QueryClientProvider>,
   );
 }
 

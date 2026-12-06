@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Campo, Icone, Select, type OpcaoSelect } from '@/components/ui';
 import {
   MENSAGEM_FROTA_BUSCA_PLACEHOLDER,
@@ -21,11 +22,17 @@ export interface FiltrosListagemFrotaProps {
   erroCategorias: boolean;
   /** Tenta carregar as categorias de novo (botão do aviso). */
   aoTentarCategorias: () => void;
+  /**
+   * Filtro "Locadora" (só a equipe da plataforma). Sem ele, a linha fica com busca e categoria como antes; com ele, a
+   * busca e a categoria dividem a linha com o filtro.
+   */
+  filtroLocadora?: ReactNode;
 }
 
 /**
  * Busca e categoria, em linha no desktop, com a folga de 8px acima do desenho (pt-2). As colunas de pátio e câmbio do
- * desenho não existem nesta tela: a busca ocupa 7 colunas e a categoria, 5.
+ * desenho não existem nesta tela: a busca ocupa 7 colunas e a categoria, 5. Com o filtro de locadora, a busca ocupa 5, a
+ * categoria 4 e a locadora 3.
  */
 export function FiltrosListagemFrota({
   busca,
@@ -35,10 +42,12 @@ export function FiltrosListagemFrota({
   aoMudarCategoria,
   erroCategorias,
   aoTentarCategorias,
+  filtroLocadora,
 }: FiltrosListagemFrotaProps) {
+  const comLocadora = filtroLocadora !== undefined && filtroLocadora !== null;
   return (
     <div className="grid grid-cols-1 items-center gap-2 pt-2 md:grid-cols-12">
-      <div className="md:col-span-7">
+      <div className={comLocadora ? 'md:col-span-5' : 'md:col-span-7'}>
         <Campo
           variante="frota"
           type="search"
@@ -52,7 +61,7 @@ export function FiltrosListagemFrota({
           onChange={(evento) => aoMudarBusca(evento.target.value)}
         />
       </div>
-      <div className="md:col-span-5">
+      <div className={comLocadora ? 'md:col-span-4' : 'md:col-span-5'}>
         <Select
           variante="frota"
           rotulo={MENSAGEM_FROTA_CATEGORIA_ROTULO}
@@ -67,6 +76,7 @@ export function FiltrosListagemFrota({
         />
         {erroCategorias && <AvisoCategoriasFrota aoTentarNovamente={aoTentarCategorias} />}
       </div>
+      {comLocadora && <div className="md:col-span-3">{filtroLocadora}</div>}
     </div>
   );
 }

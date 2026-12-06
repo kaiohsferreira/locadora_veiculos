@@ -141,7 +141,8 @@ namespace AutoVia.Infrastructure.Repositories
             try
             {
                 IQueryable<Vistoria> consulta = _db.Vistorias
-                    .Where(x => x.IdVistoria == idVistoria && x.DisabledAt == null);
+                    .Where(x => x.IdVistoria == idVistoria && x.DisabledAt == null)
+                    .ComVisaoDaPlataforma(_db, x => x.Locacao.Veiculo.Empresa, _logService);
 
                 return consulta;
             }
@@ -182,7 +183,8 @@ namespace AutoVia.Infrastructure.Repositories
             try
             {
                 IQueryable<Avaria> consulta = _db.Avarias
-                    .Where(x => x.IdVistoria == idVistoria && x.IdAvaria == idAvaria && x.DisabledAt == null);
+                    .Where(x => x.IdVistoria == idVistoria && x.IdAvaria == idAvaria && x.DisabledAt == null)
+                    .ComVisaoDaPlataforma(_db, x => x.Vistoria.Locacao.Veiculo.Empresa, _logService);
 
                 return consulta;
             }
@@ -203,6 +205,7 @@ namespace AutoVia.Infrastructure.Repositories
             {
                 IQueryable<Avaria> consulta = _db.Avarias
                     .Where(x => x.IdVistoria == idVistoria && x.DisabledAt == null)
+                    .ComVisaoDaPlataforma(_db, x => x.Vistoria.Locacao.Veiculo.Empresa, _logService)
                     .OrderBy(x => x.IdAvaria);
 
                 return consulta;

@@ -42,7 +42,7 @@ namespace AutoVia.Tests.Locacoes
             public Cenario(decimal valorCaucao, int idEmpresaVeiculo = 1)
             {
                 Repositorio.Adicionar(CriarReserva(idEmpresaVeiculo));
-                CaucaoRetiradaService caucao = new CaucaoRetiradaService(Gateway, Repositorio, new CaucaoRetiradaOptions(valorCaucao), Log);
+                CaucaoRetiradaService caucao = new CaucaoRetiradaService(Gateway, Repositorio, new CaucaoRetiradaOptions(valorCaucao), Log, ContextoEmpresaDeTeste.Criar());
                 Servico = new LocacaoService(Repositorio, new FakeRelogio(AgoraDoRelogio), CriarMapper(), Log, ContextoEmpresaDeTeste.Criar(), new FotoCapaVeiculoService(new FakeArmazenamentoGateway(), Log), new FakeClienteDocumentoRepository(), caucao);
             }
 

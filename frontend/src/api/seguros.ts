@@ -11,11 +11,15 @@ const CAMINHO_SEGUROS = '/api/seguros';
 /** Parâmetros da query da listagem. */
 export type ParametrosApolices = Record<string, string | number | boolean>;
 
-/** Monta a query: página e tamanho sempre; veículo só quando escolhido; "apenasAVencer" só quando ligado. */
+/**
+ * Monta a query: página e tamanho sempre; veículo só quando escolhido; "apenasAVencer" só quando ligado; locadora só
+ * quando a equipe da plataforma escolheu uma (nunca `idLocadora` vazio).
+ */
 export function montarParametrosApolices(filtro: FiltroApolices): ParametrosApolices {
   const parametros: ParametrosApolices = { pagina: filtro.pagina, tamanhoPagina: filtro.tamanhoPagina };
   if (filtro.idVeiculo !== undefined) parametros.idVeiculo = filtro.idVeiculo;
   if (filtro.apenasAVencer) parametros.apenasAVencer = true;
+  if (typeof filtro.idLocadora === 'number') parametros.idLocadora = filtro.idLocadora;
   return parametros;
 }
 

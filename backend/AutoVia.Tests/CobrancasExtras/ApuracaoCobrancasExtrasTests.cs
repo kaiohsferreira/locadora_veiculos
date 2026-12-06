@@ -528,7 +528,7 @@ public sealed class ApuracaoCobrancasExtrasTests
         contrato.DocumentoJson = textoAlterado;
 
         ContratoLocacaoService contratos = new ContratoLocacaoService(_contratos, new FakeVistoriaRepository(), _repository,
-            new FakeRelogio(Inicio.AddDays(1)), _log);
+            _contexto, new FakeRelogio(Inicio.AddDays(1)), _log);
         ReturnContratoLocacaoVO assinado = await contratos.ObterAsync(10);
         Assert.Equal(hashAssinado, assinado.HashSha256);
         Assert.Null(assinado.HashDocumentoPendenteSha256);

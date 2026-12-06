@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { Botao, Esqueleto, Icone, Tabela, type ColunaTabela } from '@/components/ui';
+import { colunaLocadora } from '@/features/consulta-plataforma/componentes/colunaLocadora';
+import { LinhaLocadoraConsulta } from '@/features/consulta-plataforma/componentes/LinhaLocadoraConsulta';
 import { descreverPrazo, iniciaisSeguradora } from '@/features/seguros/regras/vencimento';
 import {
   SEGUROS_BOTAO_EDITAR,
@@ -13,6 +15,7 @@ import {
   SEGUROS_FILTRAR_POR_VEICULO,
   SEGUROS_LEGENDA_TABELA,
 } from '@/lib/mensagensSeguros';
+import type { OpcaoLocadoraConsulta } from '@/types/consultaPlataforma';
 import type { Apolice } from '@/types/seguros';
 import { EtiquetaVencimento } from './EtiquetaVencimento';
 
@@ -30,6 +33,10 @@ export interface TabelaApolicesProps {
   aoEditar?: AoEditarApolice;
   /** Clicar na placa filtra as apólices daquele veículo. */
   aoFiltrarVeiculo: (apolice: Apolice) => void;
+  /** Só a equipe da plataforma: entra a coluna "Locadora" (depois da placa) e a linha no celular. */
+  mostrarLocadora?: boolean;
+  /** Opções carregadas do filtro (cidade, UF e desativada); `undefined` enquanto carregam ou com erro. */
+  opcoesLocadoras?: readonly OpcaoLocadoraConsulta[];
 }
 
 /** Placa como botão de filtro. */
@@ -117,9 +124,20 @@ function BotaoEditar({ apolice, aoEditar }: { apolice: Apolice; aoEditar: AoEdit
  * Fora do desenho por não existirem no sistema: modelo, ano, chassi e foto do veículo, convênio da seguradora e a
  * parcela mensal do prêmio.
  */
-export function TabelaApolices({ itens, carregando, vazio, aoEditar, aoFiltrarVeiculo }: TabelaApolicesProps) {
+export function TabelaApolices({
+  itens,
+  carregando,
+  vazio,
+  aoEditar,
+  aoFiltrarVeiculo,
+  mostrarLocadora = false,
+  opcoesLocadoras,
+}: TabelaApolicesProps) {
   const colunas: readonly ColunaTabela<Apolice>[] = [
     { chave: 'veiculo', titulo: SEGUROS_COLUNA_VEICULO, renderizar: (apolice) => <BotaoPlaca apolice={apolice} aoFiltrarVeiculo={aoFiltrarVeiculo} /> },
+    ...(mostrarLocadora
+      ? [colunaLocadora<Apolice>((apolice) => ({ idLocadora: apolice.idLocadora, nomeLocadora: apolice.nomeLocadora }), opcoesLocadoras)]
+      : []),
     { chave: 'seguradora', titulo: SEGUROS_COLUNA_SEGURADORA, renderizar: (apolice) => <Seguradora apolice={apolice} /> },
     { chave: 'apolice', titulo: SEGUROS_COLUNA_APOLICE, renderizar: (apolice) => <ApoliceCobertura apolice={apolice} /> },
     { chave: 'vigencia', titulo: SEGUROS_COLUNA_VIGENCIA_PRAZOS, renderizar: (apolice) => <VigenciaPrazo apolice={apolice} /> },
@@ -175,6 +193,12 @@ export function TabelaApolices({ itens, carregando, vazio, aoEditar, aoFiltrarVe
                   <BotaoPlaca apolice={apolice} aoFiltrarVeiculo={aoFiltrarVeiculo} />
                   <EtiquetaVencimento apolice={apolice} />
                 </div>
+                {mostrarLocadora && (
+                  <LinhaLocadoraConsulta
+                    crua={{ idLocadora: apolice.idLocadora, nomeLocadora: apolice.nomeLocadora }}
+                    opcoes={opcoesLocadoras}
+                  />
+                )}
                 <Seguradora apolice={apolice} />
                 <ApoliceCobertura apolice={apolice} />
                 <VigenciaPrazo apolice={apolice} />

@@ -43,7 +43,7 @@ namespace AutoVia.Tests.Contratos
                 Cobrancas = new FakeCobrancasExtrasRepository(contexto);
                 Relogio = new FakeRelogio(Agora);
                 Log = new FakeLogService();
-                Servico = new ContratoLocacaoService(Contratos, VistoriasRepo, Cobrancas, Relogio, Log);
+                Servico = new ContratoLocacaoService(Contratos, VistoriasRepo, Cobrancas, contexto, Relogio, Log);
 
                 Contratos.Locacoes.Add(CriarLocacao(500m, 199.90m, 1));
                 VistoriasRepo.Vistorias.Add(CriarEntrada());

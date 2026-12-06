@@ -94,11 +94,15 @@ export function alterarListagemFila(estado: EstadoListagemFila, mudanca: Mudanca
   return { ...estado, busca: novaBusca, pagina: 1 };
 }
 
-/** Filtro pronto para a API: status e busca só entram quando escolhidos. */
-export function montarFiltroFila(estado: EstadoListagemFila): FiltroFilaVerificacao {
+/**
+ * Filtro pronto para a API: status e busca só entram quando escolhidos. `idLocadora` só entra quando é passado (a equipe
+ * da plataforma): undefined deixa o filtro como era; nulo é "Todas" e número é a locadora escolhida.
+ */
+export function montarFiltroFila(estado: EstadoListagemFila, idLocadora?: number | null): FiltroFilaVerificacao {
   const filtro: FiltroFilaVerificacao = { pagina: estado.pagina, tamanhoPagina: TAMANHO_PAGINA_FILA };
   if (estado.status !== '') filtro.status = estado.status;
   if (estado.busca !== '') filtro.busca = estado.busca;
+  if (idLocadora !== undefined) filtro.idLocadora = idLocadora;
   return filtro;
 }
 
@@ -118,9 +122,14 @@ export function temFiltroFila(estado: EstadoListagemFila): boolean {
   return estado.busca !== '' || estado.status !== '';
 }
 
-/** Filtro da contagem de pendentes do cartão: só o status, sem busca e na primeira página. */
-export function filtroPendentes(): FiltroFilaVerificacao {
-  return { pagina: 1, tamanhoPagina: 1, status: 'PENDENTE' };
+/**
+ * Filtro da contagem de pendentes do cartão: só o status, sem busca e na primeira página. Com a locadora da equipe
+ * (`idLocadora`), a contagem é da mesma locadora que a lista; sem o argumento, fica como era.
+ */
+export function filtroPendentes(idLocadora?: number | null): FiltroFilaVerificacao {
+  const filtro: FiltroFilaVerificacao = { pagina: 1, tamanhoPagina: 1, status: 'PENDENTE' };
+  if (idLocadora !== undefined) filtro.idLocadora = idLocadora;
+  return filtro;
 }
 
 /** Os botões de decisão aparecem para pendente e recusado. Aprovado não recebe decisão (o servidor responderia 409). */

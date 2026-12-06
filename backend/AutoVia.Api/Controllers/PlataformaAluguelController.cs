@@ -22,6 +22,7 @@ namespace AutoVia.Api.Controllers
     [ApiController]
     [Route("api/plataforma/alugueis")]
     [Authorize(Policy = ConstantsValues.PoliticaOperadora)]
+    [PermiteGravacaoDaPlataforma]
     public class PlataformaAluguelController : ControllerBase
     {
         private readonly IPlataformaAluguelService _plataformaAluguelService;

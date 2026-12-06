@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { EstadoErro } from '@/components/ui';
+import { FiltroLocadoraConsulta } from '@/features/consulta-plataforma/componentes/FiltroLocadoraConsulta';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { obterMensagemErro } from '@/lib/erros';
 import { aoFalharFotoCapa, criarControleNovaConsultaFoto, primeiraMensagemErroFotoCapa } from '@/lib/fotosVeiculo';
@@ -33,22 +34,29 @@ import { montarOpcoesCategoriaFrota } from '@/features/frota/listagem/opcoesList
  */
 export default function PainelFrotaPagina() {
   useTituloDocumento(MENSAGEM_FROTA_TITULO_PAGINA);
-  const { cargo } = usePermissoes();
+  const { cargo, somenteConsulta } = usePermissoes();
   /** Área da tabela (seção): destino do foco depois da troca de status. */
   const refAreaTabela = useRef<HTMLElement>(null);
   const troca = useTrocaStatusFrota(refAreaTabela);
   const filtros = useFiltrosFrota();
-  const { estado, consulta, rodape, temFiltroNaLista } = filtros;
+  const { estado, consulta, rodape, temFiltroNaLista, consultaLocadora } = filtros;
   const dados = consulta.data;
-  const painel = usePainelVisaoGeral(PERIODO_PADRAO_VISAO_GERAL);
+  /** Locadora do filtro da equipe: os cartões seguem a mesma escolha da lista (undefined fora da equipe). */
+  const idLocadoraConsulta = consultaLocadora.ativo ? consultaLocadora.idLocadora : undefined;
+  const painel = usePainelVisaoGeral(PERIODO_PADRAO_VISAO_GERAL, idLocadoraConsulta);
   const categorias = useCategorias();
   /** Uma nova consulta por visita quando uma capa falha (ver `aoFalharFotoCapa`). */
   const [controleFoto] = useState(criarControleNovaConsultaFoto);
 
-  /** Só GESTOR_FROTA e ADMINISTRADOR veem o menu de três pontos (o servidor confere de novo). */
-  const podeTrocar = podeTrocarStatusVeiculo(cargo);
-  /** Cadastrar e editar veículo: só GESTOR_FROTA e ADMINISTRADOR (Z8). Sem isso, não há "Novo veículo" nem Detalhes. */
-  const podeCadastrar = podeCadastrarEditarVeiculo(cargo);
+  /** Só GESTOR_FROTA e ADMINISTRADOR veem o menu de três pontos (o servidor confere de novo). A equipe não troca status. */
+  const podeTrocar = podeTrocarStatusVeiculo(cargo, somenteConsulta);
+  /**
+   * Cadastrar e editar veículo: só GESTOR_FROTA e ADMINISTRADOR (Z8). Sem isso, não há "Novo veículo" nem Detalhes. A
+   * equipe da plataforma só consulta: não cadastra nem edita.
+   */
+  const podeCadastrar = podeCadastrarEditarVeiculo(cargo, somenteConsulta);
+  /** Filtro "Locadora" só para a equipe da plataforma; fora dela, a barra fica como antes. */
+  const filtroLocadora = consultaLocadora.ativo ? <FiltroLocadoraConsulta consulta={consultaLocadora} /> : undefined;
   const cartoes = painel.isPending ? undefined : montarCartoesFrota(painel.data);
   const contagens = contarPilulasFrota(painel.data?.frotaPorSituacao);
   const opcoesCategoria = montarOpcoesCategoriaFrota(categorias.data?.itens);
@@ -85,6 +93,7 @@ export default function PainelFrotaPagina() {
             aoMudarCategoria={(idCategoria) => filtros.mudarFiltro({ idCategoria })}
             erroCategorias={categorias.isError}
             aoTentarCategorias={() => void categorias.refetch()}
+            filtroLocadora={filtroLocadora}
           />
         </section>
 
@@ -108,6 +117,8 @@ export default function PainelFrotaPagina() {
                 carregando={consulta.isPending}
                 aoFalharFotoCapa={aoFalharFoto}
                 categorias={categorias.data?.itens}
+                mostrarLocadora={consultaLocadora.ativo}
+                opcoesLocadora={consultaLocadora.opcoes.data?.itens}
                 vazio={<EstadoVazioFrota comFiltro={temFiltroNaLista} aoLimpar={filtros.limparFiltros} podeCadastrar={podeCadastrar} />}
                 acoesStatus={
                   podeTrocar ? { idEmAndamento: troca.idEmAndamento, aoEscolher: troca.aoEscolherItem } : undefined

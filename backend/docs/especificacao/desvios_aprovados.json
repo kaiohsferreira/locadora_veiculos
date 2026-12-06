@@ -525,5 +525,18 @@
     },
     "regra_no_servico": "a versao do cliente entra na claim sv junto com o hash da senha; com versao 0 o valor e o mesmo de antes (nenhuma sessao cai na publicacao); o cadastro nao escolhe a versao",
     "nao_muda": "demais tabelas, colunas e CHECKs; nenhum CHECK, FK ou indice novo; nenhum indice unico; nenhuma linha existente muda; a migration so acrescenta a coluna (o Down so a remove)"
+  },
+  "funcionario_tipo": {
+    "aprovado_por": "dono do projeto (plano da coluna Locadora de 04/12/2026, decisao D1: atributo AUTOVIA no funcionario)",
+    "migration": ["20261204045754_AdicionarTipoFuncionario"],
+    "cobre": ["coluna:funcionario.tipo", "check:ck_funcionario_tipo"],
+    "data": "2026-12-04",
+    "tarefa": "Consulta da plataforma: equipe de suporte da plataforma (coluna Locadora, fatia BA)",
+    "motivo": "Marca a equipe de suporte da plataforma (funcionario de empresa operadora com tipo AUTOVIA). A especificacao nao tem essa coluna.",
+    "colunas_novas": {
+      "funcionario.tipo": "VARCHAR(20) NOT NULL DEFAULT 'LOCADORA' (LOCADORA ou AUTOVIA; gravado como texto; nunca sai em VO nem em claim)"
+    },
+    "regra_no_servico": "o tipo nasce no cadastro (administrador inicial AUTOVIA, cadastro publico LOCADORA, criacao pela equipe conforme quem cria) e nao muda pela edicao; a migration marca AUTOVIA os ADMINISTRADORES das empresas operadoras sem DisabledAt",
+    "nao_muda": "demais tabelas, colunas e CHECKs; nenhum FK ou indice novo; nenhum indice unico; a migration acrescenta a coluna e o CHECK e roda um UPDATE de dados; o Down remove o CHECK e a coluna"
   }
 }

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { EstadoErro } from '@/components/ui';
+import { FiltroLocadoraConsulta } from '@/features/consulta-plataforma/componentes/FiltroLocadoraConsulta';
+import { useConsultaPlataforma } from '@/features/consulta-plataforma/hooks/useConsultaPlataforma';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { obterMensagemErro } from '@/lib/erros';
 import {
@@ -30,7 +32,13 @@ export default function VisaoGeralPagina() {
   const [periodo, setPeriodo] = useState<PeriodoVisaoGeral>(PERIODO_PADRAO_VISAO_GERAL);
   /** Data e hora da abertura da tela: a saudação e a data não mudam a cada renderização. */
   const [agora] = useState(() => new Date());
-  const consulta = usePainelVisaoGeral(periodo);
+  /** Filtro "Locadora" só para a equipe da plataforma: os cartões respeitam a locadora escolhida nesta tela. */
+  const consultaLocadora = useConsultaPlataforma();
+  const idLocadoraConsulta = consultaLocadora.ativo ? consultaLocadora.idLocadora : undefined;
+  const filtroLocadora = consultaLocadora.ativo ? (
+    <FiltroLocadoraConsulta consulta={consultaLocadora} variante="padrao" />
+  ) : undefined;
+  const consulta = usePainelVisaoGeral(periodo, idLocadoraConsulta);
   const dados = consulta.data;
   const nomeLocadora = usuario?.empresaNomeFantasia;
   const carregandoResumo = consulta.isPending ? (
@@ -38,7 +46,9 @@ export default function VisaoGeralPagina() {
   ) : null;
 
   // Tela 40: a flag vem da própria resposta. Com erro, a tela 39 (com o aviso) é a que mostra o erro e o período.
-  if (dados !== undefined && !consulta.isError && escolherVariante(dados) === 'primeiro-acesso') {
+  // A equipe da plataforma (consulta ativa) fica sempre na tela 39: a tela 40 cumprimenta com a operadora e tem ações da
+  // locadora, e trocar de locadora não pode trocar o select de lugar.
+  if (!consultaLocadora.ativo && dados !== undefined && !consulta.isError && escolherVariante(dados) === 'primeiro-acesso') {
     const { progresso, passos } = prepararPrimeiroAcesso(dados.primeiroAcesso);
     return (
       <div className="flex flex-col gap-6" aria-busy={consulta.isFetching || undefined}>
@@ -57,6 +67,7 @@ export default function VisaoGeralPagina() {
         dataHoje={agora}
         periodo={periodo}
         aoMudarPeriodo={setPeriodo}
+        filtroLocadora={filtroLocadora}
       />
       {carregandoResumo}
 

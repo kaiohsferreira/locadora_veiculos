@@ -24,6 +24,10 @@ export interface Apolice {
   diasParaVencer: number;
   /** Vence em até 60 dias (0 a 60), para a tela destacar. Calculado pelo servidor. */
   venceEm60Dias: boolean;
+  /** Locadora da apólice. Vem só no modo consulta da equipe da plataforma (ausente para as locadoras). */
+  idLocadora?: number | null;
+  /** Nome fantasia da locadora. Vem só no modo consulta da equipe da plataforma. */
+  nomeLocadora?: string | null;
 }
 
 /** Corpo do POST e do PUT de /api/seguros. */
@@ -46,6 +50,11 @@ export interface FiltroApolices {
   idVeiculo?: number;
   /** Só as que vencem de hoje até 60 dias. */
   apenasAVencer: boolean;
+  /**
+   * Locadora escolhida pela equipe da plataforma (`?locadora=`). `null` = "Todas" dentro da equipe (marcador da chave do
+   * cache, não vai à query). Ausente fora da equipe: a chave e a URL são as de sempre.
+   */
+  idLocadora?: number | null;
 }
 
 /** Página de apólices, ordenada pelo fim da vigência (as que vencem antes primeiro). */

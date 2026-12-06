@@ -288,7 +288,7 @@ namespace AutoVia.Tests.PainelOperacional
             IMapper mapper = configuracao.CreateMapper();
             DadosPainelFake dados = new DadosPainelFake { Frota = frota ?? new List<FrotaSituacaoContagem>() };
             FakePainelRepository painelFrota = new FakePainelRepository(ContextoEmpresaDeTeste.Criar(EmpresaDoTeste), new Dictionary<int, DadosPainelFake> { [EmpresaDoTeste] = dados });
-            return new PainelOperacionalService(repositorio, painelFrota, new FakeRelogio(agora), mapper, log);
+            return new PainelOperacionalService(repositorio, painelFrota, new FakeRelogio(agora), mapper, log, ContextoEmpresaDeTeste.Criar(EmpresaDoTeste));
         }
 
         private const int EmpresaDoTeste = 1;

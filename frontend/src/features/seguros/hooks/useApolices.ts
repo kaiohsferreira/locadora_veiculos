@@ -18,12 +18,15 @@ export function useApolices(filtro: FiltroApolices): UseQueryResult<RespostaApol
 
 /**
  * Total de um indicador, sem filtro de veículo: "Apólices cadastradas" (todas, inclusive as vencidas) ou "Vencem em até
- * 60 dias". Consulta de uma linha só, para o `total`.
+ * 60 dias". Consulta de uma linha só, para o `total`. Com a locadora escolhida pela equipe da plataforma, o total é o
+ * dessa locadora (o mesmo filtro da lista e das pílulas).
  */
-export function useTotalApolices(apenasAVencer: boolean): UseQueryResult<RespostaApolices, ErroApi | Error> {
+export function useTotalApolices(apenasAVencer: boolean, idLocadora?: number | null): UseQueryResult<RespostaApolices, ErroApi | Error> {
+  // Só um id vai à query; "Todas" (null) e fora da equipe (undefined) não mandam nada.
+  const locadora = typeof idLocadora === 'number' ? { idLocadora } : {};
   return useQuery<RespostaApolices, ErroApi | Error>({
-    queryKey: chaveTotalApolices(apenasAVencer),
-    queryFn: () => listarApolices({ pagina: 1, tamanhoPagina: TAMANHO_CONSULTA_TOTAL, apenasAVencer }),
+    queryKey: chaveTotalApolices(apenasAVencer, idLocadora),
+    queryFn: () => listarApolices({ pagina: 1, tamanhoPagina: TAMANHO_CONSULTA_TOTAL, apenasAVencer, ...locadora }),
   });
 }
 

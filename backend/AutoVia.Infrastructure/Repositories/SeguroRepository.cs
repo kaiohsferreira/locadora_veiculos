@@ -4,6 +4,7 @@ using AutoVia.Core.ServicesInterface;
 using AutoVia.Helpers;
 using AutoVia.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Query;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -32,8 +33,13 @@ namespace AutoVia.Infrastructure.Repositories
         {
             try
             {
-                List<Seguro> seguros = await ConsultaSeguros(idVeiculo, fimVigenciaDe, fimVigenciaAte)
-                    .Include(x => x.Veiculo)
+                IIncludableQueryable<Seguro, Veiculo> comVeiculo = ConsultaSeguros(idVeiculo, fimVigenciaDe, fimVigenciaAte)
+                    .Include(x => x.Veiculo);
+                IQueryable<Seguro> comLocadora = _db.VisaoPlataformaAtiva
+                    ? comVeiculo.ThenInclude(v => v.Empresa)
+                    : comVeiculo;
+
+                List<Seguro> seguros = await comLocadora
                     .OrderBy(x => x.DataFim)
                     .ThenBy(x => x.IdSeguro)
                     .Skip(deslocamento)
@@ -160,16 +166,22 @@ namespace AutoVia.Infrastructure.Repositories
 
         /// <summary>
         /// Consulta da apolice ativa pelo id, sem rastreamento, com o veiculo. Passa pelo filtro "Empresa"
-        /// (apolice de veiculo de outra locadora nao aparece). Usada por FindByIdAsync; publica para o teste de SQL.
+        /// (apolice de veiculo de outra locadora nao aparece, exceto na visão da plataforma, que usa ComVisaoDaPlataforma).
+        /// Usada por FindByIdAsync; publica para o teste de SQL.
         /// </summary>
         public IQueryable<Seguro> ConsultaSeguroPorId(int idSeguro)
         {
             try
             {
-                IQueryable<Seguro> consulta = _db.Seguros
+                IIncludableQueryable<Seguro, Veiculo> comVeiculo = _db.Seguros
                     .AsNoTracking()
-                    .Include(x => x.Veiculo)
-                    .Where(x => x.IdSeguro == idSeguro && x.DisabledAt == null);
+                    .Include(x => x.Veiculo);
+                IQueryable<Seguro> comLocadora = _db.VisaoPlataformaAtiva
+                    ? comVeiculo.ThenInclude(v => v.Empresa)
+                    : comVeiculo;
+                IQueryable<Seguro> consulta = comLocadora
+                    .Where(x => x.IdSeguro == idSeguro && x.DisabledAt == null)
+                    .ComVisaoDaPlataforma(_db, x => x.Veiculo.Empresa, _logService);
 
                 return consulta;
             }
@@ -181,8 +193,10 @@ namespace AutoVia.Infrastructure.Repositories
         }
 
         /// <summary>
-        /// Consulta de duplicidade do numero da apolice: ativas da locadora do contexto (filtro "Empresa"), sem o id
-        /// ignorado, com Trim e sem diferenciar maiusculas (D-4: unicidade por locadora). Usada por ExistsByNumeroApoliceAsync.
+        /// Consulta de duplicidade do numero da apolice: ativas da locadora do contexto (filtro "Empresa", exceto na visão da
+        /// plataforma, que usa ComVisaoDaPlataforma), sem o id ignorado, com Trim e sem diferenciar maiusculas (D-4: unicidade
+        /// por locadora). Na visão da plataforma o helper so e inofensivo enquanto a recusa global de gravação barra a equipe,
+        /// porque esta consulta serve à unicidade da apólice nas gravações. Usada por ExistsByNumeroApoliceAsync.
         /// </summary>
         public IQueryable<Seguro> ConsultaSegurosComNumero(string numeroApolice, int? idSeguroIgnorado)
         {
@@ -200,6 +214,7 @@ namespace AutoVia.Infrastructure.Repositories
 
                 string numeroComparacao = numeroApolice.Trim().ToUpper();
                 consulta = consulta.Where(x => x.NumeroApolice.Trim().ToUpper() == numeroComparacao);
+                consulta = consulta.ComVisaoDaPlataforma(_db, x => x.Veiculo.Empresa, _logService);
 
                 return consulta;
             }
@@ -239,6 +254,8 @@ namespace AutoVia.Infrastructure.Repositories
                     DateOnly fimJanela = fimVigenciaAte.Value;
                     consulta = consulta.Where(x => x.DataFim <= fimJanela);
                 }
+
+                consulta = consulta.ComVisaoDaPlataforma(_db, x => x.Veiculo.Empresa, _logService);
 
                 return consulta;
             }

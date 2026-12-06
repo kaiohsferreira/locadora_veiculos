@@ -4,6 +4,7 @@ import { Botao, BotaoLink, EstadoErro, useAviso } from '@/components/ui';
 import { CarregandoPagina } from '@/components/CarregandoPagina';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { obterMensagemErro } from '@/lib/erros';
+import { SINISTROS_VER_DETALHE } from '@/lib/mensagensSinistro';
 import { MENSAGENS_RETIRADA as M } from '@/lib/mensagensRetirada';
 import { CAMINHOS } from '@/routes/caminhos';
 import { useAutenticacao } from '@/routes/autenticacao/useAutenticacao';
@@ -65,15 +66,18 @@ export interface ConteudoRetiradaProps {
   aoRegistrarTentativa: (tentativa: TentativaCaucao) => void;
 }
 
-/** Locação já aberta para esta reserva: o cartão no lugar da conferência, sem barra. */
-function LocacaoJaIniciada({ idLocacao }: { idLocacao: number }) {
+/**
+ * Locação já aberta para esta reserva: o cartão no lugar da conferência, sem barra. Para a equipe da plataforma (só consulta),
+ * o link leva à vistoria em leitura e o texto é "Ver detalhe", o que já existe no sistema.
+ */
+function LocacaoJaIniciada({ idLocacao, somenteConsulta }: { idLocacao: number; somenteConsulta: boolean }) {
   return (
     <section aria-labelledby="titulo-locacao-iniciada" className="flex flex-col gap-4 overflow-hidden rounded-cartao bg-branco p-6 shadow-sm">
       <h2 id="titulo-locacao-iniciada" className="text-titulo-md font-bold text-texto-desenho">{M.locacaoJaIniciada}</h2>
       <output className="block text-corpo-denso text-texto-apoio">{M.existente}</output>
       <div>
         <BotaoLink to={generatePath(CAMINHOS.vistoriaLocacao, { locacaoId: String(idLocacao) })} iconeDireita="arrow_forward">
-          {M.continuarVistoria}
+          {somenteConsulta ? SINISTROS_VER_DETALHE : M.continuarVistoria}
         </BotaoLink>
       </div>
     </section>
@@ -93,7 +97,8 @@ export function ConteudoRetirada({
   const aviso = useAviso();
   const usuario = useAutenticacao().usuario;
   // Cargo gravado na sessão no login (nulo sem cargo): com a caução exigida, só ATENDENTE e ADMINISTRADOR iniciam (A1).
-  const { cargo } = usePermissoes();
+  // Equipe da plataforma (somenteConsulta): tela só de leitura, sem conferência, sem caução e sem iniciar a locação.
+  const { cargo, somenteConsulta } = usePermissoes();
   const enviando = useRef(false);
   const ativo = useRef(true);
   const memoriaLocal = useMemoriaCartaoRetirada(identidadeSessaoCartao(usuario) + ':' + contexto.idReserva);
@@ -193,32 +198,38 @@ export function ConteudoRetirada({
         valorCaucaoStr: contexto.valorCaucaoStr, situacao: situacaoDaPreAutorizacao(caucaoNaTela), escolha, aoEscolher }
     : null;
 
+  // Sem locação e só consulta: o resumo ocupa a largura toda, sem a coluna da conferência.
+  const soResumo = somenteConsulta && idLocacaoJaAberta === null;
   return (
     <div className="space-y-8">
       <PassoAPassoRetirada passos={passosDaRetirada(disponivel)} />
-      <div className="grid items-start gap-8 xl:grid-cols-12">
-        <div className="xl:col-span-5">
-          <ResumoReservaRetirada contexto={contexto} />
+      {soResumo ? (
+        <ResumoReservaRetirada contexto={contexto} />
+      ) : (
+        <div className="grid items-start gap-8 xl:grid-cols-12">
+          <div className="xl:col-span-5">
+            <ResumoReservaRetirada contexto={contexto} />
+          </div>
+          <div className="xl:col-span-7">
+            {idLocacaoJaAberta !== null
+              ? <LocacaoJaIniciada idLocacao={idLocacaoJaAberta} somenteConsulta={somenteConsulta} />
+              : <ConferenciaRetirada
+                  contexto={contexto}
+                  valores={valores}
+                  itens={itens}
+                  caucao={caucaoConferencia}
+                  nomeFuncionario={usuario?.nome ?? null}
+                  bloqueada={ocupado || !disponivel}
+                  ocupada={ocupado}
+                  indisponivel={!disponivel}
+                  alertaErro={alertaErro}
+                  aoAlternar={alternar}
+                  aoEnviar={aoEnviar}
+                />}
+          </div>
         </div>
-        <div className="xl:col-span-7">
-          {idLocacaoJaAberta !== null
-            ? <LocacaoJaIniciada idLocacao={idLocacaoJaAberta} />
-            : <ConferenciaRetirada
-                contexto={contexto}
-                valores={valores}
-                itens={itens}
-                caucao={caucaoConferencia}
-                nomeFuncionario={usuario?.nome ?? null}
-                bloqueada={ocupado || !disponivel}
-                ocupada={ocupado}
-                indisponivel={!disponivel}
-                alertaErro={alertaErro}
-                aoAlternar={alternar}
-                aoEnviar={aoEnviar}
-              />}
-        </div>
-      </div>
-      {idLocacaoJaAberta === null && <BarraAcaoRetirada pronto={pronto} ligado={ligado} carregando={registro.isPending || tokenizando} />}
+      )}
+      {idLocacaoJaAberta === null && !somenteConsulta && <BarraAcaoRetirada pronto={pronto} ligado={ligado} carregando={registro.isPending || tokenizando} />}
     </div>
   );
 }

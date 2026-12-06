@@ -28,17 +28,43 @@ namespace AutoVia.Infrastructure.Repositories
         {
             try
             {
-                List<Reserva> reservas = await _db.Reservas
+                IQueryable<Reserva> consulta = ConsultaReservasDoDia(inicioDoDia, inicioDoProximoDia)
+                    .Include(reserva => reserva.Cliente)
+                    .Include(reserva => reserva.Veiculo)
+                    .ThenInclude(veiculo => veiculo.Categoria);
+
+                if (_db.VisaoPlataformaAtiva)
+                {
+                    consulta = consulta.Include(reserva => reserva.Veiculo).ThenInclude(veiculo => veiculo.Empresa);
+                }
+
+                List<Reserva> reservas = await consulta.ToListAsync();
+                return reservas;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroConsultarPainelOperacional, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Consulta nomeada: reservas nao desativadas ATIVA ou CONFIRMADA com retirada ou devolucao prevista em
+        /// [inicioDoDia, inicioDoProximoDia). Sem Include: quem chama acrescenta. Na visao da equipe, o filtro da locadora vale pelo veiculo.
+        /// </summary>
+        public IQueryable<Reserva> ConsultaReservasDoDia(DateTime inicioDoDia, DateTime inicioDoProximoDia)
+        {
+            try
+            {
+                IQueryable<Reserva> consulta = _db.Reservas
                     .AsNoTracking()
                     .Where(reserva => reserva.DisabledAt == null
                         && (reserva.Status == StatusReserva.ATIVA || reserva.Status == StatusReserva.CONFIRMADA)
                         && ((reserva.DataRetiradaPrevista >= inicioDoDia && reserva.DataRetiradaPrevista < inicioDoProximoDia)
                             || (reserva.DataDevolucaoPrevista >= inicioDoDia && reserva.DataDevolucaoPrevista < inicioDoProximoDia)))
-                    .Include(reserva => reserva.Cliente)
-                    .Include(reserva => reserva.Veiculo)
-                    .ThenInclude(veiculo => veiculo.Categoria)
-                    .ToListAsync();
-                return reservas;
+                    .ComVisaoDaPlataforma(_db, reserva => reserva.Veiculo.Empresa, _logService);
+
+                return consulta;
             }
             catch (Exception ex)
             {
@@ -51,11 +77,17 @@ namespace AutoVia.Infrastructure.Repositories
         {
             try
             {
-                List<Locacao> locacoes = await ConsultaLocacoesDoDia(inicioDoDia, inicioDoProximoDia)
+                IQueryable<Locacao> consulta = ConsultaLocacoesDoDia(inicioDoDia, inicioDoProximoDia)
                     .Include(locacao => locacao.Cliente)
                     .Include(locacao => locacao.Veiculo)
-                    .ThenInclude(veiculo => veiculo.Categoria)
-                    .ToListAsync();
+                    .ThenInclude(veiculo => veiculo.Categoria);
+
+                if (_db.VisaoPlataformaAtiva)
+                {
+                    consulta = consulta.Include(locacao => locacao.Veiculo).ThenInclude(veiculo => veiculo.Empresa);
+                }
+
+                List<Locacao> locacoes = await consulta.ToListAsync();
                 return locacoes;
             }
             catch (Exception ex)
@@ -95,7 +127,8 @@ namespace AutoVia.Infrastructure.Repositories
                         && locacao.Status == StatusLocacao.FINALIZADA
                         && locacao.DataDevolucaoEfetiva != null
                         && locacao.DataDevolucaoEfetiva >= inicioDoDia
-                        && locacao.DataDevolucaoEfetiva < inicioDoProximoDia);
+                        && locacao.DataDevolucaoEfetiva < inicioDoProximoDia)
+                    .ComVisaoDaPlataforma(_db, locacao => locacao.Veiculo.Empresa, _logService);
 
                 return consulta;
             }
@@ -142,6 +175,7 @@ namespace AutoVia.Infrastructure.Repositories
                         && !_db.Vistorias.Any(vistoria => vistoria.IdLocacao == locacao.IdLocacao
                             && vistoria.DisabledAt == null
                             && vistoria.Tipo == TipoVistoria.ENTRADA))
+                    .ComVisaoDaPlataforma(_db, locacao => locacao.Veiculo.Empresa, _logService)
                     .Select(locacao => locacao.IdLocacao);
 
                 return consulta;
@@ -168,7 +202,8 @@ namespace AutoVia.Infrastructure.Repositories
                     .Where(locacao => locacao.DisabledAt == null
                         && statusAbertos.Contains(locacao.Status)
                         && ((locacao.DataRetirada >= inicioDoDia && locacao.DataRetirada < inicioDoProximoDia)
-                            || (locacao.DataDevolucaoPrevista >= inicioDoDia && locacao.DataDevolucaoPrevista < inicioDoProximoDia)));
+                            || (locacao.DataDevolucaoPrevista >= inicioDoDia && locacao.DataDevolucaoPrevista < inicioDoProximoDia)))
+                    .ComVisaoDaPlataforma(_db, locacao => locacao.Veiculo.Empresa, _logService);
 
                 return consulta;
             }

@@ -24,7 +24,9 @@ namespace AutoVia.Core.Profiles
                 .ForMember(dest => dest.DataVendaStr, opt => opt.MapFrom(src => StaticMethods.FormateDateToPTBR(src.DataVenda)))
                 .ForMember(dest => dest.ValorVendaStr, opt => opt.MapFrom(src => StaticMethods.FormateToMonetary(src.ValorVenda)))
                 .ForMember(dest => dest.FormaPagamento, opt => opt.MapFrom(src => src.FormaPagamento.ToString()))
-                .ForMember(dest => dest.StatusDocumentacao, opt => opt.MapFrom(src => src.StatusDocumentacao.ToString()));
+                .ForMember(dest => dest.StatusDocumentacao, opt => opt.MapFrom(src => src.StatusDocumentacao.ToString()))
+                .ForMember(dest => dest.IdLocadora, opt => opt.Ignore())
+                .ForMember(dest => dest.NomeLocadora, opt => opt.Ignore());
 
             CreateMap<NegociacaoVendaRegistro, ReturnNegociacaoVO>()
                 .ForMember(dest => dest.Etapa, opt => opt.MapFrom(src => RegrasVenda.Etapa(src.StatusDocumentacao).ToString()))

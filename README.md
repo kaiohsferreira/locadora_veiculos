@@ -42,7 +42,20 @@ Branches: `main`, `branch_s1` a `branch_s4` (uma por semana) e `branch_sN_<nome>
 - Painéis: visão geral, operação do dia e custo e resultado da frota.
 - Equipe da locadora e configuração de cobranças extras: só ADMINISTRADOR.
 
-**Equipe da plataforma (administrador da empresa operadora)**
+**Equipe da plataforma (funcionários da empresa operadora com o tipo `AUTOVIA`)**
+
+- Quem é: o funcionário da empresa operadora com o tipo `AUTOVIA`, de qualquer cargo. O tipo fica na coluna `tipo` da tabela `funcionario`, com os valores `AUTOVIA` e `LOCADORA`.
+- Quem já nasce `AUTOVIA` ao ser criado: o administrador inicial (passo 7) e o funcionário que um administrador da equipe cadastra na tela Equipe.
+- Quem nasce `LOCADORA`: o responsável criado pelo cadastro público de locadora e o funcionário que alguém de fora da equipe cadastra na tela Equipe.
+- Promover a `AUTOVIA` alguém que já existe só se faz direto no banco, pela coluna `tipo`. A única promoção automática é a da migration `AdicionarTipoFuncionario`: ao ser aplicada, ela põe `AUTOVIA` em todo ADMINISTRADOR ativo e sem exclusão lógica da empresa operadora. Os demais funcionários ficam `LOCADORA`.
+- A API guarda o tipo no cache da sessão, pelo tempo de `Autenticacao:Sessao:CacheSegundos` (padrão 60 s). Uma troca de tipo vale em até esse tempo, e quem estava logado precisa sair e entrar de novo.
+- Telas padrão do back office (Clientes, Reservas, Locações, Vendas, Financeiro, Manutenção, Seguros, Frota, Visão geral e Custo e resultado): a equipe vê os dados de todas as locadoras, só para consulta. As telas têm o filtro "Locadora" (a primeira opção é "Todas as locadoras") e, nas listas, a coluna "Locadora". O cargo continua decidindo quais telas aparecem.
+- Telas de operação (retirada, vistoria, contrato, devolução e detalhe do sinistro): abrem em modo leitura.
+- Qualquer gravação da equipe nessas telas recebe 403, com o texto "A equipe da plataforma só pode consultar estas informações.". Na criação de reserva e na de proposta de compra, que são rotas só do cliente, a regra de perfil responde antes, com o texto geral "Seu perfil não tem permissão para acessar este recurso.".
+- As listas de retiradas e devoluções do dia (telas Reservas e Locações) chegam cortadas em 200 itens, com o aviso "Mostrando os primeiros 200 itens. Use os filtros para ver o restante.".
+- Nas telas padrão, as respostas para a equipe saem com `Cache-Control: no-store`, inclusive os erros 400, 404, 429 e 500. As recusas que acontecem antes (login vencido e os 403 de perfil, de cargo e de gravação) saem sem ele e não trazem dado de locadora. A consulta da equipe tem limites próprios (tabela do passo 3).
+
+Área da plataforma (`/back-office/plataforma`), só para o cargo ADMINISTRADOR da equipe:
 
 - Visão geral da plataforma.
 - Locadoras: lista, detalhe, desativação e reativação.
@@ -145,6 +158,7 @@ As demais chaves são opcionais, exceto quando a coluna diz o contrário:
 | `Categorias:LimiteLeituraPublicaPorMinuto`, `Categorias:LimiteEnvioFotoPorMinuto` | Limites, por minuto e por IP, das leituras públicas de categoria e do envio e da remoção da foto da categoria | Não. Sem a chave, com zero ou com valor negativo, valem os padrões: 60 e 20 | `60`, `20` |
 | `Plataforma:LimiteConsultaPorMinuto`, `Plataforma:LimiteEscritaPorMinuto` | Limites, por minuto e por IP, das leituras (lista e detalhe) e da troca de situação (desativar ou reativar) das locadoras da área da plataforma | Não. Sem a chave, com zero ou com valor negativo, valem os padrões: 60 e 30 | `60`, `30` |
 | `Plataforma:LimiteLeituraPessoasPorOperadorMinuto`, `Plataforma:LimiteBuscaClientesPorOperadorMinuto`, `Plataforma:LimiteBuscaClientesPorOperadorDia`, `Plataforma:LimiteLeituraLocadorasPorOperadorMinuto`, `Plataforma:LimiteEscritaPorOperadorMinuto`, `Plataforma:LimiteBuscaClientesPorEmpresaOperadoraMinuto`, `Plataforma:LimiteBuscaClientesPorEmpresaOperadoraDia`, `Plataforma:LimiteLeituraCategoriasPorOperadorMinuto` | Tetos por operador (funcionário autenticado da operadora) da área da plataforma: busca de funcionários por minuto; busca de clientes por minuto e por dia (24 horas); leitura de locadoras por minuto; escrita por minuto somada entre locadoras, funcionários, clientes e categorias; busca de clientes somada da operadora inteira, por minuto e por dia (24 horas); leitura de categorias por minuto (própria) | Não. Sem a chave, com zero ou com valor negativo, valem os padrões: 20, 5, 100, 60, 10, 5, 300 e 60 | `20`, `5`, `100`, `60`, `10`, `5`, `300`, `60` |
+| `Plataforma:LimiteConsultaPadraoPorOperadorMinuto`, `Plataforma:LimiteConsultaPadraoPorOperadorDia`, `Plataforma:LimiteConsultaPadraoPorEmpresaOperadoraMinuto`, `Plataforma:LimiteConsultaPadraoPorEmpresaOperadoraDia` | Tetos da consulta da equipe da plataforma nas telas padrão do back office: por funcionário, por minuto e por dia (janela fixa de 24 horas); da operadora inteira, por minuto e por dia (24 horas). A recusa é 429, com "Muitas tentativas. Aguarde alguns instantes e tente novamente." | Não. Sem a chave, com zero ou com valor negativo, valem os padrões: 120, 3000, 300 e 10000 | `120`, `3000`, `300`, `10000` |
 | `Locadoras:CadastroPublicoHabilitado` | Liga o cadastro público de locadora. Com `false`, a rota responde 404 | Não. Padrão `false` | `false` |
 
 **Integrações no banco (login com Google e provedores).** Essas configurações não ficam no `appsettings`. Elas moram nas tabelas `integration` e `integration_setting` do banco, e a API guarda cada uma em cache por 5 minutos. Os valores `DEFINIR_NO_BANCO` fazem a chamada falhar com a mensagem da integração que falta a chave. Para o login real com Google, faça as duas trocas no mesmo passo, na integração `GOOGLE`: a chave `provedor` de `FAKE` para `GOOGLE` e a chave `client_id` com o Client ID (ele é público, sem segredo). Depois confira os dois valores no banco. O front pega o Client ID pela própria API (`GET /api/auth/google/configuracao`).
@@ -169,7 +183,7 @@ dotnet tool restore
 dotnet dotnet-ef database update --project AutoVia.Infrastructure --startup-project AutoVia.Api
 ```
 
-`dotnet tool restore` instala o `dotnet-ef` local (versão fixada em `backend/dotnet-tools.json`). São 28 migrations, na pasta `backend/AutoVia.Infrastructure/Migrations`. Elas criam as tabelas, inserem as integrações (seed), criam a empresa operadora inicial e deixam o armazenamento no provedor de pasta (`DISCO_LOCAL`). Migration já aplicada não é editada; uma correção vira migration nova.
+`dotnet tool restore` instala o `dotnet-ef` local (versão fixada em `backend/dotnet-tools.json`). São 29 migrations, na pasta `backend/AutoVia.Infrastructure/Migrations`. Elas criam as tabelas, inserem as integrações (seed), criam a empresa operadora inicial e deixam o armazenamento no provedor de pasta (`DISCO_LOCAL`). Migration já aplicada não é editada; uma correção vira migration nova.
 
 > Quem configurou a API por variável de ambiente (passo 3) precisa da variável `ConnectionStrings__AutoViaConnection` definida também neste terminal. O `dotnet ef` sobe a API para ler a configuração, e só o parâmetro `--connection` não basta.
 
@@ -214,13 +228,13 @@ No Windows, use `copy` no lugar de `cp`.
 
 1. Antes de subir a API, preencha `Autenticacao:AdminInicial` (passo 3). Ao subir, a API cria o administrador com o CPF e a senha informados. Se o CPF já existir, mesmo desativado, nada é criado de novo. Uma configuração inválida aparece no log, e a API continua no ar.
 2. Abra `/entrar` no front, na opção **Equipe**, e entre com o CPF e a senha do administrador. A API recebe `POST /api/auth/login` com `perfil: "FUNCIONARIO"`, `cpf` e `senha`.
-3. O administrador inicial é da empresa operadora. É ele quem cadastra as categorias de veículo: só a operadora cria e edita categoria (a locadora recebe 403).
+3. O administrador inicial é da empresa operadora e já nasce na equipe da plataforma (tipo `AUTOVIA`). É ele quem cadastra as categorias de veículo: só o ADMINISTRADOR da equipe da plataforma cria e edita categoria (a locadora recebe 403).
 4. Para criar uma locadora, ligue a chave `Locadoras:CadastroPublicoHabilitado`, abra `/cadastro`, escolha a conta de locadora e siga as três etapas. O responsável informado vira o ADMINISTRADOR da locadora. Depois, desligue a chave de novo.
 5. Com a conta do responsável, cadastre a equipe da locadora em `/back-office/equipe` (só o perfil ADMINISTRADOR vê essa tela).
 6. Depois do primeiro uso, tire o `AdminInicial` da configuração: o bloco do `appsettings.Local.json` ou as variáveis `Autenticacao__AdminInicial__*`.
 7. Clientes se cadastram em `/cadastro`.
 
-> **Área da plataforma.** A área `/back-office/plataforma` é só para o administrador da empresa operadora: o acesso exige o perfil FUNCIONARIO, a empresa operadora e o cargo ADMINISTRADOR (`AutorizacaoOperadoraHandler`). Outro cargo ou outra locadora recebe 403 no servidor. As telas públicas não criam esses usuários: o cadastro público cria clientes e locadoras, e a empresa cadastrada por ele nunca é a operadora (`EmpresaService`).
+> **Área da plataforma.** A área `/back-office/plataforma` é só para o ADMINISTRADOR da equipe da plataforma: o acesso exige o perfil FUNCIONARIO, a empresa operadora, o tipo `AUTOVIA` e o cargo ADMINISTRADOR (`AutorizacaoOperadoraHandler`). Quem tem outro cargo, tem o tipo `LOCADORA` ou é de outra locadora recebe 403 no servidor. As telas públicas não criam esses usuários: o cadastro público cria clientes e locadoras, a empresa cadastrada por ele nunca é a operadora e o responsável nasce com o tipo `LOCADORA` (`EmpresaService`).
 
 ### 8. Rodar os testes
 

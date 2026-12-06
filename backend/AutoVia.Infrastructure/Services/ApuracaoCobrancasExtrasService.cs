@@ -178,6 +178,11 @@ public sealed class ApuracaoCobrancasExtrasService : IApuracaoCobrancasExtrasSer
                 totais.VersaoEsperada = snapshot.VersaoConfiguracao;
                 return totais;
             }
+            // Visao da equipe da plataforma: so o snapshot. Sem ele, os totais ficam nulos; nunca calcula nem le a configuracao.
+            if (_contexto.VisaoPlataforma)
+            {
+                return totais;
+            }
             try
             {
                 FonteConfiguracao fonte = await ObterConfiguracaoAsync(locacao, false);

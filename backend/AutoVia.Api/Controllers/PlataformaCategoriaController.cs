@@ -23,6 +23,7 @@ namespace AutoVia.Api.Controllers
     [ApiController]
     [Route("api/plataforma/categorias")]
     [Authorize(Policy = ConstantsValues.PoliticaOperadora)]
+    [PermiteGravacaoDaPlataforma]
     public class PlataformaCategoriaController : ControllerBase
     {
         private readonly ICategoriaService _categoriaService;

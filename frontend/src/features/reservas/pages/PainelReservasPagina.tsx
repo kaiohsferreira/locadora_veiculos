@@ -16,6 +16,10 @@ import {
   mensagemReservasPainelPendentes,
 } from '@/lib/mensagens';
 import { useRetiradasDeHoje } from '@/features/locacoes/hooks/useRetiradasDeHoje';
+import { AvisoListaCortada } from '@/features/consulta-plataforma/componentes/AvisoListaCortada';
+import { FiltroLocadoraConsulta } from '@/features/consulta-plataforma/componentes/FiltroLocadoraConsulta';
+import { useConsultaPlataforma } from '@/features/consulta-plataforma/hooks/useConsultaPlataforma';
+import type { OpcaoLocadoraConsulta } from '@/types/consultaPlataforma';
 import { ColunaDevolucoesHoje } from '@/features/reservas/painel/ColunaDevolucoesHoje';
 import { CartaoRetiradaHoje } from '@/features/reservas/painel/CartaoRetiradaHoje';
 import { ResumoDoDia } from '@/features/reservas/painel/ResumoDoDia';
@@ -39,10 +43,23 @@ interface ConteudoPainelProps {
   atualizadoEm: number;
   aoAtualizar: () => void;
   atualizando: boolean;
+  /** Visão da equipe da plataforma (só consulta): botões viram "Ver detalhe" e aparece a linha "Locadora". */
+  somenteConsulta: boolean;
+  /** Opções do filtro, para o nome e a cidade da locadora nas linhas (só na visão da equipe). */
+  opcoesLocadora: readonly OpcaoLocadoraConsulta[] | undefined;
 }
 
 /** Os blocos da tela com os dados da consulta: faixa e cartões, fila de retiradas e devoluções. */
-function ConteudoPainel({ resposta, nomeLocadora, cargo, atualizadoEm, aoAtualizar, atualizando }: ConteudoPainelProps) {
+function ConteudoPainel({
+  resposta,
+  nomeLocadora,
+  cargo,
+  atualizadoEm,
+  aoAtualizar,
+  atualizando,
+  somenteConsulta,
+  opcoesLocadora,
+}: ConteudoPainelProps) {
   const retiradas = retiradasOrdenadas(resposta.retiradas);
   const devolucoes = devolucoesDeLocacao(resposta.devolucoes);
   const resumo = resumirPainelReservas(resposta);
@@ -55,6 +72,7 @@ function ConteudoPainel({ resposta, nomeLocadora, cargo, atualizadoEm, aoAtualiz
         atualizadoAs={formatarHora(atualizadoEm)}
         aoAtualizar={aoAtualizar}
         atualizando={atualizando}
+        listasCortadas={resposta.listasCortadas === true}
       />
 
       <div className="inline-flex w-fit items-center rounded-lg bg-steel-suave p-1">
@@ -64,14 +82,18 @@ function ConteudoPainel({ resposta, nomeLocadora, cargo, atualizadoEm, aoAtualiz
         </span>
       </div>
 
+      <AvisoListaCortada cortada={resposta.listasCortadas === true} />
+
       <div className="grid gap-6 xl:grid-cols-12">
         <section className="flex flex-col gap-3 xl:col-span-7">
           <div className="flex flex-wrap items-center gap-3">
             <span className="h-2.5 w-2.5 rounded-full bg-orange" aria-hidden="true" />
             <h2 className="text-nome-veiculo text-texto-desenho">{MENSAGEM_RESERVAS_PAINEL_FILA_TITULO}</h2>
-            <span className="rounded-full bg-steel-alto px-2 py-0.5 text-dado-tabular font-bold tabular-nums text-navy">
-              {mensagemReservasPainelPendentes(resumo.pendentes)}
-            </span>
+            {resposta.listasCortadas !== true && (
+              <span className="rounded-full bg-steel-alto px-2 py-0.5 text-dado-tabular font-bold tabular-nums text-navy">
+                {mensagemReservasPainelPendentes(resumo.pendentes)}
+              </span>
+            )}
             <span className="ml-auto inline-flex items-center gap-1 text-legenda text-texto-suave">
               <Icone nome="sort" tamanho={16} />
               {MENSAGEM_RESERVAS_PAINEL_FILA_ORDEM}
@@ -82,14 +104,25 @@ function ConteudoPainel({ resposta, nomeLocadora, cargo, atualizadoEm, aoAtualiz
           ) : (
             <ul className="flex flex-col gap-3">
               {retiradas.map((item) => (
-                <CartaoRetiradaHoje key={chaveDoItem(item)} item={item} cargo={cargo} />
+                <CartaoRetiradaHoje
+                  key={chaveDoItem(item)}
+                  item={item}
+                  cargo={cargo}
+                  somenteConsulta={somenteConsulta}
+                  opcoesLocadora={opcoesLocadora}
+                />
               ))}
             </ul>
           )}
         </section>
 
         <div className="xl:col-span-5">
-          <ColunaDevolucoesHoje devolucoes={devolucoes} cargo={cargo} />
+          <ColunaDevolucoesHoje
+            devolucoes={devolucoes}
+            cargo={cargo}
+            somenteConsulta={somenteConsulta}
+            opcoesLocadora={opcoesLocadora}
+          />
         </div>
       </div>
     </>
@@ -113,9 +146,11 @@ function EsqueletoPainel() {
 /** P3-FE-06 · Painel de reservas e locações (tela 15): as retiradas e as devoluções previstas para hoje. */
 export default function PainelReservasPagina() {
   useTituloDocumento(MENSAGEM_RESERVAS_PAINEL_TITULO_DOCUMENTO);
-  const consulta = useRetiradasDeHoje();
+  // Filtro "Locadora" (só a equipe da plataforma). Fora da equipe, a lista é a de sempre: sem id e com a mesma chave.
+  const filtro = useConsultaPlataforma();
+  const consulta = useRetiradasDeHoje(filtro.ativo ? filtro.idLocadora : undefined);
   const { usuario } = useAutenticacao();
-  const { cargo } = usePermissoes();
+  const { cargo, somenteConsulta } = usePermissoes();
   const aviso = useAviso();
   const dados = consulta.data;
 
@@ -136,9 +171,15 @@ export default function PainelReservasPagina() {
           <h1 className="text-titulo-hero text-texto-desenho">{MENSAGEM_RESERVAS_PAINEL_TITULO}</h1>
           <p className="text-corpo-denso text-texto-apoio">{MENSAGEM_RESERVAS_PAINEL_SUBTITULO}</p>
         </div>
-        <BotaoLink to={CAMINHOS.retiradas} variante="secundario" icone="search">
-          {MENSAGEM_RESERVAS_PAINEL_BOTAO_BUSCAR}
-        </BotaoLink>
+        <div className="flex flex-wrap items-center gap-3">
+          <FiltroLocadoraConsulta consulta={filtro} variante="frota" />
+          {/* A equipe não abre retirada por código (a entrada não tem o campo para ela): o botão some. */}
+          {!somenteConsulta && (
+            <BotaoLink to={CAMINHOS.retiradas} variante="secundario" icone="search">
+              {MENSAGEM_RESERVAS_PAINEL_BOTAO_BUSCAR}
+            </BotaoLink>
+          )}
+        </div>
       </header>
 
       {/* Região de aviso sempre montada: só o texto muda (leitores de tela leem mudança de conteúdo, não elemento novo). */}
@@ -157,13 +198,16 @@ export default function PainelReservasPagina() {
           <EsqueletoPainel />
         )
       ) : (
+        // Na equipe, o nome da sessão é o da operadora: a faixa mostra "Todas as locadoras" ou uma locadora, então sem nome.
         <ConteudoPainel
           resposta={dados}
-          nomeLocadora={usuario?.empresaNomeFantasia}
+          nomeLocadora={somenteConsulta ? undefined : usuario?.empresaNomeFantasia}
           cargo={cargo}
           atualizadoEm={consulta.dataUpdatedAt}
           aoAtualizar={() => void atualizarPeloClique()}
           atualizando={consulta.isFetching}
+          somenteConsulta={somenteConsulta}
+          opcoesLocadora={filtro.opcoes.data?.itens}
         />
       )}
     </div>

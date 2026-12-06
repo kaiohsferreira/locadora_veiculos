@@ -6,6 +6,7 @@ using AutoVia.Core.ServicesInterface;
 using AutoVia.Helpers;
 using AutoVia.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Query;
 using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using System;
@@ -17,7 +18,7 @@ using System.Threading.Tasks;
 namespace AutoVia.Infrastructure.Repositories
 {
     /// <summary>
-    /// Acesso a dados do sinistro e da linha do tempo (P9-BE-02 e P9-BE-03). Nenhuma consulta desliga o filtro "Empresa":
+    /// Acesso a dados do sinistro e da linha do tempo (P9-BE-02 e P9-BE-03). Nenhuma consulta desliga o filtro "Empresa", exceto na visão da plataforma, que usa ComVisaoDaPlataforma:
     /// Sinistro e Locacao filtram pelo Veiculo e SinistroHistorico pelo Sinistro. Leituras sem rastreamento e só ativas;
     /// a gravação do sinistro com a abertura e a mudança de status com a linha do tempo são atômicas. Todo catch registra
     /// no log e relança.
@@ -37,8 +38,13 @@ namespace AutoVia.Infrastructure.Repositories
         {
             try
             {
-                List<Sinistro> sinistros = await ConsultaSinistros(idVeiculo, status)
-                    .Include(x => x.Veiculo)
+                IIncludableQueryable<Sinistro, Veiculo> comVeiculo = ConsultaSinistros(idVeiculo, status)
+                    .Include(x => x.Veiculo);
+                IQueryable<Sinistro> comLocadora = _db.VisaoPlataformaAtiva
+                    ? comVeiculo.ThenInclude(v => v.Empresa)
+                    : comVeiculo;
+
+                List<Sinistro> sinistros = await comLocadora
                     .Include(x => x.Seguro)
                     .OrderByDescending(x => x.DataOcorrencia)
                     .ThenByDescending(x => x.IdSinistro)
@@ -220,7 +226,7 @@ namespace AutoVia.Infrastructure.Repositories
             }
         }
 
-        /// <summary>Consulta nomeada da listagem: sinistros ativos com os filtros, sem rastreamento (filtro "Empresa" ligado).</summary>
+        /// <summary>Consulta nomeada da listagem: sinistros ativos com os filtros, sem rastreamento (filtro "Empresa" ligado, exceto na visão da plataforma, que usa ComVisaoDaPlataforma).</summary>
         public IQueryable<Sinistro> ConsultaSinistros(int? idVeiculo, StatusSinistro? status)
         {
             try
@@ -239,6 +245,8 @@ namespace AutoVia.Infrastructure.Repositories
                     consulta = consulta.Where(x => x.Status == status.Value);
                 }
 
+                consulta = consulta.ComVisaoDaPlataforma(_db, x => x.Veiculo.Empresa, _logService);
+
                 return consulta;
             }
             catch (Exception ex)
@@ -250,19 +258,24 @@ namespace AutoVia.Infrastructure.Repositories
 
         /// <summary>
         /// Consulta nomeada do detalhe: sinistro ativo pelo id, com veículo, apólice e a locação com o cliente (tela 07, filtro
-        /// "Empresa" ligado).
+        /// "Empresa" ligado, exceto na visão da plataforma, que usa ComVisaoDaPlataforma).
         /// </summary>
         public IQueryable<Sinistro> ConsultaSinistroPorId(int idSinistro)
         {
             try
             {
-                IQueryable<Sinistro> consulta = _db.Sinistros
+                IIncludableQueryable<Sinistro, Veiculo> comVeiculo = _db.Sinistros
                     .AsNoTracking()
-                    .Include(x => x.Veiculo)
+                    .Include(x => x.Veiculo);
+                IQueryable<Sinistro> comLocadora = _db.VisaoPlataformaAtiva
+                    ? comVeiculo.ThenInclude(v => v.Empresa)
+                    : comVeiculo;
+                IQueryable<Sinistro> consulta = comLocadora
                     .Include(x => x.Seguro)
                     .Include(x => x.Locacao!)
                         .ThenInclude(x => x.Cliente)
-                    .Where(x => x.IdSinistro == idSinistro && x.DisabledAt == null);
+                    .Where(x => x.IdSinistro == idSinistro && x.DisabledAt == null)
+                    .ComVisaoDaPlataforma(_db, x => x.Veiculo.Empresa, _logService);
 
                 return consulta;
             }
@@ -273,7 +286,7 @@ namespace AutoVia.Infrastructure.Repositories
             }
         }
 
-        /// <summary>Consulta nomeada da linha do tempo: registros ativos do sinistro, do mais antigo ao mais novo (filtro "Empresa" ligado).</summary>
+        /// <summary>Consulta nomeada da linha do tempo: registros ativos do sinistro, do mais antigo ao mais novo (filtro "Empresa" ligado, exceto na visão da plataforma, que usa ComVisaoDaPlataforma).</summary>
         public IQueryable<SinistroHistorico> ConsultaHistorico(int idSinistro)
         {
             try
@@ -281,6 +294,7 @@ namespace AutoVia.Infrastructure.Repositories
                 IQueryable<SinistroHistorico> consulta = _db.SinistroHistoricos
                     .AsNoTracking()
                     .Where(x => x.IdSinistro == idSinistro && x.DisabledAt == null)
+                    .ComVisaoDaPlataforma(_db, x => x.Sinistro.Veiculo.Empresa, _logService)
                     .OrderBy(x => x.DataAlteracao)
                     .ThenBy(x => x.IdSinistroHistorico);
 

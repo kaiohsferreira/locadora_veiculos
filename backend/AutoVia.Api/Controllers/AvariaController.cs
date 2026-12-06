@@ -1,3 +1,4 @@
+using AutoVia.Api.Filters;
 using AutoVia.Api.Requests.Avaria;
 using AutoVia.Communication.CustomExceptions;
 using AutoVia.Communication.Enums;
@@ -76,6 +77,7 @@ namespace AutoVia.Api.Controllers
 
         /// <summary>Lista as avarias ativas da vistoria, cada uma com a foto quando o arquivo existe.</summary>
         [HttpGet]
+        [ConsultaDaPlataforma]
         [ProducesResponseType(typeof(List<ReturnAvariaVO>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
@@ -97,6 +99,7 @@ namespace AutoVia.Api.Controllers
 
         /// <summary>Consulta os dados da avaria e emite URL somente se HEAD confirmar a foto.</summary>
         [HttpGet("{idAvaria:int}")]
+        [ConsultaDaPlataforma]
         [ProducesResponseType(typeof(ReturnAvariaVO), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         public async Task<IActionResult> GetById(int idVistoria, int idAvaria)
@@ -143,6 +146,7 @@ namespace AutoVia.Api.Controllers
 
         /// <summary>Emite nova URL temporaria apos confirmar a existencia do objeto via HEAD.</summary>
         [HttpGet("{idAvaria:int}/foto/url")]
+        [ConsultaDaPlataforma]
         [ProducesResponseType(typeof(ReturnAvariaVO), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status502BadGateway)]

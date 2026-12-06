@@ -77,8 +77,12 @@ export function itemPedeConfirmacao(item: ItemMenuOperacional): boolean {
   return item.destino === 'BAIXADO';
 }
 
-/** Só GESTOR_FROTA e ADMINISTRADOR veem o botão. Sem cargo (cliente ou sessão vazia), nunca. */
-export function podeTrocarStatusVeiculo(cargo: CargoFuncionario | null): boolean {
+/**
+ * Só GESTOR_FROTA e ADMINISTRADOR veem o botão. Sem cargo (cliente ou sessão vazia), nunca. A equipe da plataforma
+ * (`somenteConsulta`) não troca status: o menu some para ela.
+ */
+export function podeTrocarStatusVeiculo(cargo: CargoFuncionario | null, somenteConsulta = false): boolean {
+  if (somenteConsulta) return false;
   return cargoPermitido(cargo, CARGOS_TROCA_STATUS_VEICULO);
 }
 

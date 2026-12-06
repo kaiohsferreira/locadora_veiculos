@@ -1,3 +1,4 @@
+using AutoVia.Api.Filters;
 using AutoVia.Communication.ViewObjects.PainelOperacional;
 using AutoVia.Core.ServicesInterface;
 using AutoVia.Helpers;
@@ -27,9 +28,10 @@ namespace AutoVia.Api.Controllers
             _logService = logService;
         }
 
-        /// <summary>Consulta as retiradas e devolucoes previstas para o dia atual.</summary>
+        /// <summary>Consulta as retiradas e devolucoes previstas para o dia atual. Na consulta da plataforma, idLocadora escolhe a locadora (ausente = todas).</summary>
         [HttpGet("hoje")]
-        public async Task<IActionResult> GetHojeAsync()
+        [ConsultaDaPlataforma]
+        public async Task<IActionResult> GetHojeAsync([FromQuery] int? idLocadora)
         {
             try
             {

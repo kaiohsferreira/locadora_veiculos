@@ -13,10 +13,12 @@ export const TEMPO_LIMITE_ABERTURA_COM_CAUCAO_MS = 120_000;
 /**
  * Lista de devoluções pendentes da locadora do funcionário (locacao.contract.json, v5 a v7): GET /api/locacoes?status=.
  * Em andamento traz as em andamento e as atrasadas; ATRASADA traz só as atrasadas. Sem filtro de data.
+ * `idLocadora` só vai para a query string quando a equipe escolheu uma locadora; "Todas" (null) e a ausência não mandam nada.
  */
 export async function listarDevolucoesPendentes(filtro: FiltroDevolucoesPendentes): Promise<Pagina<DevolucaoPendente>> {
+  const idLocadora = filtro.idLocadora !== undefined && filtro.idLocadora !== null ? { idLocadora: filtro.idLocadora } : {};
   const { data } = await api.get<Pagina<DevolucaoPendente>>('/api/locacoes', {
-    params: { status: filtro.status, pagina: filtro.pagina, tamanhoPagina: filtro.tamanhoPagina },
+    params: { status: filtro.status, pagina: filtro.pagina, tamanhoPagina: filtro.tamanhoPagina, ...idLocadora },
   });
   return data;
 }

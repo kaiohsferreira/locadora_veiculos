@@ -139,6 +139,7 @@ namespace AutoVia.Infrastructure.Services
 
                 Funcionario responsavel = _mapper.Map<Funcionario>(cadastroVO);
                 responsavel.Cargo = CargoFuncionario.ADMINISTRADOR;
+                responsavel.Tipo = TipoFuncionario.LOCADORA;
                 responsavel.Matricula = ConstantsValues.MatriculaInicialResponsavel;
                 responsavel.Ativo = true;
                 responsavel.DataAdmissao = DateOnly.FromDateTime(DateTime.Now);

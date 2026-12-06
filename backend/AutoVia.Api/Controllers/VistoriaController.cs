@@ -1,3 +1,4 @@
+using AutoVia.Api.Filters;
 using AutoVia.Communication.CustomExceptions;
 using AutoVia.Communication.ViewObjects.Vistorias;
 using AutoVia.Core.ServicesInterface;
@@ -64,6 +65,7 @@ namespace AutoVia.Api.Controllers
 
         /// <summary>Consulta a vistoria de entrada ativa de uma locacao da locadora autenticada.</summary>
         [HttpGet]
+        [ConsultaDaPlataforma]
         [ProducesResponseType(typeof(ReturnVistoriaVO), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]

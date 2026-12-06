@@ -3,6 +3,8 @@ import { Botao, EstadoErro, EstadoVazio } from '@/components/ui';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { AvisoFotoCapaFrota } from '@/features/frota/componentes/AvisoFotoCapaFrota';
+import { FiltroLocadoraConsulta } from '@/features/consulta-plataforma/componentes/FiltroLocadoraConsulta';
+import { useConsultaPlataforma } from '@/features/consulta-plataforma/hooks/useConsultaPlataforma';
 import { obterMensagemErro } from '@/lib/erros';
 import { aoFalharFotoCapa, criarControleNovaConsultaFoto, primeiraMensagemErroFotoCapa } from '@/lib/fotosVeiculo';
 import {
@@ -38,6 +40,8 @@ import {
   useListarManutencoes,
   useResumoManutencao,
 } from '@/features/manutencao/hooks/useConsultasManutencao';
+import { podeAcionarManutencao } from '@/features/manutencao/permissoes';
+import { usePermissoes } from '@/routes/autenticacao/usePermissoes';
 
 /**
  * P8-FE-01 · Manutenção da frota (tela 14, desenho 14_back_office_manuten_o_da_frota). Cabeçalho com Abrir ordem, alertas
@@ -51,9 +55,16 @@ export default function ManutencaoFrotaPagina() {
   /** A busca só chega à consulta depois da pausa de digitação. */
   const buscaAplicada = useDebounce(estado.busca, ATRASO_BUSCA_MANUTENCAO_MS);
   const filtro = montarFiltroManutencao(estado, buscaAplicada);
-  const lista = useListarManutencoes(filtro);
-  const alertas = useAlertasRevisao();
-  const resumo = useResumoManutencao();
+  // Equipe da plataforma: filtro de locadora (null = todas) e só consulta. Para as locadoras, nada disto muda.
+  const consulta = useConsultaPlataforma(() =>
+    setEstado((anterior) => alterarFiltrosManutencao(anterior, { tipo: 'pagina', pagina: 1 })),
+  );
+  const idLocadora = consulta.ativo ? consulta.idLocadora : undefined;
+  const permissoes = usePermissoes();
+  const somenteConsulta = !podeAcionarManutencao(permissoes);
+  const lista = useListarManutencoes(filtro, idLocadora);
+  const alertas = useAlertasRevisao(idLocadora);
+  const resumo = useResumoManutencao(idLocadora);
   /** Modal aberto: veículo pré-escolhido (ou nulo) para abrir uma ordem; ordem escolhida para encerrar. */
   const [abrindoPara, setAbrindoPara] = useState<{ idVeiculo: number | null; tipoInicial?: TipoManutencao } | null>(null);
   const [encerrando, setEncerrando] = useState<ManutencaoListaRetorno | null>(null);
@@ -80,7 +91,7 @@ export default function ManutencaoFrotaPagina() {
 
   return (
     <div className="flex flex-col gap-8">
-      <CabecalhoManutencao aoAbrirOrdem={() => setAbrindoPara({ idVeiculo: null })} />
+      <CabecalhoManutencao aoAbrirOrdem={() => setAbrindoPara({ idVeiculo: null })} somenteConsulta={somenteConsulta} />
 
       <ListaAlertasRevisao
         carregando={alertas.isPending}
@@ -91,6 +102,9 @@ export default function ManutencaoFrotaPagina() {
         aoAbrirOrdem={(idVeiculo, tipoInicial) => setAbrindoPara({ idVeiculo, tipoInicial })}
         aoVerHistorico={(idVeiculo) => mudar({ tipo: 'veiculo', idVeiculo })}
         aoFalharFotoCapa={() => aoFalharFotoCapa(controleFotoAlertas, () => void alertas.refetch())}
+        somenteConsulta={somenteConsulta}
+        mostrarLocadora={consulta.ativo}
+        opcoesLocadoras={consulta.opcoes.data?.itens}
       />
 
       <section aria-labelledby={idHistorico} className="flex flex-col gap-4">
@@ -121,6 +135,7 @@ export default function ManutencaoFrotaPagina() {
           aoLimpar={() => mudar({ tipo: 'limpar' })}
           aoAtualizar={atualizar}
           atualizando={lista.isFetching || alertas.isFetching || resumo.isFetching}
+          filtroLocadora={consulta.ativo ? <FiltroLocadoraConsulta consulta={consulta} variante="frota" /> : undefined}
         />
 
         <div className="flex flex-col overflow-hidden rounded-cartao bg-branco shadow-sm">
@@ -140,6 +155,9 @@ export default function ManutencaoFrotaPagina() {
                 carregando={lista.isPending}
                 aoFalharFotoCapa={() => aoFalharFotoCapa(controleFotoLista, () => void lista.refetch())}
                 aoEncerrar={setEncerrando}
+                somenteConsulta={somenteConsulta}
+                mostrarLocadora={consulta.ativo}
+                opcoesLocadoras={consulta.opcoes.data?.itens}
                 vazio={
                   filtroAplicado ? (
                     <EstadoVazio

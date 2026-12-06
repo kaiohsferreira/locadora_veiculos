@@ -23,7 +23,9 @@ namespace AutoVia.Core.Profiles
                 .ForMember(destino => destino.DevolucaoPrevistaEfetiva, opcoes => opcoes.MapFrom(origem =>
                     RegrasCobrancasExtras.DevolucaoPrevistaEfetiva(origem.DataRetirada, origem.DataDevolucaoPrevista)))
                 .ForMember(destino => destino.DevolucaoPrevistaEfetivaStr, opcoes => opcoes.MapFrom(origem =>
-                    StaticMethods.FormateDateTimeToPTBR(RegrasCobrancasExtras.DevolucaoPrevistaEfetiva(origem.DataRetirada, origem.DataDevolucaoPrevista))));
+                    StaticMethods.FormateDateTimeToPTBR(RegrasCobrancasExtras.DevolucaoPrevistaEfetiva(origem.DataRetirada, origem.DataDevolucaoPrevista))))
+                .ForMember(destino => destino.IdLocadora, opcoes => opcoes.Ignore())
+                .ForMember(destino => destino.NomeLocadora, opcoes => opcoes.Ignore());
         }
     }
 }

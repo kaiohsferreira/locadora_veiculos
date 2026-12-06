@@ -1,3 +1,4 @@
+using AutoVia.Api.Filters;
 using AutoVia.Communication.CustomExceptions;
 using AutoVia.Communication.ViewObjects.Utils;
 using AutoVia.Communication.ViewObjects.Vendas;
@@ -37,6 +38,7 @@ namespace AutoVia.Api.Controllers
         /// <summary>GetNegociacoes - Propostas enviadas e vendas da locadora, da mais recente para a mais antiga, com filtro de etapa. Restrito a VENDEDOR, ADMINISTRADOR e FINANCEIRO.</summary>
         [HttpGet("negociacoes")]
         [Authorize(Policy = ConstantsValues.PoliticaLeituraVendas)]
+        [ConsultaDaPlataforma]
         [ProducesResponseType(typeof(PaginaVO<ReturnNegociacaoVO>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
@@ -63,10 +65,12 @@ namespace AutoVia.Api.Controllers
         /// <summary>GetResumo - Totais dos cartões: propostas em aberto (com o valor), em transferência, vendas no mês e veículos à venda (veiculosAVenda). Restrito a VENDEDOR, ADMINISTRADOR e FINANCEIRO.</summary>
         [HttpGet("negociacoes/resumo")]
         [Authorize(Policy = ConstantsValues.PoliticaLeituraVendas)]
+        [ConsultaDaPlataforma]
         [ProducesResponseType(typeof(ReturnResumoNegociacoesVO), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
-        public async Task<IActionResult> GetResumo()
+        public async Task<IActionResult> GetResumo([FromQuery] int? idLocadora)
         {
             try
             {
@@ -84,6 +88,7 @@ namespace AutoVia.Api.Controllers
         /// <summary>GetById - Consulta uma venda da locadora pelo id (404 se não existir). Restrito a VENDEDOR, ADMINISTRADOR e FINANCEIRO.</summary>
         [HttpGet("{id:int}")]
         [Authorize(Policy = ConstantsValues.PoliticaLeituraVendas)]
+        [ConsultaDaPlataforma]
         [ProducesResponseType(typeof(ReturnVendaVO), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]

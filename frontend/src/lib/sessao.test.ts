@@ -415,6 +415,24 @@ describe('campos da locadora (login de funcionário)', () => {
     expect(usuario).not.toHaveProperty('empresaOperadora');
   });
 
+  it('guarda e relê equipeSuporteAutovia (inclusive false); sessão antiga sem o campo continua válida', async () => {
+    const usuario: UsuarioSessao = {
+      nome: 'Equipe',
+      perfil: 'funcionario',
+      cargo: 'ADMINISTRADOR',
+      empresaOperadora: true,
+      equipeSuporteAutovia: true,
+    };
+    sessao.salvarSessao('token-23', usuario);
+    const relido = await recarregarSessao();
+    expect(relido.obterUsuarioSessao()?.equipeSuporteAutovia).toBe(true);
+
+    gravarSessaoCrua('token-24', { nome: 'Nico', perfil: 'funcionario', cargo: 'ADMINISTRADOR', empresaOperadora: true });
+    const antiga = await recarregarSessao();
+    expect(antiga.obterToken()).toBe('token-24');
+    expect(antiga.obterUsuarioSessao()).not.toHaveProperty('equipeSuporteAutovia');
+  });
+
   it('descarta campos da locadora com tipo errado sem invalidar a sessão', async () => {
     gravarSessaoCrua('token-22', {
       nome: 'Olga',

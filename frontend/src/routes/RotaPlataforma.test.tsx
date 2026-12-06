@@ -33,13 +33,14 @@ function renderizarRota(usuario: UsuarioSessao | null, autenticacaoIgnorada = fa
   );
 }
 
-describe('RotaPlataforma: abre só para ADMINISTRADOR da empresa operadora', () => {
-  it('ADMINISTRADOR da operadora entra', () => {
+describe('RotaPlataforma: abre só para ADMINISTRADOR da equipe de suporte (operadora e AUTOVIA)', () => {
+  it('ADMINISTRADOR da equipe AUTOVIA da operadora entra', () => {
     const marcado = renderizarRota({
       nome: 'Dono',
       perfil: 'funcionario',
       cargo: 'ADMINISTRADOR',
       empresaOperadora: true,
+      equipeSuporteAutovia: true,
     });
 
     expect(marcado).toContain(MENSAGEM_CONTEUDO);
@@ -58,12 +59,37 @@ describe('RotaPlataforma: abre só para ADMINISTRADOR da empresa operadora', () 
     expect(marcado).not.toContain(MENSAGEM_CONTEUDO);
   });
 
-  it('funcionário da operadora que não é ADMINISTRADOR vê acesso não permitido', () => {
+  it('ADMINISTRADOR da operadora de tipo LOCADORA vê acesso não permitido', () => {
+    const marcado = renderizarRota({
+      nome: 'Dono da locadora da operadora',
+      perfil: 'funcionario',
+      cargo: 'ADMINISTRADOR',
+      empresaOperadora: true,
+      equipeSuporteAutovia: false,
+    });
+
+    expect(marcado).toContain(TITULO_NEGADO);
+    expect(marcado).not.toContain(MENSAGEM_CONTEUDO);
+  });
+
+  it('sessão antiga, sem o campo equipeSuporteAutovia, vê acesso não permitido', () => {
+    const marcado = renderizarRota({
+      nome: 'Dono',
+      perfil: 'funcionario',
+      cargo: 'ADMINISTRADOR',
+      empresaOperadora: true,
+    });
+
+    expect(marcado).toContain(TITULO_NEGADO);
+  });
+
+  it('funcionário da equipe AUTOVIA que não é ADMINISTRADOR vê acesso não permitido', () => {
     const marcado = renderizarRota({
       nome: 'Equipe',
       perfil: 'funcionario',
       cargo: 'GESTOR_FROTA',
       empresaOperadora: true,
+      equipeSuporteAutovia: true,
     });
 
     expect(marcado).toContain(TITULO_NEGADO);

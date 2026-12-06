@@ -159,6 +159,7 @@ namespace AutoVia.Infrastructure.Services
             retorno.IdEmpresa = funcionario.IdEmpresa;
             retorno.EmpresaNomeFantasia = empresa.NomeFantasia;
             retorno.EmpresaOperadora = empresa.Operadora;
+            retorno.EquipeSuporteAutovia = empresa.Operadora && funcionario.Tipo == TipoFuncionario.AUTOVIA;
 
             return retorno;
         }

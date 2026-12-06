@@ -20,7 +20,8 @@ namespace AutoVia.Api.Middleware
     /// (RFC 7807) com mensagem em portugues, e nunca devolve stack trace nem
     /// mensagem tecnica ao cliente. A escrita do corpo fica no ProblemDetailsWriter.
     ///
-    /// NotFoundException -> 404 | BusinessException -> 409 | LimiteExcedidoException -> 429 (titulo de limite de
+    /// NotFoundException -> 404 | BusinessException -> 409 | AcessoNegadoException -> 403 (titulo de acesso negado, sem log: a recusa ja foi registrada pelo filtro) |
+    /// LimiteExcedidoException -> 429 (titulo de limite de
     /// requisicoes, detail = mensagem da excecao, sem log: e teto de negocio, nao erro) |
     /// ValidationException -> 400 | UnauthorizedException -> 401 (com WWW-Authenticate: Bearer) |
     /// BadHttpRequestException (leitura do corpo recusada pelo framework, sem log: e erro do cliente) -> 400, com
@@ -99,6 +100,13 @@ namespace AutoVia.Api.Middleware
                     status = StatusCodes.Status429TooManyRequests;
                     title = ConstantsMessage.TituloLimiteRequisicoes;
                     detail = limite.Message;
+                    break;
+
+                case AcessoNegadoException acessoNegado:
+                    // Recusa de regra da plataforma (gravacao da equipe, filtro de locadora): a mensagem ja e pronta e o filtro que recusou registra o caso com ids, sem log de erro.
+                    status = StatusCodes.Status403Forbidden;
+                    title = ConstantsMessage.TituloAcessoNegado;
+                    detail = acessoNegado.Message;
                     break;
 
                 case UnauthorizedException unauthorized:

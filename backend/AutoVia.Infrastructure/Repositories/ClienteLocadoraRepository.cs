@@ -358,7 +358,8 @@ namespace AutoVia.Infrastructure.Repositories
         public IQueryable<ClienteLocadora> ConsultaVinculosAtivosDoPar(int idCliente, int idEmpresa)
         {
             IQueryable<ClienteLocadora> consulta = _db.ClientesLocadoras
-                .Where(x => x.DisabledAt == null && x.IdCliente == idCliente && x.IdEmpresa == idEmpresa);
+                .Where(x => x.DisabledAt == null && x.IdCliente == idCliente && x.IdEmpresa == idEmpresa)
+                .ComVisaoDaPlataforma(_db, x => x.Empresa, _logService);
 
             return consulta;
         }
@@ -465,7 +466,14 @@ namespace AutoVia.Infrastructure.Repositories
             try
             {
                 IQueryable<ClienteLocadora> consulta = ConsultaFila(status, busca, digitosCpf)
-                    .Include(x => x.Cliente)
+                    .Include(x => x.Cliente);
+
+                if (_db.VisaoPlataformaAtiva)
+                {
+                    consulta = consulta.Include(x => x.Empresa);
+                }
+
+                consulta = consulta
                     .OrderBy(x => x.DataSolicitacao)
                     .ThenBy(x => x.IdCliente)
                     .Skip(deslocamento)
@@ -516,7 +524,8 @@ namespace AutoVia.Infrastructure.Repositories
                         && x.Cliente.DisabledAt == null
                         && x.IdClienteLocadora == _db.ClientesLocadoras
                             .Where(y => y.DisabledAt == null && y.IdCliente == x.IdCliente && y.IdEmpresa == x.IdEmpresa)
-                            .Min(y => y.IdClienteLocadora));
+                            .Min(y => y.IdClienteLocadora))
+                    .ComVisaoDaPlataforma(_db, x => x.Empresa, _logService);
 
                 if (status.HasValue)
                 {

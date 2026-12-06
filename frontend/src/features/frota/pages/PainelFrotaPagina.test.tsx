@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AvisoProvider } from '@/components/ui';
 import { ErroApi, type Pagina } from '@/types/api';
 import type { RespostaVisaoGeral } from '@/types/painel';
@@ -144,11 +145,11 @@ function renderizar(
   return renderToStaticMarkup(
     <AutenticacaoContexto.Provider value={autenticacaoCom(cargo)}>
       <AvisoProvider>
-        <MemoryRouter>
+        <QueryClientProvider client={new QueryClient()}><MemoryRouter>
           <ProvedorFiltrosFrota>
             <PainelFrotaPagina />
           </ProvedorFiltrosFrota>
-        </MemoryRouter>
+        </MemoryRouter></QueryClientProvider>
       </AvisoProvider>
     </AutenticacaoContexto.Provider>,
   );
@@ -308,14 +309,14 @@ describe('PainelFrotaPagina: estados da lista', () => {
 
   it('vazio sem filtro: o botão Cadastrar veículo só aparece para quem pode cadastrar (Z8)', () => {
     const comPermissao = renderToStaticMarkup(
-      <MemoryRouter>
+      <QueryClientProvider client={new QueryClient()}><MemoryRouter>
         <EstadoVazioFrota comFiltro={false} aoLimpar={() => undefined} podeCadastrar />
-      </MemoryRouter>,
+      </MemoryRouter></QueryClientProvider>,
     );
     const semPermissao = renderToStaticMarkup(
-      <MemoryRouter>
+      <QueryClientProvider client={new QueryClient()}><MemoryRouter>
         <EstadoVazioFrota comFiltro={false} aoLimpar={() => undefined} podeCadastrar={false} />
-      </MemoryRouter>,
+      </MemoryRouter></QueryClientProvider>,
     );
 
     expect(comPermissao).toContain('href="/back-office/frota/veiculos/novo"');
@@ -434,11 +435,11 @@ describe('PainelFrotaPagina: alternância Painel | Lista (única mudança visív
     return renderToStaticMarkup(
       <AutenticacaoContexto.Provider value={autenticacaoCom('GESTOR_FROTA')}>
         <AvisoProvider>
-          <MemoryRouter initialEntries={[caminho]}>
+          <QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={[caminho]}>
             <ProvedorFiltrosFrota>
               <PainelFrotaPagina />
             </ProvedorFiltrosFrota>
-          </MemoryRouter>
+          </MemoryRouter></QueryClientProvider>
         </AvisoProvider>
       </AutenticacaoContexto.Provider>,
     );

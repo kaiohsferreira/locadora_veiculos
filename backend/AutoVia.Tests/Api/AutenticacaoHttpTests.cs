@@ -1123,6 +1123,9 @@ namespace AutoVia.Tests.Api
         /// <summary>Repositorio de clientes em memoria usado pelo servidor de teste (POST e GET de /api/clientes).</summary>
         public FakeClienteRepository RepositorioClientes { get; } = new FakeClienteRepository();
 
+        /// <summary>Log em memoria do servidor de teste: os erros do filtro da consulta da plataforma caem aqui, e os testes conferem.</summary>
+        public FakeLogService LogDeTeste { get; } = new FakeLogService();
+
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             builder.UseEnvironment("Testing");
@@ -1157,6 +1160,8 @@ namespace AutoVia.Tests.Api
                 services.AddSingleton<IClienteRepository>(RepositorioClientes);
                 services.RemoveAll<IEmpresaRepository>();
                 services.AddSingleton<IEmpresaRepository>(RepositorioEmpresasDoLogin);
+                services.RemoveAll<ILogService>();
+                services.AddSingleton<ILogService>(LogDeTeste);
                 services.AddControllers().AddApplicationPart(typeof(ProbeAutorizacaoController).Assembly);
             });
         }

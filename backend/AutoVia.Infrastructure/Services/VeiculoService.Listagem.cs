@@ -31,6 +31,7 @@ namespace AutoVia.Infrastructure.Services
                 int total = await _veiculoRepository.CountAsync(filtro.IdCategoria, filtro.Status, placaBusca, termoBusca);
                 List<Veiculo> veiculos = await _veiculoRepository.FindAllAsync(filtro.IdCategoria, filtro.Status, placaBusca, termoBusca, filtro.Deslocamento, filtro.TamanhoPagina);
                 List<ReturnVeiculoVO> itens = _mapper.Map<List<ReturnVeiculoVO>>(veiculos);
+                PreencherLocadoraDaVisao(veiculos, itens);
                 await _fotoCapaVeiculoService.PreencherAsync(veiculos, itens);
                 PaginaVO<ReturnVeiculoVO> pagina = new PaginaVO<ReturnVeiculoVO>(itens, total, filtro.Pagina, filtro.TamanhoPagina);
 
@@ -48,6 +49,23 @@ namespace AutoVia.Infrastructure.Services
             {
                 _logService.Write(ex, ConstantsMessage.ErroListarVeiculos, GetType().ToString());
                 throw;
+            }
+        }
+
+        /// <summary>
+        /// Na visao da equipe da plataforma, preenche o id da locadora de cada item. A lista do mapeamento tem os mesmos
+        /// veiculos e na mesma ordem. Fora da visao nao faz nada: o campo sai omitido no JSON.
+        /// </summary>
+        private void PreencherLocadoraDaVisao(List<Veiculo> veiculos, List<ReturnVeiculoVO> itens)
+        {
+            if (!_contextoEmpresa.VisaoPlataforma)
+            {
+                return;
+            }
+
+            for (int indice = 0; indice < itens.Count; indice++)
+            {
+                itens[indice].IdLocadora = veiculos[indice].IdEmpresa;
             }
         }
     }

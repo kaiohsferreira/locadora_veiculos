@@ -67,5 +67,101 @@ namespace AutoVia.Tests.Contexto
             Assert.Equal(0, contexto.IdEmpresa);
             Assert.Null(contexto.Cargo);
         }
+
+        [Theory]
+        [InlineData(true, TipoFuncionario.AUTOVIA, true)]
+        [InlineData(false, TipoFuncionario.AUTOVIA, false)]
+        [InlineData(true, TipoFuncionario.LOCADORA, false)]
+        [InlineData(false, TipoFuncionario.LOCADORA, false)]
+        public void EquipeSuporteAutovia_SoComOperadoraETipoAutovia(bool empresaOperadora, TipoFuncionario tipo, bool esperado)
+        {
+            ContextoEmpresa contexto = new ContextoEmpresa(new FakeLogService());
+            contexto.Definir(1, 1, CargoFuncionario.ADMINISTRADOR, empresaOperadora, tipo);
+
+            Assert.Equal(esperado, contexto.EquipeSuporteAutovia);
+        }
+
+        [Fact]
+        public void EquipeSuporteAutovia_FalsoSemContexto_ComIdEmpresaZero()
+        {
+            ContextoEmpresa contexto = new ContextoEmpresa(new FakeLogService());
+
+            Assert.False(contexto.EquipeSuporteAutovia);
+        }
+
+        [Fact]
+        public void Definir_SemTipo_EhLocadoraEFicaFora()
+        {
+            ContextoEmpresa contexto = new ContextoEmpresa(new FakeLogService());
+            contexto.Definir(1, 1, CargoFuncionario.ADMINISTRADOR, true);
+
+            Assert.False(contexto.EquipeSuporteAutovia);
+        }
+
+        [Fact]
+        public void DefinirVisaoPlataforma_QuemNaoEhEquipe_LancaERegistra()
+        {
+            FakeLogService log = new FakeLogService();
+            ContextoEmpresa contexto = new ContextoEmpresa(log);
+            contexto.Definir(4, 9, CargoFuncionario.ADMINISTRADOR, true, TipoFuncionario.LOCADORA);
+
+            InvalidOperationException excecao = Assert.Throws<InvalidOperationException>(() => contexto.DefinirVisaoPlataforma(null));
+
+            Assert.Equal(ConstantsMessage.ErroDefinirVisaoPlataforma, excecao.Message);
+            Assert.Contains(log.Entries, entrada => entrada.Contains(ConstantsMessage.ErroDefinirVisaoPlataforma));
+            Assert.False(contexto.VisaoPlataforma);
+        }
+
+        [Fact]
+        public void DefinirVisaoPlataforma_SemContexto_IdEmpresaZero_Lanca()
+        {
+            ContextoEmpresa contexto = new ContextoEmpresa(new FakeLogService());
+
+            Assert.Throws<InvalidOperationException>(() => contexto.DefinirVisaoPlataforma(1));
+        }
+
+        [Fact]
+        public void DefinirVisaoPlataforma_DaEquipe_LigaOModoEGuardaALocadora()
+        {
+            ContextoEmpresa contexto = new ContextoEmpresa(new FakeLogService());
+            contexto.Definir(1, 1, CargoFuncionario.ADMINISTRADOR, true, TipoFuncionario.AUTOVIA);
+
+            contexto.DefinirVisaoPlataforma(7);
+
+            Assert.True(contexto.VisaoPlataforma);
+            Assert.Equal(7, contexto.IdLocadoraConsulta);
+        }
+
+        [Fact]
+        public void DefinirVisaoPlataforma_DaEquipeTodasAsLocadoras_IdLocadoraNulo()
+        {
+            ContextoEmpresa contexto = new ContextoEmpresa(new FakeLogService());
+            contexto.Definir(1, 1, CargoFuncionario.ADMINISTRADOR, true, TipoFuncionario.AUTOVIA);
+
+            contexto.DefinirVisaoPlataforma(null);
+
+            Assert.True(contexto.VisaoPlataforma);
+            Assert.Null(contexto.IdLocadoraConsulta);
+        }
+
+        [Fact]
+        public void PodeLerEmpresa_ForaDoModoVisao_SoAPropriaEmpresa()
+        {
+            ContextoEmpresa contexto = new ContextoEmpresa(new FakeLogService());
+            contexto.Definir(4, 9, CargoFuncionario.ADMINISTRADOR, false);
+
+            Assert.True(contexto.PodeLerEmpresa(4));
+            Assert.False(contexto.PodeLerEmpresa(5));
+        }
+
+        [Fact]
+        public void PodeLerEmpresa_NoModoVisao_DeQualquerLocadora()
+        {
+            ContextoEmpresa contexto = new ContextoEmpresa(new FakeLogService());
+            contexto.Definir(1, 1, CargoFuncionario.ADMINISTRADOR, true, TipoFuncionario.AUTOVIA);
+            contexto.DefinirVisaoPlataforma(null);
+
+            Assert.True(contexto.PodeLerEmpresa(99));
+        }
     }
 }

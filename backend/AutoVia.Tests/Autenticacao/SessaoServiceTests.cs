@@ -310,6 +310,22 @@ namespace AutoVia.Tests.Autenticacao
         }
 
         [Fact]
+        public async Task ObterSituacao_DevolveOTipoDoFuncionario()
+        {
+            FakeAutenticacaoRepository interno = new FakeAutenticacaoRepository();
+            Empresa operadora = EmpresaCadastrada(interno, ativa: true, operadora: true);
+            Funcionario funcionario = FuncionarioNaEmpresa(operadora, HashSenhaA);
+            funcionario.Tipo = TipoFuncionario.AUTOVIA;
+            interno.AdicionarFuncionario(funcionario);
+            FakeLogService log = new FakeLogService();
+            SessaoService servico = CriarServico(new RepositorioContado(interno), log);
+
+            SessaoSituacaoVO situacao = await servico.ObterSituacaoAsync(PerfilUsuario.FUNCIONARIO, funcionario.IdFuncionario);
+
+            Assert.Equal(TipoFuncionario.AUTOVIA, situacao.Tipo);
+        }
+
+        [Fact]
         public async Task ObterSituacao_EmpresaInativa_DevolveContaInativaEEmpresaInativa()
         {
             FakeAutenticacaoRepository interno = new FakeAutenticacaoRepository();

@@ -64,6 +64,11 @@ export interface FiltroListagemVeiculos {
   idCategoria?: number;
   /** Termo de busca (placa, chassi, modelo ou marca). Vazio ou só com espaços não vai à API. */
   busca?: string;
+  /**
+   * Locadora escolhida no filtro da equipe da plataforma (contrato veiculo v8, modo consulta). Só existe quando a equipe
+   * escolheu uma locadora; ausente = todas. Quem não é da equipe nunca envia.
+   */
+  idLocadora?: number;
 }
 
 /**
@@ -97,6 +102,11 @@ export interface VeiculoRetorno {
   locadoraNomeFantasia: string;
   locadoraCidade: string;
   locadoraUf: string;
+  /**
+   * Id da locadora do veículo. Só vem no modo consulta da equipe da plataforma (contrato veiculo v8); fora dele o servidor
+   * não envia o campo.
+   */
+  idLocadora?: number | null;
   /** Capa do veículo (só na listagem). Nula quando não há foto ou quando o armazenamento falhou. */
   fotoCapa?: FotoCapaVeiculo | null;
   /** Texto pronto do servidor quando a capa não pôde ser carregada (só na listagem, com foto cadastrada). */

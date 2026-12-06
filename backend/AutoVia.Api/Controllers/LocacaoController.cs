@@ -1,4 +1,5 @@
 using AutoVia.Api.Extensions;
+using AutoVia.Api.Filters;
 using AutoVia.Communication.CustomExceptions;
 using AutoVia.Communication.ViewObjects.Locacoes;
 using AutoVia.Communication.ViewObjects.Utils;
@@ -40,6 +41,7 @@ namespace AutoVia.Api.Controllers
 
         /// <summary>Consulta o contexto da retirada de uma reserva da locadora autenticada.</summary>
         [HttpGet("retirada/{idReserva:int}")]
+        [ConsultaDaPlataforma]
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         [ProducesResponseType(typeof(ReturnRetiradaVO), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
@@ -97,6 +99,7 @@ namespace AutoVia.Api.Controllers
 
         /// <summary>Consulta uma locacao ativa pelo identificador.</summary>
         [HttpGet("{id:int}")]
+        [ConsultaDaPlataforma]
         [ProducesResponseType(typeof(ReturnLocacaoVO), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
@@ -137,6 +140,7 @@ namespace AutoVia.Api.Controllers
         /// devolucao prevista efetiva. Qualquer cargo de funcionario ve a lista; so ATENDENTE e ADMINISTRADOR encerram a devolucao.
         /// </remarks>
         [HttpGet]
+        [ConsultaDaPlataforma]
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         [ProducesResponseType(typeof(PaginaVO<ReturnDevolucaoPendenteVO>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]

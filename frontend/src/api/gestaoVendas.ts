@@ -18,10 +18,14 @@ const CAMINHO_VENDAS = '/api/vendas';
 /** Parâmetros da query da listagem. */
 export type ParametrosNegociacoes = Record<string, string | number>;
 
-/** Monta a query: página e tamanho sempre; etapa só quando escolhida. */
-export function montarParametrosNegociacoes(filtro: FiltroNegociacoes): ParametrosNegociacoes {
+/**
+ * Monta a query: página e tamanho sempre; etapa só quando escolhida; `idLocadora` só na visão da equipe da plataforma
+ * (quando informado, nunca vazio).
+ */
+export function montarParametrosNegociacoes(filtro: FiltroNegociacoes, idLocadora?: number): ParametrosNegociacoes {
   const parametros: ParametrosNegociacoes = { pagina: filtro.pagina, tamanhoPagina: filtro.tamanhoPagina };
   if (filtro.etapa !== undefined) parametros.etapa = filtro.etapa;
+  if (idLocadora !== undefined) parametros.idLocadora = idLocadora;
   return parametros;
 }
 
@@ -39,15 +43,21 @@ function normalizarNegociacoes(corpo: unknown, filtro: FiltroNegociacoes): Respo
   };
 }
 
-/** Página de negociações (200). */
-export async function listarNegociacoes(filtro: FiltroNegociacoes): Promise<RespostaNegociacoes> {
-  const resposta = await api.get<RespostaNegociacoes>(`${CAMINHO_VENDAS}/negociacoes`, { params: montarParametrosNegociacoes(filtro) });
+/** Página de negociações (200). Na equipe da plataforma, `idLocadora` filtra a locadora (sem ele, todas). */
+export async function listarNegociacoes(filtro: FiltroNegociacoes, idLocadora?: number): Promise<RespostaNegociacoes> {
+  const resposta = await api.get<RespostaNegociacoes>(`${CAMINHO_VENDAS}/negociacoes`, {
+    params: montarParametrosNegociacoes(filtro, idLocadora),
+  });
   return normalizarNegociacoes(resposta.data, filtro);
 }
 
-/** Totais dos cartões (200). */
-export async function buscarResumoNegociacoes(): Promise<ResumoNegociacoes> {
-  const resposta = await api.get<ResumoNegociacoes>(`${CAMINHO_VENDAS}/negociacoes/resumo`);
+/** Totais dos cartões (200). Na equipe da plataforma, `idLocadora` restringe os totais à locadora (sem ele, todas). */
+export async function buscarResumoNegociacoes(idLocadora?: number): Promise<ResumoNegociacoes> {
+  const url = `${CAMINHO_VENDAS}/negociacoes/resumo`;
+  const resposta =
+    idLocadora === undefined
+      ? await api.get<ResumoNegociacoes>(url)
+      : await api.get<ResumoNegociacoes>(url, { params: { idLocadora } });
   return resposta.data;
 }
 

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace AutoVia.Communication.ViewObjects.PainelFinanceiro
 {
     /// <summary>
@@ -50,5 +52,13 @@ namespace AutoVia.Communication.ViewObjects.PainelFinanceiro
 
         /// <summary>Verdadeiro quando a situacao e PENDENTE ou ATRASADO (o botao Dar baixa aparece).</summary>
         public bool PodeDarBaixa { get; set; }
+
+        /// <summary>Locadora do veiculo da origem; so no modo consulta da equipe da plataforma (fora dele, nao sai).</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? IdLocadora { get; set; }
+
+        /// <summary>Nome fantasia da locadora do veiculo da origem; so no modo consulta da equipe da plataforma (fora dele, nao sai).</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? NomeLocadora { get; set; }
     }
 }

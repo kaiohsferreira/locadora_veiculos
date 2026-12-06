@@ -12,6 +12,7 @@ import {
   mensagemManutencaoSeloAlertas,
 } from '@/lib/mensagens';
 import { CartaoAlertaRevisao } from '@/features/manutencao/componentes/CartaoAlertaRevisao';
+import type { OpcaoLocadoraConsulta } from '@/types/consultaPlataforma';
 import type { TipoManutencao } from '@/types/enums';
 import type { AlertasRevisaoRetorno } from '@/types/manutencao';
 
@@ -28,6 +29,12 @@ export interface ListaAlertasRevisaoProps {
   aoAbrirOrdem: (idVeiculo: number, tipoInicial?: TipoManutencao) => void;
   aoVerHistorico: (idVeiculo: number) => void;
   aoFalharFotoCapa: () => void;
+  /** Equipe da plataforma (só consulta): os cartões não mostram Bloquear p/ Oficina nem Abrir ordem. Padrão falso. */
+  somenteConsulta?: boolean;
+  /** Equipe da plataforma: a linha "Locadora" em cada cartão. Padrão falso. */
+  mostrarLocadora?: boolean;
+  /** Opções carregadas do filtro de locadora, para a linha "Locadora" dos cartões. */
+  opcoesLocadoras?: readonly OpcaoLocadoraConsulta[];
 }
 
 /**
@@ -44,6 +51,9 @@ export function ListaAlertasRevisao({
   aoAbrirOrdem,
   aoVerHistorico,
   aoFalharFotoCapa,
+  somenteConsulta = false,
+  mostrarLocadora = false,
+  opcoesLocadoras,
 }: ListaAlertasRevisaoProps) {
   const idTitulo = useId();
   const itens = alertas?.itens ?? [];
@@ -107,6 +117,9 @@ export function ListaAlertasRevisao({
                 aoAbrirOrdem={aoAbrirOrdem}
                 aoVerHistorico={aoVerHistorico}
                 aoFalharFotoCapa={aoFalharFotoCapa}
+                somenteConsulta={somenteConsulta}
+                mostrarLocadora={mostrarLocadora}
+                opcoesLocadoras={opcoesLocadoras}
               />
             ))}
           </div>

@@ -42,6 +42,7 @@ namespace AutoVia.Infrastructure.Repositories
                 IQueryable<Reserva> consulta = ConsultaReservaAtiva(idReserva)
                     .AsNoTracking()
                     .Where(x => x.Cliente.DisabledAt == null && x.Veiculo.DisabledAt == null)
+                    .ComVisaoDaPlataforma(_db, x => x.Veiculo.Empresa, _logService)
                     .Include(x => x.Veiculo)
                     .Include(x => x.Veiculo)
                         .ThenInclude(x => x.Categoria)
@@ -246,12 +247,34 @@ namespace AutoVia.Infrastructure.Repositories
             }
         }
 
+        /// <summary>Consulta do detalhe da locacao ativa pelo identificador. Na visao da plataforma, filtra pela locadora do veiculo e inclui a locadora.</summary>
+        public IQueryable<Locacao> ConsultaLocacaoParaDetalhe(int idLocacao)
+        {
+            try
+            {
+                IQueryable<Locacao> consulta = ConsultaLocacaoAtiva(idLocacao)
+                    .ComVisaoDaPlataforma(_db, x => x.Veiculo.Empresa, _logService);
+
+                if (_db.VisaoPlataformaAtiva)
+                {
+                    consulta = consulta.Include(x => x.Veiculo).ThenInclude(x => x.Empresa);
+                }
+
+                return consulta;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroBuscarLocacao, GetType().ToString());
+                throw;
+            }
+        }
+
         /// <summary>Busca locacao ativa pelo identificador sem rastrear a entidade.</summary>
         public async Task<Locacao?> FindByIdAsync(int idLocacao)
         {
             try
             {
-                Locacao? locacao = await ConsultaLocacaoAtiva(idLocacao)
+                Locacao? locacao = await ConsultaLocacaoParaDetalhe(idLocacao)
                     .AsNoTracking()
                     .FirstOrDefaultAsync();
 

@@ -1,4 +1,5 @@
 using AutoVia.Communication.Enums;
+using System.Text.Json.Serialization;
 
 namespace AutoVia.Communication.ViewObjects.Frota
 {
@@ -10,6 +11,10 @@ namespace AutoVia.Communication.ViewObjects.Frota
     {
         /// <summary>Identificador do veiculo.</summary>
         public int IdVeiculo { get; set; }
+
+        /// <summary>Id da locadora dona do veiculo. Preenchido so na visao da equipe da plataforma; fora dela sai omitido.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? IdLocadora { get; set; }
 
         /// <summary>Identificador da categoria do veiculo.</summary>
         public int IdCategoria { get; set; }

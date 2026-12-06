@@ -31,23 +31,34 @@ export function useFilaVerificacao(filtro: FiltroFilaVerificacao): UseQueryResul
   });
 }
 
-/** Total de pendentes do cartão (a contagem não depende da busca nem do filtro da tabela). */
-export function useTotalPendentesVerificacao(): UseQueryResult<Pagina<ClienteFila>, ErroApi | Error> {
+/**
+ * Total de pendentes do cartão. Sem `idLocadora` (fora da equipe), a chave e a consulta são as de sempre. Com a equipe,
+ * o cartão segue a locadora do filtro (null = "Todas"), para o número bater com a lista.
+ */
+export function useTotalPendentesVerificacao(
+  idLocadora?: number | null,
+): UseQueryResult<Pagina<ClienteFila>, ErroApi | Error> {
   return useQuery<Pagina<ClienteFila>, ErroApi | Error>({
-    queryKey: [CHAVE_VERIFICACAO, 'pendentes'],
-    queryFn: () => listarFilaVerificacao(filtroPendentes()),
+    queryKey: idLocadora === undefined ? [CHAVE_VERIFICACAO, 'pendentes'] : [CHAVE_VERIFICACAO, 'pendentes', idLocadora],
+    queryFn: () => listarFilaVerificacao(filtroPendentes(idLocadora)),
     gcTime: 0,
   });
 }
 
 /**
  * Cadastro do painel. Sem id, a consulta não roda. `gcTime: 0` tira os dados pessoais do cache assim que o painel fecha
- * (ou o cliente sai da tela).
+ * (ou o cliente sai da tela). Na equipe, `idLocadora` é a locadora da linha aberta (entra na chave, como par).
  */
-export function useVerificacaoCliente(idCliente: number | null): UseQueryResult<ClienteVerificacao, ErroApi | Error> {
+export function useVerificacaoCliente(
+  idCliente: number | null,
+  idLocadora?: number,
+): UseQueryResult<ClienteVerificacao, ErroApi | Error> {
   return useQuery<ClienteVerificacao, ErroApi | Error>({
-    queryKey: [CHAVE_VERIFICACAO, 'detalhe', idCliente],
-    queryFn: () => buscarVerificacaoCliente(idCliente as number),
+    queryKey:
+      idLocadora === undefined
+        ? [CHAVE_VERIFICACAO, 'detalhe', idCliente]
+        : [CHAVE_VERIFICACAO, 'detalhe', idCliente, idLocadora],
+    queryFn: () => buscarVerificacaoCliente(idCliente as number, idLocadora),
     enabled: idCliente !== null,
     gcTime: 0,
   });
@@ -55,12 +66,18 @@ export function useVerificacaoCliente(idCliente: number | null): UseQueryResult<
 
 /**
  * Documentos do painel, com o link temporário de leitura. O link é renovado a cada abertura: `gcTime: 0` e
- * `staleTime: 0` impedem que a resposta fique guardada depois que o painel fecha.
+ * `staleTime: 0` impedem que a resposta fique guardada depois que o painel fecha. `idLocadora` segue a regra do detalhe.
  */
-export function useDocumentosVerificacao(idCliente: number | null): UseQueryResult<DocumentoVerificacao[], ErroApi | Error> {
+export function useDocumentosVerificacao(
+  idCliente: number | null,
+  idLocadora?: number,
+): UseQueryResult<DocumentoVerificacao[], ErroApi | Error> {
   return useQuery<DocumentoVerificacao[], ErroApi | Error>({
-    queryKey: [CHAVE_VERIFICACAO, 'documentos', idCliente],
-    queryFn: () => listarDocumentosVerificacao(idCliente as number),
+    queryKey:
+      idLocadora === undefined
+        ? [CHAVE_VERIFICACAO, 'documentos', idCliente]
+        : [CHAVE_VERIFICACAO, 'documentos', idCliente, idLocadora],
+    queryFn: () => listarDocumentosVerificacao(idCliente as number, idLocadora),
     enabled: idCliente !== null,
     staleTime: 0,
     gcTime: 0,

@@ -1,3 +1,4 @@
+using AutoVia.Api.Filters;
 using AutoVia.Communication.CustomExceptions;
 using AutoVia.Communication.ViewObjects.Autenticacao;
 using AutoVia.Core.ServicesInterface;
@@ -15,6 +16,7 @@ namespace AutoVia.Api.Controllers
     /// </summary>
     [ApiController]
     [Route("api/auth")]
+    [PermiteGravacaoDaPlataforma]
     public class RecuperacaoSenhaController : ControllerBase
     {
         private readonly IRecuperacaoSenhaService _recuperacaoSenhaService;

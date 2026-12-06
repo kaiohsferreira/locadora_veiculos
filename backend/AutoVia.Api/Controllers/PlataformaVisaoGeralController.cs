@@ -21,6 +21,7 @@ namespace AutoVia.Api.Controllers
     [ApiController]
     [Route("api/plataforma/visao-geral")]
     [Authorize(Policy = ConstantsValues.PoliticaOperadora)]
+    [PermiteGravacaoDaPlataforma]
     public class PlataformaVisaoGeralController : ControllerBase
     {
         private readonly IPlataformaVisaoGeralService _plataformaVisaoGeralService;

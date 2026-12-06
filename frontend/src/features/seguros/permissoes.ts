@@ -10,7 +10,11 @@ export const CARGOS_VER_SEGUROS: readonly CargoFuncionario[] = ['ADMINISTRATIVO'
 
 export const CARGOS_GERIR_APOLICES: readonly CargoFuncionario[] = ['GESTOR_FROTA', 'ADMINISTRADOR'];
 
-/** Só GESTOR_FROTA e ADMINISTRADOR veem os botões de criar e alterar apólice. Sem cargo, nunca. Só afeta a tela. */
-export function podeGerirApolices(cargo: CargoFuncionario | null): boolean {
+/**
+ * Só GESTOR_FROTA e ADMINISTRADOR veem os botões de criar e alterar apólice. Sem cargo, nunca. Só afeta a tela.
+ * Com `somenteConsulta` (equipe da plataforma), nenhum botão de gravação aparece, sem mudar quem entra no cargo.
+ */
+export function podeGerirApolices(cargo: CargoFuncionario | null, somenteConsulta = false): boolean {
+  if (somenteConsulta) return false;
   return cargoPermitido(cargo, CARGOS_GERIR_APOLICES);
 }

@@ -176,4 +176,16 @@ describe('converterRespostaLogin: campos da locadora', () => {
       expect(usuario).not.toHaveProperty('empresaOperadora');
     }
   });
+
+  it('leva equipeSuporteAutovia verdadeiro e falso, e não guarda null nem ausente', () => {
+    const verdadeiro = converterRespostaLogin({ ...RESPOSTA_BASE, perfil: 'FUNCIONARIO', equipeSuporteAutovia: true });
+    const falso = converterRespostaLogin({ ...RESPOSTA_BASE, perfil: 'FUNCIONARIO', equipeSuporteAutovia: false });
+    const nulo = converterRespostaLogin({ ...RESPOSTA_BASE, perfil: 'FUNCIONARIO', equipeSuporteAutovia: null });
+    const ausente = converterRespostaLogin({ ...RESPOSTA_BASE, perfil: 'FUNCIONARIO' });
+
+    expect(verdadeiro.equipeSuporteAutovia).toBe(true);
+    expect(falso.equipeSuporteAutovia).toBe(false);
+    expect(nulo).not.toHaveProperty('equipeSuporteAutovia');
+    expect(ausente).not.toHaveProperty('equipeSuporteAutovia');
+  });
 });

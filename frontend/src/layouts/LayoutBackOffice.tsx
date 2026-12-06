@@ -109,10 +109,10 @@ function moduloVisivel(
   modulo: ModuloMenu,
   cargo: CargoFuncionario | null,
   autenticacaoIgnorada: boolean,
-  ehOperadora: boolean,
+  ehEquipeSuporte: boolean,
 ): boolean {
   if (autenticacaoIgnorada) return true;
-  if (modulo.somenteOperadora === true && !ehOperadora) return false;
+  if (modulo.somenteOperadora === true && !ehEquipeSuporte) return false;
   return modulo.cargos === undefined || cargoPermitido(cargo, modulo.cargos);
 }
 
@@ -134,15 +134,15 @@ function legendaUsuario(cargo: CargoFuncionario | null, nomeFantasia: string | u
 /** Layout do back office: menu lateral fixo em navy + barra superior. Uso em desktop. */
 export function LayoutBackOffice() {
   const { usuario, autenticado, autenticacaoIgnorada, sair } = useAutenticacao();
-  const { cargo, ehOperadora } = usePermissoes();
+  const { cargo, ehEquipeSuporte } = usePermissoes();
   const nomeExibido = usuario?.nome ?? (autenticacaoIgnorada ? 'Usuário de desenvolvimento' : 'Funcionário');
   const nomeLocadora = usuario?.empresaNomeFantasia;
-  const sistemaVisivel = MODULOS_SISTEMA.filter((modulo) => moduloVisivel(modulo, cargo, autenticacaoIgnorada, ehOperadora));
+  const sistemaVisivel = MODULOS_SISTEMA.filter((modulo) => moduloVisivel(modulo, cargo, autenticacaoIgnorada, ehEquipeSuporte));
   const administracaoVisivel = MODULOS_ADMINISTRACAO.filter((modulo) =>
-    moduloVisivel(modulo, cargo, autenticacaoIgnorada, ehOperadora),
+    moduloVisivel(modulo, cargo, autenticacaoIgnorada, ehEquipeSuporte),
   );
   const plataformaVisivel = MODULOS_PLATAFORMA.filter((modulo) =>
-    moduloVisivel(modulo, cargo, autenticacaoIgnorada, ehOperadora),
+    moduloVisivel(modulo, cargo, autenticacaoIgnorada, ehEquipeSuporte),
   );
 
   function itensMenu(modulos: readonly ModuloMenu[]) {

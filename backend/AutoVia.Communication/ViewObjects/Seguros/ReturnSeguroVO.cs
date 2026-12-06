@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace AutoVia.Communication.ViewObjects.Seguros
 {
     /// <summary>
@@ -49,5 +51,13 @@ namespace AutoVia.Communication.ViewObjects.Seguros
 
         /// <summary>True quando a apolice vence em ate 60 dias (0 a 60), para a tela destacar.</summary>
         public bool VenceEm60Dias { get; set; }
+
+        /// <summary>Id da locadora do veiculo; so no modo consulta da equipe da plataforma (fora dele, o campo nao sai no JSON).</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? IdLocadora { get; set; }
+
+        /// <summary>Nome fantasia da locadora do veiculo; so no modo consulta da equipe da plataforma (fora dele, o campo nao sai no JSON).</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? NomeLocadora { get; set; }
     }
 }

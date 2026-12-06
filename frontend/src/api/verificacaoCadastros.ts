@@ -17,7 +17,7 @@ function caminhoVerificacao(idCliente: number): string {
 /** Parâmetros da query da fila. Busca vazia ou só com espaços não é enviada; status ausente = todos. */
 export type ParametrosFilaVerificacao = Record<string, string | number>;
 
-/** Monta a query da fila: busca aparada e só enviada quando sobra texto; status só quando escolhido. */
+/** Monta a query da fila: busca aparada e só enviada quando sobra texto; status só quando escolhido; locadora só quando é um número. */
 export function montarParametrosFilaVerificacao(filtro: FiltroFilaVerificacao): ParametrosFilaVerificacao {
   const parametros: ParametrosFilaVerificacao = {
     pagina: filtro.pagina,
@@ -26,6 +26,7 @@ export function montarParametrosFilaVerificacao(filtro: FiltroFilaVerificacao): 
   if (filtro.status !== undefined) parametros.status = filtro.status;
   const busca = filtro.busca?.trim();
   if (busca) parametros.busca = busca;
+  if (typeof filtro.idLocadora === 'number') parametros.idLocadora = filtro.idLocadora;
   return parametros;
 }
 
@@ -37,18 +38,29 @@ export async function listarFilaVerificacao(filtro: FiltroFilaVerificacao): Prom
   return resposta.data;
 }
 
-/** Dados do cadastro para o painel (200). 404 quando o cliente não tem pedido nesta locadora. */
-export async function buscarVerificacaoCliente(idCliente: number): Promise<ClienteVerificacao> {
-  const resposta = await api.get<ClienteVerificacao>(caminhoVerificacao(idCliente));
+/**
+ * Dados do cadastro para o painel (200). 404 quando o cliente não tem pedido nesta locadora. Na visão da equipe da
+ * plataforma, `idLocadora` (a locadora da linha aberta) vai na query; fora dela, a chamada é a de sempre, sem parâmetro.
+ */
+export async function buscarVerificacaoCliente(idCliente: number, idLocadora?: number): Promise<ClienteVerificacao> {
+  const resposta =
+    idLocadora === undefined
+      ? await api.get<ClienteVerificacao>(caminhoVerificacao(idCliente))
+      : await api.get<ClienteVerificacao>(caminhoVerificacao(idCliente), { params: { idLocadora } });
   return resposta.data;
 }
 
 /**
  * Documentos ativos do cliente, com o link temporário de leitura de cada um (200, lista). Resposta que não é lista vira
- * lista vazia. 404 quando o cliente não tem pedido nesta locadora; 502 quando o armazenamento falha.
+ * lista vazia. 404 quando o cliente não tem pedido nesta locadora; 502 quando o armazenamento falha. `idLocadora` segue
+ * a mesma regra do detalhe.
  */
-export async function listarDocumentosVerificacao(idCliente: number): Promise<DocumentoVerificacao[]> {
-  const resposta = await api.get<unknown>(`${caminhoVerificacao(idCliente)}/documentos`);
+export async function listarDocumentosVerificacao(idCliente: number, idLocadora?: number): Promise<DocumentoVerificacao[]> {
+  const url = `${caminhoVerificacao(idCliente)}/documentos`;
+  const resposta =
+    idLocadora === undefined
+      ? await api.get<unknown>(url)
+      : await api.get<unknown>(url, { params: { idLocadora } });
   return Array.isArray(resposta.data) ? (resposta.data as DocumentoVerificacao[]) : [];
 }
 

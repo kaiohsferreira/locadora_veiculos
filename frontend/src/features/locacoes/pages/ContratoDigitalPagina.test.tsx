@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AvisoProvider } from '@/components/ui';
 import { MENSAGEM_AREA_NAO_PERMITIDA, MENSAGEM_REGISTRO_NAO_ENCONTRADO } from '@/lib/mensagens';
 import { MENSAGENS_CONTRATO_LOCACAO as M } from '@/lib/mensagensContratoLocacao';
+import { AutenticacaoContexto, type AutenticacaoContextoValor } from '@/routes/autenticacao/AutenticacaoContexto';
 import { ErroApi } from '@/types/api';
 import type { ContratoLocacao } from '@/types/contratoLocacao';
 import {
@@ -40,15 +41,23 @@ function assinaturaOcioso(): Assinatura {
   return { isPending: false, mutateAsync: vi.fn() } as unknown as Assinatura;
 }
 
+/** Sessão de ATENDENTE (a página lê o cargo e a equipe da plataforma pela sessão, como em produção). */
+const SESSAO_ATENDENTE: AutenticacaoContextoValor = {
+  usuario: { nome: 'Marina Costa', perfil: 'funcionario', cargo: 'ATENDENTE', empresaNomeFantasia: 'Rota Sul Locadora' },
+  autenticado: true, autenticacaoIgnorada: false, entrar: () => undefined, sair: () => undefined, possuiPerfil: () => true,
+};
+
 function renderizar(locacaoId: string): string {
   return renderToStaticMarkup(
-    <AvisoProvider>
-      <MemoryRouter initialEntries={[`/back-office/locacoes/${locacaoId}/contrato`]}>
-        <Routes>
-          <Route path="/back-office/locacoes/:locacaoId/contrato" element={<ContratoDigitalPagina />} />
-        </Routes>
-      </MemoryRouter>
-    </AvisoProvider>,
+    <AutenticacaoContexto.Provider value={SESSAO_ATENDENTE}>
+      <AvisoProvider>
+        <MemoryRouter initialEntries={[`/back-office/locacoes/${locacaoId}/contrato`]}>
+          <Routes>
+            <Route path="/back-office/locacoes/:locacaoId/contrato" element={<ContratoDigitalPagina />} />
+          </Routes>
+        </MemoryRouter>
+      </AvisoProvider>
+    </AutenticacaoContexto.Provider>,
   );
 }
 

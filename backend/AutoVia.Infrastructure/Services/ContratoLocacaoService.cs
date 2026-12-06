@@ -27,15 +27,17 @@ namespace AutoVia.Infrastructure.Services
         private readonly IContratoLocacaoRepository _contratoRepository;
         private readonly IVistoriaRepository _vistoriaRepository;
         private readonly ICobrancasExtrasRepository _cobrancasRepository;
+        private readonly IContextoEmpresa _contexto;
         private readonly IRelogio _relogio;
         private readonly ILogService _logService;
 
         public ContratoLocacaoService(IContratoLocacaoRepository contratoRepository, IVistoriaRepository vistoriaRepository,
-            ICobrancasExtrasRepository cobrancasRepository, IRelogio relogio, ILogService logService)
+            ICobrancasExtrasRepository cobrancasRepository, IContextoEmpresa contexto, IRelogio relogio, ILogService logService)
         {
             _contratoRepository = contratoRepository;
             _vistoriaRepository = vistoriaRepository;
             _cobrancasRepository = cobrancasRepository;
+            _contexto = contexto;
             _relogio = relogio;
             _logService = logService;
         }
@@ -193,7 +195,10 @@ namespace AutoVia.Infrastructure.Services
                 Vistoria? entrada = await _vistoriaRepository.FindEntradaByLocacaoAsync(locacao.IdLocacao);
                 ConferirEmissao(locacao, entrada);
 
-                ConfiguracaoCobrancaExtra? configuracao = await _cobrancasRepository.BuscarConfiguracaoCategoriaAsync(locacao.Veiculo.IdCategoria, false);
+                // Visao da plataforma: a configuracao e a da locadora do veiculo (a locadora do contexto e a operadora). Fora dela, a de hoje.
+                ConfiguracaoCobrancaExtra? configuracao = _contexto.VisaoPlataforma
+                    ? await _cobrancasRepository.BuscarConfiguracaoCategoriaDaLocadoraAsync(locacao.Veiculo.IdEmpresa, locacao.Veiculo.IdCategoria)
+                    : await _cobrancasRepository.BuscarConfiguracaoCategoriaAsync(locacao.Veiculo.IdCategoria, false);
                 ContratoDocumentoVO documento = RegrasContratoLocacao.MontarDocumento(locacao.Veiculo.Empresa, locacao, locacao.Cliente,
                     locacao.Veiculo, entrada!, configuracao);
 

@@ -32,6 +32,11 @@ export interface UsuarioSessao {
   empresaNomeFantasia?: string;
   /** Verdadeiro quando a locadora do funcionário é a operadora da plataforma. Só para funcionário. */
   empresaOperadora?: boolean;
+  /**
+   * Verdadeiro quando o funcionário é da equipe de suporte da plataforma (operadora e tipo AUTOVIA). Só para funcionário.
+   * Ausente em sessões antigas: vale falso.
+   */
+  equipeSuporteAutovia?: boolean | null;
 }
 
 // Login por CPF e senha ----------------------------------------------------------
@@ -61,6 +66,8 @@ export interface RespostaLogin {
   empresaNomeFantasia?: string | null;
   /** Só para funcionário: verdadeiro quando a locadora é a operadora da plataforma. */
   empresaOperadora?: boolean | null;
+  /** Só para funcionário: verdadeiro quando é da equipe de suporte da plataforma (operadora e AUTOVIA). */
+  equipeSuporteAutovia?: boolean | null;
 }
 
 // Recuperação de senha (N1, RF-49) -----------------------------------------------

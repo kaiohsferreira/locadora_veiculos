@@ -23,6 +23,7 @@ import {
 } from '@/features/seguros/sinistro/PainelSinistro';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { obterMensagemErro } from '@/lib/erros';
+import { usePermissoes } from '@/routes/autenticacao/usePermissoes';
 import {
   SINISTRO_BOTAO_ATUALIZAR_ETAPA,
   SINISTRO_BOTAO_SINCRONIZAR,
@@ -63,7 +64,8 @@ function Carregando() {
  * observação e data; a etapa que ainda não aconteceu traz a frase dela), cartão da cobertura contratada (só cobertura e
  * vigência), dados da ocorrência (com a pílula "Sinistro: {tipo}"), valor total do prejuízo (com a nota de valor estimado) e
  * o histórico de atualizações. "Atualizar Etapa do Sinistro" muda o status pelos caminhos permitidos, com observação;
- * "Atualizar com a seguradora" grava as mudanças informadas por ela.
+ * "Atualizar com a seguradora" grava as mudanças informadas por ela. Para a equipe da plataforma (só consulta), a tela fica em
+ * leitura: somem Sincronizar, Atualizar etapa, o texto de encerrado e a janela de atualização; o resto fica.
  *
  * Fora do desenho por não existirem no sistema: busca rápida e pátio do topo, "Exportar Laudo Técnico", "Contatar
  * Seguradora", dados do condutor e da CNH, chassi, boletim de ocorrência, fotos da perícia, franquia, cobertura de terceiros,
@@ -73,6 +75,8 @@ function Carregando() {
  */
 export default function DetalheSinistroPagina() {
   useTituloDocumento(SINISTRO_TITULO_DOCUMENTO);
+  /** Equipe da plataforma (só consulta): a tela abre só para leitura, sem os botões e a janela de gravação. */
+  const { somenteConsulta } = usePermissoes();
   const { sinistroId } = useParams<'sinistroId'>();
   const idSinistro = lerIdSinistro(sinistroId);
   const aviso = useAviso();
@@ -152,6 +156,7 @@ export default function DetalheSinistroPagina() {
           <p className="max-w-3xl text-corpo-denso text-texto-apoio">{SINISTRO_SUBTITULO}</p>
         </div>
         {/* Coluna da direita: não encolhe (o texto do encerrado fica numa linha quando couber), e o texto vai abaixo dos botões. */}
+        {!somenteConsulta && (
         <div className="flex shrink-0 flex-col gap-2 sm:items-end">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             {sinistro.idSeguro !== null && (
@@ -177,6 +182,7 @@ export default function DetalheSinistroPagina() {
             </p>
           )}
         </div>
+        )}
       </header>
 
       {sinistro.avisoSeguradora && (
@@ -206,6 +212,7 @@ export default function DetalheSinistroPagina() {
         </div>
       </div>
 
+      {!somenteConsulta && (
       <JanelaAtualizarEtapa
         aberta={janelaAberta}
         opcoes={opcoes}
@@ -221,6 +228,7 @@ export default function DetalheSinistroPagina() {
           })
         }
       />
+      )}
     </div>
   );
 }

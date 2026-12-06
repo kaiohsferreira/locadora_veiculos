@@ -26,6 +26,10 @@ export interface ClienteFila {
   dataVerificacao: string | null;
   /** Motivo da última recusa nesta locadora, ou nulo. */
   justificativaRecusa: string | null;
+  /** Locadora do pedido. Só vem na visão da equipe da plataforma (ausente para os demais). */
+  idLocadora?: number | null;
+  /** Nome fantasia da locadora do pedido. Só vem na visão da equipe da plataforma. */
+  nomeLocadora?: string | null;
 }
 
 /** Detalhe do cadastro para o painel (ReturnClienteVerificacaoVO): a linha da fila mais os dados pessoais e de endereço. */
@@ -61,6 +65,11 @@ export interface FiltroFilaVerificacao {
   tamanhoPagina: number;
   status?: StatusCadastroCliente;
   busca?: string;
+  /**
+   * Locadora do filtro da equipe da plataforma. Ausente = fora da equipe (a query não muda). Nulo = "Todas" (não vai
+   * para a query). Número = só essa locadora.
+   */
+  idLocadora?: number | null;
 }
 
 /** Corpo do PATCH de decisão (VerificacaoCadastroVO). A justificativa só vai na recusa. */

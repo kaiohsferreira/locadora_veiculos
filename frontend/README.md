@@ -6,9 +6,10 @@ rotas, e três áreas:
 
 - **Pública e do cliente**: início, busca de veículos, seminovos, reservas e área do cliente
   (`/`, `/veiculos`, `/minhas-reservas`...).
-- **Back office da locadora**: para os funcionários de cada locadora (`/back-office`).
-- **Plataforma**: a área da equipe da plataforma, só para o administrador da empresa
-  operadora (`/back-office/plataforma`). Veja a seção "Área da plataforma".
+- **Back office da locadora**: para os funcionários de cada locadora (`/back-office`). A equipe da
+  plataforma também usa essas telas, só para consulta. Veja a seção "Equipe da plataforma nas telas do back office".
+- **Plataforma**: a área da equipe da plataforma, só para o cargo ADMINISTRADOR da equipe (empresa
+  operadora e tipo AUTOVIA) (`/back-office/plataforma`). Veja a seção "Área da plataforma".
 
 As rotas ficam em `src/routes/rotas.tsx` e os caminhos em `src/routes/caminhos.ts`.
 
@@ -193,30 +194,44 @@ Versões mobile usam a **mesma rota** da versão desktop (layout responsivo).
 | `/back-office/seguros/sinistros/:sinistroId`    | DetalheSinistroPagina         | P9-FE-02              | ADMINISTRATIVO, GESTOR_FROTA ou ADMINISTRADOR (Z7) |
 | `/back-office/equipe`                           | EquipePagina                  | P10-FE-03             | ADMINISTRADOR |
 | `/back-office/configuracoes/cobrancas-extras`   | ConfiguracoesCobrancasPagina  | P10-FE-03             | ADMINISTRADOR |
-| `/back-office/plataforma`                       | redireciona para `/back-office/plataforma/categorias` | – | ADMINISTRADOR da empresa operadora (`RotaPlataforma`) |
-| `/back-office/plataforma/visao-geral`           | VisaoGeralPlataformaPagina ("Visão da plataforma", só consulta) | – | ADMINISTRADOR da empresa operadora |
-| `/back-office/plataforma/categorias`            | CategoriasPlataformaPagina (criar, editar, desativar, reativar e foto) | – | ADMINISTRADOR da empresa operadora |
-| `/back-office/plataforma/locadoras`             | LocadorasPlataformaPagina (lista, detalhe, desativar e reativar) | – | ADMINISTRADOR da empresa operadora |
-| `/back-office/plataforma/usuarios`              | redireciona para `/back-office/plataforma/usuarios/funcionarios` | – | ADMINISTRADOR da empresa operadora |
-| `/back-office/plataforma/usuarios/funcionarios` | FuncionariosPlataformaPagina (lista aberta e busca por nome (3 letras ou mais), CPF completo ou e-mail completo; desativar e reativar acesso) | – | ADMINISTRADOR da empresa operadora |
-| `/back-office/plataforma/usuarios/clientes`     | ClientesPlataformaPagina (só busca, por CPF completo ou e-mail completo; bloquear e desbloquear) | – | ADMINISTRADOR da empresa operadora |
-| `/back-office/plataforma/alugueis`              | redireciona para `/back-office/plataforma/alugueis/reservas` | – | ADMINISTRADOR da empresa operadora |
-| `/back-office/plataforma/alugueis/reservas`     | ReservasPlataformaPagina (só consulta) | – | ADMINISTRADOR da empresa operadora |
-| `/back-office/plataforma/alugueis/locacoes`     | LocacoesPlataformaPagina (só consulta) | – | ADMINISTRADOR da empresa operadora |
-| `/back-office/plataforma/vendas`                | redireciona para `/back-office/plataforma/vendas/seminovos` | – | ADMINISTRADOR da empresa operadora |
-| `/back-office/plataforma/vendas/seminovos`      | VendasPlataformaPagina (só consulta) | – | ADMINISTRADOR da empresa operadora |
-| `/back-office/plataforma/vendas/propostas`      | PropostasPlataformaPagina (só consulta) | – | ADMINISTRADOR da empresa operadora |
+| `/back-office/plataforma`                       | redireciona para `/back-office/plataforma/categorias` | – | ADMINISTRADOR da equipe da plataforma (operadora e tipo AUTOVIA) (`RotaPlataforma`) |
+| `/back-office/plataforma/visao-geral`           | VisaoGeralPlataformaPagina ("Visão da plataforma", só consulta) | – | ADMINISTRADOR da equipe da plataforma (operadora e tipo AUTOVIA) |
+| `/back-office/plataforma/categorias`            | CategoriasPlataformaPagina (criar, editar, desativar, reativar e foto) | – | ADMINISTRADOR da equipe da plataforma (operadora e tipo AUTOVIA) |
+| `/back-office/plataforma/locadoras`             | LocadorasPlataformaPagina (lista, detalhe, desativar e reativar) | – | ADMINISTRADOR da equipe da plataforma (operadora e tipo AUTOVIA) |
+| `/back-office/plataforma/usuarios`              | redireciona para `/back-office/plataforma/usuarios/funcionarios` | – | ADMINISTRADOR da equipe da plataforma (operadora e tipo AUTOVIA) |
+| `/back-office/plataforma/usuarios/funcionarios` | FuncionariosPlataformaPagina (lista aberta e busca por nome (3 letras ou mais), CPF completo ou e-mail completo; desativar e reativar acesso) | – | ADMINISTRADOR da equipe da plataforma (operadora e tipo AUTOVIA) |
+| `/back-office/plataforma/usuarios/clientes`     | ClientesPlataformaPagina (só busca, por CPF completo ou e-mail completo; bloquear e desbloquear) | – | ADMINISTRADOR da equipe da plataforma (operadora e tipo AUTOVIA) |
+| `/back-office/plataforma/alugueis`              | redireciona para `/back-office/plataforma/alugueis/reservas` | – | ADMINISTRADOR da equipe da plataforma (operadora e tipo AUTOVIA) |
+| `/back-office/plataforma/alugueis/reservas`     | ReservasPlataformaPagina (só consulta) | – | ADMINISTRADOR da equipe da plataforma (operadora e tipo AUTOVIA) |
+| `/back-office/plataforma/alugueis/locacoes`     | LocacoesPlataformaPagina (só consulta) | – | ADMINISTRADOR da equipe da plataforma (operadora e tipo AUTOVIA) |
+| `/back-office/plataforma/vendas`                | redireciona para `/back-office/plataforma/vendas/seminovos` | – | ADMINISTRADOR da equipe da plataforma (operadora e tipo AUTOVIA) |
+| `/back-office/plataforma/vendas/seminovos`      | VendasPlataformaPagina (só consulta) | – | ADMINISTRADOR da equipe da plataforma (operadora e tipo AUTOVIA) |
+| `/back-office/plataforma/vendas/propostas`      | PropostasPlataformaPagina (só consulta) | – | ADMINISTRADOR da equipe da plataforma (operadora e tipo AUTOVIA) |
 | qualquer outro                                  | PaginaNaoEncontrada (404)     | –                     | –           |
 
 Os caminhos ficam em `src/routes/caminhos.ts` (`CAMINHOS`). Para montar um link com parâmetro:
 `generatePath(CAMINHOS.detalheVeiculo, { veiculoId: String(id) })`.
 
+## Equipe da plataforma nas telas do back office
+
+A equipe da plataforma é o funcionário da empresa operadora com o tipo AUTOVIA, de qualquer cargo. O front sabe disso pelo
+campo `equipeSuporteAutovia` da resposta do login, guardado na sessão: `usePermissoes` devolve `ehEquipeSuporte` e
+`somenteConsulta`. Nas telas padrão (Clientes, Reservas, Locações, Vendas, Financeiro, Manutenção, Seguros, Frota, Visão
+geral e Custo e resultado), a equipe vê os dados de todas as locadoras, só para consulta, com o filtro "Locadora" (a
+primeira opção é "Todas as locadoras") e, nas listas, a coluna "Locadora" (`src/features/consulta-plataforma/`). O cargo
+continua decidindo quais telas aparecem. As telas de operação (retirada, vistoria, contrato, devolução e detalhe do
+sinistro) abrem em modo leitura. As listas de retiradas e devoluções do dia (Reservas e Locações) chegam cortadas em 200
+itens, com o aviso "Mostrando os primeiros 200 itens. Use os filtros para ver o restante.". O servidor recusa qualquer
+gravação da equipe com 403.
+
 ## Área da plataforma
 
-**Quem vê:** só o funcionário com cargo ADMINISTRADOR da empresa operadora. O menu mostra o grupo
-"Plataforma" só para ele (`src/layouts/LayoutBackOffice.tsx`, `MODULOS_PLATAFORMA`). As rotas
-`/back-office/plataforma/...` passam pela guarda `RotaPlataforma` (`src/routes/RotaPlataforma.tsx`),
-que mostra a tela de acesso negado para os outros. O servidor confere de novo.
+**Quem vê:** só o funcionário com cargo ADMINISTRADOR da equipe da plataforma (empresa operadora e tipo AUTOVIA). A regra
+fica em `podeVerPlataforma` (`src/features/plataforma/permissoes.ts`), que usa o `ehEquipeSuporte` e o cargo de
+`usePermissoes` (`src/routes/autenticacao/usePermissoes.ts`). O menu mostra o grupo "Plataforma" só para ele
+(`src/layouts/LayoutBackOffice.tsx`, `MODULOS_PLATAFORMA`). As rotas `/back-office/plataforma/...` passam pela guarda
+`RotaPlataforma` (`src/routes/RotaPlataforma.tsx`), que mostra a tela de acesso negado para os outros. O servidor confere de
+novo. Uma troca de tipo feita no banco só chega à tela depois que a pessoa sai e entra de novo.
 
 **O que tem** (nomes do menu):
 

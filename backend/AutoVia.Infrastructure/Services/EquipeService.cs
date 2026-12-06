@@ -190,6 +190,7 @@ namespace AutoVia.Infrastructure.Services
                     Email = email,
                     DataAdmissao = funcionarioVO.DataAdmissao,
                     Cargo = cargo.Value,
+                    Tipo = _contextoEmpresa.EquipeSuporteAutovia ? TipoFuncionario.AUTOVIA : TipoFuncionario.LOCADORA,
                     Ativo = true,
                     IdEmpresa = idEmpresa,
                     SenhaHash = _senhaHasher.Hash(funcionarioVO.SenhaInicial)
@@ -198,7 +199,9 @@ namespace AutoVia.Infrastructure.Services
                 Funcionario gravado = await _funcionarioRepository.InsertAsync(novo);
                 ReturnFuncionarioVO retorno = MapearRetorno(gravado);
 
-                string registroCadastro = string.Format(ConstantsMessage.LogEquipeFuncionarioCadastrado, _contextoEmpresa.IdFuncionario, gravado.IdFuncionario);
+                string registroCadastro = novo.Tipo == TipoFuncionario.AUTOVIA
+                    ? string.Format(ConstantsMessage.LogEquipeFuncionarioAutoviaCadastrado, _contextoEmpresa.IdFuncionario, gravado.IdFuncionario)
+                    : string.Format(ConstantsMessage.LogEquipeFuncionarioCadastrado, _contextoEmpresa.IdFuncionario, gravado.IdFuncionario);
                 _logService.WriteInfo(registroCadastro, GetType().ToString());
 
                 return retorno;

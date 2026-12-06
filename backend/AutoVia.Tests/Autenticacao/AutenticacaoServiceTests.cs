@@ -245,6 +245,37 @@ namespace AutoVia.Tests.Autenticacao
             Assert.Null(retorno.EmpresaOperadora);
         }
 
+        [Theory]
+        [InlineData(true, TipoFuncionario.AUTOVIA, true)]
+        [InlineData(true, TipoFuncionario.LOCADORA, false)]
+        [InlineData(false, TipoFuncionario.AUTOVIA, false)]
+        [InlineData(false, TipoFuncionario.LOCADORA, false)]
+        public async Task Funcionario_EquipeSuporteAutovia_SoDaOperadoraComTipoAutovia(bool operadora, TipoFuncionario tipo, bool esperado)
+        {
+            FakeAutenticacaoRepository repositorio = new FakeAutenticacaoRepository();
+            Empresa empresa = EmpresaSemeada(repositorio, ativa: true, operadora: operadora, desativada: false);
+            repositorio.AdicionarFuncionario(new Funcionario { Nome = "Ana Funcionaria", Cpf = CpfFuncionario, Matricula = "F-010", Cargo = CargoFuncionario.ADMINISTRADOR, Tipo = tipo, Ativo = true, SenhaHash = GerarHash(SenhaFuncionario), IdEmpresa = empresa.IdEmpresa });
+            FakeLogService log = new FakeLogService();
+            AutenticacaoService servico = CriarServico(repositorio, new SenhaHasher(log), log);
+
+            ReturnLoginVO retorno = await servico.LoginAsync(Login(PerfilUsuario.FUNCIONARIO, CpfFuncionario, SenhaFuncionario));
+
+            Assert.Equal(esperado, retorno.EquipeSuporteAutovia);
+        }
+
+        [Fact]
+        public async Task Cliente_EquipeSuporteAutovia_EhNulo()
+        {
+            FakeAutenticacaoRepository repositorio = new FakeAutenticacaoRepository();
+            repositorio.AdicionarCliente(new Cliente { Nome = "Maria Cliente", Cpf = CpfCliente, StatusCadastro = StatusCadastroCliente.APROVADO, SenhaHash = GerarHash(SenhaCliente) });
+            FakeLogService log = new FakeLogService();
+            AutenticacaoService servico = CriarServico(repositorio, new SenhaHasher(log), log);
+
+            ReturnLoginVO retorno = await servico.LoginAsync(Login(PerfilUsuario.CLIENTE, CpfCliente, SenhaCliente));
+
+            Assert.Null(retorno.EquipeSuporteAutovia);
+        }
+
         /// <summary>Cadastra uma empresa no fake com a situacao pedida e devolve a entidade com o id gerado.</summary>
         private static Empresa EmpresaSemeada(FakeAutenticacaoRepository repositorio, bool ativa, bool operadora, bool desativada)
         {

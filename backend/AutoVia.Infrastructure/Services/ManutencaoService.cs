@@ -176,7 +176,15 @@ namespace AutoVia.Infrastructure.Services
 
                 foreach (VeiculoRevisaoRegistro registro in consulta.Itens)
                 {
-                    retorno.Itens.Add(MontarAlerta(registro));
+                    ReturnAlertaRevisaoVO alerta = MontarAlerta(registro);
+
+                    if (_contextoEmpresa.VisaoPlataforma)
+                    {
+                        alerta.IdLocadora = registro.IdLocadora;
+                        alerta.NomeLocadora = registro.NomeLocadora;
+                    }
+
+                    retorno.Itens.Add(alerta);
                 }
 
                 if (retorno.Itens.Count > 0)
@@ -233,6 +241,16 @@ namespace AutoVia.Infrastructure.Services
                 (List<Manutencao> Itens, int Total) consulta = await _manutencaoRepository.ListarManutencoesAsync(textoBusca, placaBusca, idOsBusca, tipo, aberta, filtro.IdVeiculo, filtro.Deslocamento, filtro.TamanhoPagina);
 
                 List<ReturnManutencaoListaVO> itens = _mapper.Map<List<ReturnManutencaoListaVO>>(consulta.Itens);
+
+                if (_contextoEmpresa.VisaoPlataforma)
+                {
+                    for (int indice = 0; indice < itens.Count; indice++)
+                    {
+                        itens[indice].IdLocadora = consulta.Itens[indice].Veiculo.IdEmpresa;
+                        itens[indice].NomeLocadora = consulta.Itens[indice].Veiculo.Empresa.NomeFantasia;
+                    }
+                }
+
                 List<Veiculo> veiculos = consulta.Itens.Select(ordem => ordem.Veiculo).ToList();
                 await _fotoCapaVeiculoService.PreencherAsync(veiculos, itens);
 

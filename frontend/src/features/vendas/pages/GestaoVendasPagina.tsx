@@ -2,6 +2,9 @@ import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Botao, EstadoErro, EstadoVazio, Icone, Paginacao, useAviso } from '@/components/ui';
 import { TrilhaBackOffice } from '@/components/TrilhaBackOffice';
+import { montarFiltroLocadora } from '@/features/consulta-plataforma/montarFiltroLocadora';
+import { PARAMETRO_LOCADORA_CONSULTA, useConsultaPlataforma } from '@/features/consulta-plataforma/hooks/useConsultaPlataforma';
+import { CLASSES_ERRO } from '@/components/ui/estilosCampo';
 import { CartoesResumoVendas } from '@/features/vendas/gestao/CartoesResumoVendas';
 import { ConfirmarConclusaoTransferencia } from '@/features/vendas/gestao/ConfirmarConclusaoTransferencia';
 import { JanelaDetalheNegociacao } from '@/features/vendas/gestao/JanelaDetalheNegociacao';
@@ -52,6 +55,9 @@ import { caminhoEditarVeiculo } from '@/routes/caminhos';
 import { useAutenticacao } from '@/routes/autenticacao/useAutenticacao';
 import { usePermissoes } from '@/routes/autenticacao/usePermissoes';
 import type { EfetivacaoVendaRequisicao, EtapaNegociacao, FiltroNegociacoes, Negociacao, StatusDocumentacaoVenda } from '@/types/gestaoVendas';
+
+/** Id do aviso de erro do filtro "Locadora" (o select aponta para ele quando as opções falham). */
+const ID_ERRO_FILTRO_LOCADORA = 'vendas-filtro-locadora-erro';
 
 /** Seletor "Linhas por página" do rodapé. */
 function LinhasPorPagina({ valor, aoMudar }: { valor: number; aoMudar: (linhas: number) => void }) {
@@ -104,8 +110,14 @@ export default function GestaoVendasPagina() {
   const aviso = useAviso();
   const navegar = useNavigate();
   const { usuario } = useAutenticacao();
-  const { cargo } = usePermissoes();
-  const podeOperar = podeOperarVendas(cargo);
+  const { cargo, somenteConsulta } = usePermissoes();
+  // A equipe da plataforma só lê: sem ações de gravação (o servidor também recusa), com "Ver detalhe" no lugar delas.
+  const podeOperar = podeOperarVendas(cargo, somenteConsulta);
+  /** Filtro "Locadora" da equipe da plataforma (`?locadora=ID`). Fora dela, `ativo` é falso e nada muda. */
+  const consultaLocadora = useConsultaPlataforma();
+  const filtroLocadora = montarFiltroLocadora(consultaLocadora);
+  /** Locadora que vai para a API: só na visão da equipe (nulo = "Todas"); fora dela, `undefined` e a chamada é a de sempre. */
+  const idLocadoraConsulta = consultaLocadora.ativo ? consultaLocadora.idLocadora : undefined;
   /**
    * Item "Veículo" do menu: quem edita abre o cadastro (Z8); os demais abrem o mesmo cadastro em modo leitura (lote 4).
    * O servidor confere as escritas de novo.
@@ -117,8 +129,8 @@ export default function GestaoVendasPagina() {
   const chaveEndereco = parametros.toString();
   const filtro = useMemo(() => lerFiltroNegociacoes(new URLSearchParams(chaveEndereco)), [chaveEndereco]);
 
-  const consulta = useNegociacoes(filtro);
-  const resumo = useResumoNegociacoes();
+  const consulta = useNegociacoes(filtro, idLocadoraConsulta);
+  const resumo = useResumoNegociacoes(idLocadoraConsulta);
   const efetivacao = useEfetivarVenda();
   const documentacao = useAlterarDocumentacaoVenda();
 
@@ -132,7 +144,10 @@ export default function GestaoVendasPagina() {
   const janelaConclusaoAberta = useRef(false);
 
   function irPara(novo: FiltroNegociacoes) {
-    setParametros(escreverFiltroNegociacoes(novo));
+    const busca = escreverFiltroNegociacoes(novo);
+    // Na visão da equipe, a locadora escolhida segue no endereço ao mudar a etapa ou a página (nulo = "Todas", fora da conta).
+    if (consultaLocadora.idLocadora !== null) busca.set(PARAMETRO_LOCADORA_CONSULTA, String(consultaLocadora.idLocadora));
+    setParametros(busca);
   }
 
   function mudarEtapa(valor: string) {
@@ -223,6 +238,10 @@ export default function GestaoVendasPagina() {
   if (idEmDetalhe !== null && emDetalhe === null) setIdEmDetalhe(null);
   // O estoque do rodapé segue o número do servidor, como os cartões seguem o resumo: sem número, o bloco não existe (AJ7).
   const veiculosAVenda = resumo.data?.veiculosAVenda;
+  // Na equipe, o rodapé mostra a locadora escolhida (ou nenhuma, em "Todas"), nunca o nome da operadora da sessão.
+  const nomeEstoque = consultaLocadora.ativo
+    ? consultaLocadora.opcoes.data?.itens.find((item) => item.idLocadora === consultaLocadora.idLocadora)?.nomeFantasia
+    : usuario?.empresaNomeFantasia;
   const vazio =
     filtro.etapa === undefined ? (
       <EstadoVazio icone="sell" titulo={GESTAO_VENDAS_VAZIO_TITULO} descricao={GESTAO_VENDAS_VAZIO_TEXTO} />
@@ -251,7 +270,7 @@ export default function GestaoVendasPagina() {
 
       <CartoesResumoVendas resumo={resumo.data} carregando={resumo.isPending} erro={resumo.isError && resumo.data === undefined} />
 
-      <section className="flex flex-wrap items-end gap-4 rounded-cartao bg-branco p-4 shadow-cartao">
+      <section className="flex flex-wrap items-start gap-4 rounded-cartao bg-branco p-4 shadow-cartao">
         <div className="relative w-full sm:w-72">
           <select
             aria-label={GESTAO_VENDAS_FILTRO_ETAPA}
@@ -268,6 +287,31 @@ export default function GestaoVendasPagina() {
           </select>
           <Icone nome="expand_more" tamanho={20} className="pointer-events-none absolute right-2.5 top-2.5 text-texto-apoio" />
         </div>
+        {filtroLocadora.visivel && (
+          <div className="relative w-full sm:w-72">
+            <select
+              aria-label={filtroLocadora.rotulo}
+              value={filtroLocadora.valor}
+              onChange={(evento) => filtroLocadora.aoMudar(evento.target.value)}
+              aria-describedby={filtroLocadora.erro ? ID_ERRO_FILTRO_LOCADORA : undefined}
+              className="h-10 w-full cursor-pointer appearance-none rounded-lg bg-steel-fundo pl-4 pr-9 text-corpo-denso text-texto-desenho focus:outline-none focus:ring-2 focus:ring-orange"
+            >
+              <option value="">{filtroLocadora.opcaoTodas}</option>
+              {filtroLocadora.opcoes.map((opcao) => (
+                <option key={opcao.valor} value={opcao.valor}>
+                  {opcao.rotulo}
+                </option>
+              ))}
+            </select>
+            <Icone nome="expand_more" tamanho={20} className="pointer-events-none absolute right-2.5 top-2.5 text-texto-apoio" />
+            {filtroLocadora.erro && (
+              <p id={ID_ERRO_FILTRO_LOCADORA} role="alert" className={CLASSES_ERRO}>
+                <Icone nome="error" tamanho={14} />
+                {filtroLocadora.erro}
+              </p>
+            )}
+          </div>
+        )}
       </section>
 
       <section className="overflow-hidden rounded-cartao bg-branco shadow-cartao">
@@ -291,6 +335,8 @@ export default function GestaoVendasPagina() {
                 aoEfetivar={abrirEfetivacao}
                 aoAvancarDocumentacao={avancarDocumentacao}
                 aoEscolherItemMenu={escolherItemMenu}
+                somenteConsulta={somenteConsulta}
+                consultaLocadora={consultaLocadora}
               />
             </div>
             {dados && dados.total > 0 && (
@@ -304,7 +350,7 @@ export default function GestaoVendasPagina() {
                   rotuloItens={GESTAO_VENDAS_RODAPE_ITENS}
                   centro={
                     veiculosAVenda === undefined ? undefined : (
-                      <PilulaEstoque quantidade={veiculosAVenda} nomeLocadora={usuario?.empresaNomeFantasia} />
+                      <PilulaEstoque quantidade={veiculosAVenda} nomeLocadora={nomeEstoque} />
                     )
                   }
                   complemento={
@@ -324,7 +370,7 @@ export default function GestaoVendasPagina() {
         aoFechar={fecharEfetivacao}
         aoConfirmar={confirmarEfetivacao}
       />
-      <JanelaDetalheNegociacao negociacao={emDetalhe} aoFechar={() => setIdEmDetalhe(null)} />
+      <JanelaDetalheNegociacao negociacao={emDetalhe} aoFechar={() => setIdEmDetalhe(null)} consultaLocadora={consultaLocadora} />
       <ConfirmarConclusaoTransferencia
         negociacao={emConclusao}
         enviando={documentacao.isPending}

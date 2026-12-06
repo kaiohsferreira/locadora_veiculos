@@ -28,10 +28,25 @@ namespace AutoVia.Core.ServicesInterface
         /// <summary>Verdadeiro para ADMINISTRADOR ou FINANCEIRO: unico ponto do corte de valores financeiros.</summary>
         bool PodeVerValores { get; }
 
-        /// <summary>Define o contexto da requisicao com os valores lidos do banco. Chamado uma vez, na validacao do token.</summary>
-        void Definir(int idEmpresa, int idFuncionario, CargoFuncionario cargo, bool empresaOperadora);
+        /// <summary>Verdadeiro quando a pessoa e a equipe de suporte da plataforma: IdEmpresa maior que 0, empresa operadora e tipo AUTOVIA. Calculado no contexto, sem setter.</summary>
+        bool EquipeSuporteAutovia { get; }
+
+        /// <summary>Verdadeiro quando a consulta da plataforma esta em modo visao (DefinirVisaoPlataforma foi chamado).</summary>
+        bool VisaoPlataforma { get; }
+
+        /// <summary>Locadora escolhida na consulta da plataforma; nulo quando a visao e de todas as locadoras.</summary>
+        int? IdLocadoraConsulta { get; }
+
+        /// <summary>Define o contexto da requisicao com os valores lidos do banco. Chamado uma vez, na validacao do token. O tipo padrao e LOCADORA.</summary>
+        void Definir(int idEmpresa, int idFuncionario, CargoFuncionario cargo, bool empresaOperadora, TipoFuncionario tipo = TipoFuncionario.LOCADORA);
 
         /// <summary>Define o cliente da requisicao com o id conferido no banco. Chamado na validacao do token, no ramo CLIENTE.</summary>
         void DefinirCliente(int idCliente);
+
+        /// <summary>Liga o modo visao da plataforma. Lanca InvalidOperationException quando a pessoa nao e EquipeSuporteAutovia.</summary>
+        void DefinirVisaoPlataforma(int? idLocadora);
+
+        /// <summary>Verdadeiro quando a empresa do registro pode ser lida: fora do modo visao, so a propria empresa; no modo visao, qualquer uma.</summary>
+        bool PodeLerEmpresa(int idEmpresaDoRegistro);
     }
 }

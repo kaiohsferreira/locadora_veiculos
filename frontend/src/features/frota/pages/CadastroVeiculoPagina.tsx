@@ -375,8 +375,9 @@ export default function CadastroVeiculoPagina() {
   const rota = identificarRotaVeiculo(idVeiculo);
   const veioDoSistema = origemDaTelaVeiculo(localizacao);
   // Lote 4: quem não cadastra nem edita abre o veículo em modo leitura (o cadastro novo continua só para GESTOR_FROTA e ADMINISTRADOR).
-  const { cargo } = usePermissoes();
-  const somenteLeitura = rota.tipo === 'edicao' && !podeCadastrarEditarVeiculo(cargo);
+  // A equipe da plataforma (somenteConsulta) também abre em leitura, qualquer que seja o cargo: não grava, não troca status e não mexe em fotos.
+  const { cargo, somenteConsulta } = usePermissoes();
+  const somenteLeitura = rota.tipo === 'edicao' && !podeCadastrarEditarVeiculo(cargo, somenteConsulta);
   let titulo = MENSAGEM_VEICULO_NAO_ENCONTRADO;
   if (rota.tipo === 'cadastro') titulo = MENSAGEM_VEICULO_TITULO_CADASTRAR;
   if (rota.tipo === 'edicao') titulo = somenteLeitura ? MENSAGEM_VEICULO_TITULO_LEITURA : MENSAGEM_VEICULO_TITULO_EDITAR;

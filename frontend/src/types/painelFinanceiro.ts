@@ -61,6 +61,9 @@ export interface TituloFinanceiro {
   forma: FormaPagamento | null;
   /** Verdadeiro quando a situação é PENDENTE ou ATRASADO. */
   podeDarBaixa: boolean;
+  /** Locadora do título: vem só no modo da equipe da plataforma (ausente fora dele). */
+  idLocadora?: number | null;
+  nomeLocadora?: string | null;
 }
 
 /** Resposta de GET /api/painel/financeiro/titulos (ReturnTitulosFinanceirosVO): a página da aba e os quatro contadores. */
@@ -77,6 +80,11 @@ export interface FiltroTitulosFinanceiros {
   aba: AbaTitulosFinanceiros;
   pagina: number;
   tamanhoPagina: number;
+  /**
+   * Locadora do filtro da equipe da plataforma: número (uma locadora) ou null (todas). Ausente para os demais, que não
+   * mandam o parâmetro.
+   */
+  idLocadora?: number | null;
 }
 
 /** Corpo de PATCH /api/pagamentos/{id}/baixa (BaixarPagamentoVO). */

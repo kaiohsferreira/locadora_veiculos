@@ -10,7 +10,10 @@ export const CARGOS_VER_VENDAS: readonly CargoFuncionario[] = ['VENDEDOR', 'ADMI
 
 export const CARGOS_OPERAR_VENDAS: readonly CargoFuncionario[] = ['VENDEDOR', 'ADMINISTRADOR'];
 
-/** Só VENDEDOR e ADMINISTRADOR operam. Sem cargo (cliente ou sessão vazia), nunca. Só afeta a tela: o servidor confere de novo. */
-export function podeOperarVendas(cargo: CargoFuncionario | null): boolean {
-  return cargoPermitido(cargo, CARGOS_OPERAR_VENDAS);
+/**
+ * Só VENDEDOR e ADMINISTRADOR operam. Sem cargo (cliente ou sessão vazia), nunca. A equipe da plataforma (`somenteConsulta`)
+ * só lê, qualquer que seja o cargo. Só afeta a tela: o servidor confere de novo.
+ */
+export function podeOperarVendas(cargo: CargoFuncionario | null, somenteConsulta = false): boolean {
+  return !somenteConsulta && cargoPermitido(cargo, CARGOS_OPERAR_VENDAS);
 }

@@ -30,7 +30,7 @@ vi.mock('@/routes/autenticacao/usePermissoes', async (importOriginal) => {
   const original = await importOriginal<typeof import('@/routes/autenticacao/usePermissoes')>();
   return {
     ...original,
-    usePermissoes: () => ({ cargo: sessaoCargo.cargo, ehAdministrador: false, podeVerValores: false, ehOperadora: false }),
+    usePermissoes: () => ({ cargo: sessaoCargo.cargo, ehAdministrador: false, podeVerValores: false, ehEquipeSuporte: false, somenteConsulta: false }),
   };
 });
 

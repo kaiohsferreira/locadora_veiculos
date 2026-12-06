@@ -48,7 +48,9 @@ function divergenciaDe(calculo: CalculoCobrancasExtras): DivergenciaCombustivel 
 export function ConteudoDevolucao({ contexto, atualizando }: ConteudoDevolucaoProps) {
   const { locacao, entrada, comparacao } = contexto;
   const fase = faseDevolucao(contexto);
-  const podeEncerrar = podeEncerrarLocacao(usePermissoes().cargo);
+  // Equipe da plataforma (só consulta) não encerra: sem apuração e sem simulação (POST) ao abrir a tela.
+  const { cargo, somenteConsulta } = usePermissoes();
+  const podeEncerrar = podeEncerrarLocacao(cargo) && !somenteConsulta;
   const encerramento = useEncerrarLocacao(locacao.idLocacao);
   const simulacao = useSimulacaoEncerramento(locacao.idLocacao, comparacao?.saida.idVistoria ?? null, fase === 'ABERTA' && podeEncerrar);
   const memoria = simulacao.data ?? null;
@@ -65,7 +67,8 @@ export function ConteudoDevolucao({ contexto, atualizando }: ConteudoDevolucaoPr
 
   return (
     <div aria-busy={atualizando} className="flex flex-col gap-6">
-      {fase === 'SEM_ENTRADA' && (
+      {/* Equipe da plataforma: o cartão some inteiro, porque o texto dele é de ação (o adendo manda omitir o cartão). */}
+      {fase === 'SEM_ENTRADA' && !somenteConsulta && (
         <Cartao titulo={M.entradaNecessariaTitulo}>
           <p className="mb-4">{M.semEntrada}</p>
           <BotaoLink to={generatePath(CAMINHOS.vistoriaLocacao, { locacaoId: String(locacao.idLocacao) })}>{M.irParaVistoriaEntrada}</BotaoLink>
@@ -74,9 +77,9 @@ export function ConteudoDevolucao({ contexto, atualizando }: ConteudoDevolucaoPr
       {fase === 'CANCELADA' && <EstadoErro mensagem={M.cancelada} />}
       {fase === 'SEM_SAIDA' && entrada && (
         <>
-          <p className="rounded-lg bg-status-pendente-fundo p-4 text-corpo-denso text-navy-profundo">{M.avisoSemSaida}</p>
+          {!somenteConsulta && <p className="rounded-lg bg-status-pendente-fundo p-4 text-corpo-denso text-navy-profundo">{M.avisoSemSaida}</p>}
           <ColunaRetirada entrada={entrada} avarias={contexto.avariasEntrada} franquia={null} />
-          <FormularioSaida key={locacao.idLocacao} contexto={contexto} atualizando={atualizando} />
+          {!somenteConsulta && <FormularioSaida key={locacao.idLocacao} contexto={contexto} atualizando={atualizando} />}
         </>
       )}
       {desenhaColunas && entrada && saida && comparacao && (
@@ -103,7 +106,7 @@ export function ConteudoDevolucao({ contexto, atualizando }: ConteudoDevolucaoPr
               </div>
             </div>
           )}
-          {fase === 'ABERTA' && !podeEncerrar && (
+          {fase === 'ABERTA' && !podeEncerrar && !somenteConsulta && (
             <div className="grid gap-6 lg:grid-cols-12">
               <p className="rounded-cartao bg-branco p-6 text-corpo-denso text-navy-profundo shadow-md lg:col-span-5 lg:col-start-8">{M.semPermissaoEncerrar}</p>
             </div>

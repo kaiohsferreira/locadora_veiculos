@@ -6,10 +6,13 @@ import { EtiquetaStatusFrota } from '@/features/frota/componentes/EtiquetaStatus
 import { MenuOperacionalVeiculo } from '@/features/frota/componentes/MenuOperacionalVeiculo';
 import { PlacaMercosul } from '@/features/frota/componentes/PlacaEChassiFrota';
 import type { AcoesStatusTabelaVeiculos } from '@/features/frota/componentes/TabelaVeiculos';
+import { CelulaLocadoraFrota } from '@/features/frota/componentes/CelulaLocadoraFrota';
+import { CHAVE_COLUNA_LOCADORA_FROTA, inserirColunaDepoisDaPlaca } from '@/features/frota/componentes/colunasLocadoraFrota';
 import { abreviarChassi } from '@/features/frota/listagem/opcoesListagemFrota';
 import { montarMenuOperacional } from '@/features/frota/status/menuOperacional';
 import { formatarQuilometragem } from '@/lib/formatters';
 import {
+  MENSAGEM_CONSULTA_ROTULO_LOCADORA,
   MENSAGEM_FROTA_COLUNA_ACOES,
   MENSAGEM_FROTA_COLUNA_STATUS,
   MENSAGEM_FROTA_EDITAR,
@@ -25,17 +28,25 @@ import {
   mensagemFrotaVerDetalhesDoVeiculo,
 } from '@/lib/mensagens';
 import { urlDaImagem } from '@/lib/fotosVeiculo';
+import type { OpcaoLocadoraConsulta } from '@/types/consultaPlataforma';
 import type { VeiculoRetorno } from '@/types/veiculos';
 
+/** Uma coluna da tabela: chave, título e se alinha à direita. */
+interface ColunaListagemVeiculos {
+  chave: string;
+  titulo: string;
+  direita: boolean;
+}
+
 /** Colunas do desenho 12 (cabeçalho e número de células). Sem caixas de seleção. A coluna de ações existe sempre (lote 4). */
-const COLUNAS = [
+const COLUNAS: readonly ColunaListagemVeiculos[] = [
   { chave: 'placa', titulo: MENSAGEM_FROTA_LISTAGEM_COLUNA_PLACA, direita: false },
   { chave: 'modelo', titulo: MENSAGEM_FROTA_LISTAGEM_COLUNA_MODELO, direita: false },
   { chave: 'categoria', titulo: MENSAGEM_FROTA_LISTAGEM_COLUNA_CATEGORIA, direita: false },
   { chave: 'odometro', titulo: MENSAGEM_FROTA_LISTAGEM_COLUNA_ODOMETRO, direita: false },
   { chave: 'status', titulo: MENSAGEM_FROTA_COLUNA_STATUS, direita: false },
   { chave: 'acoes', titulo: MENSAGEM_FROTA_COLUNA_ACOES, direita: true },
-] as const;
+];
 
 const LINHAS_ESQUELETO = 5;
 
@@ -55,6 +66,10 @@ export interface TabelaListagemVeiculosProps {
    * leitura (lote 4).
    */
   podeEditar?: boolean;
+  /** Coluna "Locadora" depois da placa (só a equipe da plataforma). Sem ela, a tabela fica igual à de antes. */
+  mostrarLocadora?: boolean;
+  /** Opções do filtro de locadora (cidade, UF e desativada da coluna). `undefined` enquanto carregam ou com erro. */
+  opcoesLocadora?: readonly OpcaoLocadoraConsulta[];
 }
 
 /**
@@ -70,17 +85,26 @@ export function TabelaListagemVeiculos({
   aoFalharFotoCapa,
   acoesStatus,
   podeEditar = false,
+  mostrarLocadora = false,
+  opcoesLocadora,
 }: TabelaListagemVeiculosProps) {
   /** Um menu aberto por vez: guarda o id da linha. Se a linha sumir da página, o menu fecha sozinho. */
   const [idMenuAberto, setIdMenuAberto] = useState<number | null>(null);
   const menuAbertoValido = itens.some((veiculo) => veiculo.idVeiculo === idMenuAberto) ? idMenuAberto : null;
+  const colunas = mostrarLocadora
+    ? inserirColunaDepoisDaPlaca(COLUNAS, {
+        chave: CHAVE_COLUNA_LOCADORA_FROTA,
+        titulo: MENSAGEM_CONSULTA_ROTULO_LOCADORA,
+        direita: false,
+      })
+    : COLUNAS;
   return (
     <div className="w-full overflow-x-auto">
       <table className="w-full border-collapse text-corpo-denso" aria-busy={carregando || undefined}>
         <caption className="sr-only">{MENSAGEM_FROTA_TABELA_LEGENDA}</caption>
         <thead className="bg-steel-fundo">
           <tr>
-            {COLUNAS.map((coluna) => (
+            {colunas.map((coluna) => (
               <th
                 key={coluna.chave}
                 scope="col"
@@ -97,7 +121,7 @@ export function TabelaListagemVeiculos({
           {carregando &&
             Array.from({ length: LINHAS_ESQUELETO }, (_, indice) => (
               <tr key={`esqueleto-${indice}`}>
-                {COLUNAS.map((coluna) => (
+                {colunas.map((coluna) => (
                   <td key={coluna.chave} className="px-4 py-3.5">
                     <Esqueleto className="h-4 w-full" />
                   </td>
@@ -107,7 +131,7 @@ export function TabelaListagemVeiculos({
 
           {!carregando && itens.length === 0 && (
             <tr>
-              <td colSpan={COLUNAS.length}>{vazio}</td>
+              <td colSpan={colunas.length}>{vazio}</td>
             </tr>
           )}
 
@@ -121,6 +145,8 @@ export function TabelaListagemVeiculos({
                 podeEditar={podeEditar}
                 menuAberto={menuAbertoValido === veiculo.idVeiculo}
                 aoAbrirMenu={setIdMenuAberto}
+                mostrarLocadora={mostrarLocadora}
+                opcoesLocadora={opcoesLocadora}
               />
             ))}
         </tbody>
@@ -139,6 +165,9 @@ interface LinhaListagemVeiculoProps {
   menuAberto: boolean;
   /** Abre o menu desta linha (id) ou fecha qualquer um (null). */
   aoAbrirMenu: (idVeiculo: number | null) => void;
+  /** Mostra a célula "Locadora" depois da placa (só a equipe da plataforma). */
+  mostrarLocadora: boolean;
+  opcoesLocadora: readonly OpcaoLocadoraConsulta[] | undefined;
 }
 
 function LinhaListagemVeiculo({
@@ -148,6 +177,8 @@ function LinhaListagemVeiculo({
   podeEditar,
   menuAberto,
   aoAbrirMenu,
+  mostrarLocadora,
+  opcoesLocadora,
 }: LinhaListagemVeiculoProps) {
   const nome = `${veiculo.marca} ${veiculo.modelo}`;
   const classesLink =
@@ -157,6 +188,13 @@ function LinhaListagemVeiculo({
       <td className="px-4 py-3.5 align-middle">
         <PlacaMercosul placa={veiculo.placa} />
       </td>
+
+      {mostrarLocadora && (
+        <CelulaLocadoraFrota
+          crua={{ idLocadora: veiculo.idLocadora, nomeLocadora: veiculo.locadoraNomeFantasia }}
+          opcoes={opcoesLocadora}
+        />
+      )}
 
       <td className="px-4 py-3.5 align-middle">
         <div className="flex items-center gap-2">

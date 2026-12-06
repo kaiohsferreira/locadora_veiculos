@@ -1,3 +1,4 @@
+using AutoVia.Api.Filters;
 using AutoVia.Communication.CustomExceptions;
 using AutoVia.Communication.ViewObjects.Frota;
 using AutoVia.Helpers;
@@ -22,6 +23,7 @@ namespace AutoVia.Api.Controllers
         /// GetById - Consulta um veiculo ativo pelo id, com o nome da categoria. Desativado conta como inexistente (404).
         /// </summary>
         [HttpGet("{id:int}")]
+        [ConsultaDaPlataforma]
         [ProducesResponseType(typeof(ReturnVeiculoVO), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]

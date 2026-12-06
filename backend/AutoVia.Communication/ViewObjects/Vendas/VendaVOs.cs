@@ -2,6 +2,7 @@ using AutoVia.Communication.Enums;
 using AutoVia.Communication.ViewObjects.Frota;
 using AutoVia.Communication.ViewObjects.Utils;
 using System;
+using System.Text.Json.Serialization;
 
 namespace AutoVia.Communication.ViewObjects.Vendas
 {
@@ -26,9 +27,12 @@ namespace AutoVia.Communication.ViewObjects.Vendas
     }
 
     /// <summary>Filtros da listagem de negociações (GET /api/vendas/negociacoes): paginação e etapa opcional.</summary>
-    public class FiltroNegociacaoVO : FiltroPaginacaoVO
+    public class FiltroNegociacaoVO : FiltroPaginacaoVO, IFiltroPorLocadora
     {
         public EtapaNegociacaoVenda? Etapa { get; set; }
+
+        /// <summary>Locadora escolhida na visão da plataforma (equipe AutoVia). Ausente = todas; quem não é da equipe recebe 403.</summary>
+        public int? IdLocadora { get; set; }
     }
 
     /// <summary>Venda efetivada (retorno do POST, do GET e do PATCH de /api/vendas).</summary>
@@ -67,6 +71,14 @@ namespace AutoVia.Communication.ViewObjects.Vendas
 
         /// <summary>PENDENTE, EM_TRANSFERENCIA ou CONCLUIDA.</summary>
         public string StatusDocumentacao { get; set; } = string.Empty;
+
+        /// <summary>Locadora do veiculo; so no modo consulta da equipe da plataforma (fora dele, nao sai).</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? IdLocadora { get; set; }
+
+        /// <summary>Nome fantasia da locadora do veiculo; so no modo consulta da equipe da plataforma (fora dele, nao sai).</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? NomeLocadora { get; set; }
     }
 
     /// <summary>
@@ -135,6 +147,14 @@ namespace AutoVia.Communication.ViewObjects.Vendas
 
         /// <summary>Mensagem para o usuario quando a capa de um item com foto cadastrada nao pode ser montada agora; nula nos demais.</summary>
         public string? ErroFotoCapa { get; set; }
+
+        /// <summary>Locadora do veiculo; so no modo consulta da equipe da plataforma (fora dele, nao sai).</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? IdLocadora { get; set; }
+
+        /// <summary>Nome fantasia da locadora do veiculo; so no modo consulta da equipe da plataforma (fora dele, nao sai).</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? NomeLocadora { get; set; }
     }
 
     /// <summary>Totais dos cartões da gestão de vendas (GET /api/vendas/negociacoes/resumo).</summary>

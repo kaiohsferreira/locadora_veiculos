@@ -1,5 +1,9 @@
+import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
+import { AutenticacaoContexto, type AutenticacaoContextoValor } from '@/routes/autenticacao/AutenticacaoContexto';
 import { ErroApi } from '@/types/api';
 import type { RespostaIndicadoresFinanceiros, RespostaTitulosFinanceiros, TituloFinanceiro } from '@/types/painelFinanceiro';
 import {
@@ -9,12 +13,42 @@ import {
 import { termosCortadosPresentesPainel } from '@/features/financeiro/painel/termosCortadosPainel';
 import PainelFinanceiroPagina from './PainelFinanceiroPagina';
 
+// O cliente HTTP usa `window` ao ser importado (o filtro da equipe o carrega): no ambiente de teste ele vira a API de mentira.
+vi.mock('@/api/client', async () => ({ api: (await import('@/test/apiDeMentira')).apiDeMentira }));
+
 // Nenhum teste chama a API: as consultas viram dublês.
 vi.mock('@/features/financeiro/hooks/usePainelFinanceiro', () => ({
   useIndicadoresFinanceiros: vi.fn(),
   useTitulosFinanceiros: vi.fn(),
   useBaixarPagamento: vi.fn(),
 }));
+
+/**
+ * A página usa o filtro da equipe da plataforma, que lê a sessão, a URL e o cache de consultas: a montagem leva esses
+ * contextos (sessão de FINANCEIRO, que não é da equipe). Nenhuma chamada sai daqui.
+ */
+function envolver(tela: ReactElement): ReactElement {
+  const usuario = { nome: 'Teste', perfil: 'funcionario' as const, cargo: 'FINANCEIRO' as const, empresaOperadora: false };
+  const autenticacao: AutenticacaoContextoValor = {
+    usuario,
+    autenticado: true,
+    autenticacaoIgnorada: false,
+    entrar: () => undefined,
+    sair: () => undefined,
+    possuiPerfil: (perfis) => perfis.includes(usuario.perfil),
+  };
+  return (
+    <QueryClientProvider client={new QueryClient()}>
+      <AutenticacaoContexto.Provider value={autenticacao}>
+        <MemoryRouter>{tela}</MemoryRouter>
+      </AutenticacaoContexto.Provider>
+    </QueryClientProvider>
+  );
+}
+
+function renderizarPagina(): string {
+  return renderToStaticMarkup(envolver(<PainelFinanceiroPagina />));
+}
 
 type ConsultaIndicadores = ReturnType<typeof useIndicadoresFinanceiros>;
 type ConsultaTitulos = ReturnType<typeof useTitulosFinanceiros>;
@@ -105,7 +139,7 @@ describe('PainelFinanceiroPagina: com dados', () => {
   });
 
   it('mostra cabeçalho, período, cartões, abas com contadores e a linha da tabela', () => {
-    const marcado = renderToStaticMarkup(<PainelFinanceiroPagina />);
+    const marcado = renderizarPagina();
 
     expect(marcado).toContain('Dashboard &amp; Contas a Receber');
     expect(marcado).toContain('Período: 01/11/2026 a 30/11/2026');
@@ -117,14 +151,14 @@ describe('PainelFinanceiroPagina: com dados', () => {
   });
 
   it('nunca mostra caução (a linha de caução vem da API e é descartada)', () => {
-    const marcado = renderToStaticMarkup(<PainelFinanceiroPagina />);
+    const marcado = renderizarPagina();
 
     expect(marcado).not.toContain('R$ 7.777,77');
     expect(marcado).not.toContain('Caução Teste');
   });
 
   it('não mostra nenhum dos termos cortados do desenho 09', () => {
-    const marcado = renderToStaticMarkup(<PainelFinanceiroPagina />);
+    const marcado = renderizarPagina();
 
     expect(termosCortadosPresentesPainel(marcado)).toEqual([]);
   });
@@ -135,7 +169,7 @@ describe('PainelFinanceiroPagina: estados', () => {
     vi.mocked(useIndicadoresFinanceiros).mockReturnValue(consultaIndicadores({ isPending: true }));
     vi.mocked(useTitulosFinanceiros).mockReturnValue(consultaTitulos({ isPending: true }));
 
-    const marcado = renderToStaticMarkup(<PainelFinanceiroPagina />);
+    const marcado = renderizarPagina();
 
     expect(marcado).toContain('Carregando...');
     expect(marcado).toContain('animate-pulse');
@@ -151,7 +185,7 @@ describe('PainelFinanceiroPagina: estados', () => {
       }),
     );
 
-    const marcado = renderToStaticMarkup(<PainelFinanceiroPagina />);
+    const marcado = renderizarPagina();
 
     expect(marcado).toContain('Ocorreu um erro inesperado no servidor. Tente novamente em instantes.');
     expect(marcado).toContain('Tentar novamente');
@@ -164,7 +198,7 @@ describe('PainelFinanceiroPagina: estados', () => {
     );
     vi.mocked(useTitulosFinanceiros).mockReturnValue(consultaTitulos({ data: TITULOS }));
 
-    const marcado = renderToStaticMarkup(<PainelFinanceiroPagina />);
+    const marcado = renderizarPagina();
 
     expect(marcado).toContain('Falha de conexão.');
     expect(marcado).not.toContain('Recebido no Mês');
@@ -179,7 +213,7 @@ describe('PainelFinanceiroPagina: estados', () => {
       }),
     );
 
-    const marcado = renderToStaticMarkup(<PainelFinanceiroPagina />);
+    const marcado = renderizarPagina();
 
     expect(marcado).toContain('Nenhum título neste filtro.');
     expect(marcado).not.toContain('Nenhum registro encontrado.');

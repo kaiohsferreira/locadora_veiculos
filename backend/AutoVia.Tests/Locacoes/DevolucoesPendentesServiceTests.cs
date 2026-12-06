@@ -82,7 +82,7 @@ namespace AutoVia.Tests.Locacoes
 
         private static DevolucoesPendentesService CriarServico(ILocacaoRepository repositorio, FakeLogService log)
         {
-            return new DevolucoesPendentesService(repositorio, new FakeRelogio(AgoraDeTeste), CriarMapper(), log);
+            return new DevolucoesPendentesService(repositorio, new FakeRelogio(AgoraDeTeste), CriarMapper(), log, ContextoEmpresaDeTeste.Criar());
         }
 
         [Fact]

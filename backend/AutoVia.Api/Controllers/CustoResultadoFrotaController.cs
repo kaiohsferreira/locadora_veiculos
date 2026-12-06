@@ -1,3 +1,4 @@
+using AutoVia.Api.Filters;
 using AutoVia.Communication.CustomExceptions;
 using AutoVia.Communication.ViewObjects.CustoResultadoFrota;
 using AutoVia.Communication.ViewObjects.PainelFinanceiro;
@@ -37,10 +38,12 @@ namespace AutoVia.Api.Controllers
         /// campos derivados vem nulos para quem nao ve valores.
         /// </summary>
         [HttpGet]
+        [ConsultaDaPlataforma]
         [ProducesResponseType(typeof(ReturnCustoResultadoFrotaVO), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
         public async Task<IActionResult> GetCustoResultado([FromQuery] FiltroPainelFinanceiroVO filtro)
         {
             try

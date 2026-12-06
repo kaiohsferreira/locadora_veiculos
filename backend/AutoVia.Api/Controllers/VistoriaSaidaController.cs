@@ -1,3 +1,4 @@
+using AutoVia.Api.Filters;
 using AutoVia.Communication.CustomExceptions;
 using AutoVia.Communication.ViewObjects.Vistorias;
 using AutoVia.Core.ServicesInterface;
@@ -26,6 +27,7 @@ public class VistoriaSaidaController : ControllerBase
 
     /// <summary>Prepara a devolucao com a locacao, entrada e comparacao de saida, quando existente.</summary>
     [HttpGet("devolucao")]
+    [ConsultaDaPlataforma]
     [ProducesResponseType(typeof(ContextoDevolucaoVO), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
@@ -48,6 +50,7 @@ public class VistoriaSaidaController : ControllerBase
 
     /// <summary>Consulta a saida e os grupos historicos de avarias da locacao autenticada.</summary>
     [HttpGet("vistorias/saida")]
+    [ConsultaDaPlataforma]
     [ProducesResponseType(typeof(ComparacaoSaidaVO), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]

@@ -22,7 +22,7 @@ namespace AutoVia.Infrastructure.Repositories
     /// Acesso a dados das ordens de manutencao (P8-BE-01, P8-BE-02 e P8-BE-03). Abertura e encerramento rodam em transacao
     /// manual, com a trava do veiculo (a mesma consulta da troca de status: VeiculoRepository.SqlTravaStatusVeiculo) e as
     /// mesmas leituras de reserva e de locacao em aberto. A lista de alertas e uma consulta so, com a base por subconsulta.
-    /// O filtro "Empresa" fica ligado em todas as leituras. Todo catch registra no log e relanca; 404, 409 e 400 sao
+    /// O filtro "Empresa" fica ligado em todas as leituras, exceto na visão da plataforma, que usa ComVisaoDaPlataforma. Todo catch registra no log e relanca; 404, 409 e 400 sao
     /// lancados dentro da transacao e registrados aqui.
     /// </summary>
     public class ManutencaoRepository : IManutencaoRepository
@@ -237,13 +237,35 @@ namespace AutoVia.Infrastructure.Repositories
         {
             try
             {
-                IQueryable<VeiculoRevisaoRegistro> consulta = ConsultaAlertasRevisao()
+                IQueryable<Veiculo> alertas = ConsultaAlertasRevisao()
                     .OrderBy(x => (x.Manutencoes
                         .Where(m => m.Tipo == TipoManutencao.PREVENTIVA && m.DisabledAt == null)
                         .Select(m => (int?)m.KmRegistrado)
                         .Max() ?? 0) + ConstantsValues.IntervaloRevisaoKm - x.KmAtual)
                     .ThenBy(x => x.IdVeiculo)
-                    .Take(ConstantsValues.TetoAlertasRevisao)
+                    .Take(ConstantsValues.TetoAlertasRevisao);
+
+                if (_db.VisaoPlataformaAtiva)
+                {
+                    IQueryable<VeiculoRevisaoRegistro> alertasDaPlataforma = alertas
+                        .Select(x => new VeiculoRevisaoRegistro(
+                            x.IdVeiculo,
+                            x.Placa,
+                            x.Marca,
+                            x.Modelo,
+                            x.Categoria.Nome,
+                            x.KmAtual,
+                            x.Manutencoes
+                                .Where(m => m.Tipo == TipoManutencao.PREVENTIVA && m.DisabledAt == null)
+                                .Select(m => (int?)m.KmRegistrado)
+                                .Max(),
+                            x.Empresa.IdEmpresa,
+                            x.Empresa.NomeFantasia));
+
+                    return alertasDaPlataforma;
+                }
+
+                IQueryable<VeiculoRevisaoRegistro> consulta = alertas
                     .Select(x => new VeiculoRevisaoRegistro(
                         x.IdVeiculo,
                         x.Placa,
@@ -367,7 +389,7 @@ namespace AutoVia.Infrastructure.Repositories
         }
 
         /// <summary>
-        /// Consulta nomeada: veiculos da locadora (filtro "Empresa" ligado) em alerta de revisao. Fora VENDIDO e BAIXADO, nao
+        /// Consulta nomeada: veiculos da locadora (filtro "Empresa" ligado, exceto na visão da plataforma, que usa ComVisaoDaPlataforma) em alerta de revisao. Fora VENDIDO e BAIXADO, nao
         /// desativados, e com km atual maior ou igual a base mais o intervalo menos a margem. A base e o maior km das
         /// preventivas nao desativadas, por subconsulta; sem preventiva, zero. Publica para o teste de SQL por ToQueryString.
         /// </summary>
@@ -383,7 +405,8 @@ namespace AutoVia.Infrastructure.Repositories
                         && x.KmAtual >= (x.Manutencoes
                             .Where(m => m.Tipo == TipoManutencao.PREVENTIVA && m.DisabledAt == null)
                             .Select(m => (int?)m.KmRegistrado)
-                            .Max() ?? 0) + ConstantsValues.IntervaloRevisaoKm - ConstantsValues.MargemRevisaoProximaKm);
+                            .Max() ?? 0) + ConstantsValues.IntervaloRevisaoKm - ConstantsValues.MargemRevisaoProximaKm)
+                    .ComVisaoDaPlataforma(_db, x => x.Empresa, _logService);
 
                 return consulta;
             }
@@ -416,7 +439,7 @@ namespace AutoVia.Infrastructure.Repositories
 
         /// <summary>
         /// Consulta nomeada da pagina da lista: os filtros, a capa do veiculo (primeira foto ativa, por Include do veiculo), a
-        /// ordenacao por data de entrada e id decrescentes, e a pagina. O filtro "Empresa" vale pelo veiculo. Monta so o
+        /// ordenacao por data de entrada e id decrescentes, e a pagina. O filtro "Empresa" vale pelo veiculo, exceto na visão da plataforma, que usa ComVisaoDaPlataforma. Monta so o
         /// IQueryable; quem executa e ListarManutencoesAsync.
         /// </summary>
         public IQueryable<Manutencao> ConsultaManutencoesFiltradas(string? textoBusca, string? placaBusca, int? idOsBusca, TipoManutencao? tipo, bool? aberta, int? idVeiculo, int deslocamento, int quantidade)
@@ -514,6 +537,8 @@ namespace AutoVia.Infrastructure.Repositories
                         || (temCodigoOs && x.IdManutencao == codigoOsBusca));
                 }
 
+                consulta = consulta.ComVisaoDaPlataforma(_db, x => x.Veiculo.Empresa, _logService);
+
                 return consulta;
             }
             catch (Exception ex)
@@ -524,7 +549,7 @@ namespace AutoVia.Infrastructure.Repositories
         }
 
         /// <summary>
-        /// Consulta nomeada: ordens abertas da locadora (sem data de saida e nao desativadas), com o filtro "Empresa" ligado.
+        /// Consulta nomeada: ordens abertas da locadora (sem data de saida e nao desativadas), com o filtro "Empresa" ligado, exceto na visão da plataforma, que usa ComVisaoDaPlataforma.
         /// Publica para o teste de SQL por ToQueryString; quem conta e ContarOrdensAbertasAsync.
         /// </summary>
         public IQueryable<Manutencao> ConsultaOrdensAbertas()
@@ -533,7 +558,8 @@ namespace AutoVia.Infrastructure.Repositories
             {
                 IQueryable<Manutencao> consulta = _db.Manutencoes
                     .AsNoTracking()
-                    .Where(x => x.DisabledAt == null && x.DataSaida == null);
+                    .Where(x => x.DisabledAt == null && x.DataSaida == null)
+                    .ComVisaoDaPlataforma(_db, x => x.Veiculo.Empresa, _logService);
 
                 return consulta;
             }
@@ -546,7 +572,7 @@ namespace AutoVia.Infrastructure.Repositories
 
         /// <summary>
         /// Consulta nomeada: custo das ordens encerradas da locadora com data de saida no periodo (inclusive), so a coluna de
-        /// custo, nao desativadas, com o filtro "Empresa" ligado. Quem soma e SomarCustoEncerradasAsync (custo nulo nao soma).
+        /// custo, nao desativadas, com o filtro "Empresa" ligado, exceto na visão da plataforma, que usa ComVisaoDaPlataforma. Quem soma e SomarCustoEncerradasAsync (custo nulo nao soma).
         /// </summary>
         public IQueryable<decimal?> ConsultaCustoEncerradasNoPeriodo(DateOnly dataInicio, DateOnly dataFim)
         {
@@ -558,6 +584,7 @@ namespace AutoVia.Infrastructure.Repositories
                 IQueryable<decimal?> consulta = _db.Manutencoes
                     .AsNoTracking()
                     .Where(x => x.DisabledAt == null && x.DataSaida != null && x.DataSaida >= inicioFiltro && x.DataSaida <= fimFiltro)
+                    .ComVisaoDaPlataforma(_db, x => x.Veiculo.Empresa, _logService)
                     .Select(x => x.Custo);
 
                 return consulta;
@@ -618,7 +645,7 @@ namespace AutoVia.Infrastructure.Repositories
         }
 
         /// <summary>
-        /// Consulta nomeada: veiculos da locadora (filtro "Empresa" ligado), nao desativados, com os ids pedidos, a locadora e a
+        /// Consulta nomeada: veiculos da locadora (filtro "Empresa" ligado, exceto na visão da plataforma, que usa ComVisaoDaPlataforma), nao desativados, com os ids pedidos, a locadora e a
         /// capa (primeira foto ativa, por Include da colecao de fotos). Publica para o teste de SQL por ToQueryString.
         /// </summary>
         public IQueryable<Veiculo> ConsultaVeiculosDosAlertas(IReadOnlyCollection<int> idsVeiculos)
@@ -628,6 +655,7 @@ namespace AutoVia.Infrastructure.Repositories
                 IQueryable<Veiculo> consulta = _db.Veiculos
                     .AsNoTracking()
                     .Where(x => x.DisabledAt == null && idsVeiculos.Contains(x.IdVeiculo))
+                    .ComVisaoDaPlataforma(_db, x => x.Empresa, _logService)
                     .Include(x => x.Empresa)
                     .Include(x => x.Fotos.Where(foto => foto.DisabledAt == null).OrderBy(foto => foto.Ordem).ThenBy(foto => foto.IdVeiculoFoto).Take(ConstantsValues.QuantidadeFotoCapaPorVeiculo));
 

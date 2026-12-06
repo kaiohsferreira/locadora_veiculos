@@ -4,12 +4,22 @@ import {
   GESTAO_VENDAS_MENU_VEICULO,
   GESTAO_VENDAS_MENU_VEICULO_LEITURA,
 } from '@/lib/mensagensGestaoVendas';
+import type { LocadoraCruaDaLinha } from '@/types/consultaPlataforma';
 import type {
   EtapaNegociacao,
   FiltroNegociacoes,
   FormaPagamentoVenda,
+  Negociacao,
   StatusDocumentacaoVenda,
 } from '@/types/gestaoVendas';
+
+/**
+ * Id e nome da locadora que a linha traz do servidor (só na visão da equipe da plataforma). Fica aqui para a tabela e a
+ * janela de detalhes lerem do mesmo jeito.
+ */
+export function locadoraDaNegociacao(negociacao: Pick<Negociacao, 'idLocadora' | 'nomeLocadora'>): LocadoraCruaDaLinha {
+  return { idLocadora: negociacao.idLocadora, nomeLocadora: negociacao.nomeLocadora };
+}
 
 /** Etapas na ordem do processo (filtro e rótulos). São as quatro do sistema: o indicador da linha tem quatro passos. */
 export const ETAPAS: readonly EtapaNegociacao[] = ['PROPOSTA_ENVIADA', 'DOCUMENTACAO_PENDENTE', 'EM_TRANSFERENCIA', 'CONCLUIDA'];

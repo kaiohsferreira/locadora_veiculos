@@ -164,7 +164,9 @@ namespace AutoVia.Infrastructure.Services
                 Situacao = situacao.ToString(),
                 DataPagamentoStr = titulo.DataPagamento.HasValue ? StaticMethods.FormateDateToPTBR(titulo.DataPagamento.Value) : null,
                 Forma = titulo.Forma,
-                PodeDarBaixa = situacao == StatusPagamento.PENDENTE || situacao == StatusPagamento.ATRASADO
+                PodeDarBaixa = situacao == StatusPagamento.PENDENTE || situacao == StatusPagamento.ATRASADO,
+                IdLocadora = titulo.IdLocadora,
+                NomeLocadora = titulo.NomeLocadora
             };
         }
 

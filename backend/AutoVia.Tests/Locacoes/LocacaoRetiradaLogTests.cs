@@ -53,7 +53,7 @@ namespace AutoVia.Tests.Locacoes
             IMapper mapper = configuracao.CreateMapper();
             FakeRelogio relogio = new FakeRelogio(AgoraDoRelogio);
 
-            CaucaoRetiradaService semCaucao = new CaucaoRetiradaService(new FakeCaucaoGateway(), repositorio, new CaucaoRetiradaOptions(0m), log);
+            CaucaoRetiradaService semCaucao = new CaucaoRetiradaService(new FakeCaucaoGateway(), repositorio, new CaucaoRetiradaOptions(0m), log, ContextoEmpresaDeTeste.Criar());
 
             return new LocacaoService(repositorio, relogio, mapper, log, ContextoEmpresaDeTeste.Criar(), new FotoCapaVeiculoService(new FakeArmazenamentoGateway(), log), new FakeClienteDocumentoRepository(), semCaucao);
         }

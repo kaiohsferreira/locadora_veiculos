@@ -30,9 +30,10 @@ function normalizarSinistros(corpo: unknown, filtro: FiltroSinistros): RespostaS
 
 /** Lista paginada dos sinistros da locadora, do mais recente para o mais antigo (200). */
 export async function listarSinistros(filtro: FiltroSinistros): Promise<RespostaSinistros> {
-  const resposta = await api.get<RespostaSinistros>(CAMINHO_SINISTROS, {
-    params: { pagina: filtro.pagina, tamanhoPagina: filtro.tamanhoPagina },
-  });
+  // A locadora só vai na query quando a equipe da plataforma escolheu uma (nunca `idLocadora` vazio).
+  const parametros: Record<string, number> = { pagina: filtro.pagina, tamanhoPagina: filtro.tamanhoPagina };
+  if (typeof filtro.idLocadora === 'number') parametros.idLocadora = filtro.idLocadora;
+  const resposta = await api.get<RespostaSinistros>(CAMINHO_SINISTROS, { params: parametros });
   return normalizarSinistros(resposta.data, filtro);
 }
 

@@ -58,5 +58,9 @@ export function converterRespostaLogin(resposta: RespostaLogin): UsuarioSessao {
   if (resposta.empresaOperadora !== undefined && resposta.empresaOperadora !== null) {
     usuario.empresaOperadora = resposta.empresaOperadora;
   }
+  // Equipe de suporte: null ou ausente não entra na sessão, e o front trata a falta como falso.
+  if (resposta.equipeSuporteAutovia !== undefined && resposta.equipeSuporteAutovia !== null) {
+    usuario.equipeSuporteAutovia = resposta.equipeSuporteAutovia;
+  }
   return usuario;
 }

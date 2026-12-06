@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Campo, Icone } from '@/components/ui';
 import { formatarNumero } from '@/lib/formatters';
 import {
@@ -26,13 +27,22 @@ export interface FiltrosOrdensResultadoProps {
   aoMudarTipo: (tipo: TipoManutencao | '') => void;
   /** Números dos filtros (com a busca aplicada). Nulo enquanto carrega ou quando a contagem falhou: o filtro sem número. */
   contagens: ContagemOrdensPorTipo;
+  /** Filtro "Locadora" da equipe da plataforma. Ausente para as locadoras: a barra fica como antes. */
+  filtroLocadora?: ReactNode;
 }
 
 /**
  * Busca e chips de tipo da tabela de ordens (desenho 10): busca por placa, OS ou modelo; chips Todas, Preventivas e
  * Corretivas, cada um com o número de ordens entre parênteses. Sem os chips de Sinistros e Garantia, que não existem no sistema.
  */
-export function FiltrosOrdensResultado({ busca, aoMudarBusca, tipo, aoMudarTipo, contagens }: FiltrosOrdensResultadoProps) {
+export function FiltrosOrdensResultado({
+  busca,
+  aoMudarBusca,
+  tipo,
+  aoMudarTipo,
+  contagens,
+  filtroLocadora,
+}: FiltrosOrdensResultadoProps) {
   const opcoes: readonly OpcaoTipo[] = [
     { valor: '', rotulo: MENSAGEM_MANUTENCAO_TIPO_TODAS, total: contagens.todas },
     { valor: 'PREVENTIVA', rotulo: MENSAGEM_CUSTO_TIPO_PREVENTIVAS, total: contagens.preventivas },
@@ -55,6 +65,8 @@ export function FiltrosOrdensResultado({ busca, aoMudarBusca, tipo, aoMudarTipo,
           onChange={(evento) => aoMudarBusca(evento.target.value)}
         />
       </div>
+
+      {filtroLocadora !== undefined && <div className="w-full md:w-52">{filtroLocadora}</div>}
 
       <fieldset aria-label={MENSAGEM_CUSTO_TIPO_GRUPO} className="flex flex-wrap items-center gap-1">
         {opcoes.map((opcao) => {

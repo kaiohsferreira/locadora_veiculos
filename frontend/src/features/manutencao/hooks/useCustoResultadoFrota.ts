@@ -11,9 +11,10 @@ import { chaveCustoResultadoFrota } from '@/features/manutencao/hooks/chavesCust
  */
 export function useCustoResultadoFrota(
   periodo?: PeriodoCustoResultado,
+  idLocadora?: number | null,
 ): UseQueryResult<ReturnCustoResultadoFrotaVO, ErroApi | Error> {
   return useQuery<ReturnCustoResultadoFrotaVO, ErroApi | Error>({
-    queryKey: chaveCustoResultadoFrota(periodo),
-    queryFn: () => buscarCustoResultadoFrota(periodo),
+    queryKey: chaveCustoResultadoFrota(periodo, idLocadora),
+    queryFn: () => buscarCustoResultadoFrota(periodo, idLocadora ?? undefined),
   });
 }

@@ -1,8 +1,11 @@
 using AutoVia.Core.Entities.PgSql;
+using AutoVia.Core.ServicesInterface;
 using AutoVia.Helpers;
 using Microsoft.EntityFrameworkCore;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Linq.Expressions;
 
 namespace AutoVia.Infrastructure.Persistence
 {
@@ -156,6 +159,90 @@ namespace AutoVia.Infrastructure.Persistence
         public static IQueryable<Veiculo> ApenasEmpresasAtivas(this IQueryable<Veiculo> consulta)
         {
             return consulta.Where(x => x.Empresa.Ativo && x.Empresa.DisabledAt == null);
+        }
+
+        /// <summary>
+        /// Visao da plataforma (consulta da equipe AutoVia em todas as locadoras). Com o modo desligado, devolve a consulta sem
+        /// mudanca (mesmo SQL de hoje). Com o modo ligado, tira o filtro "Empresa" e acrescenta: a empresa do registro nao e a
+        /// operadora, nao tem DisabledAt e, quando ha filtro, e a locadora escolhida. A locadora com Ativo falso ENTRA. A condicao
+        /// e composta trocando o parametro (sem Expression.Invoke). O caminho de Pagamento e condicional (Locacao ou Venda) e e
+        /// montado por ramo (MontarCondicaoDaEmpresa): o EF Core nao traduz acesso a membro sobre expressao condicional. A flag e lida a
+        /// cada chamada. O corpo inteiro (inclusive o caminho desligado) fica dentro de try: uma falha ao montar a consulta
+        /// registra o log com ErroMontarConsultaVisaoPlataforma e relanca a excecao para quem chama.
+        /// </summary>
+        public static IQueryable<T> ComVisaoDaPlataforma<T>(this IQueryable<T> consulta, AutoViaDbContext db, Expression<Func<T, Empresa?>> empresaDe, ILogService logService)
+            where T : class
+        {
+            try
+            {
+                if (!db.VisaoPlataformaAtiva)
+                {
+                    return consulta;
+                }
+
+                Expression<Func<Empresa, bool>> condicaoDaEmpresa;
+                int? idLocadora = db.IdLocadoraVisaoPlataforma;
+
+                if (idLocadora.HasValue)
+                {
+                    int locadoraEscolhida = idLocadora.Value;
+                    condicaoDaEmpresa = empresa => !empresa.Operadora && empresa.DisabledAt == null && empresa.IdEmpresa == locadoraEscolhida;
+                }
+                else
+                {
+                    condicaoDaEmpresa = empresa => !empresa.Operadora && empresa.DisabledAt == null;
+                }
+
+                Expression comEmpresa = MontarCondicaoDaEmpresa(empresaDe.Body, condicaoDaEmpresa);
+                Expression<Func<T, bool>> predicado = Expression.Lambda<Func<T, bool>>(comEmpresa, empresaDe.Parameters[0]);
+
+                return consulta.SemEscopoEmpresa().Where(predicado);
+            }
+            catch (Exception ex)
+            {
+                logService.Write(ex, ConstantsMessage.ErroMontarConsultaVisaoPlataforma, typeof(EscopoEmpresa).ToString());
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Monta a condicao da empresa sobre a expressao que alcanca a empresa do registro. Quando essa expressao e condicional
+        /// (caminho de Pagamento: Locacao ou Venda), a condicao e montada por ramo: (teste E condicao do ramo verdadeiro) OU
+        /// (NAO teste E condicao do ramo falso). Assim nao ha acesso a membro sobre expressao condicional, que o EF Core nao
+        /// traduz. Nos demais casos, e a checagem de nulo mais a condicao com o parametro trocado. Metodo privado, sem chamada
+        /// ao helper.
+        /// </summary>
+        private static Expression MontarCondicaoDaEmpresa(Expression empresaDoRegistro, Expression<Func<Empresa, bool>> condicaoDaEmpresa)
+        {
+            if (empresaDoRegistro is ConditionalExpression ramos)
+            {
+                Expression ramoVerdadeiro = Expression.AndAlso(ramos.Test, MontarCondicaoDaEmpresa(ramos.IfTrue, condicaoDaEmpresa));
+                Expression ramoFalso = Expression.AndAlso(Expression.Not(ramos.Test), MontarCondicaoDaEmpresa(ramos.IfFalse, condicaoDaEmpresa));
+
+                return Expression.OrElse(ramoVerdadeiro, ramoFalso);
+            }
+
+            Expression condicaoTrocada = new TrocaParametroVisitor(condicaoDaEmpresa.Parameters[0], empresaDoRegistro).Visit(condicaoDaEmpresa.Body);
+
+            return Expression.AndAlso(Expression.NotEqual(empresaDoRegistro, Expression.Constant(null, typeof(Empresa))), condicaoTrocada);
+        }
+
+        /// <summary>Troca um parametro de expressao por outra expressao. Serve para compor a condicao da empresa sobre o caminho do registro.</summary>
+        private sealed class TrocaParametroVisitor : ExpressionVisitor
+        {
+            private readonly ParameterExpression _antigo;
+            private readonly Expression _novo;
+
+            public TrocaParametroVisitor(ParameterExpression antigo, Expression novo)
+            {
+                _antigo = antigo;
+                _novo = novo;
+            }
+
+            protected override Expression VisitParameter(ParameterExpression node)
+            {
+                return node == _antigo ? _novo : base.VisitParameter(node);
+            }
         }
     }
 }

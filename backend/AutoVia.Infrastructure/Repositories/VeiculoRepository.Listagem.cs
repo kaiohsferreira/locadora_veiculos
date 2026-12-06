@@ -1,6 +1,7 @@
 using AutoVia.Communication.Enums;
 using AutoVia.Core.Entities.PgSql;
 using AutoVia.Helpers;
+using AutoVia.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -92,7 +93,8 @@ namespace AutoVia.Infrastructure.Repositories
             {
                 IQueryable<Veiculo> consulta = _db.Veiculos
                     .AsNoTracking()
-                    .Where(x => x.DisabledAt == null);
+                    .Where(x => x.DisabledAt == null)
+                    .ComVisaoDaPlataforma(_db, x => x.Empresa, _logService);
 
                 if (idCategoria.HasValue)
                 {

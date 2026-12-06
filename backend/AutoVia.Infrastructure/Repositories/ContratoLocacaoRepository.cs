@@ -24,18 +24,55 @@ namespace AutoVia.Infrastructure.Repositories
             _logService = logService;
         }
 
-        public async Task<Locacao?> FindLocacaoParaContratoAsync(int idLocacao)
+        /// <summary>
+        /// Locacao do contrato, com cliente, veiculo e locadora do veiculo. Na visao da plataforma, a locadora e a do veiculo
+        /// (helper); fora dela, o SQL de hoje. So monta a consulta.
+        /// </summary>
+        public IQueryable<Locacao> ConsultaLocacaoParaContrato(int idLocacao)
         {
             try
             {
-                Locacao? locacao = await _db.Locacoes.AsNoTracking()
+                return _db.Locacoes.AsNoTracking()
                     .Include(x => x.Cliente)
                     .Include(x => x.Veiculo)
                         .ThenInclude(x => x.Empresa)
                     .Where(x => x.IdLocacao == idLocacao && x.DisabledAt == null)
-                    .FirstOrDefaultAsync();
+                    .ComVisaoDaPlataforma(_db, x => x.Veiculo.Empresa, _logService);
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroRepositorioContratoLocacao, GetType().ToString());
+                throw;
+            }
+        }
+
+        public async Task<Locacao?> FindLocacaoParaContratoAsync(int idLocacao)
+        {
+            try
+            {
+                Locacao? locacao = await ConsultaLocacaoParaContrato(idLocacao).FirstOrDefaultAsync();
 
                 return locacao;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroRepositorioContratoLocacao, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Contrato ativo da locacao, com o funcionario que coletou. Na visao da plataforma, a locadora e a do veiculo (helper);
+        /// fora dela, o SQL de hoje. So monta a consulta.
+        /// </summary>
+        public IQueryable<ContratoLocacao> ConsultaContratoAtivoDaLocacao(int idLocacao)
+        {
+            try
+            {
+                return _db.ContratosLocacao.AsNoTracking()
+                    .Include(x => x.Funcionario)
+                    .Where(x => x.IdLocacao == idLocacao && x.DisabledAt == null)
+                    .ComVisaoDaPlataforma(_db, x => x.Locacao.Veiculo.Empresa, _logService);
             }
             catch (Exception ex)
             {
@@ -48,10 +85,7 @@ namespace AutoVia.Infrastructure.Repositories
         {
             try
             {
-                ContratoLocacao? contrato = await _db.ContratosLocacao.AsNoTracking()
-                    .Include(x => x.Funcionario)
-                    .Where(x => x.IdLocacao == idLocacao && x.DisabledAt == null)
-                    .FirstOrDefaultAsync();
+                ContratoLocacao? contrato = await ConsultaContratoAtivoDaLocacao(idLocacao).FirstOrDefaultAsync();
 
                 return contrato;
             }

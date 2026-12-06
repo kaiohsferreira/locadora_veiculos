@@ -15,6 +15,9 @@ export const MENSAGEM_VERIFICACAO_MIGALHA_LEGENDA = 'Caminho da página';
 /** Novo: subtítulo com a regra do RF-10 (no desenho não há subtítulo). */
 export const MENSAGEM_VERIFICACAO_DESCRICAO =
   'Cadastros que pediram acesso à sua locadora. Só cadastro aprovado permite reservar.';
+/** Versão da equipe da plataforma (visão só consulta), aprovada pelo Kaio em 05/12/2026. */
+export const MENSAGEM_VERIFICACAO_DESCRICAO_EQUIPE =
+  'Cadastros que pediram acesso às locadoras. Só cadastro aprovado permite reservar.';
 /** Desenho: "Sincronizar Fila (Auto)". Sem o "(Auto)": a fila não atualiza sozinha. */
 export const MENSAGEM_VERIFICACAO_BOTAO_SINCRONIZAR = 'Sincronizar Fila';
 
@@ -54,6 +57,8 @@ export const MENSAGEM_VERIFICACAO_RODAPE_ITENS = 'cadastros';
 
 export const MENSAGEM_VERIFICACAO_VAZIA_TITULO = 'Nenhum cadastro na fila.';
 export const MENSAGEM_VERIFICACAO_VAZIA_DESCRICAO = 'Os pedidos de cadastro da sua locadora aparecem aqui.';
+/** Versão da equipe da plataforma (visão só consulta), aprovada pelo Kaio em 05/12/2026. */
+export const MENSAGEM_VERIFICACAO_VAZIA_DESCRICAO_EQUIPE = 'Os pedidos de cadastro das locadoras aparecem aqui.';
 export const MENSAGEM_VERIFICACAO_VAZIA_FILTRO_TITULO = 'Nenhum cadastro encontrado.';
 export const MENSAGEM_VERIFICACAO_VAZIA_FILTRO_DESCRICAO = 'Ajuste a busca ou o status e tente de novo.';
 export const MENSAGEM_VERIFICACAO_LIMPAR_FILTROS = 'Limpar filtros';
@@ -84,6 +89,8 @@ export const MENSAGEM_VERIFICACAO_ENDERECO_VAZIO = 'Endereço não informado.';
 
 /** Novo: bloco do pedido na sua locadora. */
 export const MENSAGEM_VERIFICACAO_SECAO_PEDIDO = 'Pedido na sua locadora';
+/** Versão da equipe da plataforma (visão só consulta), aprovada pelo Kaio em 05/12/2026. */
+export const MENSAGEM_VERIFICACAO_SECAO_PEDIDO_EQUIPE = 'Pedido na locadora';
 export function mensagemVerificacaoPedidoEm(data: string): string {
   return `Pedido em ${data}`;
 }

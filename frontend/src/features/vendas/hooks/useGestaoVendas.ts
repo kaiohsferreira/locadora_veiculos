@@ -26,30 +26,41 @@ export function chaveFamiliaGestaoVendas(): QueryKey {
   return [CHAVE_VENDAS, 'gestao'];
 }
 
+/**
+ * Parte da chave com a locadora. Fora da equipe da plataforma (`undefined`), nada entra e a chave é a de sempre. Na
+ * equipe, entra o id da locadora ou nulo para "Todas", para as visões não dividirem o cache.
+ */
+function parteLocadoraDaChave(idLocadora: number | null | undefined): readonly unknown[] {
+  return idLocadora === undefined ? [] : [idLocadora];
+}
+
 /** Página de negociações com os filtros. */
-export function chaveNegociacoes(filtro: FiltroNegociacoes): QueryKey {
-  return [CHAVE_VENDAS, 'gestao', 'negociacoes', filtro];
+export function chaveNegociacoes(filtro: FiltroNegociacoes, idLocadora?: number | null): QueryKey {
+  return [CHAVE_VENDAS, 'gestao', 'negociacoes', filtro, ...parteLocadoraDaChave(idLocadora)];
 }
 
 /** Totais dos cartões. */
-export function chaveResumoNegociacoes(): QueryKey {
-  return [CHAVE_VENDAS, 'gestao', 'resumo'];
+export function chaveResumoNegociacoes(idLocadora?: number | null): QueryKey {
+  return [CHAVE_VENDAS, 'gestao', 'resumo', ...parteLocadoraDaChave(idLocadora)];
 }
 
-/** Página de negociações. A página anterior continua na tela até a nova chegar. */
-export function useNegociacoes(filtro: FiltroNegociacoes): UseQueryResult<RespostaNegociacoes, ErroApi | Error> {
+/**
+ * Página de negociações. A página anterior continua na tela até a nova chegar. `idLocadora` só é passado pela equipe da
+ * plataforma (nulo = "Todas"); fora dela, fica `undefined` e a chamada é a de sempre.
+ */
+export function useNegociacoes(filtro: FiltroNegociacoes, idLocadora?: number | null): UseQueryResult<RespostaNegociacoes, ErroApi | Error> {
   return useQuery<RespostaNegociacoes, ErroApi | Error>({
-    queryKey: chaveNegociacoes(filtro),
-    queryFn: () => listarNegociacoes(filtro),
+    queryKey: chaveNegociacoes(filtro, idLocadora),
+    queryFn: () => listarNegociacoes(filtro, idLocadora ?? undefined),
     placeholderData: keepPreviousData,
   });
 }
 
-/** Totais dos cartões da gestão de vendas. */
-export function useResumoNegociacoes(): UseQueryResult<ResumoNegociacoes, ErroApi | Error> {
+/** Totais dos cartões da gestão de vendas. Mesma regra de `useNegociacoes` para a locadora. */
+export function useResumoNegociacoes(idLocadora?: number | null): UseQueryResult<ResumoNegociacoes, ErroApi | Error> {
   return useQuery<ResumoNegociacoes, ErroApi | Error>({
-    queryKey: chaveResumoNegociacoes(),
-    queryFn: buscarResumoNegociacoes,
+    queryKey: chaveResumoNegociacoes(idLocadora),
+    queryFn: () => buscarResumoNegociacoes(idLocadora ?? undefined),
   });
 }
 

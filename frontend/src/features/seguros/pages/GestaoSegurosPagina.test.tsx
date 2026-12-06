@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { AvisoProvider } from '@/components/ui';
 import { useApolices, useTotalApolices } from '@/features/seguros/hooks/useApolices';
@@ -112,13 +113,15 @@ function renderizar(lista: ConsultaApolices, rota = '/back-office/seguros', carg
     consulta({ data: pagina([], apenasAVencer ? 4 : 37) }),
   );
   return renderToStaticMarkup(
-    <AutenticacaoContexto.Provider value={contextoCom(cargo)}>
-      <MemoryRouter initialEntries={[rota]}>
-        <AvisoProvider>
-          <GestaoSegurosPagina />
-        </AvisoProvider>
-      </MemoryRouter>
-    </AutenticacaoContexto.Provider>,
+    <QueryClientProvider client={new QueryClient()}>
+      <AutenticacaoContexto.Provider value={contextoCom(cargo)}>
+        <MemoryRouter initialEntries={[rota]}>
+          <AvisoProvider>
+            <GestaoSegurosPagina />
+          </AvisoProvider>
+        </MemoryRouter>
+      </AutenticacaoContexto.Provider>
+    </QueryClientProvider>,
   );
 }
 
@@ -205,13 +208,15 @@ describe('GestaoSegurosPagina (P9-FE-01)', () => {
     vi.mocked(useApolices).mockReturnValue(consulta({ isPending: true }));
     vi.mocked(useTotalApolices).mockImplementation(() => consulta({ isPending: true }));
     const html = renderToStaticMarkup(
-      <AutenticacaoContexto.Provider value={contextoCom('GESTOR_FROTA')}>
-        <MemoryRouter initialEntries={['/back-office/seguros']}>
-          <AvisoProvider>
-            <GestaoSegurosPagina />
-          </AvisoProvider>
-        </MemoryRouter>
-      </AutenticacaoContexto.Provider>,
+      <QueryClientProvider client={new QueryClient()}>
+        <AutenticacaoContexto.Provider value={contextoCom('GESTOR_FROTA')}>
+          <MemoryRouter initialEntries={['/back-office/seguros']}>
+            <AvisoProvider>
+              <GestaoSegurosPagina />
+            </AvisoProvider>
+          </MemoryRouter>
+        </AutenticacaoContexto.Provider>
+      </QueryClientProvider>,
     );
 
     expect(html).toContain('aria-busy="true"');

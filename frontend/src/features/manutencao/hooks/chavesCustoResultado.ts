@@ -13,14 +13,24 @@ export const CHAVE_CONTAGEM_ORDENS_POR_TIPO = 'contagem-por-tipo';
  * Contagem de ordens de um tipo com a busca aplicada (filtros da tabela). Fica dentro da família CHAVE_MANUTENCOES: abrir
  * ou encerrar uma ordem invalida esta chave junto com a lista, e as contagens refazem a consulta.
  */
-export function chaveContagemOrdensPorTipo(tipo: TipoManutencao, busca: string): QueryKey {
-  return [CHAVE_MANUTENCOES, CHAVE_CONTAGEM_ORDENS_POR_TIPO, { tipo, busca }];
+export function chaveContagemOrdensPorTipo(tipo: TipoManutencao, busca: string, idLocadora?: number | null): QueryKey {
+  return [
+    CHAVE_MANUTENCOES,
+    CHAVE_CONTAGEM_ORDENS_POR_TIPO,
+    idLocadora === undefined ? { tipo, busca } : { tipo, busca, idLocadora },
+  ];
 }
 
 /**
  * Chave do resultado do período. Fica dentro da família CHAVE_MANUTENCOES: abrir ou encerrar uma ordem invalida esta
- * chave junto com a lista e o resumo, e os cartões refazem a consulta. Sem período, a chave leva nulos.
+ * chave junto com a lista e o resumo, e os cartões refazem a consulta. Sem período, a chave leva nulos. A locadora da
+ * equipe entra na chave só quando informada (null = "Todas"); fora da equipe, a chave é a de antes.
  */
-export function chaveCustoResultadoFrota(periodo?: PeriodoCustoResultado): QueryKey {
-  return [CHAVE_MANUTENCOES, CHAVE_CUSTO_RESULTADO_FROTA, { de: periodo?.de ?? null, ate: periodo?.ate ?? null }];
+export function chaveCustoResultadoFrota(periodo?: PeriodoCustoResultado, idLocadora?: number | null): QueryKey {
+  const periodoDaChave = { de: periodo?.de ?? null, ate: periodo?.ate ?? null };
+  return [
+    CHAVE_MANUTENCOES,
+    CHAVE_CUSTO_RESULTADO_FROTA,
+    idLocadora === undefined ? periodoDaChave : { ...periodoDaChave, idLocadora },
+  ];
 }

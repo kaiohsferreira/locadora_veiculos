@@ -2,6 +2,7 @@ using AutoVia.Communication.Enums;
 using AutoVia.Core.Entities.PgSql;
 using AutoVia.Core.Regras;
 using AutoVia.Helpers;
+using AutoVia.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -29,7 +30,8 @@ namespace AutoVia.Infrastructure.Repositories
 
                 IQueryable<Locacao> consulta = _db.Locacoes
                     .AsNoTracking()
-                    .Where(locacao => locacao.DisabledAt == null && statusAbertos.Contains(locacao.Status));
+                    .Where(locacao => locacao.DisabledAt == null && statusAbertos.Contains(locacao.Status))
+                    .ComVisaoDaPlataforma(_db, locacao => locacao.Veiculo.Empresa, _logService);
 
                 if (somenteAtrasadas)
                 {
@@ -56,7 +58,14 @@ namespace AutoVia.Infrastructure.Repositories
             {
                 IQueryable<Locacao> pagina = ConsultaDevolucoesPendentes(somenteAtrasadas, agora)
                     .Include(locacao => locacao.Veiculo)
-                    .Include(locacao => locacao.Cliente)
+                    .Include(locacao => locacao.Cliente);
+
+                if (_db.VisaoPlataformaAtiva)
+                {
+                    pagina = pagina.Include(locacao => locacao.Veiculo).ThenInclude(veiculo => veiculo.Empresa);
+                }
+
+                pagina = pagina
                     .OrderBy(RegrasDevolucoesPendentes.ExpressaoDevolucaoPrevistaEfetiva)
                     .ThenBy(locacao => locacao.IdLocacao)
                     .Skip(deslocamento)

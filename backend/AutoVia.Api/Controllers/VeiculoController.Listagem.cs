@@ -1,3 +1,4 @@
+using AutoVia.Api.Filters;
 using AutoVia.Communication.CustomExceptions;
 using AutoVia.Communication.ViewObjects.Frota;
 using AutoVia.Communication.ViewObjects.Utils;
@@ -20,6 +21,7 @@ namespace AutoVia.Api.Controllers
         /// GetAll - Lista os veiculos ativos, paginados e ordenados por placa, com filtros opcionais por categoria, status, placa e busca (placa, chassi, modelo ou marca).
         /// </summary>
         [HttpGet]
+        [ConsultaDaPlataforma]
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         [ProducesResponseType(typeof(PaginaVO<ReturnVeiculoVO>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]

@@ -17,6 +17,8 @@ namespace AutoVia.Infrastructure.Services
     /// Painel operacional do dia (tela 15). Lista de retiradas e devolucoes previstas do dia local e, no lote 4 de 30/11/2026,
     /// os campos extras: ocupacao da frota (a mesma regra da visao geral), devolucoes concluidas hoje, vistorias pendentes e,
     /// por item, categoria, CPF mascarado e vistoria pendente. Nao muda a janela do dia, quem entra nas listas nem a ordem.
+    /// Na visao da equipe da plataforma (consulta da plataforma), cada item traz a locadora e cada lista para no teto de itens,
+    /// com os totais de retirada e de devolucao (de locacao) antes do corte.
     /// </summary>
     public class PainelOperacionalService : IPainelOperacionalService
     {
@@ -25,14 +27,16 @@ namespace AutoVia.Infrastructure.Services
         private readonly IRelogio _relogio;
         private readonly IMapper _mapper;
         private readonly ILogService _logService;
+        private readonly IContextoEmpresa _contextoEmpresa;
 
-        public PainelOperacionalService(IPainelOperacionalRepository painelRepository, IPainelRepository painelFrotaRepository, IRelogio relogio, IMapper mapper, ILogService logService)
+        public PainelOperacionalService(IPainelOperacionalRepository painelRepository, IPainelRepository painelFrotaRepository, IRelogio relogio, IMapper mapper, ILogService logService, IContextoEmpresa contextoEmpresa)
         {
             _painelRepository = painelRepository;
             _painelFrotaRepository = painelFrotaRepository;
             _relogio = relogio;
             _mapper = mapper;
             _logService = logService;
+            _contextoEmpresa = contextoEmpresa;
         }
 
         public async Task<ReturnPainelDiarioVO> GetPainelDiarioAsync()
@@ -57,6 +61,7 @@ namespace AutoVia.Infrastructure.Services
                     {
                         ItemPainelOperacionalVO itemRetirada = _mapper.Map<Reserva, ItemPainelOperacionalVO>(reserva,
                             opcoes => opcoes.Items[nameof(ItemPainelOperacionalVO.DataHora)] = reserva.DataRetiradaPrevista);
+                        PreencherLocadora(itemRetirada, reserva.Veiculo);
                         retiradas.Add((reserva.DataRetiradaPrevista, reserva.IdReserva, itemRetirada));
                     }
 
@@ -64,6 +69,7 @@ namespace AutoVia.Infrastructure.Services
                     {
                         ItemPainelOperacionalVO itemDevolucao = _mapper.Map<Reserva, ItemPainelOperacionalVO>(reserva,
                             opcoes => opcoes.Items[nameof(ItemPainelOperacionalVO.DataHora)] = reserva.DataDevolucaoPrevista);
+                        PreencherLocadora(itemDevolucao, reserva.Veiculo);
                         devolucoes.Add((reserva.DataDevolucaoPrevista, reserva.IdReserva, itemDevolucao));
                     }
                 }
@@ -75,6 +81,7 @@ namespace AutoVia.Infrastructure.Services
                         ItemPainelOperacionalVO itemRetirada = _mapper.Map<Locacao, ItemPainelOperacionalVO>(locacao,
                             opcoes => opcoes.Items[nameof(ItemPainelOperacionalVO.DataHora)] = locacao.DataRetirada);
                         itemRetirada.VistoriaPendente = semVistoriaEntrada.Contains(locacao.IdLocacao);
+                        PreencherLocadora(itemRetirada, locacao.Veiculo);
                         retiradas.Add((locacao.DataRetirada, locacao.IdLocacao, itemRetirada));
                     }
 
@@ -83,6 +90,7 @@ namespace AutoVia.Infrastructure.Services
                         ItemPainelOperacionalVO itemDevolucao = _mapper.Map<Locacao, ItemPainelOperacionalVO>(locacao,
                             opcoes => opcoes.Items[nameof(ItemPainelOperacionalVO.DataHora)] = locacao.DataDevolucaoPrevista);
                         itemDevolucao.VistoriaPendente = semVistoriaEntrada.Contains(locacao.IdLocacao);
+                        PreencherLocadora(itemDevolucao, locacao.Veiculo);
                         devolucoes.Add((locacao.DataDevolucaoPrevista, locacao.IdLocacao, itemDevolucao));
                     }
                 }
@@ -124,6 +132,12 @@ namespace AutoVia.Infrastructure.Services
                     DevolucoesConcluidasHoje = devolucoesConcluidasHoje,
                     VistoriasPendentes = vistoriasPendentes
                 };
+
+                if (_contextoEmpresa.VisaoPlataforma)
+                {
+                    AplicarTetoDaVisao(retorno);
+                }
+
                 return retorno;
             }
             catch (Exception ex)
@@ -131,6 +145,35 @@ namespace AutoVia.Infrastructure.Services
                 _logService.Write(ex, ConstantsMessage.ErroConsultarPainelOperacional, GetType().ToString());
                 throw;
             }
+        }
+
+        /// <summary>
+        /// Na visao da equipe, preenche a locadora do item com a do veiculo. Fora da visao nao faz nada: os campos saem omitidos no JSON.
+        /// </summary>
+        private void PreencherLocadora(ItemPainelOperacionalVO item, Veiculo veiculo)
+        {
+            if (!_contextoEmpresa.VisaoPlataforma)
+            {
+                return;
+            }
+
+            item.IdLocadora = veiculo.IdEmpresa;
+            item.NomeLocadora = veiculo.Empresa.NomeFantasia;
+        }
+
+        /// <summary>
+        /// Na visao da equipe, grava os dois totais antes do corte (retiradas: todos os itens; devolucoes: so os de locacao) e
+        /// corta cada lista no teto. A ordem nao muda: o corte vem depois da ordenacao. ListasCortadas diz se alguma lista passou do teto.
+        /// </summary>
+        private static void AplicarTetoDaVisao(ReturnPainelDiarioVO retorno)
+        {
+            int teto = ConstantsValues.TetoItensPainelDiarioConsulta;
+
+            retorno.RetiradasTotal = retorno.Retiradas.Count;
+            retorno.DevolucoesTotal = retorno.Devolucoes.Count(item => item.Origem == ConstantsValues.OrigemPainelLocacao);
+            retorno.ListasCortadas = retorno.Retiradas.Count > teto || retorno.Devolucoes.Count > teto;
+            retorno.Retiradas = retorno.Retiradas.Take(teto).ToList();
+            retorno.Devolucoes = retorno.Devolucoes.Take(teto).ToList();
         }
     }
 }

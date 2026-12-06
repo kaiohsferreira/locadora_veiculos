@@ -9,6 +9,7 @@ public interface ICobrancasExtrasRepository
     Task<ConfiguracaoCobrancaExtra?> BuscarConfiguracaoAsync(int id);
     Task<List<ConfiguracaoCobrancaExtra>> ListarConfiguracoesCategoriaWithDisabledsAsync(int idCategoria);
     Task<ConfiguracaoCobrancaExtra?> BuscarConfiguracaoCategoriaAsync(int idCategoria, bool bloquear);
+    Task<ConfiguracaoCobrancaExtra?> BuscarConfiguracaoCategoriaDaLocadoraAsync(int idEmpresa, int idCategoria);
     Task<bool> ExisteConfiguracaoAsync(int idCategoria, int? ignorarId);
     Task<ConfiguracaoCobrancaExtra> InserirConfiguracaoAsync(ConfiguracaoCobrancaExtra configuracao);
     Task SalvarConfiguracaoAsync(ConfiguracaoCobrancaExtra configuracao);

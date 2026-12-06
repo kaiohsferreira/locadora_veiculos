@@ -32,6 +32,11 @@ export interface ResumoDoDiaProps {
   aoAtualizar: () => void;
   /** Leitura em andamento: o botão fica desabilitado. */
   atualizando: boolean;
+  /**
+   * Lista cortada em 200 (consulta da equipe). Então as contagens e as barras que saem da lista somem; ficam os totais que
+   * o servidor manda e a ocupação.
+   */
+  listasCortadas?: boolean;
 }
 
 /** Caminho do arco do anel da ocupação (mesmo desenho da tela 15); o traço `pathLength=100` deixa a proporção direta. */
@@ -42,7 +47,15 @@ const CAMINHO_ANEL = 'M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9
  * anel) e os três cartões de contagem: retiradas (com a barra de entregues), devoluções (concluídas e com atraso) e
  * vistorias pendentes (com a barra sobre as entregues). Cada número sai grande e a palavra ao lado.
  */
-export function ResumoDoDia({ nomeLocadora, resumo, dataStr, atualizadoAs, aoAtualizar, atualizando }: ResumoDoDiaProps) {
+export function ResumoDoDia({
+  nomeLocadora,
+  resumo,
+  dataStr,
+  atualizadoAs,
+  aoAtualizar,
+  atualizando,
+  listasCortadas = false,
+}: ResumoDoDiaProps) {
   const idCartaoRetiradas = useId();
   const idCartaoDevolucoes = useId();
   const idCartaoVistorias = useId();
@@ -124,7 +137,7 @@ export function ResumoDoDia({ nomeLocadora, resumo, dataStr, atualizadoAs, aoAtu
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <section
           aria-labelledby={idCartaoRetiradas}
-          className="flex flex-col justify-between gap-3 rounded-xl bg-branco p-4 shadow-sm transition-shadow hover:shadow-md"
+          className={`flex flex-col ${listasCortadas ? 'justify-start' : 'justify-between'} gap-3 rounded-xl bg-branco p-4 shadow-sm transition-shadow hover:shadow-md`}
         >
           <div className="flex items-center justify-between">
             <span id={idCartaoRetiradas} className="text-micro font-semibold uppercase tracking-wider text-texto-apoio">
@@ -138,22 +151,26 @@ export function ResumoDoDia({ nomeLocadora, resumo, dataStr, atualizadoAs, aoAtu
             <span className="text-titulo-hero font-bold text-texto-desenho tabular-nums">{resumo.retiradasTotal}</span>
             <span className="text-apoio font-semibold text-texto-apoio">{mensagemReservasPainelPalavraAgendadas(resumo.retiradasTotal)}</span>
           </div>
-          <div className="mt-2 flex items-center justify-between pt-1 text-apoio text-texto-apoio">
-            <span className="flex items-center gap-1 font-semibold text-navy">
-              <span className="h-2 w-2 rounded-full bg-orange" aria-hidden="true" />
-              {mensagemReservasPainelEntregues(resumo.entregues)}
-            </span>
-            <span className="text-dado-tabular tabular-nums text-texto-apoio/80">{mensagemReservasPainelPendentes(resumo.pendentes)}</span>
-          </div>
+          {!listasCortadas && (
+            <div className="mt-2 flex items-center justify-between pt-1 text-apoio text-texto-apoio">
+              <span className="flex items-center gap-1 font-semibold text-navy">
+                <span className="h-2 w-2 rounded-full bg-orange" aria-hidden="true" />
+                {mensagemReservasPainelEntregues(resumo.entregues)}
+              </span>
+              <span className="text-dado-tabular tabular-nums text-texto-apoio/80">{mensagemReservasPainelPendentes(resumo.pendentes)}</span>
+            </div>
+          )}
           {/* Barra decorativa: a leitura está no texto acima ("N entregues", "N pendentes"). */}
-          <div aria-hidden="true" className="h-1.5 w-full overflow-hidden rounded-full bg-steel-suave">
-            <div className="h-full rounded-full bg-navy" style={{ width: `${resumo.progressoRetiradas}%` }} />
-          </div>
+          {!listasCortadas && (
+            <div aria-hidden="true" className="h-1.5 w-full overflow-hidden rounded-full bg-steel-suave">
+              <div className="h-full rounded-full bg-navy" style={{ width: `${resumo.progressoRetiradas}%` }} />
+            </div>
+          )}
         </section>
 
         <section
           aria-labelledby={idCartaoDevolucoes}
-          className="flex flex-col justify-between gap-3 rounded-xl bg-branco p-4 shadow-sm transition-shadow hover:shadow-md"
+          className={`flex flex-col ${listasCortadas ? 'justify-start' : 'justify-between'} gap-3 rounded-xl bg-branco p-4 shadow-sm transition-shadow hover:shadow-md`}
         >
           <div className="flex items-center justify-between">
             <span id={idCartaoDevolucoes} className="text-micro font-semibold uppercase tracking-wider text-texto-apoio">
@@ -169,19 +186,23 @@ export function ResumoDoDia({ nomeLocadora, resumo, dataStr, atualizadoAs, aoAtu
           </div>
           <div className="mt-2 flex items-center justify-between pt-1 text-apoio">
             <span className="font-semibold tabular-nums text-navy">{mensagemReservasPainelConcluidas(resumo.devolucoesConcluidas)}</span>
-            <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-status-perigo">
-              <Icone nome="warning" tamanho={14} />
-              {mensagemReservasPainelComAtraso(resumo.devolucoesComAtraso)}
-            </span>
+            {!listasCortadas && (
+              <span className="inline-flex items-center gap-1 font-semibold tabular-nums text-status-perigo">
+                <Icone nome="warning" tamanho={14} />
+                {mensagemReservasPainelComAtraso(resumo.devolucoesComAtraso)}
+              </span>
+            )}
           </div>
-          <div aria-hidden="true" className="h-1.5 w-full overflow-hidden rounded-full bg-steel-suave">
-            <div className="h-full rounded-full bg-orange" style={{ width: `${resumo.progressoDevolucoes}%` }} />
-          </div>
+          {!listasCortadas && (
+            <div aria-hidden="true" className="h-1.5 w-full overflow-hidden rounded-full bg-steel-suave">
+              <div className="h-full rounded-full bg-orange" style={{ width: `${resumo.progressoDevolucoes}%` }} />
+            </div>
+          )}
         </section>
 
         <section
           aria-labelledby={idCartaoVistorias}
-          className="flex flex-col justify-between gap-3 rounded-xl bg-branco p-4 shadow-sm transition-shadow hover:shadow-md"
+          className={`flex flex-col ${listasCortadas ? 'justify-start' : 'justify-between'} gap-3 rounded-xl bg-branco p-4 shadow-sm transition-shadow hover:shadow-md`}
         >
           <div className="flex items-center justify-between">
             <span id={idCartaoVistorias} className="text-micro font-semibold uppercase tracking-wider text-texto-apoio">
@@ -195,12 +216,16 @@ export function ResumoDoDia({ nomeLocadora, resumo, dataStr, atualizadoAs, aoAtu
             <span className="text-titulo-hero font-bold text-texto-desenho tabular-nums">{resumo.vistoriasPendentes}</span>
             <span className="text-apoio font-semibold text-status-perigo">{mensagemReservasPainelRequerAcao(resumo.vistoriasPendentes)}</span>
           </div>
-          <div className="mt-2 flex items-center justify-between pt-1 text-apoio">
-            <span className="font-semibold tabular-nums text-navy">{mensagemReservasPainelEntreguesHoje(resumo.entregues)}</span>
-          </div>
-          <div aria-hidden="true" className="h-1.5 w-full overflow-hidden rounded-full bg-steel-suave">
-            <div className="h-full rounded-full bg-status-perigo" style={{ width: `${resumo.progressoVistorias}%` }} />
-          </div>
+          {!listasCortadas && (
+            <div className="mt-2 flex items-center justify-between pt-1 text-apoio">
+              <span className="font-semibold tabular-nums text-navy">{mensagemReservasPainelEntreguesHoje(resumo.entregues)}</span>
+            </div>
+          )}
+          {!listasCortadas && (
+            <div aria-hidden="true" className="h-1.5 w-full overflow-hidden rounded-full bg-steel-suave">
+              <div className="h-full rounded-full bg-status-perigo" style={{ width: `${resumo.progressoVistorias}%` }} />
+            </div>
+          )}
         </section>
       </div>
     </section>

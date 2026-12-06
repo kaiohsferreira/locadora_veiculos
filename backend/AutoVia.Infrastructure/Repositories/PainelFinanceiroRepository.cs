@@ -37,6 +37,24 @@ namespace AutoVia.Infrastructure.Repositories
             ClienteCpf = x.Locacao != null ? x.Locacao.Cliente.Cpf : (x.Venda != null ? x.Venda.Cliente.Cpf : null)
         };
 
+        /// <summary>Projecao da linha da lista na visao da plataforma: a de sempre mais a locadora do veiculo da origem (id e nome fantasia).</summary>
+        private static readonly Expression<Func<Pagamento, TituloFinanceiroRegistro>> ProjecaoTituloDaVisao = x => new TituloFinanceiroRegistro
+        {
+            IdPagamento = x.IdPagamento,
+            IdLocacao = x.IdLocacao,
+            IdVenda = x.IdVenda,
+            Tipo = x.Tipo,
+            Valor = x.Valor,
+            DataVencimento = x.DataVencimento,
+            DataPagamento = x.DataPagamento,
+            Forma = x.Forma,
+            Status = x.Status,
+            ClienteNome = x.Locacao != null ? x.Locacao.Cliente.Nome : (x.Venda != null ? x.Venda.Cliente.Nome : null),
+            ClienteCpf = x.Locacao != null ? x.Locacao.Cliente.Cpf : (x.Venda != null ? x.Venda.Cliente.Cpf : null),
+            IdLocadora = x.Locacao != null ? x.Locacao.Veiculo.IdEmpresa : (x.Venda != null ? x.Venda.Veiculo.IdEmpresa : (int?)null),
+            NomeLocadora = x.Locacao != null ? x.Locacao.Veiculo.Empresa.NomeFantasia : (x.Venda != null ? x.Venda.Veiculo.Empresa.NomeFantasia : null)
+        };
+
         private readonly AutoViaDbContext _db;
         private readonly ILogService _logService;
 
@@ -153,6 +171,11 @@ namespace AutoVia.Infrastructure.Repositories
                 else
                 {
                     ordenada = consulta.OrderBy(x => x.DataVencimento).ThenBy(x => x.IdPagamento);
+                }
+
+                if (_db.VisaoPlataformaAtiva)
+                {
+                    return ordenada.Select(ProjecaoTituloDaVisao);
                 }
 
                 return ordenada.Select(ProjecaoTitulo);
@@ -401,7 +424,8 @@ namespace AutoVia.Infrastructure.Repositories
                     .AsNoTracking()
                     .Where(x => x.DisabledAt == null
                         && ((x.Locacao != null && x.Locacao.DisabledAt == null)
-                            || (x.Venda != null && x.Venda.DisabledAt == null)));
+                            || (x.Venda != null && x.Venda.DisabledAt == null)))
+                    .ComVisaoDaPlataforma(_db, x => x.Locacao != null ? x.Locacao.Veiculo.Empresa : x.Venda!.Veiculo.Empresa, _logService);
 
                 return consulta;
             }

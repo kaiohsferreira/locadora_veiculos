@@ -21,6 +21,7 @@ namespace AutoVia.Api.Extensions
             services.AddValidatorsFromAssemblyContaining<FiltroPaginacaoVOValidator>();
             services.AddValidatorsFromAssemblyContaining<CriarAvariaRequestValidator>();
             services.AddScoped<FluentValidationActionFilter>();
+            services.AddScoped<RecusarGravacaoDaPlataformaFilter>();
 
             return services;
         }

@@ -1,3 +1,4 @@
+using AutoVia.Api.Filters;
 using AutoVia.Communication.CustomExceptions;
 using AutoVia.Communication.ViewObjects.Equipe;
 using AutoVia.Core.ServicesInterface;
@@ -104,6 +105,7 @@ namespace AutoVia.Api.Controllers
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+        [PermiteGravacaoDaPlataforma]
         public async Task<IActionResult> Insert([FromBody] FuncionarioVO funcionarioVO)
         {
             try
@@ -138,6 +140,7 @@ namespace AutoVia.Api.Controllers
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+        [PermiteGravacaoDaPlataforma]
         public async Task<IActionResult> Update(int id, [FromBody] FuncionarioEdicaoVO funcionarioVO)
         {
             try
@@ -172,6 +175,7 @@ namespace AutoVia.Api.Controllers
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+        [PermiteGravacaoDaPlataforma]
         public async Task<IActionResult> AlterarSituacao(int id, [FromBody] SituacaoFuncionarioVO situacaoVO)
         {
             try

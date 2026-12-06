@@ -162,9 +162,18 @@ export interface DevolucaoPendente {
   atrasada: boolean;
   devolucaoPrevistaEfetiva: string;
   devolucaoPrevistaEfetivaStr: string;
+  /** Consulta da plataforma (locacao v9): id da locadora da locação. Só vem na visão da equipe. */
+  idLocadora?: number | null;
+  /** Consulta da plataforma (locacao v9): nome fantasia da locadora. Só vem na visão da equipe. */
+  nomeLocadora?: string | null;
 }
 export interface FiltroDevolucoesPendentes {
   status: StatusDevolucaoPendente;
   pagina: number;
   tamanhoPagina: number;
+  /**
+   * Só a equipe da plataforma: locadora escolhida, ou null para "Todas". Ausente fora da equipe. Com um id, vai para a query
+   * string; null não vai (a lista é de todas), mas entra na chave do cache como marcador.
+   */
+  idLocadora?: number | null;
 }

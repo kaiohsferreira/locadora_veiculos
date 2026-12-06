@@ -1,14 +1,21 @@
+import { useId } from 'react';
 import { generatePath, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Botao, BotaoLink, Campo, Cartao, EstadoErro, EstadoVazio, Etiqueta, Tabela, type ColunaTabela } from '@/components/ui';
 import { CLASSE_ALINHAR_BOTAO_AO_CAMPO_SM } from '@/components/ui/estilosCampo';
+import { AvisoListaCortada } from '@/features/consulta-plataforma/componentes/AvisoListaCortada';
+import { colunaLocadora } from '@/features/consulta-plataforma/componentes/colunaLocadora';
+import { FiltroLocadoraConsulta } from '@/features/consulta-plataforma/componentes/FiltroLocadoraConsulta';
+import { useConsultaPlataforma } from '@/features/consulta-plataforma/hooks/useConsultaPlataforma';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { obterMensagemErro } from '@/lib/erros';
 import { formatarPlaca } from '@/lib/formatters';
 import { MENSAGENS_RETIRADA as M, mensagemAcaoLinhaRetirada } from '@/lib/mensagensRetirada';
+import { SINISTROS_VER_DETALHE } from '@/lib/mensagensSinistro';
 import { CAMINHOS } from '@/routes/caminhos';
+import type { OpcaoLocadoraConsulta } from '@/types/consultaPlataforma';
 import type { ItemPainelOperacional } from '@/types/painelOperacional';
 import { ListaDevolucoesPendentes } from '@/features/devolucao/componentes/ListaDevolucoesPendentes';
 import { useRetiradasDeHoje } from '../hooks/useRetiradasDeHoje';
@@ -56,13 +63,42 @@ function CampoCodigoReserva() {
   );
 }
 
+/** Chave de React de uma linha. Na lista de retiradas, origem mais id (a locação antes da reserva). */
+function chaveDaLinha(item: ItemPainelOperacional): string {
+  return `${item.origem}-${item.idReserva ?? item.idLocacao}`;
+}
+
+/** Id da célula Reserva da linha, para o "Ver detalhe" da equipe apontar para ela (aria-describedby). */
+function idCelulaReserva(prefixo: string, item: ItemPainelOperacional): string {
+  return `${prefixo}-reserva-${chaveDaLinha(item)}`;
+}
+
+interface AcaoLinhaProps {
+  item: ItemPainelOperacional;
+  /** Visão da equipe da plataforma (só consulta): o "Ver detalhe" substitui o botão de ação. */
+  somenteConsulta: boolean;
+  /** Id da célula Reserva, usado só na visão da equipe. */
+  idDescricao: string;
+}
+
 /**
  * Ação da linha: origem RESERVA leva à tela 16; origem LOCACAO já aberta leva à vistoria. Sem o id, sem ação. O nome para o
  * leitor de tela leva a referência da linha (ex.: "Iniciar retirada AV-00042"), porque todas as linhas têm o mesmo texto.
+ * Na visão da equipe, o único link é "Ver detalhe", para o mesmo destino, e aponta para a célula Reserva.
  */
-function AcaoLinha({ item }: { item: ItemPainelOperacional }) {
+function AcaoLinha({ item, somenteConsulta, idDescricao }: AcaoLinhaProps) {
   const acao = acaoDaLinha(item);
   if (acao === null) return null;
+  if (somenteConsulta) {
+    const destino = acao.tipo === 'retirada'
+      ? generatePath(CAMINHOS.retiradaVeiculo, { reservaId: String(acao.id) })
+      : generatePath(CAMINHOS.vistoriaLocacao, { locacaoId: String(acao.id) });
+    return (
+      <BotaoLink to={destino} variante="contorno" tamanho="pequeno" icone="visibility" aria-describedby={idDescricao}>
+        {SINISTROS_VER_DETALHE}
+      </BotaoLink>
+    );
+  }
   const referencia = textoColunaReserva(item);
   if (acao.tipo === 'retirada') {
     return (
@@ -87,25 +123,17 @@ function AcaoLinha({ item }: { item: ItemPainelOperacional }) {
   );
 }
 
-const COLUNAS: readonly ColunaTabela<ItemPainelOperacional>[] = [
-  { chave: 'reserva', titulo: M.entradaColunaReserva, renderizar: (item) => textoColunaReserva(item) },
-  { chave: 'cliente', titulo: M.entradaColunaCliente, renderizar: (item) => item.nomeCliente },
-  { chave: 'veiculo', titulo: M.entradaColunaVeiculo, renderizar: (item) => `${item.marca} ${item.modelo}` },
-  { chave: 'placa', titulo: M.entradaColunaPlaca, renderizar: (item) => formatarPlaca(item.placa) },
-  {
-    chave: 'situacao',
-    titulo: M.entradaColunaSituacao,
-    renderizar: (item) => (ehStatusConhecido(item.status) ? <Etiqueta status={item.status} /> : <Etiqueta rotulo={item.status} tom="neutro" />),
-  },
-  { chave: 'acao', titulo: M.entradaColunaAcao, renderizar: (item) => <AcaoLinha item={item} /> },
-];
-
-function chaveDaLinha(item: ItemPainelOperacional): string {
-  return `${item.origem}-${item.idReserva ?? item.idLocacao}`;
+interface ListaRetiradasDeHojeProps {
+  consulta: Consulta;
+  /** Visão da equipe da plataforma: coluna Locadora e "Ver detalhe" no lugar das ações. */
+  somenteConsulta: boolean;
+  /** Opções do filtro, para o nome e a cidade da locadora na coluna (só na visão da equipe). */
+  opcoesLocadora: readonly OpcaoLocadoraConsulta[] | undefined;
 }
 
 /** Lista das retiradas previstas para hoje, com o estado de carregando, vazio e erro da consulta. */
-function ListaRetiradasDeHoje({ consulta }: { consulta: Consulta }) {
+function ListaRetiradasDeHoje({ consulta, somenteConsulta, opcoesLocadora }: ListaRetiradasDeHojeProps) {
+  const prefixo = useId();
   if (consulta.isError) {
     return (
       <EstadoErro
@@ -116,36 +144,75 @@ function ListaRetiradasDeHoje({ consulta }: { consulta: Consulta }) {
     );
   }
   const dados = consulta.data;
+  const colunas: readonly ColunaTabela<ItemPainelOperacional>[] = [
+    {
+      chave: 'reserva',
+      titulo: M.entradaColunaReserva,
+      renderizar: (item) => (somenteConsulta
+        ? <span id={idCelulaReserva(prefixo, item)}>{textoColunaReserva(item)}</span>
+        : textoColunaReserva(item)),
+    },
+    ...(somenteConsulta ? [colunaLocadora<ItemPainelOperacional>((item) => item, opcoesLocadora)] : []),
+    { chave: 'cliente', titulo: M.entradaColunaCliente, renderizar: (item) => item.nomeCliente },
+    { chave: 'veiculo', titulo: M.entradaColunaVeiculo, renderizar: (item) => `${item.marca} ${item.modelo}` },
+    { chave: 'placa', titulo: M.entradaColunaPlaca, renderizar: (item) => formatarPlaca(item.placa) },
+    {
+      chave: 'situacao',
+      titulo: M.entradaColunaSituacao,
+      renderizar: (item) => (ehStatusConhecido(item.status) ? <Etiqueta status={item.status} /> : <Etiqueta rotulo={item.status} tom="neutro" />),
+    },
+    {
+      chave: 'acao',
+      titulo: M.entradaColunaAcao,
+      renderizar: (item) => <AcaoLinha item={item} somenteConsulta={somenteConsulta} idDescricao={idCelulaReserva(prefixo, item)} />,
+    },
+  ];
   return (
-    <Cartao titulo={dados ? M.entradaListaTitulo(dados.dataStr) : undefined} semEspacamento>
-      <Tabela
-        colunas={COLUNAS}
-        dados={dados?.retiradas ?? []}
-        obterChave={chaveDaLinha}
-        legenda={M.entradaTitulo}
-        carregando={consulta.isPending}
-        vazio={<EstadoVazio titulo={M.entradaListaVazia} />}
-      />
-    </Cartao>
+    <>
+      <AvisoListaCortada cortada={dados?.listasCortadas === true} />
+      <Cartao titulo={dados ? M.entradaListaTitulo(dados.dataStr) : undefined} semEspacamento>
+        <Tabela
+          colunas={colunas}
+          dados={dados?.retiradas ?? []}
+          obterChave={chaveDaLinha}
+          legenda={M.entradaTitulo}
+          carregando={consulta.isPending}
+          vazio={<EstadoVazio titulo={M.entradaListaVazia} />}
+        />
+      </Cartao>
+    </>
   );
 }
 
 /**
  * Página de entrada da retirada (locacao.contract.json, pagina_de_entrada_da_retirada; sem desenho). Entra pelo item
- * Locações do menu. Acesso: qualquer funcionário, como a tela 16 e a rota da API.
+ * Locações do menu. Acesso: qualquer funcionário, como a tela 16 e a rota da API. Na equipe da plataforma (só consulta), o
+ * filtro "Locadora" ocupa o lugar do campo de código, e as listas trazem a coluna Locadora e o "Ver detalhe".
  */
 export default function EntradaRetiradaPagina() {
   useTituloDocumento(M.entradaTitulo);
-  const consulta = useRetiradasDeHoje();
+  // Filtro "Locadora" (só a equipe da plataforma). Fora dela, a lista de hoje é a de sempre: sem id e com a mesma chave.
+  const filtro = useConsultaPlataforma();
+  const consulta = useRetiradasDeHoje(filtro.ativo ? filtro.idLocadora : undefined);
+  const opcoesLocadora = filtro.opcoes.data?.itens;
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-8 sm:px-6">
       <header className="space-y-2">
         <h1 className="text-2xl font-bold text-navy">{M.entradaTitulo}</h1>
-        <p className="text-texto-suave">{M.entradaSubtitulo}</p>
+        <p className="text-texto-suave">{filtro.ativo ? M.entradaSubtituloEquipe : M.entradaSubtitulo}</p>
       </header>
-      <Cartao><CampoCodigoReserva /></Cartao>
-      <ListaRetiradasDeHoje consulta={consulta} />
-      <ListaDevolucoesPendentes />
+      <Cartao>
+        {filtro.ativo
+          ? <FiltroLocadoraConsulta consulta={filtro} variante="padrao" ocultarRotulo={false} />
+          : <CampoCodigoReserva />}
+      </Cartao>
+      <ListaRetiradasDeHoje consulta={consulta} somenteConsulta={filtro.ativo} opcoesLocadora={opcoesLocadora} />
+      {/* A chave muda com a locadora: a lista de devoluções volta à página 1 quando a equipe troca o filtro. */}
+      <ListaDevolucoesPendentes
+        key={filtro.ativo ? `equipe-${filtro.idLocadora ?? 'todas'}` : 'locadora'}
+        idLocadora={filtro.ativo ? filtro.idLocadora : undefined}
+        opcoesLocadora={opcoesLocadora}
+      />
     </div>
   );
 }

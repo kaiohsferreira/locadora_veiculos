@@ -1,8 +1,12 @@
 using AutoVia.Core.Entities.PgSql;
 using AutoVia.Core.ServicesInterface;
+using AutoVia.Helpers;
 using AutoVia.Integrations.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Conventions;
+using System;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace AutoVia.Infrastructure.Persistence
 {
@@ -42,6 +46,24 @@ namespace AutoVia.Infrastructure.Persistence
             get
             {
                 return _contextoEmpresa.IdCliente;
+            }
+        }
+
+        /// <summary>Verdadeiro quando a consulta da plataforma esta em modo visao: nenhuma gravacao passa por este contexto.</summary>
+        public bool VisaoPlataformaAtiva
+        {
+            get
+            {
+                return _contextoEmpresa.VisaoPlataforma;
+            }
+        }
+
+        /// <summary>Locadora escolhida na visao da plataforma; nulo quando a visao e de todas as locadoras.</summary>
+        public int? IdLocadoraVisaoPlataforma
+        {
+            get
+            {
+                return _contextoEmpresa.IdLocadoraConsulta;
             }
         }
 
@@ -98,6 +120,47 @@ namespace AutoVia.Infrastructure.Persistence
         // --- Biblioteca de integracoes ---
         public DbSet<Integration> Integrations { get; set; } = null!;
         public DbSet<IntegrationSetting> IntegrationSettings { get; set; } = null!;
+
+        /// <summary>Grava as alteracoes do contexto. Com a visao da plataforma ligada, lanca InvalidOperationException antes de qualquer escrita.</summary>
+        public override int SaveChanges()
+        {
+            VerificarGravacaoPermitida();
+
+            return base.SaveChanges();
+        }
+
+        /// <summary>Grava as alteracoes do contexto. Com a visao da plataforma ligada, lanca InvalidOperationException antes de qualquer escrita.</summary>
+        public override int SaveChanges(bool acceptAllChangesOnSuccess)
+        {
+            VerificarGravacaoPermitida();
+
+            return base.SaveChanges(acceptAllChangesOnSuccess);
+        }
+
+        /// <summary>Grava as alteracoes do contexto de forma assincrona. Com a visao da plataforma ligada, lanca InvalidOperationException antes de qualquer escrita.</summary>
+        public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        {
+            VerificarGravacaoPermitida();
+
+            return base.SaveChangesAsync(cancellationToken);
+        }
+
+        /// <summary>Grava as alteracoes do contexto de forma assincrona. Com a visao da plataforma ligada, lanca InvalidOperationException antes de qualquer escrita.</summary>
+        public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+        {
+            VerificarGravacaoPermitida();
+
+            return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+
+        /// <summary>Barreira da visao da plataforma: a equipe so le. Qualquer gravacao com o modo ligado lanca antes de tocar no banco.</summary>
+        private void VerificarGravacaoPermitida()
+        {
+            if (VisaoPlataformaAtiva)
+            {
+                throw new InvalidOperationException(ConstantsMessage.ErroGravacaoVisaoPlataforma);
+            }
+        }
 
         protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
         {

@@ -21,7 +21,9 @@ namespace AutoVia.Core.Profiles
                 .ForMember(dest => dest.Status, opt => opt.MapFrom(src => src.Status))
                 .ForMember(dest => dest.DataSolicitacao, opt => opt.MapFrom(src => StaticMethods.FormateDateTimeToPTBR(src.DataSolicitacao)))
                 .ForMember(dest => dest.DataVerificacao, opt => opt.MapFrom(src => src.DataVerificacao.HasValue ? StaticMethods.FormateDateTimeToPTBR(src.DataVerificacao.Value) : null))
-                .ForMember(dest => dest.JustificativaRecusa, opt => opt.MapFrom(src => src.JustificativaRecusa));
+                .ForMember(dest => dest.JustificativaRecusa, opt => opt.MapFrom(src => src.JustificativaRecusa))
+                .ForMember(dest => dest.IdLocadora, opt => opt.Ignore())
+                .ForMember(dest => dest.NomeLocadora, opt => opt.Ignore());
 
             CreateMap<ClienteLocadora, ReturnClienteVerificacaoVO>()
                 .ForMember(dest => dest.IdCliente, opt => opt.MapFrom(src => src.IdCliente))
@@ -44,7 +46,9 @@ namespace AutoVia.Core.Profiles
                 .ForMember(dest => dest.Bairro, opt => opt.MapFrom(src => src.Cliente.Bairro))
                 .ForMember(dest => dest.Cidade, opt => opt.MapFrom(src => src.Cliente.Cidade))
                 .ForMember(dest => dest.Uf, opt => opt.MapFrom(src => src.Cliente.Uf))
-                .ForMember(dest => dest.Cep, opt => opt.MapFrom(src => src.Cliente.Cep));
+                .ForMember(dest => dest.Cep, opt => opt.MapFrom(src => src.Cliente.Cep))
+                .ForMember(dest => dest.IdLocadora, opt => opt.Ignore())
+                .ForMember(dest => dest.NomeLocadora, opt => opt.Ignore());
         }
     }
 }

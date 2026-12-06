@@ -52,6 +52,23 @@ public sealed class CobrancasExtrasRepository : ICobrancasExtrasRepository
         catch (Exception ex) { _logService.Write(ex, ConstantsMessage.ErroApuracaoCobrancasExtras, GetType().ToString()); throw; }
     }
 
+    /// <summary>
+    /// Locacao na visao da plataforma: a locadora e a do veiculo (helper), sem o predicado da locadora do contexto.
+    /// Fora da visao nao e usada (BuscarLocacaoAsync escolhe ConsultaLocacao). So monta a consulta.
+    /// </summary>
+    public IQueryable<Locacao> ConsultaLocacaoDaPlataforma(int idLocacao)
+    {
+        try
+        {
+            return _db.Locacoes.AsNoTracking().Where(x => x.IdLocacao == idLocacao && x.DisabledAt == null &&
+                    x.Veiculo.DisabledAt == null)
+                .ComVisaoDaPlataforma(_db, x => x.Veiculo.Empresa, _logService)
+                .Include(x => x.Veiculo).Include(x => x.Vistorias.Where(v => v.DisabledAt == null))
+                .ThenInclude(x => x.Avarias.Where(a => a.DisabledAt == null)).AsSingleQuery();
+        }
+        catch (Exception ex) { _logService.Write(ex, ConstantsMessage.ErroApuracaoCobrancasExtras, GetType().ToString()); throw; }
+    }
+
     public async Task<List<ConfiguracaoCobrancaExtra>> ListarConfiguracoesAsync(int? idCategoria, int deslocamento, int tamanho)
     {
         try
@@ -99,6 +116,41 @@ public sealed class CobrancasExtrasRepository : ICobrancasExtrasRepository
                 if (configuracao?.IdCategoria != idCategoria) return null;
             }
             return configuracao;
+        }
+        catch (Exception ex) { _logService.Write(ex, ConstantsMessage.ErroConfiguracaoCobrancasExtras, GetType().ToString()); throw; }
+    }
+
+    /// <summary>
+    /// Configuracao ativa da categoria na locadora do veiculo. Na visao da plataforma, a locadora e a pedida (helper). Fora da
+    /// visao, so a locadora do contexto: outro idEmpresa devolve nulo sem consultar.
+    /// </summary>
+    public async Task<ConfiguracaoCobrancaExtra?> BuscarConfiguracaoCategoriaDaLocadoraAsync(int idEmpresa, int idCategoria)
+    {
+        try
+        {
+            if (!_contexto.VisaoPlataforma && idEmpresa != _contexto.IdEmpresa)
+            {
+                return null;
+            }
+
+            List<ConfiguracaoCobrancaExtra> configuracoes = await ConsultaConfiguracaoDaLocadora(idEmpresa)
+                .Where(x => x.IdCategoria == idCategoria && x.Categoria.DisabledAt == null).ToListAsync();
+            if (configuracoes.Count > 1) throw new BusinessException(ConstantsMessage.ErroConfiguracaoCobrancasExtrasDuplicada);
+
+            return configuracoes.SingleOrDefault();
+        }
+        catch (Exception ex) { _logService.Write(ex, ConstantsMessage.ErroConfiguracaoCobrancasExtras, GetType().ToString()); throw; }
+    }
+
+    /// <summary>Configuracoes ativas de uma locadora: na visao, a locadora pedida (helper); fora dela, o filtro do contexto. So monta a consulta.</summary>
+    public IQueryable<ConfiguracaoCobrancaExtra> ConsultaConfiguracaoDaLocadora(int idEmpresa)
+    {
+        try
+        {
+            return _db.ConfiguracoesCobrancasExtras.AsNoTracking()
+                .Where(x => x.DisabledAt == null && x.IdEmpresa == idEmpresa)
+                .ComVisaoDaPlataforma(_db, x => x.Empresa, _logService)
+                .Include(x => x.Categoria);
         }
         catch (Exception ex) { _logService.Write(ex, ConstantsMessage.ErroConfiguracaoCobrancasExtras, GetType().ToString()); throw; }
     }
@@ -182,7 +234,19 @@ public sealed class CobrancasExtrasRepository : ICobrancasExtrasRepository
 
     public async Task<Locacao?> BuscarLocacaoAsync(int idLocacao)
     {
-        try { return await ConsultaLocacao(idLocacao).FirstOrDefaultAsync(); }
+        try { return await (_contexto.VisaoPlataforma ? ConsultaLocacaoDaPlataforma(idLocacao) : ConsultaLocacao(idLocacao)).FirstOrDefaultAsync(); }
+        catch (Exception ex) { _logService.Write(ex, ConstantsMessage.ErroApuracaoCobrancasExtras, GetType().ToString()); throw; }
+    }
+
+    /// <summary>Apuracao ativa da locacao; na visao da plataforma, a locadora e a do veiculo (helper). So monta a consulta.</summary>
+    public IQueryable<ApuracaoCobrancaExtra> ConsultaApuracaoDaLocacao(int idLocacao)
+    {
+        try
+        {
+            return _db.ApuracoesCobrancasExtras.AsNoTracking().Where(x =>
+                x.IdLocacao == idLocacao && x.DisabledAt == null && x.Locacao.DisabledAt == null)
+                .ComVisaoDaPlataforma(_db, x => x.Locacao.Veiculo.Empresa, _logService);
+        }
         catch (Exception ex) { _logService.Write(ex, ConstantsMessage.ErroApuracaoCobrancasExtras, GetType().ToString()); throw; }
     }
 
@@ -191,8 +255,7 @@ public sealed class CobrancasExtrasRepository : ICobrancasExtrasRepository
         try
         {
             // Não carregar a configuração atual: uma política desativada não pode esconder o histórico.
-            return await _db.ApuracoesCobrancasExtras.AsNoTracking().FirstOrDefaultAsync(x =>
-                x.IdLocacao == idLocacao && x.DisabledAt == null && x.Locacao.DisabledAt == null);
+            return await ConsultaApuracaoDaLocacao(idLocacao).FirstOrDefaultAsync();
         }
         catch (Exception ex) { _logService.Write(ex, ConstantsMessage.ErroApuracaoCobrancasExtras, GetType().ToString()); throw; }
     }

@@ -2,6 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { termosCortadosPresentesRetirada, termosDaCaucaoPresentesRetirada } from '@/features/locacoes/retirada/termosCortadosRetirada';
 import { MENSAGENS_RETIRADA as M, mensagemAcaoLinhaRetirada } from './mensagensRetirada';
 
+describe('textos da entrada da retirada na visão da equipe da plataforma', () => {
+  it('a entrada da retirada tem uma versão da equipe da plataforma, diferente da de hoje', () => {
+    expect(M.entradaSubtituloEquipe).toBe('Retiradas de hoje e devoluções pendentes das locadoras, só para consulta.');
+    expect(M.entradaSubtituloEquipe).not.toBe(M.entradaSubtitulo);
+  });
+
+  it('o texto de hoje da entrada da retirada continua exatamente o mesmo', () => {
+    expect(M.entradaSubtitulo).toBe(
+      'Abra a retirada pelo código da reserva, pela lista de hoje ou pela lista de devoluções pendentes.',
+    );
+  });
+});
+
 describe('mensagemAcaoLinhaRetirada (nome da ação da linha para o leitor de tela)', () => {
   it('junta o texto visível do botão e o código da reserva da linha', () => {
     expect(mensagemAcaoLinhaRetirada(M.entradaAcaoReserva, 'AV-00042')).toBe('Iniciar retirada AV-00042');

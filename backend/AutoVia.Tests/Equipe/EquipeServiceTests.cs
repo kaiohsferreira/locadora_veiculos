@@ -255,6 +255,35 @@ namespace AutoVia.Tests.Equipe
             Assert.False(retorno.EhVoce);
         }
 
+        [Theory]
+        [InlineData(true, TipoFuncionario.AUTOVIA, TipoFuncionario.AUTOVIA)]
+        [InlineData(true, TipoFuncionario.LOCADORA, TipoFuncionario.LOCADORA)]
+        [InlineData(false, TipoFuncionario.AUTOVIA, TipoFuncionario.LOCADORA)]
+        [InlineData(false, TipoFuncionario.LOCADORA, TipoFuncionario.LOCADORA)]
+        public async Task Insert_NasceAutovia_SoQuandoQuemCriaEEquipeDaPlataforma(bool operadora, TipoFuncionario tipoLogado, TipoFuncionario esperado)
+        {
+            CenarioEquipe cenario = CenarioComAdministradorLogado();
+            cenario.Contexto.Definir(EmpresaA, 1, CargoFuncionario.ADMINISTRADOR, operadora, tipoLogado);
+            FuncionarioVO vo = VoCadastro(cpf: CpfMascaradoNovo, cargo: CargoFuncionario.VENDEDOR);
+
+            ReturnFuncionarioVO retorno = await cenario.Servico.InsertAsync(vo);
+
+            Funcionario gravado = Assert.Single(cenario.Armazenamento.Funcionarios, x => x.IdFuncionario == retorno.IdFuncionario);
+            Assert.Equal(esperado, gravado.Tipo);
+        }
+
+        [Fact]
+        public async Task Update_NaoMudaOTipoDoFuncionario()
+        {
+            CenarioEquipe cenario = CenarioComAdministradorLogado();
+            Funcionario atendente = cenario.Semear("Ana Souza", CpfAtendente, "A-002", CargoFuncionario.ATENDENTE, EmpresaA);
+            atendente.Tipo = TipoFuncionario.AUTOVIA;
+
+            await cenario.Servico.UpdateAsync(atendente.IdFuncionario, EdicaoComMatricula("A-002"));
+
+            Assert.Equal(TipoFuncionario.AUTOVIA, cenario.Armazenamento.Funcionarios.Single(x => x.IdFuncionario == atendente.IdFuncionario).Tipo);
+        }
+
         [Fact]
         public async Task Insert_CargoAdministradorEAtribuivel()
         {
@@ -453,6 +482,23 @@ namespace AutoVia.Tests.Equipe
             List<string> entradas = cenario.Log.Snapshot();
             string registro = Assert.Single(entradas, entrada => entrada.Contains("cadastrou o funcionario"));
             Assert.Equal($"Administrador {cenario.Contexto.IdFuncionario} cadastrou o funcionario {retorno.IdFuncionario}.", registro);
+            AssertSemDadosPessoais(entradas, EmailNovo, CpfNovo, "Ana Souza");
+        }
+
+        [Theory]
+        [InlineData(true, TipoFuncionario.AUTOVIA, "Administrador {0} cadastrou o funcionario {1} na equipe da plataforma (tipo AUTOVIA).")]
+        [InlineData(true, TipoFuncionario.LOCADORA, "Administrador {0} cadastrou o funcionario {1}.")]
+        [InlineData(false, TipoFuncionario.AUTOVIA, "Administrador {0} cadastrou o funcionario {1}.")]
+        public async Task Insert_RegistroDoCadastroDependeDoTipoDoNovoFuncionario(bool operadora, TipoFuncionario tipoLogado, string modeloEsperado)
+        {
+            CenarioEquipe cenario = CenarioComAdministradorLogado();
+            cenario.Contexto.Definir(EmpresaA, 1, CargoFuncionario.ADMINISTRADOR, operadora, tipoLogado);
+
+            ReturnFuncionarioVO retorno = await cenario.Servico.InsertAsync(VoCadastro(email: EmailNovo));
+
+            List<string> entradas = cenario.Log.Snapshot();
+            string registro = Assert.Single(entradas, entrada => entrada.Contains("cadastrou o funcionario"));
+            Assert.Equal(string.Format(modeloEsperado, cenario.Contexto.IdFuncionario, retorno.IdFuncionario), registro);
             AssertSemDadosPessoais(entradas, EmailNovo, CpfNovo, "Ana Souza");
         }
 

@@ -35,7 +35,7 @@ namespace AutoVia.Tests.PainelOperacional
             DadosPainelFake dados = new DadosPainelFake { Frota = frota ?? new List<FrotaSituacaoContagem>() };
             FakePainelRepository painelFrota = new FakePainelRepository(ContextoEmpresaDeTeste.Criar(EmpresaDoTeste), new Dictionary<int, DadosPainelFake> { [EmpresaDoTeste] = dados });
 
-            return new PainelOperacionalService(repositorio, painelFrota, new FakeRelogio(Agora), mapper, new FakeLogService());
+            return new PainelOperacionalService(repositorio, painelFrota, new FakeRelogio(Agora), mapper, new FakeLogService(), ContextoEmpresaDeTeste.Criar());
         }
 
         private static Locacao CriarLocacao(int idLocacao, StatusLocacao status, DateTime retirada, DateTime devolucaoPrevista, string cpf = CpfDeTeste)

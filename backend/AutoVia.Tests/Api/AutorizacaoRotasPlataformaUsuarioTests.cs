@@ -106,7 +106,7 @@ namespace AutoVia.Tests.Api
                 (typeof(PlataformaVendaController), nameof(PlataformaVendaController.GetPropostas), typeof(TetoPlataformaComprasLeituraFilter), ConstantsValues.PoliticaLimiteConsultaPlataforma),
                 (typeof(PlataformaVendaController), nameof(PlataformaVendaController.GetPropostaPorId), typeof(TetoPlataformaComprasLeituraFilter), ConstantsValues.PoliticaLimiteConsultaPlataforma),
                 (typeof(PlataformaVisaoGeralController), nameof(PlataformaVisaoGeralController.Consultar), typeof(TetoPlataformaComprasLeituraFilter), ConstantsValues.PoliticaLimiteConsultaPlataforma),
-                (typeof(PlataformaLocadoraController), nameof(PlataformaLocadoraController.GetOpcoes), typeof(TetoPlataformaLocadorasLeituraFilter), ConstantsValues.PoliticaLimiteConsultaPlataforma)
+                (typeof(PlataformaLocadoraOpcoesController), nameof(PlataformaLocadoraOpcoesController.GetOpcoes), typeof(TetoPlataformaLocadorasLeituraFilter), ConstantsValues.PoliticaLimiteConsultaPlataforma)
             };
 
             foreach ((Type controller, string acao, Type filtroEsperado, string politicaEsperada) in tabela)
@@ -116,7 +116,7 @@ namespace AutoVia.Tests.Api
             }
         }
 
-        /// <summary>Guarda: toda acao (na classe ou no metodo) com politica Operadora tem um filtro de teto por operador. Acao nova sem teto falha aqui.</summary>
+        /// <summary>Guarda: toda acao (na classe ou no metodo) com politica de plataforma (Operadora ou EquipePlataforma) tem um filtro de teto por operador. Acao nova sem teto falha aqui.</summary>
         [Fact]
         public void Guarda_TodaAcaoComPoliticaOperadoraTemFiltroDeTeto()
         {
@@ -125,11 +125,11 @@ namespace AutoVia.Tests.Api
 
             foreach (Type controller in typeof(PlataformaFuncionarioController).Assembly.GetTypes().Where(EhController))
             {
-                bool politicaNaClasse = PoliticaOperadoraEm(controller);
+                bool politicaNaClasse = PoliticaDePlataformaEm(controller);
 
                 foreach (MethodInfo acao in controller.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly))
                 {
-                    if (!EhAcaoHttp(acao) || !(politicaNaClasse || PoliticaOperadoraEm(acao)))
+                    if (!EhAcaoHttp(acao) || !(politicaNaClasse || PoliticaDePlataformaEm(acao)))
                     {
                         continue;
                     }
@@ -182,6 +182,12 @@ namespace AutoVia.Tests.Api
         private static bool PoliticaOperadoraEm(MemberInfo membro)
         {
             return membro.GetCustomAttributes<AuthorizeAttribute>().Any(autorizacao => autorizacao.Policy == ConstantsValues.PoliticaOperadora);
+        }
+
+        /// <summary>Politica de plataforma: a da operadora ou a da equipe de suporte (PlataformaLocadoraOpcoes, leitura da lista de locadoras).</summary>
+        private static bool PoliticaDePlataformaEm(MemberInfo membro)
+        {
+            return membro.GetCustomAttributes<AuthorizeAttribute>().Any(autorizacao => autorizacao.Policy == ConstantsValues.PoliticaOperadora || autorizacao.Policy == ConstantsValues.PoliticaEquipePlataforma);
         }
 
         private static string? NomeDaPoliticaDeLimite(Type controller, string nomeAcao)

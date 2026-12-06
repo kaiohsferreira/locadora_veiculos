@@ -15,18 +15,38 @@ namespace AutoVia.Infrastructure.Repositories
     /// </summary>
     public partial class VeiculoRepository
     {
-        /// <summary>Busca um veiculo ativo pelo id, com a categoria (AsNoTracking).</summary>
+        /// <summary>Busca um veiculo ativo pelo id, com a categoria e a locadora (AsNoTracking). Na visao da equipe, o veiculo de qualquer locadora.</summary>
         public async Task<Veiculo?> FindByIdAsync(int idVeiculo)
         {
             try
             {
-                Veiculo? veiculo = await _db.Veiculos
+                Veiculo? veiculo = await ConsultaVeiculoPorId(idVeiculo).FirstOrDefaultAsync();
+
+                return veiculo;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroBuscarVeiculo, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Consulta do veiculo ativo pelo id, com a categoria e a locadora. So monta a consulta, sem executar: quem executa e
+        /// FindByIdAsync. Fora da visao da equipe, o filtro "Empresa" vale (mesmo SQL de hoje). Publica para o teste de SQL.
+        /// </summary>
+        public IQueryable<Veiculo> ConsultaVeiculoPorId(int idVeiculo)
+        {
+            try
+            {
+                IQueryable<Veiculo> consulta = _db.Veiculos
                     .AsNoTracking()
                     .Include(x => x.Categoria)
                     .Include(x => x.Empresa)
-                    .FirstOrDefaultAsync(x => x.IdVeiculo == idVeiculo && x.DisabledAt == null);
+                    .Where(x => x.IdVeiculo == idVeiculo && x.DisabledAt == null)
+                    .ComVisaoDaPlataforma(_db, x => x.Empresa, _logService);
 
-                return veiculo;
+                return consulta;
             }
             catch (Exception ex)
             {

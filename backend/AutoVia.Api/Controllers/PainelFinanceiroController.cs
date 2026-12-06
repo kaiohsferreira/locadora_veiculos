@@ -1,3 +1,4 @@
+using AutoVia.Api.Filters;
 using AutoVia.Communication.CustomExceptions;
 using AutoVia.Communication.ViewObjects.PainelFinanceiro;
 using AutoVia.Core.ServicesInterface;
@@ -35,6 +36,7 @@ namespace AutoVia.Api.Controllers
         /// funcionario no periodo de/ate (AAAA-MM-DD). Sem datas, vale o mes corrente; so uma data, ou invertidas, ou acima de 366 dias, e 400.
         /// </summary>
         [HttpGet]
+        [ConsultaDaPlataforma]
         [ProducesResponseType(typeof(ReturnPainelFinanceiroVO), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
@@ -67,6 +69,7 @@ namespace AutoVia.Api.Controllers
         /// contadores. O CPF sai mascarado; PAGOS_RECENTES ignora o periodo e pega os ultimos 30 dias.
         /// </summary>
         [HttpGet("titulos")]
+        [ConsultaDaPlataforma]
         [ProducesResponseType(typeof(ReturnTitulosFinanceirosVO), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]

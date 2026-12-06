@@ -184,8 +184,17 @@ namespace AutoVia.Tests.Postgres.Financeiro
             ISenhaHasher hasher = cenario.Fabrica.Services.GetRequiredService<ISenhaHasher>();
             string senhaHash = Semente.HashSenha(hasher);
 
-            await using AutoViaDbContext db = cenario.CriarContextoSemEscopo();
-            await Semente.FuncionarioAsync(db, idEmpresa, cargo, cpf, "Funcionario " + cpf, senhaHash, cenario.Relogio.Agora);
+            int idFuncionario = 0;
+
+            await using (AutoViaDbContext db = cenario.CriarContextoSemEscopo())
+            {
+                idFuncionario = await Semente.FuncionarioAsync(db, idEmpresa, cargo, cpf, "Funcionario " + cpf, senhaHash, cenario.Relogio.Agora);
+            }
+
+            if (await PromocaoAutovia.DeveVirarAutoviaAsync(cenario, idEmpresa, cargo))
+            {
+                await PromocaoAutovia.PromoverAsync(cenario, idFuncionario);
+            }
 
             return await ClienteHttp.LoginFuncionarioAsync(http, cpf, Semente.SenhaDeTeste);
         }

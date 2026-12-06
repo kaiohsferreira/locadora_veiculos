@@ -27,7 +27,10 @@ function caminhoVeiculo(idVeiculo: number): string {
 /** Parâmetros da query de GET /api/veiculos. Filtro ausente vira parâmetro ausente; busca vazia não é enviada. */
 export type ParametrosListagemVeiculos = Record<string, string | number>;
 
-/** Monta a query da listagem: busca aparada e só enviada quando sobra texto; status e categoria só quando definidos. */
+/**
+ * Monta a query da listagem: busca aparada e só enviada quando sobra texto; status e categoria só quando definidos;
+ * `idLocadora` só quando a equipe escolheu uma locadora (modo consulta).
+ */
 export function montarParametrosListagemVeiculos(filtro: FiltroListagemVeiculos): ParametrosListagemVeiculos {
   const parametros: ParametrosListagemVeiculos = {
     pagina: filtro.pagina,
@@ -37,6 +40,7 @@ export function montarParametrosListagemVeiculos(filtro: FiltroListagemVeiculos)
   if (filtro.idCategoria !== undefined) parametros.idCategoria = filtro.idCategoria;
   const busca = filtro.busca?.trim();
   if (busca) parametros.busca = busca;
+  if (filtro.idLocadora !== undefined) parametros.idLocadora = filtro.idLocadora;
   return parametros;
 }
 

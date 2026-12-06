@@ -1,3 +1,4 @@
+using AutoVia.Api.Filters;
 using AutoVia.Communication.CustomExceptions;
 using AutoVia.Communication.ViewObjects.Seguros;
 using AutoVia.Communication.ViewObjects.Utils;
@@ -38,10 +39,12 @@ namespace AutoVia.Api.Controllers
         /// </summary>
         [HttpGet]
         [Authorize(Policy = ConstantsValues.PoliticaAcessoSeguros)]
+        [ConsultaDaPlataforma]
         [ProducesResponseType(typeof(PaginaVO<ReturnSeguroVO>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
         public async Task<IActionResult> GetAll([FromQuery] FiltroSeguroVO filtro)
         {
             try
@@ -70,10 +73,12 @@ namespace AutoVia.Api.Controllers
         /// </summary>
         [HttpGet("{id:int}")]
         [Authorize(Policy = ConstantsValues.PoliticaAcessoSeguros)]
+        [ConsultaDaPlataforma]
         [ProducesResponseType(typeof(ReturnSeguroVO), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
         public async Task<IActionResult> GetById(int id)
         {
             try

@@ -24,7 +24,8 @@ public sealed class VistoriaSaidaRepository : IVistoriaSaidaRepository
         try
         {
             return _db.Vistorias.AsNoTracking().Include(x => x.Funcionario).Where(x => x.IdLocacao == idLocacao &&
-                x.Tipo == TipoVistoria.SAIDA && x.DisabledAt == null && x.Locacao.DisabledAt == null);
+                x.Tipo == TipoVistoria.SAIDA && x.DisabledAt == null && x.Locacao.DisabledAt == null)
+                .ComVisaoDaPlataforma(_db, x => x.Locacao.Veiculo.Empresa, _logService);
         }
         catch (Exception ex)
         {
@@ -39,6 +40,7 @@ public sealed class VistoriaSaidaRepository : IVistoriaSaidaRepository
         {
             return _db.Avarias.AsNoTracking().Where(x => x.IdVistoria == idVistoria &&
                 x.DisabledAt == null && x.Vistoria.DisabledAt == null && x.Vistoria.Locacao.DisabledAt == null)
+                .ComVisaoDaPlataforma(_db, x => x.Vistoria.Locacao.Veiculo.Empresa, _logService)
                 .OrderBy(x => x.IdAvaria);
         }
         catch (Exception ex)

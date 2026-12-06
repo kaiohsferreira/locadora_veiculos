@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from './client';
-import { abrirLocacao, buscarConfiguracaoCartaoRetirada, buscarContextoRetirada, TEMPO_LIMITE_ABERTURA_COM_CAUCAO_MS } from './locacoes';
+import { abrirLocacao, buscarConfiguracaoCartaoRetirada, buscarContextoRetirada, listarDevolucoesPendentes, TEMPO_LIMITE_ABERTURA_COM_CAUCAO_MS } from './locacoes';
 import { ErroApi } from '@/types/api';
+import type { FiltroDevolucoesPendentes } from '@/types/devolucao';
 import type { DadosCaucaoAbertura } from '@/types/retirada';
 import { contextoRetiradaComCaucaoTeste, contextoRetiradaTeste } from '@/features/locacoes/retirada/contextoRetirada.fixture';
 vi.mock('./client', () => ({ api: { get: vi.fn(), post: vi.fn() } }));
@@ -78,6 +79,30 @@ describe('contrato da retirada', () => {
     const erro = new ErroApi({ status, mensagem: 'Não foi possível continuar.' });
     vi.mocked(api.post).mockRejectedValueOnce(erro);
     await expect(abrirLocacao({ idReserva: 8, caucao: CAUCAO })).rejects.toBe(erro);
+  });
+});
+
+describe('lista de devoluções pendentes (GET /api/locacoes)', () => {
+  const pagina = { itens: [], total: 0, pagina: 1, tamanhoPagina: 10 };
+  beforeEach(() => vi.clearAllMocks());
+
+  it('com locadora escolhida pela equipe, manda idLocadora na query string', async () => {
+    vi.mocked(api.get).mockResolvedValueOnce({ data: pagina });
+    const filtro: FiltroDevolucoesPendentes = { status: 'EM_ANDAMENTO', pagina: 1, tamanhoPagina: 10, idLocadora: 2 };
+    await listarDevolucoesPendentes(filtro);
+    expect(api.get).toHaveBeenCalledWith('/api/locacoes', {
+      params: { status: 'EM_ANDAMENTO', pagina: 1, tamanhoPagina: 10, idLocadora: 2 },
+    });
+  });
+
+  it.each([
+    ['ausente (fora da equipe)', { status: 'EM_ANDAMENTO', pagina: 1, tamanhoPagina: 10 } as FiltroDevolucoesPendentes],
+    ['nulo ("Todas" da equipe)', { status: 'EM_ANDAMENTO', pagina: 1, tamanhoPagina: 10, idLocadora: null } as FiltroDevolucoesPendentes],
+  ])('com idLocadora %s, a query string é a de sempre, sem o campo', async (_rotulo, filtro) => {
+    vi.mocked(api.get).mockResolvedValueOnce({ data: pagina });
+    await listarDevolucoesPendentes(filtro);
+    const parametros = vi.mocked(api.get).mock.calls.at(-1)?.[1] as { params: Record<string, unknown> };
+    expect(Object.keys(parametros.params)).toEqual(['status', 'pagina', 'tamanhoPagina']);
   });
 });
 

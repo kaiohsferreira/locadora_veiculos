@@ -77,8 +77,15 @@ namespace AutoVia.Infrastructure.Services
             try
             {
                 Venda venda = await BuscarVendaAsync(idVenda);
+                ReturnVendaVO retorno = _mapper.Map<ReturnVendaVO>(venda);
 
-                return _mapper.Map<ReturnVendaVO>(venda);
+                if (_contextoEmpresa.VisaoPlataforma && venda.Veiculo != null && venda.Veiculo.Empresa != null)
+                {
+                    retorno.IdLocadora = venda.Veiculo.IdEmpresa;
+                    retorno.NomeLocadora = venda.Veiculo.Empresa.NomeFantasia;
+                }
+
+                return retorno;
             }
             catch (NotFoundException)
             {

@@ -1,5 +1,6 @@
 using AutoVia.Communication.Enums;
 using AutoVia.Communication.ViewObjects.Frota;
+using System.Text.Json.Serialization;
 
 namespace AutoVia.Communication.ViewObjects.Locacoes
 {
@@ -62,5 +63,13 @@ namespace AutoVia.Communication.ViewObjects.Locacoes
 
         /// <summary>O provedor configurado e o FAKE com a trava liberada: a mesma regra da trava do POST, para o GET e o POST concordarem.</summary>
         public bool CaucaoModoSimulacao { get; set; }
+
+        /// <summary>Locadora do veiculo: so na consulta da plataforma (fora dela, o campo nao sai no JSON).</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? IdLocadora { get; set; }
+
+        /// <summary>Nome fantasia da locadora do veiculo: so na consulta da plataforma.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? NomeLocadora { get; set; }
     }
 }

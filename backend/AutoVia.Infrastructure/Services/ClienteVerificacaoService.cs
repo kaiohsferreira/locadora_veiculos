@@ -7,6 +7,8 @@ using AutoVia.Core.Entities.PgSql;
 using AutoVia.Core.RepositoriesInterface;
 using AutoVia.Core.ServicesInterface;
 using AutoVia.Helpers;
+using FluentValidation;
+using FluentValidation.Results;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -70,6 +72,8 @@ namespace AutoVia.Infrastructure.Services
                 List<ClienteLocadora> vinculos = await _clienteLocadoraRepository.FindFilaAsync(status, termoBusca, digitosCpf, filtro.Deslocamento, filtro.TamanhoPagina);
                 List<ReturnClienteFilaVO> itens = _mapper.Map<List<ReturnClienteFilaVO>>(vinculos);
 
+                PreencherLocadoraDaVisao(vinculos, itens);
+
                 return new PaginaVO<ReturnClienteFilaVO>(itens, total, filtro.Pagina, filtro.TamanhoPagina);
             }
             catch (Exception ex)
@@ -89,6 +93,10 @@ namespace AutoVia.Infrastructure.Services
                 return _mapper.Map<ReturnClienteVerificacaoVO>(vinculo);
             }
             catch (NotFoundException)
+            {
+                throw;
+            }
+            catch (ValidationException)
             {
                 throw;
             }
@@ -123,6 +131,10 @@ namespace AutoVia.Infrastructure.Services
             {
                 throw;
             }
+            catch (ValidationException)
+            {
+                throw;
+            }
             catch (Exception ex)
             {
                 _logService.Write(ex, ConstantsMessage.ErroListarDocumentosVerificacao, GetType().ToString());
@@ -130,10 +142,52 @@ namespace AutoVia.Infrastructure.Services
             }
         }
 
-        /// <summary>Linha que vale do par cliente x locadora do contexto; sem ela, 404 de cliente inexistente (nada mais e lido).</summary>
+        /// <summary>
+        /// Na visao da equipe da plataforma, preenche a locadora de cada linha da fila (id e nome fantasia). A lista do mapeamento
+        /// tem as mesmas linhas e na mesma ordem. Fora da visao nao faz nada: os campos saem omitidos no JSON.
+        /// </summary>
+        private void PreencherLocadoraDaVisao(List<ClienteLocadora> vinculos, List<ReturnClienteFilaVO> itens)
+        {
+            if (!_contextoEmpresa.VisaoPlataforma)
+            {
+                return;
+            }
+
+            for (int indice = 0; indice < itens.Count; indice++)
+            {
+                itens[indice].IdLocadora = vinculos[indice].IdEmpresa;
+                itens[indice].NomeLocadora = vinculos[indice].Empresa.NomeFantasia;
+            }
+        }
+
+        /// <summary>
+        /// Locadora que vale para a leitura do detalhe e dos documentos. Fora da visao da equipe, a do contexto. Na visao, a
+        /// locadora pedida; sem ela, 400 (ErroClienteExigeLocadora), porque o cliente pode ter vinculo em mais de uma locadora.
+        /// </summary>
+        private int IdEmpresaDaConsulta()
+        {
+            if (!_contextoEmpresa.VisaoPlataforma)
+            {
+                return _contextoEmpresa.IdEmpresa;
+            }
+
+            if (!_contextoEmpresa.IdLocadoraConsulta.HasValue)
+            {
+                List<ValidationFailure> falhas = new List<ValidationFailure>
+                {
+                    new ValidationFailure(ConstantsValues.NomeParametroIdLocadora, ConstantsMessage.ErroClienteExigeLocadora)
+                };
+
+                throw new ValidationException(falhas);
+            }
+
+            return _contextoEmpresa.IdLocadoraConsulta.Value;
+        }
+
+        /// <summary>Linha que vale do par cliente x locadora da consulta; sem ela, 404 de cliente inexistente (nada mais e lido).</summary>
         private async Task<ClienteLocadora> VinculoDoContextoOuRecusarAsync(int idCliente)
         {
-            int idEmpresa = _contextoEmpresa.IdEmpresa;
+            int idEmpresa = IdEmpresaDaConsulta();
 
             ClienteLocadora? vinculo = await _clienteLocadoraRepository.FindVinculoComClienteAsync(idCliente, idEmpresa);
 

@@ -80,6 +80,7 @@ function lerUsuarioArmazenado(valor: unknown): UsuarioSessao | null {
     idEmpresa,
     empresaNomeFantasia,
     empresaOperadora,
+    equipeSuporteAutovia,
   } = valor as Record<string, unknown>;
   if (typeof nome !== 'string' || !ehPerfilUsuario(perfil)) return null;
 
@@ -90,6 +91,8 @@ function lerUsuarioArmazenado(valor: unknown): UsuarioSessao | null {
   if (typeof idEmpresa === 'number' && Number.isInteger(idEmpresa)) usuario.idEmpresa = idEmpresa;
   if (typeof empresaNomeFantasia === 'string') usuario.empresaNomeFantasia = empresaNomeFantasia;
   if (typeof empresaOperadora === 'boolean') usuario.empresaOperadora = empresaOperadora;
+  // Sessão antiga, sem o campo: não entra aqui e a equipe vale falso.
+  if (typeof equipeSuporteAutovia === 'boolean') usuario.equipeSuporteAutovia = equipeSuporteAutovia;
   return usuario;
 }
 
@@ -134,6 +137,7 @@ function copiarUsuario(usuario: UsuarioSessao): UsuarioSessao {
   if (usuario.idEmpresa !== undefined) copia.idEmpresa = usuario.idEmpresa;
   if (usuario.empresaNomeFantasia !== undefined) copia.empresaNomeFantasia = usuario.empresaNomeFantasia;
   if (usuario.empresaOperadora !== undefined) copia.empresaOperadora = usuario.empresaOperadora;
+  if (usuario.equipeSuporteAutovia !== undefined) copia.equipeSuporteAutovia = usuario.equipeSuporteAutovia;
   return copia;
 }
 

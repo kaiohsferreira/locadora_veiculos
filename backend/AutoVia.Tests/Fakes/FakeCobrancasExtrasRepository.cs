@@ -23,6 +23,19 @@ public sealed class FakeCobrancasExtrasRepository : ICobrancasExtrasRepository
     public Task<int> ContarConfiguracoesAsync(int? idCategoria) => Task.FromResult(Ativas.Count(x => !idCategoria.HasValue || x.IdCategoria == idCategoria));
     public Task<ConfiguracaoCobrancaExtra?> BuscarConfiguracaoAsync(int id) => Task.FromResult(Ativas.FirstOrDefault(x => x.IdConfiguracao == id));
     public Task<ConfiguracaoCobrancaExtra?> BuscarConfiguracaoCategoriaAsync(int idCategoria, bool bloquear) => Task.FromResult(Ativas.SingleOrDefault(x => x.IdCategoria == idCategoria));
+    /// <summary>Espelha o repositorio: fora da visao, so a locadora do contexto (outra devolve nulo); na visao, a locadora pedida.</summary>
+    public Task<ConfiguracaoCobrancaExtra?> BuscarConfiguracaoCategoriaDaLocadoraAsync(int idEmpresa, int idCategoria)
+    {
+        if (!_contexto.VisaoPlataforma && idEmpresa != _contexto.IdEmpresa)
+        {
+            return Task.FromResult<ConfiguracaoCobrancaExtra?>(null);
+        }
+
+        List<ConfiguracaoCobrancaExtra> encontradas = Configuracoes.Where(x => x.DisabledAt == null && x.IdEmpresa == idEmpresa && x.IdCategoria == idCategoria).ToList();
+        if (encontradas.Count > 1) throw new BusinessException(ConstantsMessage.ErroConfiguracaoCobrancasExtrasDuplicada);
+
+        return Task.FromResult<ConfiguracaoCobrancaExtra?>(encontradas.SingleOrDefault());
+    }
     public Task<List<ConfiguracaoCobrancaExtra>> ListarConfiguracoesCategoriaWithDisabledsAsync(int idCategoria) =>
         Task.FromResult(Configuracoes.Where(x => x.IdEmpresa == _contexto.IdEmpresa && _contexto.IdEmpresa > 0 && x.IdCategoria == idCategoria).ToList());
     public Task<bool> ExisteConfiguracaoAsync(int idCategoria, int? ignorarId) => Task.FromResult(Ativas.Any(x => x.IdCategoria == idCategoria && x.IdConfiguracao != ignorarId));

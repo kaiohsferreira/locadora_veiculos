@@ -8,9 +8,9 @@ using System.Threading.Tasks;
 namespace AutoVia.Api.Authorization
 {
     /// <summary>
-    /// Avalia RequisitoOperadora lendo o IContextoEmpresa: concede quando a empresa do funcionario e a
-    /// operadora da plataforma E o cargo e ADMINISTRADOR (revisao de seguranca, ALTO-3: a migration poe todos
-    /// os funcionarios atuais na operadora, entao so a empresa nao basta). Sem contexto de empresa, nega.
+    /// Avalia RequisitoOperadora lendo o IContextoEmpresa: concede quando a pessoa e da equipe da plataforma
+    /// (EquipeSuporteAutovia: empresa operadora, tipo AUTOVIA) E o cargo e ADMINISTRADOR. Sem o tipo, um administrador
+    /// da operadora com tipo LOCADORA nao alcanca a area da plataforma. Sem contexto de empresa, nega.
     /// </summary>
     public class AutorizacaoOperadoraHandler : AuthorizationHandler<RequisitoOperadora>
     {
@@ -23,13 +23,12 @@ namespace AutoVia.Api.Authorization
             _logService = logService;
         }
 
-        /// <summary>Concede o requisito quando o contexto tem empresa, ela e a operadora da plataforma e o cargo e ADMINISTRADOR.</summary>
+        /// <summary>Concede o requisito quando a pessoa e da equipe da plataforma (operadora e AUTOVIA) e o cargo e ADMINISTRADOR.</summary>
         protected override Task HandleRequirementAsync(AuthorizationHandlerContext context, RequisitoOperadora requirement)
         {
             try
             {
-                bool operadora = _contextoEmpresa.IdEmpresa > 0
-                    && _contextoEmpresa.EmpresaOperadora
+                bool operadora = _contextoEmpresa.EquipeSuporteAutovia
                     && _contextoEmpresa.Cargo == CargoFuncionario.ADMINISTRADOR;
 
                 if (operadora)

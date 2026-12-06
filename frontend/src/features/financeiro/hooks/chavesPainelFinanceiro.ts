@@ -12,9 +12,14 @@ export function chaveFamiliaPainelFinanceiro(): QueryKey {
   return [CHAVE_PAINEL_FINANCEIRO];
 }
 
-/** Indicadores (recebido, a receber, em atraso e ticket médio). */
-export function chaveIndicadoresFinanceiros(): QueryKey {
-  return [CHAVE_PAINEL_FINANCEIRO, 'indicadores'];
+/**
+ * Indicadores (recebido, a receber, em atraso e ticket médio). Com `idLocadora` (equipe da plataforma; null = Todas), a
+ * chave leva a locadora para "Todas" e cada locadora não dividirem o cache. Sem o argumento, a chave é a de sempre.
+ */
+export function chaveIndicadoresFinanceiros(idLocadora?: number | null): QueryKey {
+  return idLocadora === undefined
+    ? [CHAVE_PAINEL_FINANCEIRO, 'indicadores']
+    : [CHAVE_PAINEL_FINANCEIRO, 'indicadores', { idLocadora }];
 }
 
 /** Página da tabela para uma aba e uma página: cada combinação tem a sua chave. */

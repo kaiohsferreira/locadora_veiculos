@@ -79,7 +79,8 @@ namespace AutoVia.Infrastructure.Services
                     IdEmpresa = cacheada.IdEmpresa,
                     Cargo = cacheada.Cargo,
                     EmpresaAtiva = cacheada.EmpresaAtiva,
-                    EmpresaOperadora = cacheada.EmpresaOperadora
+                    EmpresaOperadora = cacheada.EmpresaOperadora,
+                    Tipo = cacheada.Tipo
                 };
 
                 return situacao;
@@ -138,7 +139,7 @@ namespace AutoVia.Infrastructure.Services
 
                 string versaoSessaoCliente = _tokenService.CalcularVersaoSessao(cliente.SenhaHash, cliente.VersaoSessao);
 
-                return new SessaoCacheada(cliente.Ativo, versaoSessaoCliente, null, null, false, false);
+                return new SessaoCacheada(cliente.Ativo, versaoSessaoCliente, null, null, false, false, null);
             }
 
             if (perfil == PerfilUsuario.FUNCIONARIO)
@@ -156,7 +157,7 @@ namespace AutoVia.Infrastructure.Services
                 bool ativa = funcionario.Ativo && empresaAtiva;
                 string? versaoSessao = _tokenService.CalcularVersaoSessao(funcionario.SenhaHash);
 
-                return new SessaoCacheada(ativa, versaoSessao, funcionario.IdEmpresa, funcionario.Cargo, empresaAtiva, empresaOperadora);
+                return new SessaoCacheada(ativa, versaoSessao, funcionario.IdEmpresa, funcionario.Cargo, empresaAtiva, empresaOperadora, funcionario.Tipo);
             }
 
             return SessaoCacheada.Encerrada();
@@ -171,7 +172,7 @@ namespace AutoVia.Infrastructure.Services
         /// <summary>Resultado guardado no cache: se a conta esta ativa, a versao atual da sessao (null quando encerrada), a empresa e o cargo do banco.</summary>
         private sealed class SessaoCacheada
         {
-            public SessaoCacheada(bool ativa, string? versaoSessao, int? idEmpresa, CargoFuncionario? cargo, bool empresaAtiva, bool empresaOperadora)
+            public SessaoCacheada(bool ativa, string? versaoSessao, int? idEmpresa, CargoFuncionario? cargo, bool empresaAtiva, bool empresaOperadora, TipoFuncionario? tipo)
             {
                 Ativa = ativa;
                 VersaoSessao = versaoSessao;
@@ -179,6 +180,7 @@ namespace AutoVia.Infrastructure.Services
                 Cargo = cargo;
                 EmpresaAtiva = empresaAtiva;
                 EmpresaOperadora = empresaOperadora;
+                Tipo = tipo;
             }
 
             public bool Ativa { get; }
@@ -193,9 +195,11 @@ namespace AutoVia.Infrastructure.Services
 
             public bool EmpresaOperadora { get; }
 
+            public TipoFuncionario? Tipo { get; }
+
             public static SessaoCacheada Encerrada()
             {
-                return new SessaoCacheada(false, null, null, null, false, false);
+                return new SessaoCacheada(false, null, null, null, false, false, null);
             }
         }
     }

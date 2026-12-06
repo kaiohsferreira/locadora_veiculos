@@ -8,8 +8,11 @@ namespace AutoVia.Communication.ViewObjects.Frota
     /// FiltroPaginacaoVO. Todos os filtros sao opcionais e combinam com AND (a busca vale como um grupo).
     /// Validado por FiltroVeiculoVOValidator.
     /// </summary>
-    public class FiltroVeiculoVO : FiltroPaginacaoVO
+    public class FiltroVeiculoVO : FiltroPaginacaoVO, IFiltroPorLocadora
     {
+        /// <summary>Id da locadora escolhida na consulta da equipe da plataforma (maior que zero). Opcional; nulo = todas as locadoras. Quem nao e da equipe recebe 403 ao envia-lo.</summary>
+        public int? IdLocadora { get; set; }
+
         /// <summary>Id da categoria (maior que zero). Opcional.</summary>
         public int? IdCategoria { get; set; }
 

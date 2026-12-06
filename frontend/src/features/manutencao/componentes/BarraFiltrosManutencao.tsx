@@ -1,5 +1,7 @@
+import type { ReactNode } from 'react';
 import { Campo, Icone, Select, type OpcaoSelect } from '@/components/ui';
 import {
+  MENSAGEM_CONSULTA_ROTULO_LOCADORA,
   MENSAGEM_MANUTENCAO_ATUALIZAR,
   MENSAGEM_MANUTENCAO_BUSCA,
   MENSAGEM_MANUTENCAO_FILTRO_STATUS,
@@ -41,6 +43,10 @@ export interface BarraFiltrosManutencaoProps {
   /** Refaz as consultas da tela (Atualizar). */
   aoAtualizar: () => void;
   atualizando: boolean;
+  /**
+   * Filtro "Locadora" da equipe da plataforma (FiltroLocadoraConsulta). Ausente para as locadoras: a barra fica como antes.
+   */
+  filtroLocadora?: ReactNode;
 }
 
 /**
@@ -58,6 +64,7 @@ export function BarraFiltrosManutencao({
   aoLimpar,
   aoAtualizar,
   atualizando,
+  filtroLocadora,
 }: BarraFiltrosManutencaoProps) {
   return (
     <div className="flex flex-col gap-4 rounded-cartao bg-branco p-4 shadow-sm md:flex-row md:items-center md:justify-between">
@@ -116,6 +123,13 @@ export function BarraFiltrosManutencao({
             />
           </div>
         </div>
+
+        {filtroLocadora !== undefined && (
+          <div className="flex items-center gap-2">
+            <span className="text-micro font-semibold text-texto-apoio">{MENSAGEM_CONSULTA_ROTULO_LOCADORA}</span>
+            <div className="w-full sm:w-52">{filtroLocadora}</div>
+          </div>
+        )}
       </div>
 
       <div className="flex w-full items-center justify-end gap-2 md:w-auto">

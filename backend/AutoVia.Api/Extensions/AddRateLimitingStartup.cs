@@ -113,6 +113,7 @@ namespace AutoVia.Api.Extensions
             services.AddSingleton<TetoGeracaoPixPorCliente>();
             services.AddSingleton<TetoLeituraCnh>();
             services.AddSingleton<TetoPlataformaPorOperador>();
+            services.AddSingleton<TetoConsultaPadrao>();
             services.AddSingleton<RegistroRecusasLimiteLeitura>();
             services.TryAddSingleton(TimeProvider.System);
 

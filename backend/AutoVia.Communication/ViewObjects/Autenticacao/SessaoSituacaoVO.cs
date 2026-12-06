@@ -22,5 +22,8 @@ namespace AutoVia.Communication.ViewObjects.Autenticacao
 
         /// <summary>Verdadeiro quando a empresa do funcionario e a operadora da plataforma.</summary>
         public bool EmpresaOperadora { get; set; }
+
+        /// <summary>Tipo do funcionario (LOCADORA ou AUTOVIA); nulo para cliente ou quando a conta nao existe.</summary>
+        public TipoFuncionario? Tipo { get; set; }
     }
 }

@@ -202,8 +202,9 @@ namespace AutoVia.Tests.Persistence
             // 35 anteriores + 4 da sinistro_historico (desvio aprovado por Kaio em 16/11/2026) + 1 da veiculo_foto (mesmo desvio de fotos)
             // + 1 da cliente_documento (desvio aprovado por Kaio em 19/11/2026) + 7 do RF-23 (5 da configuracao e 2 da apuracao de cobrancas extras)
             // + 3 da avaria (ck_avaria_angulo, ck_avaria_pos_x e ck_avaria_pos_y; desvio D9 aprovado por Kaio em 26/11/2026, P4-BE-03)
-            // + 5 da proposta_compra (valor, entrada, parcelas, parcela e status; desvio aprovado por Kaio em 21/11/2026, P6-BE-02).
-            Assert.Equal(56, totalChecks);
+            // + 5 da proposta_compra (valor, entrada, parcelas, parcela e status; desvio aprovado por Kaio em 21/11/2026, P6-BE-02)
+            // + 1 do funcionario (ck_funcionario_tipo; desvio funcionario_tipo de 04/12/2026).
+            Assert.Equal(57, totalChecks);
         }
 
         [Fact]
@@ -423,6 +424,17 @@ namespace AutoVia.Tests.Persistence
             Assert.Equal(
                 "cargo IN ('ATENDENTE', 'VENDEDOR', 'GESTOR_FROTA', 'FINANCEIRO', 'ADMINISTRATIVO', 'ADMINISTRADOR')",
                 cargo.Sql);
+        }
+
+        [Fact]
+        public void CheckDeTipoDeFuncionario_AceitaLocadoraEAutovia()
+        {
+            IModel model = BuildModel();
+            IEntityType funcionario = model.GetEntityTypes().Single(x => x.GetTableName() == "funcionario");
+
+            ICheckConstraint tipo = funcionario.GetCheckConstraints().Single(x => x.Name == "ck_funcionario_tipo");
+
+            Assert.Equal("tipo IN ('LOCADORA', 'AUTOVIA')", tipo.Sql);
         }
 
         [Fact]

@@ -1,3 +1,4 @@
+using AutoVia.Api.Filters;
 using AutoVia.Communication.CustomExceptions;
 using AutoVia.Communication.ViewObjects.Autenticacao;
 using AutoVia.Core.ServicesInterface;
@@ -19,6 +20,7 @@ namespace AutoVia.Api.Controllers
     /// </summary>
     [ApiController]
     [Route(ConstantsValues.RotaGoogle)]
+    [PermiteGravacaoDaPlataforma]
     public class GoogleAuthController : ControllerBase
     {
         private readonly IAutenticacaoGoogleService _autenticacaoGoogleService;

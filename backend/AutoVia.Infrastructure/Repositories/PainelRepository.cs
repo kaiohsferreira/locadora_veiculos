@@ -40,7 +40,8 @@ namespace AutoVia.Infrastructure.Repositories
                         && x.Tipo != TipoPagamento.CAUCAO
                         && x.DataPagamento.HasValue
                         && x.DataPagamento.Value >= inicio
-                        && x.DataPagamento.Value < fimExclusivo);
+                        && x.DataPagamento.Value < fimExclusivo)
+                    .ComVisaoDaPlataforma(_db, x => x.Locacao != null ? x.Locacao.Veiculo.Empresa : x.Venda!.Veiculo.Empresa, _logService);
 
                 return consulta;
             }
@@ -61,7 +62,8 @@ namespace AutoVia.Infrastructure.Repositories
                     .Where(x => x.DisabledAt == null
                         && x.Tipo != TipoPagamento.CAUCAO
                         && x.Status == StatusPagamento.PENDENTE
-                        && x.DataVencimento >= hoje);
+                        && x.DataVencimento >= hoje)
+                    .ComVisaoDaPlataforma(_db, x => x.Locacao != null ? x.Locacao.Veiculo.Empresa : x.Venda!.Veiculo.Empresa, _logService);
 
                 return consulta;
             }
@@ -82,7 +84,8 @@ namespace AutoVia.Infrastructure.Repositories
                     .Where(x => x.DisabledAt == null
                         && x.Tipo != TipoPagamento.CAUCAO
                         && (x.Status == StatusPagamento.ATRASADO
-                            || (x.Status == StatusPagamento.PENDENTE && x.DataVencimento < hoje)));
+                            || (x.Status == StatusPagamento.PENDENTE && x.DataVencimento < hoje)))
+                    .ComVisaoDaPlataforma(_db, x => x.Locacao != null ? x.Locacao.Veiculo.Empresa : x.Venda!.Veiculo.Empresa, _logService);
 
                 return consulta;
             }
@@ -101,6 +104,7 @@ namespace AutoVia.Infrastructure.Repositories
                 IQueryable<FrotaSituacaoContagem> consulta = _db.Veiculos
                     .AsNoTracking()
                     .Where(x => x.DisabledAt == null)
+                    .ComVisaoDaPlataforma(_db, x => x.Empresa, _logService)
                     .GroupBy(x => x.Status)
                     .Select(grupo => new FrotaSituacaoContagem
                     {
@@ -124,7 +128,8 @@ namespace AutoVia.Infrastructure.Repositories
             {
                 IQueryable<Locacao> consulta = _db.Locacoes
                     .AsNoTracking()
-                    .Where(x => x.DisabledAt == null && x.Status == StatusLocacao.EM_ANDAMENTO);
+                    .Where(x => x.DisabledAt == null && x.Status == StatusLocacao.EM_ANDAMENTO)
+                    .ComVisaoDaPlataforma(_db, x => x.Veiculo.Empresa, _logService);
 
                 return consulta;
             }
@@ -145,7 +150,8 @@ namespace AutoVia.Infrastructure.Repositories
                     .Where(x => x.DisabledAt == null
                         && x.Status == StatusLocacao.EM_ANDAMENTO
                         && x.DataDevolucaoPrevista >= inicioDia
-                        && x.DataDevolucaoPrevista < fimDia);
+                        && x.DataDevolucaoPrevista < fimDia)
+                    .ComVisaoDaPlataforma(_db, x => x.Veiculo.Empresa, _logService);
 
                 return consulta;
             }
@@ -299,7 +305,8 @@ namespace AutoVia.Infrastructure.Repositories
                     .AsNoTracking()
                     .Where(x => x.DisabledAt == null
                         && x.CreatedAt >= inicioMes
-                        && x.CreatedAt < fimExclusivoMes);
+                        && x.CreatedAt < fimExclusivoMes)
+                    .ComVisaoDaPlataforma(_db, x => x.Empresa, _logService);
 
                 return consulta;
             }

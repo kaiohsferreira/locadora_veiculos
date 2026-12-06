@@ -1,8 +1,11 @@
 import type { ReactNode } from 'react';
 import { Esqueleto, Icone, ImagemVeiculo } from '@/components/ui';
+import { CelulaLocadoraConsulta } from '@/features/consulta-plataforma/componentes/CelulaLocadoraConsulta';
+import { montarLocadoraDaLinha } from '@/features/consulta-plataforma/montarLocadoraDaLinha';
 import { urlDaImagem } from '@/lib/fotosVeiculo';
 import { VALOR_AUSENTE, formatarData, formatarMoeda, formatarPlaca } from '@/lib/formatters';
 import {
+  MENSAGEM_CONSULTA_ROTULO_LOCADORA,
   MENSAGEM_MANUTENCAO_COLUNA_ACOES,
   MENSAGEM_MANUTENCAO_COLUNA_CUSTO,
   MENSAGEM_MANUTENCAO_COLUNA_ENTRADA,
@@ -21,20 +24,37 @@ import {
   mensagemManutencaoOs,
 } from '@/lib/mensagens';
 import { ROTULO_TIPO_MANUTENCAO, type TipoManutencao } from '@/types/enums';
+import type { OpcaoLocadoraConsulta } from '@/types/consultaPlataforma';
 import type { ManutencaoListaRetorno } from '@/types/manutencao';
 
 const LINHAS_ESQUELETO = 5;
 
-const COLUNAS: readonly { chave: string; titulo: string; direita?: boolean }[] = [
-  { chave: 'veiculo', titulo: MENSAGEM_MANUTENCAO_COLUNA_VEICULO },
-  { chave: 'tipo', titulo: MENSAGEM_MANUTENCAO_COLUNA_TIPO },
-  { chave: 'entrada', titulo: MENSAGEM_MANUTENCAO_COLUNA_ENTRADA },
-  { chave: 'saida', titulo: MENSAGEM_MANUTENCAO_COLUNA_SAIDA },
-  { chave: 'oficina', titulo: MENSAGEM_MANUTENCAO_COLUNA_OFICINA },
-  { chave: 'custo', titulo: MENSAGEM_MANUTENCAO_COLUNA_CUSTO, direita: true },
-  { chave: 'status', titulo: MENSAGEM_MANUTENCAO_COLUNA_STATUS },
-  { chave: 'acoes', titulo: MENSAGEM_MANUTENCAO_COLUNA_ACOES, direita: true },
-];
+interface ColunaOrdem {
+  chave: string;
+  titulo: string;
+  direita?: boolean;
+}
+
+/**
+ * Colunas da tabela. A equipe da plataforma ganha "Locadora" logo depois de "Veículo"; sem ações (só consulta), a última
+ * coluna some. Para as locadoras, a ordem é a de sempre.
+ */
+function montarColunas(mostrarLocadora: boolean, mostrarAcoes: boolean): readonly ColunaOrdem[] {
+  const veiculo: ColunaOrdem = { chave: 'veiculo', titulo: MENSAGEM_MANUTENCAO_COLUNA_VEICULO };
+  const locadora: ColunaOrdem = { chave: 'locadora', titulo: MENSAGEM_CONSULTA_ROTULO_LOCADORA };
+  const miolo: readonly ColunaOrdem[] = [
+    { chave: 'tipo', titulo: MENSAGEM_MANUTENCAO_COLUNA_TIPO },
+    { chave: 'entrada', titulo: MENSAGEM_MANUTENCAO_COLUNA_ENTRADA },
+    { chave: 'saida', titulo: MENSAGEM_MANUTENCAO_COLUNA_SAIDA },
+    { chave: 'oficina', titulo: MENSAGEM_MANUTENCAO_COLUNA_OFICINA },
+    { chave: 'custo', titulo: MENSAGEM_MANUTENCAO_COLUNA_CUSTO, direita: true },
+    { chave: 'status', titulo: MENSAGEM_MANUTENCAO_COLUNA_STATUS },
+  ];
+  const acoes: readonly ColunaOrdem[] = mostrarAcoes
+    ? [{ chave: 'acoes', titulo: MENSAGEM_MANUTENCAO_COLUNA_ACOES, direita: true }]
+    : [];
+  return [veiculo, ...(mostrarLocadora ? [locadora] : []), ...miolo, ...acoes];
+}
 
 export interface TabelaOrdensManutencaoProps {
   /** Ordens da página atual. A paginação é do servidor. */
@@ -46,20 +66,36 @@ export interface TabelaOrdensManutencaoProps {
   aoFalharFotoCapa: () => void;
   /** Abre o modal de encerrar a ordem (só para ordem aberta). */
   aoEncerrar: (ordem: ManutencaoListaRetorno) => void;
+  /** Equipe da plataforma (só consulta): some a coluna de ações e o Encerrar OS. Padrão falso. */
+  somenteConsulta?: boolean;
+  /** Equipe da plataforma: a coluna "Locadora" depois de "Veículo". Padrão falso. */
+  mostrarLocadora?: boolean;
+  /** Opções carregadas do filtro (cidade, UF e desativada). Ausentes enquanto carregam ou com erro. */
+  opcoesLocadoras?: readonly OpcaoLocadoraConsulta[];
 }
 
 /**
  * Tabela de ordens (desenho 14, seção 2). As colunas são as do desenho, sem previsão, sem hora e sem "Aguardando Peças".
  * A segunda linha da oficina é a descrição da ordem. Ações: só "Encerrar OS", e só em ordem aberta (P7 cortou o resto).
  */
-export function TabelaOrdensManutencao({ itens, carregando, vazio, aoFalharFotoCapa, aoEncerrar }: TabelaOrdensManutencaoProps) {
+export function TabelaOrdensManutencao({
+  itens,
+  carregando,
+  vazio,
+  aoFalharFotoCapa,
+  aoEncerrar,
+  somenteConsulta = false,
+  mostrarLocadora = false,
+  opcoesLocadoras,
+}: TabelaOrdensManutencaoProps) {
+  const colunas = montarColunas(mostrarLocadora, !somenteConsulta);
   return (
     <div className="w-full overflow-x-auto">
       <table className="w-full border-collapse text-apoio" aria-busy={carregando || undefined}>
         <caption className="sr-only">{MENSAGEM_MANUTENCAO_HISTORICO_TITULO}</caption>
         <thead className="bg-steel-fundo">
           <tr>
-            {COLUNAS.map((coluna) => (
+            {colunas.map((coluna) => (
               <th
                 key={coluna.chave}
                 scope="col"
@@ -76,7 +112,7 @@ export function TabelaOrdensManutencao({ itens, carregando, vazio, aoFalharFotoC
           {carregando &&
             Array.from({ length: LINHAS_ESQUELETO }, (_, indice) => (
               <tr key={`esqueleto-${indice}`}>
-                {COLUNAS.map((coluna) => (
+                {colunas.map((coluna) => (
                   <td key={coluna.chave} className="px-4 py-4 first:px-6 last:px-6">
                     <Esqueleto className="h-4 w-full" />
                   </td>
@@ -86,7 +122,7 @@ export function TabelaOrdensManutencao({ itens, carregando, vazio, aoFalharFotoC
 
           {!carregando && itens.length === 0 && (
             <tr>
-              <td colSpan={COLUNAS.length}>{vazio}</td>
+              <td colSpan={colunas.length}>{vazio}</td>
             </tr>
           )}
 
@@ -97,6 +133,9 @@ export function TabelaOrdensManutencao({ itens, carregando, vazio, aoFalharFotoC
                 ordem={ordem}
                 aoFalharFotoCapa={aoFalharFotoCapa}
                 aoEncerrar={aoEncerrar}
+                mostrarLocadora={mostrarLocadora}
+                mostrarAcoes={!somenteConsulta}
+                opcoesLocadoras={opcoesLocadoras}
               />
             ))}
         </tbody>
@@ -136,10 +175,21 @@ interface LinhaOrdemManutencaoProps {
   ordem: ManutencaoListaRetorno;
   aoFalharFotoCapa: () => void;
   aoEncerrar: (ordem: ManutencaoListaRetorno) => void;
+  mostrarLocadora: boolean;
+  mostrarAcoes: boolean;
+  opcoesLocadoras?: readonly OpcaoLocadoraConsulta[];
 }
 
-function LinhaOrdemManutencao({ ordem, aoFalharFotoCapa, aoEncerrar }: LinhaOrdemManutencaoProps) {
+function LinhaOrdemManutencao({
+  ordem,
+  aoFalharFotoCapa,
+  aoEncerrar,
+  mostrarLocadora,
+  mostrarAcoes,
+  opcoesLocadoras,
+}: LinhaOrdemManutencaoProps) {
   const nome = `${ordem.marca} ${ordem.modelo}`;
+  const locadora = mostrarLocadora ? montarLocadoraDaLinha(ordem, opcoesLocadoras) : null;
   return (
     <tr className="transition-colors hover:bg-steel-fundo/60">
       <td className="px-4 py-4 align-middle first:px-6 last:px-6">
@@ -163,7 +213,11 @@ function LinhaOrdemManutencao({ ordem, aoFalharFotoCapa, aoEncerrar }: LinhaOrde
         </div>
       </td>
 
-      <td className="px-4 py-4 align-middle first:px-6 last:px-6">
+      {mostrarLocadora && (
+        <td className="px-4 py-4 align-middle">{locadora !== null && <CelulaLocadoraConsulta {...locadora} />}</td>
+      )}
+
+      <td className="px-4 py-4 align-middle">
         <TipoOrdem tipo={ordem.tipo} />
       </td>
 
@@ -194,19 +248,21 @@ function LinhaOrdemManutencao({ ordem, aoFalharFotoCapa, aoEncerrar }: LinhaOrde
         <EtiquetaSituacaoOrdem aberta={ordem.aberta} />
       </td>
 
-      <td className="whitespace-nowrap px-4 py-4 text-right align-middle last:px-6">
-        {ordem.aberta && (
-          <button
-            type="button"
-            title={MENSAGEM_MANUTENCAO_ENCERRAR_OS}
-            aria-label={mensagemManutencaoEncerrarTitulo(ordem.idManutencao)}
-            onClick={() => aoEncerrar(ordem)}
-            className="inline-flex items-center justify-center rounded p-1.5 text-contorno transition-colors hover:bg-steel-suave hover:text-frota-oficina focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-acao"
-          >
-            <Icone nome="check_circle" tamanho={18} />
-          </button>
-        )}
-      </td>
+      {mostrarAcoes && (
+        <td className="whitespace-nowrap px-4 py-4 text-right align-middle last:px-6">
+          {ordem.aberta && (
+            <button
+              type="button"
+              title={MENSAGEM_MANUTENCAO_ENCERRAR_OS}
+              aria-label={mensagemManutencaoEncerrarTitulo(ordem.idManutencao)}
+              onClick={() => aoEncerrar(ordem)}
+              className="inline-flex items-center justify-center rounded p-1.5 text-contorno transition-colors hover:bg-steel-suave hover:text-frota-oficina focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-acao"
+            >
+              <Icone nome="check_circle" tamanho={18} />
+            </button>
+          )}
+        </td>
+      )}
     </tr>
   );
 }

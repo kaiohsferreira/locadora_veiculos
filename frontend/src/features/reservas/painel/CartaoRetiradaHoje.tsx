@@ -1,7 +1,9 @@
+import { useId } from 'react';
 import { generatePath } from 'react-router-dom';
 import { BotaoLink, Etiqueta, Icone } from '@/components/ui';
+import { LinhaLocadoraConsulta } from '@/features/consulta-plataforma/componentes/LinhaLocadoraConsulta';
 import { PlacaMercosul } from '@/features/frota/componentes/PlacaEChassiFrota';
-import { ehStatusConhecido } from '@/features/locacoes/retirada/regrasEntradaRetirada';
+import { acaoDaLinha, ehStatusConhecido } from '@/features/locacoes/retirada/regrasEntradaRetirada';
 import { formatarHora, interpretarDataHoraServidor } from '@/lib/formatters';
 import {
   MENSAGEM_RESERVAS_PAINEL_BOTAO_CONTRATO,
@@ -14,8 +16,10 @@ import {
   mensagemReservasPainelAcao,
   mensagemReservasPainelCpf,
 } from '@/lib/mensagens';
+import { SINISTROS_VER_DETALHE } from '@/lib/mensagensSinistro';
 import { CAMINHOS } from '@/routes/caminhos';
 import type { CargoFuncionario } from '@/types/enums';
+import type { OpcaoLocadoraConsulta } from '@/types/consultaPlataforma';
 import type { ItemPainelOperacional } from '@/types/painelOperacional';
 import {
   acoesDaRetirada,
@@ -32,6 +36,17 @@ function caminhoDaAcao(acao: AcaoRetirada): string {
   return generatePath(CAMINHOS.contratoLocacao, { locacaoId: String(acao.id) });
 }
 
+/**
+ * Destino do "Ver detalhe" da equipe: a reserva vai para a retirada (tela 16) e a locação já aberta vai para a vistoria
+ * (tela 19), a mesma regra de `acaoDaLinha`. Sem id da própria origem, não há link.
+ */
+function caminhoVerDetalhe(item: ItemPainelOperacional): string | null {
+  const acao = acaoDaLinha(item);
+  if (acao === null) return null;
+  if (acao.tipo === 'retirada') return generatePath(CAMINHOS.retiradaVeiculo, { reservaId: String(acao.id) });
+  return generatePath(CAMINHOS.vistoriaLocacao, { locacaoId: String(acao.id) });
+}
+
 /** Rótulo, ícone e variante de cada botão (o desenho põe Entregar à direita, em laranja). */
 function visualDaAcao(acao: AcaoRetirada): { rotulo: string; icone: string; variante: 'primario' | 'contorno' } {
   if (acao.tipo === 'entregar') return { rotulo: MENSAGEM_RESERVAS_PAINEL_BOTAO_ENTREGAR, icone: 'key', variante: 'primario' };
@@ -42,14 +57,23 @@ function visualDaAcao(acao: AcaoRetirada): { rotulo: string; icone: string; vari
 export interface CartaoRetiradaHojeProps {
   item: ItemPainelOperacional;
   cargo: CargoFuncionario | null;
+  /**
+   * Visão da equipe da plataforma (só consulta). Os botões de ação somem e dão lugar ao "Ver detalhe", e a linha
+   * "Locadora" aparece. Padrão falso: as locadoras veem o cartão de sempre.
+   */
+  somenteConsulta?: boolean;
+  /** Opções carregadas do filtro (para o nome e a cidade da locadora na linha). Só usado na visão da equipe. */
+  opcoesLocadora?: readonly OpcaoLocadoraConsulta[];
 }
 
 /**
  * Um item da fila de retiradas: cliente, código da reserva, veículo, placa e situação. A hora só aparece em locação (a
  * reserva guarda só a data). Os botões seguem a origem e o cargo (regrasPainelReservas.acoesDaRetirada). Sem código, o
- * nome acessível dos botões usa o nome do cliente, para não repetir o mesmo nome em linhas diferentes.
+ * nome acessível dos botões usa o nome do cliente, para não repetir o mesmo nome em linhas diferentes. Na visão da
+ * equipe, o único botão é "Ver detalhe", e o link aponta para a célula que identifica a linha.
  */
-export function CartaoRetiradaHoje({ item, cargo }: CartaoRetiradaHojeProps) {
+export function CartaoRetiradaHoje({ item, cargo, somenteConsulta = false, opcoesLocadora }: CartaoRetiradaHojeProps) {
+  const idIdentificacao = useId();
   const linha = dadosLinhaDoCartao(item);
   const codigo = linha.codigo;
   const nomeDaAcao = codigo !== '' ? codigo : item.nomeCliente;
@@ -58,6 +82,7 @@ export function CartaoRetiradaHoje({ item, cargo }: CartaoRetiradaHojeProps) {
   const acoes = acoesDaRetirada(item, cargo);
   const acoesEsquerda = acoes.filter((acao) => acao.tipo !== 'entregar');
   const acoesDireita = acoes.filter((acao) => acao.tipo === 'entregar');
+  const caminhoDetalhe = somenteConsulta ? caminhoVerDetalhe(item) : null;
   return (
     <li className="flex flex-col gap-3 rounded-xl bg-branco p-4 shadow-sm transition-shadow hover:shadow-md">
       <div className="flex items-start justify-between gap-3">
@@ -65,7 +90,7 @@ export function CartaoRetiradaHoje({ item, cargo }: CartaoRetiradaHojeProps) {
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-steel-fundo text-navy">
             <Icone nome="directions_car" tamanho={24} />
           </span>
-          <div className="flex min-w-0 flex-col">
+          <div id={somenteConsulta ? idIdentificacao : undefined} className="flex min-w-0 flex-col">
             <span className="truncate text-titulo-md font-bold text-texto-desenho">{item.nomeCliente}</span>
             {(codigo !== '' || linha.cpf !== null) && (
               // Abaixo de sm, código e CPF em linhas separadas, sem o ponto. A partir de sm, na mesma linha, com o ponto.
@@ -112,6 +137,11 @@ export function CartaoRetiradaHoje({ item, cargo }: CartaoRetiradaHojeProps) {
             )}
           </span>
         </div>
+        {somenteConsulta && (
+          <div className="sm:col-span-12">
+            <LinhaLocadoraConsulta crua={item} opcoes={opcoesLocadora} />
+          </div>
+        )}
       </div>
 
       {aviso !== null && (
@@ -121,38 +151,46 @@ export function CartaoRetiradaHoje({ item, cargo }: CartaoRetiradaHojeProps) {
         </div>
       )}
 
-      {acoes.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap gap-2">
-            {acoesEsquerda.map((acao) => (
-              <BotaoLink
-                key={`${acao.tipo}-${acao.id}`}
-                to={caminhoDaAcao(acao)}
-                variante={visualDaAcao(acao).variante}
-                tamanho="pequeno"
-                icone={visualDaAcao(acao).icone}
-                aria-label={mensagemReservasPainelAcao(visualDaAcao(acao).rotulo, nomeDaAcao)}
-              >
-                {visualDaAcao(acao).rotulo}
+      {somenteConsulta
+        ? caminhoDetalhe !== null && (
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <BotaoLink to={caminhoDetalhe} variante="contorno" tamanho="pequeno" icone="visibility" aria-describedby={idIdentificacao}>
+                {SINISTROS_VER_DETALHE}
               </BotaoLink>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {acoesDireita.map((acao) => (
-              <BotaoLink
-                key={`${acao.tipo}-${acao.id}`}
-                to={caminhoDaAcao(acao)}
-                variante={visualDaAcao(acao).variante}
-                tamanho="pequeno"
-                icone={visualDaAcao(acao).icone}
-                aria-label={mensagemReservasPainelAcao(visualDaAcao(acao).rotulo, nomeDaAcao)}
-              >
-                {visualDaAcao(acao).rotulo}
-              </BotaoLink>
-            ))}
-          </div>
-        </div>
-      )}
+            </div>
+          )
+        : acoes.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-2">
+                {acoesEsquerda.map((acao) => (
+                  <BotaoLink
+                    key={`${acao.tipo}-${acao.id}`}
+                    to={caminhoDaAcao(acao)}
+                    variante={visualDaAcao(acao).variante}
+                    tamanho="pequeno"
+                    icone={visualDaAcao(acao).icone}
+                    aria-label={mensagemReservasPainelAcao(visualDaAcao(acao).rotulo, nomeDaAcao)}
+                  >
+                    {visualDaAcao(acao).rotulo}
+                  </BotaoLink>
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {acoesDireita.map((acao) => (
+                  <BotaoLink
+                    key={`${acao.tipo}-${acao.id}`}
+                    to={caminhoDaAcao(acao)}
+                    variante={visualDaAcao(acao).variante}
+                    tamanho="pequeno"
+                    icone={visualDaAcao(acao).icone}
+                    aria-label={mensagemReservasPainelAcao(visualDaAcao(acao).rotulo, nomeDaAcao)}
+                  >
+                    {visualDaAcao(acao).rotulo}
+                  </BotaoLink>
+                ))}
+              </div>
+            </div>
+          )}
     </li>
   );
 }

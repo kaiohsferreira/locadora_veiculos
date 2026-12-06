@@ -87,15 +87,20 @@ function ConteudoVistoriaAvarias({ id }: ConteudoVistoriaAvariasProps) {
   }, []);
   const consulta = useVistoriaEntrada(id);
   const usuario = useAutenticacao().usuario;
-  const { cargo } = usePermissoes();
+  const { cargo, somenteConsulta } = usePermissoes();
   const aviso = useAviso();
   useTituloDocumento(M.titulo);
 
   const contexto = consulta.data;
   const vistoria = contexto?.vistoria ?? null;
   const idVistoria = vistoria?.idVistoria ?? null;
+  // Equipe da plataforma sem vistoria: a área de registro (mapa, avarias, odômetro e fotos) não aparece, só o cabeçalho.
+  const areaDeRegistroOculta = somenteConsulta && vistoria === null;
   // Sem entrada registrada, o vistoriador é quem está logado; com a entrada, é quem a registrou (operadorStr). Sem nome, a caixa não aparece.
-  const nomeVistoriador: string | null = vistoria !== null ? (vistoria.operadorStr ?? null) : (usuario?.nome ?? null);
+  // Equipe da plataforma sem vistoria: quem está logado não é o vistoriador, então a caixa não aparece.
+  const nomeVistoriador: string | null = vistoria !== null
+    ? (vistoria.operadorStr ?? null)
+    : (somenteConsulta ? null : (usuario?.nome ?? null));
   const avarias = useAvariasVistoria(idVistoria);
   const avariasPaginadas = useAvariasPaginadasVistoria(idVistoria);
   const snapshotRevalidado = useRef<string | null>(null);
@@ -240,115 +245,120 @@ function ConteudoVistoriaAvarias({ id }: ConteudoVistoriaAvariasProps) {
         : consulta.isError ? <EstadoErro mensagem={obterMensagemErro(consulta.error)} aoTentarNovamente={() => { void consulta.refetch(); }} tentando={consulta.isFetching} />
         : contexto && (
           <>
-            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-              <div className="flex flex-col gap-6 lg:col-span-7">
-                {snapshotDisponivel ? <DiagramaAvarias
-                  avarias={marcadores}
-                  somenteLeitura={vistoria !== null || registrando}
-                  aoMarcar={(nova) => abrirFormulario(nova)}
-                  aoRedefinir={envio.redefinir}
-                  podeRedefinir={temMarcadorParaRedefinir(envio.locais)}
-                /> : erroNaLista ? (
-                  <EstadoErro mensagem={MENSAGEM_AVARIA_ERRO_LISTA} aoTentarNovamente={() => { void avarias.refetch(); }} tentando={avarias.isFetching} />
-                ) : <output className="text-corpo-denso text-texto-apoio">{MENSAGEM_AVARIA_CARREGANDO}</output>}
-              </div>
+            {!areaDeRegistroOculta && (
+              <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+                <div className="flex flex-col gap-6 lg:col-span-7">
+                  {snapshotDisponivel ? <DiagramaAvarias
+                    avarias={marcadores}
+                    somenteLeitura={vistoria !== null || registrando}
+                    aoMarcar={(nova) => abrirFormulario(nova)}
+                    aoRedefinir={envio.redefinir}
+                    podeRedefinir={temMarcadorParaRedefinir(envio.locais)}
+                  /> : erroNaLista ? (
+                    <EstadoErro mensagem={MENSAGEM_AVARIA_ERRO_LISTA} aoTentarNovamente={() => { void avarias.refetch(); }} tentando={avarias.isFetching} />
+                  ) : <output className="text-corpo-denso text-texto-apoio">{MENSAGEM_AVARIA_CARREGANDO}</output>}
+                </div>
 
-              <div className="flex flex-col gap-6 lg:col-span-5">
-                <section aria-labelledby="titulo-avarias-mapeadas" className="flex flex-col gap-4 rounded-xl bg-branco p-6 shadow-sm">
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 id="titulo-avarias-mapeadas" className="flex items-center gap-2 text-valor-destaque font-bold text-texto-desenho">
-                      <Icone nome="warning" tamanho={22} className="text-orange-acao" />
-                      {snapshotDisponivel ? mensagemAvariasMapeadas(linhas.length) : MENSAGEM_AVARIA_MAPEADAS_SEM_CONTAGEM}
-                    </h2>
-                    {vistoria === null && (
-                      <Botao type="button" tamanho="pequeno" icone="add" disabled={registrando} onClick={() => abrirFormulario(null)}>
-                        {MENSAGEM_AVARIA_ADICIONAR}
-                      </Botao>
-                    )}
-                  </div>
-                  <div className="flex flex-col gap-4">
-                    {vistoria === null && formularioAberto && (
-                      <FormularioAvaria
-                        marcacao={marcacao}
-                        aoAdicionar={aoAdicionarAvaria}
-                        aoCancelar={() => {
-                          setFormularioAberto(false);
-                          setMarcacao(null);
-                        }}
+                <div className="flex flex-col gap-6 lg:col-span-5">
+                  <section aria-labelledby="titulo-avarias-mapeadas" className="flex flex-col gap-4 rounded-xl bg-branco p-6 shadow-sm">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 id="titulo-avarias-mapeadas" className="flex items-center gap-2 text-valor-destaque font-bold text-texto-desenho">
+                        <Icone nome="warning" tamanho={22} className="text-orange-acao" />
+                        {snapshotDisponivel ? mensagemAvariasMapeadas(linhas.length) : MENSAGEM_AVARIA_MAPEADAS_SEM_CONTAGEM}
+                      </h2>
+                      {vistoria === null && (
+                        <Botao type="button" tamanho="pequeno" icone="add" disabled={registrando} onClick={() => abrirFormulario(null)}>
+                          {MENSAGEM_AVARIA_ADICIONAR}
+                        </Botao>
+                      )}
+                    </div>
+                    <div className="flex flex-col gap-4">
+                      {vistoria === null && formularioAberto && (
+                        <FormularioAvaria
+                          marcacao={marcacao}
+                          aoAdicionar={aoAdicionarAvaria}
+                          aoCancelar={() => {
+                            setFormularioAberto(false);
+                            setMarcacao(null);
+                          }}
+                        />
+                      )}
+                      {vistoria !== null && avarias.isPending && <p className="text-corpo-denso text-texto-apoio">{MENSAGEM_AVARIA_CARREGANDO}</p>}
+                      {erroNaLista && (
+                        <EstadoErro mensagem={MENSAGEM_AVARIA_ERRO_LISTA} aoTentarNovamente={() => { void avarias.refetch(); }} tentando={avarias.isFetching} />
+                      )}
+                      {vistoria !== null && avariasPaginadas.isPending && (
+                        <output className="text-corpo-denso text-texto-apoio">{MENSAGEM_AVARIA_PAGINA_CARREGANDO}</output>
+                      )}
+                      {vistoria !== null && avariasPaginadas.isError && (
+                        <EstadoErro mensagem={MENSAGEM_AVARIA_PAGINA_ERRO} aoTentarNovamente={() => { void avariasPaginadas.refetch(); }} tentando={avariasPaginadas.isFetching} />
+                      )}
+                      {mostrarLinhas && (
+                        <ListaAvarias linhas={linhasVisiveis} somenteLeitura={vistoria !== null} enviando={envio.enviando} aoTentarDeNovo={(chave) => { void aoTentarDeNovo(chave); }} />
+                      )}
+                      {vistoria !== null && paginaPronta && pagina && (
+                        <Paginacao pagina={pagina.pagina} tamanhoPagina={pagina.tamanhoPagina} total={pagina.total}
+                          aoMudarPagina={avariasPaginadas.aoMudarPagina} desabilitada={avariasPaginadas.isFetching || envio.enviando} rotuloItens={MENSAGEM_AVARIA_PAGINA_ITENS} />
+                      )}
+                      {envio.progresso !== null && envio.progresso.total > 0 && (
+                        <output className="block text-apoio text-texto-apoio">
+                          {mensagemProgressoAvarias(envio.progresso.enviadas, envio.progresso.total)}
+                        </output>
+                      )}
+                      {envio.falhou && <p role="alert" className="text-apoio text-status-perigo">{MENSAGEM_AVARIA_ENVIO_PARCIAL}</p>}
+                      <div className="flex items-center justify-between rounded-lg bg-steel-suave p-3">
+                        <span className="text-corpo-denso font-medium text-texto-desenho">{MENSAGEM_AVARIA_TOTAL}</span>
+                        <span className="text-valor-destaque font-bold text-frota-oficina">{snapshotDisponivel ? formatarMoeda(total) : MENSAGEM_AVARIA_TOTAL_INDISPONIVEL}</span>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section aria-labelledby="titulo-odometro-vistoria" className="flex flex-col gap-4 rounded-xl bg-branco p-6 shadow-sm">
+                    <h3 id="titulo-odometro-vistoria" className="flex items-center gap-2 text-titulo-md font-bold text-texto-desenho">
+                      <Icone nome="speed" tamanho={20} className="text-frota-oficina" />
+                      {MENSAGEM_VISTORIA_ODOMETRO_TITULO}
+                    </h3>
+                    {vistoria ? (
+                      <LeituraOdometro vistoria={vistoria} kmSaida={contexto.locacao.kmSaida} />
+                    ) : (
+                      <FormularioOdometro
+                        idLocacao={id}
+                        kmSaida={contexto.locacao.kmSaida}
+                        formId={ID_FORMULARIO_ODOMETRO}
+                        aoRegistrada={aoRegistrarVistoria}
+                        aoRegistroRecusado={aoRegistroRecusado}
+                        aoRegistrando={setRegistrando}
+                        atualizando={consulta.isFetching}
                       />
                     )}
-                    {vistoria !== null && avarias.isPending && <p className="text-corpo-denso text-texto-apoio">{MENSAGEM_AVARIA_CARREGANDO}</p>}
-                    {erroNaLista && (
-                      <EstadoErro mensagem={MENSAGEM_AVARIA_ERRO_LISTA} aoTentarNovamente={() => { void avarias.refetch(); }} tentando={avarias.isFetching} />
-                    )}
-                    {vistoria !== null && avariasPaginadas.isPending && (
-                      <output className="text-corpo-denso text-texto-apoio">{MENSAGEM_AVARIA_PAGINA_CARREGANDO}</output>
-                    )}
-                    {vistoria !== null && avariasPaginadas.isError && (
-                      <EstadoErro mensagem={MENSAGEM_AVARIA_PAGINA_ERRO} aoTentarNovamente={() => { void avariasPaginadas.refetch(); }} tentando={avariasPaginadas.isFetching} />
-                    )}
-                    {mostrarLinhas && (
-                      <ListaAvarias linhas={linhasVisiveis} somenteLeitura={vistoria !== null} enviando={envio.enviando} aoTentarDeNovo={(chave) => { void aoTentarDeNovo(chave); }} />
-                    )}
-                    {vistoria !== null && paginaPronta && pagina && (
-                      <Paginacao pagina={pagina.pagina} tamanhoPagina={pagina.tamanhoPagina} total={pagina.total}
-                        aoMudarPagina={avariasPaginadas.aoMudarPagina} desabilitada={avariasPaginadas.isFetching || envio.enviando} rotuloItens={MENSAGEM_AVARIA_PAGINA_ITENS} />
-                    )}
-                    {envio.progresso !== null && envio.progresso.total > 0 && (
-                      <output className="block text-apoio text-texto-apoio">
-                        {mensagemProgressoAvarias(envio.progresso.enviadas, envio.progresso.total)}
-                      </output>
-                    )}
-                    {envio.falhou && <p role="alert" className="text-apoio text-status-perigo">{MENSAGEM_AVARIA_ENVIO_PARCIAL}</p>}
-                    <div className="flex items-center justify-between rounded-lg bg-steel-suave p-3">
-                      <span className="text-corpo-denso font-medium text-texto-desenho">{MENSAGEM_AVARIA_TOTAL}</span>
-                      <span className="text-valor-destaque font-bold text-frota-oficina">{snapshotDisponivel ? formatarMoeda(total) : MENSAGEM_AVARIA_TOTAL_INDISPONIVEL}</span>
-                    </div>
-                  </div>
-                </section>
+                  </section>
 
-                <section aria-labelledby="titulo-odometro-vistoria" className="flex flex-col gap-4 rounded-xl bg-branco p-6 shadow-sm">
-                  <h3 id="titulo-odometro-vistoria" className="flex items-center gap-2 text-titulo-md font-bold text-texto-desenho">
-                    <Icone nome="speed" tamanho={20} className="text-frota-oficina" />
-                    {MENSAGEM_VISTORIA_ODOMETRO_TITULO}
-                  </h3>
-                  {vistoria ? (
-                    <LeituraOdometro vistoria={vistoria} kmSaida={contexto.locacao.kmSaida} />
-                  ) : (
-                    <FormularioOdometro
-                      idLocacao={id}
-                      kmSaida={contexto.locacao.kmSaida}
-                      formId={ID_FORMULARIO_ODOMETRO}
-                      aoRegistrada={aoRegistrarVistoria}
-                      aoRegistroRecusado={aoRegistroRecusado}
-                      aoRegistrando={setRegistrando}
-                      atualizando={consulta.isFetching}
-                    />
-                  )}
-                </section>
-
-                {mostrarLinhas && <GradeFotosAvarias
-                  linhas={linhasVisiveis}
-                  enviando={envio.enviando}
-                  aoEnviarFotoGravada={(idAvaria, arquivo) => { void aoEnviarFotoGravada(idAvaria, arquivo); }}
-                  aoRecarregarLista={() => { void Promise.all([avarias.refetch(), avariasPaginadas.refetch()]); }}
-                />}
+                  {mostrarLinhas && <GradeFotosAvarias
+                    linhas={linhasVisiveis}
+                    enviando={envio.enviando}
+                    somenteLeitura={somenteConsulta}
+                    aoEnviarFotoGravada={(idAvaria, arquivo) => { void aoEnviarFotoGravada(idAvaria, arquivo); }}
+                    aoRecarregarLista={() => { void Promise.all([avarias.refetch(), avariasPaginadas.refetch()]); }}
+                  />}
+                </div>
               </div>
-            </div>
+            )}
 
             <footer className="sticky bottom-4 z-30 flex flex-col items-center justify-between gap-4 rounded-xl bg-branco/95 p-4 shadow-lg backdrop-blur-md sm:flex-row">
               <BotaoLink to={generatePath(CAMINHOS.retiradaVeiculo, { reservaId: String(contexto.locacao.idReserva) })} variante="contorno" icone="arrow_back">
                 {MENSAGEM_VISTORIA_VOLTAR}
               </BotaoLink>
               {vistoria === null ? (
-                <Botao
-                  type="submit"
-                  form={ID_FORMULARIO_ODOMETRO}
-                  carregando={consulta.isFetching || envio.enviando || registrando}
-                  disabled={consulta.isFetching || envio.enviando || registrando}
-                >
-                  {MENSAGEM_VISTORIA_REGISTRAR}
-                </Botao>
+                somenteConsulta ? null : (
+                  <Botao
+                    type="submit"
+                    form={ID_FORMULARIO_ODOMETRO}
+                    carregando={consulta.isFetching || envio.enviando || registrando}
+                    disabled={consulta.isFetching || envio.enviando || registrando}
+                  >
+                    {MENSAGEM_VISTORIA_REGISTRAR}
+                  </Botao>
+                )
               ) : podeEmitirContratoLocacao(cargo) ? (
                 // Avança também com avaria local não enviada: o aviso de envio parcial fica no cartão das avarias.
                 // Só quem emite o contrato vê o botão (tela 08: ATENDENTE e ADMINISTRADOR); os demais não têm para onde ir.

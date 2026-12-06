@@ -140,7 +140,7 @@ public sealed class MultasLocacaoService : IMultasLocacaoService
         try
         {
             Locacao? locacao = await _repository.BuscarLocacaoAsync(idLocacao);
-            if (locacao == null || locacao.DisabledAt != null || locacao.Veiculo.DisabledAt != null || locacao.Veiculo.IdEmpresa != _contexto.IdEmpresa)
+            if (locacao == null || locacao.DisabledAt != null || locacao.Veiculo.DisabledAt != null || !_contexto.PodeLerEmpresa(locacao.Veiculo.IdEmpresa))
                 throw new NotFoundException(ConstantsMessage.ErroLocacaoNaoEncontrada);
             return locacao;
         }

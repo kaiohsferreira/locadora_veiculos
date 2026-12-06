@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { BotaoLink } from '@/components/ui';
 import { formatarData } from '@/lib/formatters';
 import {
@@ -23,15 +24,24 @@ export interface CabecalhoVisaoProps {
   dataHoje: Date;
   periodo: PeriodoVisaoGeral;
   aoMudarPeriodo: (periodo: PeriodoVisaoGeral) => void;
+  /** Filtro "Locadora" (só a equipe da plataforma), antes do seletor de período. */
+  filtroLocadora?: ReactNode;
 }
 
 /**
  * Cabeçalho da tela 39: rótulo com a locadora, saudação, data de hoje, seletor de período e o botão de cadastrar veículo
  * (só GESTOR_FROTA e ADMINISTRADOR, Z8). Fica montado durante a troca de período (só os números são refeitos).
  */
-export function CabecalhoVisao({ nomeLocadora, saudacao, dataHoje, periodo, aoMudarPeriodo }: CabecalhoVisaoProps) {
-  const { cargo } = usePermissoes();
-  const podeCadastrar = podeCadastrarEditarVeiculo(cargo);
+export function CabecalhoVisao({
+  nomeLocadora,
+  saudacao,
+  dataHoje,
+  periodo,
+  aoMudarPeriodo,
+  filtroLocadora,
+}: CabecalhoVisaoProps) {
+  const { cargo, somenteConsulta } = usePermissoes();
+  const podeCadastrar = podeCadastrarEditarVeiculo(cargo, somenteConsulta);
   return (
     <header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex min-w-0 flex-col">
@@ -45,6 +55,7 @@ export function CabecalhoVisao({ nomeLocadora, saudacao, dataHoje, periodo, aoMu
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
+        {filtroLocadora}
         <SeletorPeriodo periodo={periodo} aoMudar={aoMudarPeriodo} />
         {podeCadastrar && <BotaoLink to={CAMINHOS.frotaNovoVeiculo}>{MENSAGEM_PAINEL_BOTAO_CADASTRAR_CABECALHO}</BotaoLink>}
       </div>

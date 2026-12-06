@@ -108,6 +108,7 @@ namespace AutoVia.Api.Controllers
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
+        [PermiteGravacaoDaPlataforma]
         public async Task<IActionResult> Insert([FromBody] CategoriaVO categoriaVO)
         {
             try
@@ -148,6 +149,7 @@ namespace AutoVia.Api.Controllers
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
+        [PermiteGravacaoDaPlataforma]
         public async Task<IActionResult> Update(int id, [FromBody] CategoriaVO categoriaVO)
         {
             try

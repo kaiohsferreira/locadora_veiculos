@@ -21,6 +21,10 @@ namespace AutoVia.Core.Entities.PgSql
         [Column("cargo")]
         public CargoFuncionario Cargo { get; set; }
 
+        /// <summary>Tipo do funcionario: LOCADORA (padrao) ou AUTOVIA (equipe de suporte da plataforma). Nunca sai em VO nem em claim.</summary>
+        [Column("tipo")]
+        public TipoFuncionario Tipo { get; set; }
+
         [Column("email")]
         public string? Email { get; set; }
 

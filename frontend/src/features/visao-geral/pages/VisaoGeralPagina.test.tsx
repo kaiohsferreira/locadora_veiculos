@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/api/client', () => ({
+  api: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() },
+}));
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   MENSAGEM_PAINEL_ERRO_CARREGAR,
   MENSAGEM_PAINEL_SEM_PERMISSAO_VALORES,
@@ -101,9 +106,9 @@ function renderizar(consulta: ConsultaVisao, cargo: CargoFuncionario = 'ADMINIST
   vi.mocked(usePainelVisaoGeral).mockReturnValue(consulta);
   return renderToStaticMarkup(
     <AutenticacaoContexto.Provider value={sessaoCom(cargo)}>
-      <MemoryRouter>
+      <QueryClientProvider client={new QueryClient()}><MemoryRouter>
         <VisaoGeralPagina />
-      </MemoryRouter>
+      </MemoryRouter></QueryClientProvider>
     </AutenticacaoContexto.Provider>,
   );
 }

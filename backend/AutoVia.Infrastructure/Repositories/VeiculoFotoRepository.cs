@@ -225,7 +225,8 @@ namespace AutoVia.Infrastructure.Repositories
             try
             {
                 IQueryable<Veiculo> consulta = _db.Veiculos
-                    .Where(x => x.IdVeiculo == idVeiculo && x.DisabledAt == null);
+                    .Where(x => x.IdVeiculo == idVeiculo && x.DisabledAt == null)
+                    .ComVisaoDaPlataforma(_db, x => x.Empresa, _logService);
 
                 return consulta;
             }
@@ -245,7 +246,8 @@ namespace AutoVia.Infrastructure.Repositories
             try
             {
                 IQueryable<VeiculoFoto> consulta = _db.VeiculoFotos
-                    .Where(x => x.IdVeiculo == idVeiculo && x.DisabledAt == null);
+                    .Where(x => x.IdVeiculo == idVeiculo && x.DisabledAt == null)
+                    .ComVisaoDaPlataforma(_db, x => x.Veiculo.Empresa, _logService);
 
                 return consulta;
             }

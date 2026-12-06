@@ -552,12 +552,27 @@ namespace AutoVia.Tests.Postgres.Plataforma
 
             public bool PodeVerValores => false;
 
-            public void Definir(int idEmpresa, int idFuncionario, CargoFuncionario cargo, bool empresaOperadora)
+            public bool EquipeSuporteAutovia => false;
+
+            public bool VisaoPlataforma => false;
+
+            public int? IdLocadoraConsulta => null;
+
+            public void Definir(int idEmpresa, int idFuncionario, CargoFuncionario cargo, bool empresaOperadora, TipoFuncionario tipo = TipoFuncionario.LOCADORA)
             {
             }
 
             public void DefinirCliente(int idCliente)
             {
+            }
+
+            public void DefinirVisaoPlataforma(int? idLocadora)
+            {
+            }
+
+            public bool PodeLerEmpresa(int idEmpresaDoRegistro)
+            {
+                return idEmpresaDoRegistro == IdEmpresa;
             }
         }
     }

@@ -70,6 +70,7 @@ namespace AutoVia.Infrastructure.Services
                     Cpf = cpf,
                     Matricula = _options.Matricula.Trim(),
                     Cargo = CargoFuncionario.ADMINISTRADOR,
+                    Tipo = TipoFuncionario.AUTOVIA,
                     DataAdmissao = DateOnly.FromDateTime(DateTime.Now),
                     Ativo = true,
                     SenhaHash = _senhaHasher.Hash(_options.Senha),

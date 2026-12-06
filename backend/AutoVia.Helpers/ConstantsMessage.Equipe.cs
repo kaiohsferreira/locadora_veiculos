@@ -71,6 +71,9 @@ namespace AutoVia.Helpers
         /// <summary>Log informativo: o administrador cadastrou um funcionario na locadora.</summary>
         public const string LogEquipeFuncionarioCadastrado = "Administrador {0} cadastrou o funcionario {1}.";
 
+        /// <summary>Log informativo: o administrador cadastrou um funcionario AUTOVIA na equipe da plataforma. {0} = id do administrador, {1} = id do funcionario.</summary>
+        public const string LogEquipeFuncionarioAutoviaCadastrado = "Administrador {0} cadastrou o funcionario {1} na equipe da plataforma (tipo AUTOVIA).";
+
         /// <summary>Log informativo: o administrador trocou o e-mail de um funcionario existente.</summary>
         public const string LogEquipeEmailAlterado = "Administrador {0} trocou o e-mail do funcionario {1}.";
 

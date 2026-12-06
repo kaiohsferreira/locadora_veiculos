@@ -22,6 +22,7 @@ namespace AutoVia.Api.Controllers
     [ApiController]
     [Route("api/plataforma/vendas")]
     [Authorize(Policy = ConstantsValues.PoliticaOperadora)]
+    [PermiteGravacaoDaPlataforma]
     public class PlataformaVendaController : ControllerBase
     {
         private readonly IPlataformaVendaService _plataformaVendaService;

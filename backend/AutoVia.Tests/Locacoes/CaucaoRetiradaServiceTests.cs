@@ -6,6 +6,7 @@ using AutoVia.Core.Entities.PgSql;
 using AutoVia.Core.Options;
 using AutoVia.Core.Profiles;
 using AutoVia.Core.RepositoriesInterface;
+using AutoVia.Core.ServicesInterface;
 using AutoVia.Helpers;
 using AutoVia.Infrastructure.Services;
 using AutoVia.Integrations.Communication.Caucao;
@@ -55,7 +56,7 @@ namespace AutoVia.Tests.Locacoes
                 ajustarReserva?.Invoke(reserva);
                 Repositorio.Adicionar(reserva);
                 Repositorio.Adicionar(new Funcionario { IdFuncionario = IdFuncionario, Ativo = funcionarioAtivo });
-                Caucao = new CaucaoRetiradaService(Gateway, Repositorio, new CaucaoRetiradaOptions(valorCaucao), Log);
+                Caucao = new CaucaoRetiradaService(Gateway, Repositorio, new CaucaoRetiradaOptions(valorCaucao), Log, ContextoEmpresaDeTeste.Criar());
                 Servico = new LocacaoService(Repositorio, Relogio, CriarMapper(), Log, ContextoEmpresaDeTeste.Criar(), new FotoCapaVeiculoService(new FakeArmazenamentoGateway(), Log), new FakeClienteDocumentoRepository(), Caucao);
             }
 
@@ -718,6 +719,44 @@ namespace AutoVia.Tests.Locacoes
                 Assert.DoesNotContain(FakeCaucaoGateway.CartaoFinalDeTeste, entrada);
                 Assert.DoesNotMatch("caucao-[0-9a-f]{40}", entrada);
             }
+        }
+
+        // --- Leitura da retirada (PreencherRetiradaAsync): a visao da plataforma nao consulta o gateway ---
+
+        [Fact]
+        public async Task PreencherRetirada_NaVisaoDaPlataforma_NaoConsultaOGateway_ECaucaoSaiComIndicadoresFalsos()
+        {
+            Cenario cenario = new Cenario();
+            IContextoEmpresa contexto = ContextoEmpresaDeTeste.Criar(1, CargoFuncionario.ADMINISTRADOR, true, TipoFuncionario.AUTOVIA);
+            contexto.DefinirVisaoPlataforma(null);
+            CaucaoRetiradaService caucao = new CaucaoRetiradaService(cenario.Gateway, cenario.Repositorio, new CaucaoRetiradaOptions(ValorDaCaucao), cenario.Log, contexto);
+            ReturnRetiradaVO retorno = new ReturnRetiradaVO { IdReserva = IdReserva };
+
+            await caucao.PreencherRetiradaAsync(retorno);
+
+            Assert.Equal(0, cenario.Gateway.ChamadasConfiguracao);
+            Assert.DoesNotContain(nameof(FakeCaucaoGateway.ObterConfiguracaoCartaoAsync), cenario.Gateway.Chamadas);
+            Assert.True(retorno.CaucaoExigida);
+            Assert.Equal(ValorDaCaucao, retorno.ValorCaucao);
+            Assert.False(retorno.CaucaoModoSimulacao);
+            Assert.False(retorno.CaucaoDisponivel);
+        }
+
+        [Fact]
+        public async Task PreencherRetirada_ForaDaVisao_ConsultaOGatewayComoHoje()
+        {
+            Cenario cenario = new Cenario();
+            IContextoEmpresa contexto = ContextoEmpresaDeTeste.Criar();
+            CaucaoRetiradaService caucao = new CaucaoRetiradaService(cenario.Gateway, cenario.Repositorio, new CaucaoRetiradaOptions(ValorDaCaucao), cenario.Log, contexto);
+            ReturnRetiradaVO retorno = new ReturnRetiradaVO { IdReserva = IdReserva };
+
+            await caucao.PreencherRetiradaAsync(retorno);
+
+            Assert.Equal(1, cenario.Gateway.ChamadasConfiguracao);
+            Assert.True(retorno.CaucaoExigida);
+            Assert.Equal(ValorDaCaucao, retorno.ValorCaucao);
+            Assert.True(retorno.CaucaoModoSimulacao);
+            Assert.True(retorno.CaucaoDisponivel);
         }
     }
 }

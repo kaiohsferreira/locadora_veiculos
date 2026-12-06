@@ -5,9 +5,9 @@ import type { CargoFuncionario } from '@/types/enums';
 export const CARGOS_PLATAFORMA: readonly CargoFuncionario[] = ['ADMINISTRADOR'];
 
 /**
- * Quem vê a área da plataforma: funcionário da empresa operadora com um dos cargos acima. Só esconde ou libera a tela;
- * a autoridade é o servidor (política Operadora).
+ * Quem vê a área da plataforma: da equipe de suporte (operadora e tipo AUTOVIA) com um dos cargos acima. Só esconde ou
+ * libera a tela; a autoridade é o servidor (política Operadora, que exige o mesmo).
  */
-export function podeVerPlataforma(ehOperadora: boolean, cargo: CargoFuncionario | null): boolean {
-  return ehOperadora && cargoPermitido(cargo, CARGOS_PLATAFORMA);
+export function podeVerPlataforma(ehEquipeSuporte: boolean, cargo: CargoFuncionario | null): boolean {
+  return ehEquipeSuporte && cargoPermitido(cargo, CARGOS_PLATAFORMA);
 }

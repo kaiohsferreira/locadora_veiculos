@@ -405,7 +405,7 @@ namespace AutoVia.Tests.Locacoes
         /// <summary>Caucao com Pagamentos:ValorCaucao 0 (sem caucao): a abertura e a do RF-17 e o gateway nunca e chamado.</summary>
         private static CaucaoRetiradaService CriarCaucaoSemValor(FakeLocacaoRepository repositorio, FakeLogService log)
         {
-            return new CaucaoRetiradaService(new FakeCaucaoGateway(), repositorio, new CaucaoRetiradaOptions(0m), log);
+            return new CaucaoRetiradaService(new FakeCaucaoGateway(), repositorio, new CaucaoRetiradaOptions(0m), log, ContextoEmpresaDeTeste.Criar());
         }
 
         private static LocacaoService CriarServico(FakeLocacaoRepository repositorio, FakeLogService? logService = null)

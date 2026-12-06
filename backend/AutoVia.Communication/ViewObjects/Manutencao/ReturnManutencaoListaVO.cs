@@ -1,5 +1,6 @@
 using AutoVia.Communication.Enums;
 using AutoVia.Communication.ViewObjects.Frota;
+using System.Text.Json.Serialization;
 
 namespace AutoVia.Communication.ViewObjects.Manutencao
 {
@@ -63,5 +64,13 @@ namespace AutoVia.Communication.ViewObjects.Manutencao
 
         /// <summary>Verdadeiro enquanto a ordem nao foi encerrada.</summary>
         public bool Aberta { get; set; }
+
+        /// <summary>Id da locadora do veiculo; so no modo consulta da equipe da plataforma (fora dele, o campo nao sai no JSON).</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? IdLocadora { get; set; }
+
+        /// <summary>Nome fantasia da locadora do veiculo; so no modo consulta da equipe da plataforma (fora dele, o campo nao sai no JSON).</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? NomeLocadora { get; set; }
     }
 }

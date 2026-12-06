@@ -39,13 +39,15 @@ namespace AutoVia.Infrastructure.Services
         private readonly ILocacaoRepository _locacaoRepository;
         private readonly CaucaoRetiradaOptions _opcoes;
         private readonly ILogService _logService;
+        private readonly IContextoEmpresa _contextoEmpresa;
 
-        public CaucaoRetiradaService(ICaucaoGateway caucaoGateway, ILocacaoRepository locacaoRepository, CaucaoRetiradaOptions opcoes, ILogService logService)
+        public CaucaoRetiradaService(ICaucaoGateway caucaoGateway, ILocacaoRepository locacaoRepository, CaucaoRetiradaOptions opcoes, ILogService logService, IContextoEmpresa contextoEmpresa)
         {
             _caucaoGateway = caucaoGateway;
             _locacaoRepository = locacaoRepository;
             _opcoes = opcoes;
             _logService = logService;
+            _contextoEmpresa = contextoEmpresa;
         }
 
         /// <summary>Verdadeiro quando a retirada exige caucao (Pagamentos:ValorCaucao maior que 0).</summary>
@@ -173,6 +175,11 @@ namespace AutoVia.Infrastructure.Services
                 retorno.ValorCaucaoStr = StaticMethods.FormateToMonetary(valor);
                 retorno.CaucaoModoSimulacao = false;
                 retorno.CaucaoDisponivel = false;
+
+                if (_contextoEmpresa.VisaoPlataforma)
+                {
+                    return;
+                }
 
                 if (!RegrasCaucaoRetirada.ConsultaConfiguracaoNaRetirada(exigida, retorno.IdLocacaoExistente))
                 {

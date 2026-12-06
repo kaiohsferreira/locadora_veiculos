@@ -18,7 +18,7 @@ const ITEM_LOCADORAS = `href="${CAMINHOS.plataformaLocadoras}"`;
 const CONTEUDO_PROTEGIDO = 'Conteúdo protegido';
 
 function usuarioCom(cargo: CargoFuncionario, operadora: boolean): UsuarioSessao {
-  return { nome: 'Teste', perfil: 'funcionario', cargo, empresaOperadora: operadora };
+  return { nome: 'Teste', perfil: 'funcionario', cargo, empresaOperadora: operadora, equipeSuporteAutovia: operadora };
 }
 
 function contextoCom(usuario: UsuarioSessao): AutenticacaoContextoValor {

@@ -25,6 +25,10 @@ export interface Sinistro {
   dataAbertura: string;
   dataAberturaStr: string;
   avisoSeguradora: string | null;
+  /** Locadora do sinistro. Vem só no modo consulta da equipe da plataforma (ausente para as locadoras). */
+  idLocadora?: number | null;
+  /** Nome fantasia da locadora. Vem só no modo consulta da equipe da plataforma. */
+  nomeLocadora?: string | null;
 }
 
 /** Um registro da linha do tempo (GET /api/sinistros/{id}/historico), do mais antigo ao mais novo. */
@@ -50,6 +54,11 @@ export interface AlteracaoStatusSinistroRequisicao {
 export interface FiltroSinistros {
   pagina: number;
   tamanhoPagina: number;
+  /**
+   * Locadora escolhida pela equipe da plataforma. `null` = "Todas" dentro da equipe (marcador da chave do cache, não vai
+   * à query). Ausente fora da equipe: a chave e a URL são as de sempre.
+   */
+  idLocadora?: number | null;
 }
 
 /** Página de sinistros da locadora (GET /api/sinistros). Na lista, nomeClienteLocacao vem nulo. */

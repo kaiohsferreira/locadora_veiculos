@@ -29,6 +29,11 @@ namespace AutoVia.Infrastructure.Services
 
                 ReturnVeiculoVO retorno = _mapper.Map<ReturnVeiculoVO>(veiculo);
 
+                if (_contextoEmpresa.VisaoPlataforma)
+                {
+                    retorno.IdLocadora = veiculo.IdEmpresa;
+                }
+
                 return retorno;
             }
             catch (BusinessException)

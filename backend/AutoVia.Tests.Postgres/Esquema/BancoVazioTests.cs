@@ -4,25 +4,25 @@ using Xunit;
 namespace AutoVia.Tests.Postgres.Esquema
 {
     /// <summary>
-    /// RF-44 em PostgreSQL real: as 28 migrations aplicam num banco VAZIO (o banco modelo nasce vazio e recebe so o
+    /// RF-44 em PostgreSQL real: as 29 migrations aplicam num banco VAZIO (o banco modelo nasce vazio e recebe so o
     /// MigrateAsync e o script 24). As contagens conferem o esquema contra backend/docs/CONFERENCIA_ESQUEMA.md
-    /// (26 tabelas, 340 colunas, 56 CHECK, 48 chaves estrangeiras, 44 indices sem chave primaria, 0 UNIQUE).
+    /// (26 tabelas, 341 colunas, 57 CHECK, 48 chaves estrangeiras, 44 indices sem chave primaria, 0 UNIQUE).
     /// </summary>
     [Trait("Categoria", "Postgres")]
     [Collection(AutoVia.Tests.Postgres.Arcabouco.ColecaoPostgres.Nome)]
     public class BancoVazioTests
     {
-        /// <summary>Migrations do projeto (conferencia: "Migrations do projeto (28)").</summary>
-        public const long TotalMigrations = 28;
+        /// <summary>Migrations do projeto (conferencia: "Migrations do projeto (29)").</summary>
+        public const long TotalMigrations = 29;
 
         /// <summary>Tabelas de negocio e de integracao, sem o historico do EF (quadro "Tabelas: 26").</summary>
         public const long TotalTabelas = 26;
 
-        /// <summary>Colunas das tabelas do projeto (quadro "Colunas: 340").</summary>
-        public const long TotalColunas = 340;
+        /// <summary>Colunas das tabelas do projeto (quadro "Colunas: 341").</summary>
+        public const long TotalColunas = 341;
 
-        /// <summary>Restricoes CHECK (quadro "CHECK: 56").</summary>
-        public const long TotalCheck = 56;
+        /// <summary>Restricoes CHECK (quadro "CHECK: 57").</summary>
+        public const long TotalCheck = 57;
 
         /// <summary>Chaves estrangeiras (quadro "Chaves estrangeiras: 48").</summary>
         public const long TotalChavesEstrangeiras = 48;
@@ -63,9 +63,9 @@ namespace AutoVia.Tests.Postgres.Esquema
         /// <summary>Consulta: a constraint de periodo da manutencao, usada para provar o nome real da restricao.</summary>
         public const string SqlCheckManutencaoPeriodo = "SELECT COUNT(*) FROM pg_constraint WHERE conname = 'ck_manutencao_periodo' AND contype = 'c'";
 
-        /// <summary>As 28 migrations aplicam num banco vazio: historico com 28 linhas e nenhuma pendente.</summary>
+        /// <summary>As 29 migrations aplicam num banco vazio: historico com 29 linhas e nenhuma pendente.</summary>
         [FatoPostgres]
-        public async Task MigrationsAplicamNumBancoVazio_HistoricoComVinteEOito()
+        public async Task MigrationsAplicamNumBancoVazio_HistoricoComVinteENove()
         {
             string modelo = await BancosPostgres.GarantirModeloAsync();
 
@@ -74,7 +74,7 @@ namespace AutoVia.Tests.Postgres.Esquema
             Assert.Equal(TotalMigrations, historico);
         }
 
-        /// <summary>O esquema aplicado tem 26 tabelas, 340 colunas, 56 CHECK, 48 chaves, 44 indices e nenhum UNIQUE.</summary>
+        /// <summary>O esquema aplicado tem 26 tabelas, 341 colunas, 57 CHECK, 48 chaves, 44 indices e nenhum UNIQUE.</summary>
         [FatoPostgres]
         public async Task EsquemaTemOsNumerosDaConferencia()
         {

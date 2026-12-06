@@ -43,6 +43,12 @@ namespace AutoVia.Tests.Fakes
         /// <summary>Quantas vezes o serviço chegou ao repositório. Os 403 da venda devem deixar este número em zero.</summary>
         public int ChamadasAoRepositorio { get; private set; }
 
+        /// <summary>
+        /// Simula a visão da equipe da plataforma (B3). Quando true, o fake não filtra por locadora (o corte por locadora fica na
+        /// prova de SQL, sem simular aqui) e preenche a locadora do veículo nas negociações, como o repositório real faz só na visão.
+        /// </summary>
+        public bool VisaoDaPlataformaSimulada { get; set; }
+
         /// <summary>Ids de veículo pedidos para a capa, na ordem das chamadas (o serviço deve pedir só os ids da página, sem repetir).</summary>
         public List<int> IdsDeCapaPedidos { get; } = new List<int>();
 
@@ -195,6 +201,11 @@ namespace AutoVia.Tests.Fakes
         /// <summary>Filtro "Empresa" do fake: sem IdEmpresaDoContexto, nada passa; com ele, so o veiculo da locadora do contexto.</summary>
         private bool DaLocadora(int idVeiculo)
         {
+            if (VisaoDaPlataformaSimulada)
+            {
+                return true;
+            }
+
             if (!IdEmpresaDoContexto.HasValue)
             {
                 return false;
@@ -221,12 +232,15 @@ namespace AutoVia.Tests.Fakes
                 Veiculo veiculo = Veiculos.Single(x => x.IdVeiculo == proposta.IdVeiculo);
                 Cliente cliente = Clientes.Single(x => x.IdCliente == proposta.IdCliente);
                 string? vendedor = venda == null ? null : Funcionarios.Single(x => x.IdFuncionario == venda.IdFuncionario).Nome;
+                int? idLocadora = VisaoDaPlataformaSimulada ? veiculo.IdEmpresa : (int?)null;
+                string? nomeLocadora = VisaoDaPlataformaSimulada && veiculo.Empresa != null ? veiculo.Empresa.NomeFantasia : null;
 
                 yield return new NegociacaoVendaRegistro(
                     proposta.IdPropostaCompra, proposta.CreatedAt, veiculo.IdVeiculo, veiculo.Placa, veiculo.Marca, veiculo.Modelo,
                     (int)veiculo.AnoFabricacao, (int)veiculo.AnoModelo, veiculo.Cor, cliente.Nome, cliente.Cpf,
                     proposta.ValorVenda, proposta.ValorEntrada, proposta.NumeroParcelas, proposta.ValorParcela,
-                    venda?.IdVenda, vendedor, venda?.FormaPagamento, venda?.NumeroNotaFiscal, venda?.StatusDocumentacao, venda?.DataVenda);
+                    venda?.IdVenda, vendedor, venda?.FormaPagamento, venda?.NumeroNotaFiscal, venda?.StatusDocumentacao, venda?.DataVenda,
+                    idLocadora, nomeLocadora);
             }
         }
     }

@@ -33,7 +33,8 @@ namespace AutoVia.Infrastructure.Repositories
             try
             {
                 return _db.Vistorias.AsNoTracking().Include(x => x.Funcionario).Where(x => x.IdLocacao == idLocacao &&
-                    x.Tipo == TipoVistoria.ENTRADA && x.DisabledAt == null && x.Locacao.DisabledAt == null);
+                    x.Tipo == TipoVistoria.ENTRADA && x.DisabledAt == null && x.Locacao.DisabledAt == null)
+                    .ComVisaoDaPlataforma(_db, x => x.Locacao.Veiculo.Empresa, _logService);
             }
             catch (Exception ex)
             {

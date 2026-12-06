@@ -11,16 +11,16 @@ namespace AutoVia.Tests.Fakes
     public static class ContextoEmpresaDeTeste
     {
         /// <summary>Cria o contexto real com os valores informados; o log e um FakeLogService.</summary>
-        public static IContextoEmpresa Criar(int idEmpresa = 1, CargoFuncionario cargo = CargoFuncionario.ATENDENTE, bool empresaOperadora = false)
+        public static IContextoEmpresa Criar(int idEmpresa = 1, CargoFuncionario cargo = CargoFuncionario.ATENDENTE, bool empresaOperadora = false, TipoFuncionario tipo = TipoFuncionario.LOCADORA)
         {
-            return CriarComFuncionario(idEmpresa, IdFuncionarioPadrao, cargo, empresaOperadora);
+            return CriarComFuncionario(idEmpresa, IdFuncionarioPadrao, cargo, empresaOperadora, tipo);
         }
 
         /// <summary>Cria o contexto real com o id do funcionario autenticado EXPLICITO (testes de proprio acesso dependem dele).</summary>
-        public static IContextoEmpresa CriarComFuncionario(int idEmpresa, int idFuncionario, CargoFuncionario cargo = CargoFuncionario.ATENDENTE, bool empresaOperadora = false)
+        public static IContextoEmpresa CriarComFuncionario(int idEmpresa, int idFuncionario, CargoFuncionario cargo = CargoFuncionario.ATENDENTE, bool empresaOperadora = false, TipoFuncionario tipo = TipoFuncionario.LOCADORA)
         {
             ContextoEmpresa contexto = new ContextoEmpresa(new FakeLogService());
-            contexto.Definir(idEmpresa, idFuncionario, cargo, empresaOperadora);
+            contexto.Definir(idEmpresa, idFuncionario, cargo, empresaOperadora, tipo);
 
             return contexto;
         }

@@ -13,8 +13,10 @@ export interface PermissoesUsuario {
   ehAdministrador: boolean;
   /** Pode ver valores monetários (ADMINISTRADOR ou FINANCEIRO). */
   podeVerValores: boolean;
-  /** A locadora do funcionário é a operadora da plataforma. */
-  ehOperadora: boolean;
+  /** Funcionário da equipe de suporte da plataforma (operadora e tipo AUTOVIA). Sessão sem o campo: falso. */
+  ehEquipeSuporte: boolean;
+  /** Igual a `ehEquipeSuporte`: a equipe vê as telas padrão só para consulta e não grava. */
+  somenteConsulta: boolean;
 }
 
 /** Cargos que veem valores monetários. Deve espelhar a regra do servidor (PodeVerValores). */
@@ -24,11 +26,13 @@ const CARGOS_COM_VALORES: readonly CargoFuncionario[] = ['ADMINISTRADOR', 'FINAN
 export function calcularPermissoes(usuario: UsuarioSessao | null): PermissoesUsuario {
   const ehFuncionario = usuario?.perfil === 'funcionario';
   const cargo: CargoFuncionario | null = ehFuncionario ? (usuario.cargo ?? null) : null;
+  const ehEquipeSuporte = ehFuncionario && usuario.equipeSuporteAutovia === true;
   return {
     cargo,
     ehAdministrador: cargo === 'ADMINISTRADOR',
     podeVerValores: cargo !== null && CARGOS_COM_VALORES.includes(cargo),
-    ehOperadora: ehFuncionario && usuario.empresaOperadora === true,
+    ehEquipeSuporte,
+    somenteConsulta: ehEquipeSuporte,
   };
 }
 

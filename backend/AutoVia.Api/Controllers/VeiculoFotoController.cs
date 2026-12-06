@@ -1,3 +1,4 @@
+using AutoVia.Api.Filters;
 using AutoVia.Api.Requests.VeiculoFoto;
 using AutoVia.Communication.CustomExceptions;
 using AutoVia.Communication.ViewObjects.Frota;
@@ -84,6 +85,7 @@ namespace AutoVia.Api.Controllers
 
         /// <summary>GetAll - Lista as fotos ativas do veiculo da locadora, em ordem, com URL temporaria; a foto sem arquivo no armazenamento vem sem URL e com erroFoto.</summary>
         [HttpGet]
+        [ConsultaDaPlataforma]
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         [ProducesResponseType(typeof(List<ReturnVeiculoFotoVO>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]

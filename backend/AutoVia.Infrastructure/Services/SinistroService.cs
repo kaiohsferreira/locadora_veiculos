@@ -65,6 +65,11 @@ namespace AutoVia.Infrastructure.Services
                 List<Sinistro> sinistros = await _sinistroRepository.FindAllAsync(filtro.IdVeiculo, filtro.Status, filtro.Deslocamento, filtro.TamanhoPagina);
                 List<ReturnSinistroVO> itens = _mapper.Map<List<ReturnSinistroVO>>(sinistros);
 
+                for (int indice = 0; indice < itens.Count; indice++)
+                {
+                    PreencherLocadora(itens[indice], sinistros[indice]);
+                }
+
                 return new PaginaVO<ReturnSinistroVO>(itens, total, filtro.Pagina, filtro.TamanhoPagina);
             }
             catch (Exception ex)
@@ -74,13 +79,30 @@ namespace AutoVia.Infrastructure.Services
             }
         }
 
+        /// <summary>
+        /// Locadora do veiculo do sinistro, so no modo consulta da equipe da plataforma (IContextoEmpresa.VisaoPlataforma).
+        /// Fora dele, os campos ficam nulos e nao saem no JSON.
+        /// </summary>
+        private void PreencherLocadora(ReturnSinistroVO retorno, Sinistro sinistro)
+        {
+            if (!_contextoEmpresa.VisaoPlataforma)
+            {
+                return;
+            }
+
+            retorno.IdLocadora = sinistro.Veiculo?.IdEmpresa;
+            retorno.NomeLocadora = sinistro.Veiculo?.Empresa?.NomeFantasia;
+        }
+
         public async Task<ReturnSinistroVO> GetByIdAsync(int idSinistro)
         {
             try
             {
                 Sinistro sinistro = await BuscarSinistroAsync(idSinistro);
+                ReturnSinistroVO retorno = _mapper.Map<ReturnSinistroVO>(sinistro);
+                PreencherLocadora(retorno, sinistro);
 
-                return _mapper.Map<ReturnSinistroVO>(sinistro);
+                return retorno;
             }
             catch (NotFoundException)
             {

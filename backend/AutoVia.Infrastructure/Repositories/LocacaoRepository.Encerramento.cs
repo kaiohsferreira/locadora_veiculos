@@ -5,6 +5,7 @@ using AutoVia.Core.Regras;
 using AutoVia.Core.RepositoriesInterface;
 using AutoVia.Core.ServicesInterface;
 using AutoVia.Helpers;
+using AutoVia.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -28,16 +29,35 @@ namespace AutoVia.Infrastructure.Repositories
         /// <summary>Trava de TODAS as linhas de pagamento da locacao, numa constante so (so @id).</summary>
         private const string SqlBloquearPagamentosEncerramento = "WITH travados AS (SELECT id_pagamento FROM pagamento WHERE id_locacao = @id AND disabled_at IS NULL ORDER BY id_pagamento FOR UPDATE) SELECT COUNT(*) FROM travados";
 
+        /// <summary>
+        /// Consulta da locacao ativa com o veiculo ativo, para o encerramento e a devolucao. Na visao da plataforma, a locadora
+        /// e a do veiculo (helper), sem o filtro da locadora do contexto; fora dela, o SQL de hoje. So monta a consulta.
+        /// </summary>
+        public IQueryable<Locacao> ConsultaLocacaoParaEncerramento(int idLocacao)
+        {
+            try
+            {
+                IQueryable<Locacao> consulta = ConsultaLocacaoAtiva(idLocacao)
+                    .Where(x => x.Veiculo.DisabledAt == null)
+                    .ComVisaoDaPlataforma(_db, x => x.Veiculo.Empresa, _logService)
+                    .AsNoTracking()
+                    .Include(x => x.Veiculo);
+
+                return consulta;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroEncerrarLocacao, GetType().ToString());
+                throw;
+            }
+        }
+
         /// <summary>Locacao ativa da locadora do contexto, com o veiculo ativo. Sem trava e sem rastreamento.</summary>
         public async Task<Locacao?> FindParaEncerramentoAsync(int idLocacao)
         {
             try
             {
-                Locacao? locacao = await ConsultaLocacaoAtiva(idLocacao)
-                    .Where(x => x.Veiculo.DisabledAt == null)
-                    .AsNoTracking()
-                    .Include(x => x.Veiculo)
-                    .FirstOrDefaultAsync();
+                Locacao? locacao = await ConsultaLocacaoParaEncerramento(idLocacao).FirstOrDefaultAsync();
 
                 return locacao;
             }
@@ -48,16 +68,35 @@ namespace AutoVia.Infrastructure.Repositories
             }
         }
 
+        /// <summary>
+        /// Consulta dos pagamentos ativos da locacao ativa, em ordem. Na visao da plataforma, a locadora e a do veiculo da locacao
+        /// (helper); fora dela, o SQL de hoje. So monta a consulta.
+        /// </summary>
+        public IQueryable<Pagamento> ConsultaPagamentosAtivosDaLocacao(int idLocacao)
+        {
+            try
+            {
+                IQueryable<Pagamento> consulta = _db.Pagamentos
+                    .AsNoTracking()
+                    .Where(x => x.IdLocacao == idLocacao && x.DisabledAt == null && x.Locacao != null && x.Locacao.DisabledAt == null)
+                    .ComVisaoDaPlataforma(_db, x => x.Locacao!.Veiculo.Empresa, _logService)
+                    .OrderBy(x => x.IdPagamento);
+
+                return consulta;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroListarCobrancasLocacao, GetType().ToString());
+                throw;
+            }
+        }
+
         /// <summary>Pagamentos ativos da locacao ativa. Sem trava e sem rastreamento.</summary>
         public async Task<List<Pagamento>> ListarPagamentosAtivosDaLocacaoAsync(int idLocacao)
         {
             try
             {
-                List<Pagamento> pagamentos = await _db.Pagamentos
-                    .AsNoTracking()
-                    .Where(x => x.IdLocacao == idLocacao && x.DisabledAt == null && x.Locacao != null && x.Locacao.DisabledAt == null)
-                    .OrderBy(x => x.IdPagamento)
-                    .ToListAsync();
+                List<Pagamento> pagamentos = await ConsultaPagamentosAtivosDaLocacao(idLocacao).ToListAsync();
 
                 return pagamentos;
             }

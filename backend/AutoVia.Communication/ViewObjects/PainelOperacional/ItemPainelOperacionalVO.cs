@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace AutoVia.Communication.ViewObjects.PainelOperacional
 {
     /// <summary>Movimento do painel operacional associado a uma reserva ou locacao.</summary>
@@ -24,5 +26,13 @@ namespace AutoVia.Communication.ViewObjects.PainelOperacional
 
         /// <summary>Nulo em item de reserva. Em item de locacao: verdadeiro quando a locacao nao tem vistoria ENTRADA ativa.</summary>
         public bool? VistoriaPendente { get; set; }
+
+        /// <summary>Locadora do veiculo do item. Preenchido so na visao da equipe da plataforma; fora dela o campo some do JSON.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? IdLocadora { get; set; }
+
+        /// <summary>Nome fantasia da locadora do item. Preenchido so na visao da equipe da plataforma; fora dela o campo some do JSON.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? NomeLocadora { get; set; }
     }
 }

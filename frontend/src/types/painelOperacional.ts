@@ -33,6 +33,13 @@ export interface ItemPainelOperacional {
    * tem. Nulo na origem RESERVA. O mesmo valor nas duas listas.
    */
   vistoriaPendente: boolean | null;
+  /**
+   * Consulta da plataforma (painel-operacional v5): locadora do item. Só vem na visão da equipe; para as locadoras o
+   * servidor não manda o campo, e a tela trata a ausência como nula.
+   */
+  idLocadora?: number | null;
+  /** Consulta da plataforma (painel-operacional v5): nome fantasia da locadora do item. Só na visão da equipe. */
+  nomeLocadora?: string | null;
 }
 
 export interface RespostaPainelOperacionalHoje {
@@ -51,4 +58,13 @@ export interface RespostaPainelOperacionalHoje {
   devolucoesConcluidasHoje: number;
   /** v4: locações em aberto com retirada hoje e sem vistoria de entrada. */
   vistoriasPendentes: number;
+  /**
+   * Consulta da plataforma (painel-operacional v5): `true` quando alguma lista chegou aos 200 itens e foi cortada. Só vem
+   * na visão da equipe; fora dela, o campo não existe.
+   */
+  listasCortadas?: boolean | null;
+  /** Consulta da plataforma (painel-operacional v5): total de itens de retiradas antes do corte em 200. Só na visão da equipe. */
+  retiradasTotal?: number | null;
+  /** Consulta da plataforma (painel-operacional v5): total de itens de devoluções antes do corte em 200. Só na visão da equipe. */
+  devolucoesTotal?: number | null;
 }

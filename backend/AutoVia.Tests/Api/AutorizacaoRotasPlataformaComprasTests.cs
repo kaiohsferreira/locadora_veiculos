@@ -145,9 +145,12 @@ namespace AutoVia.Tests.Api
             foreach (Type controller in controllers)
             {
                 AuthorizeAttribute? autorizacao = controller.GetCustomAttribute<AuthorizeAttribute>();
+                string politicaEsperada = controller == typeof(PlataformaLocadoraOpcoesController)
+                    ? ConstantsValues.PoliticaEquipePlataforma
+                    : ConstantsValues.PoliticaOperadora;
 
                 Assert.NotNull(autorizacao);
-                Assert.Equal(ConstantsValues.PoliticaOperadora, autorizacao!.Policy);
+                Assert.Equal(politicaEsperada, autorizacao!.Policy);
                 Assert.Empty(controller.GetCustomAttributes<AllowAnonymousAttribute>().ToArray());
 
                 foreach (MethodInfo acao in controller.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly).Where(metodo => !metodo.IsSpecialName))

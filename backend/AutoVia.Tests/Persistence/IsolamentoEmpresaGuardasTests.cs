@@ -93,7 +93,7 @@ namespace AutoVia.Tests.Persistence
         /// </summary>
         private static readonly Dictionary<string, int> OcorrenciasPermitidas = new Dictionary<string, int>
         {
-            ["AutoVia.Infrastructure/Persistence/EscopoEmpresa.cs"] = 1,
+            ["AutoVia.Infrastructure/Persistence/EscopoEmpresa.cs"] = 2,
             ["AutoVia.Infrastructure/Repositories/AutenticacaoRepository.cs"] = 3,
             // Categoria (area da plataforma): contagem de veiculos ativos de todas as locadoras, por categoria e agrupada; so numeros.
             // Mais dois ExecuteUpdate: gravacao condicionada da chave da foto e zeragem da chave na remocao (categoria nao tem filtro de locadora).
@@ -265,13 +265,13 @@ namespace AutoVia.Tests.Persistence
         }
 
         [Fact]
-        public void ContagemDeBypass_DoisBypassesNoMesmoArquivo_SaoDoisEReprovamAListaDeUm()
+        public void ContagemDeBypass_TresBypassesNoMesmoArquivo_SaoTresEReprovamAListaAtual()
         {
-            string conteudoComDoisBypasses = "db.Veiculos.IgnoreQueryFilters([\"Empresa\"]); db.Veiculos.SemEscopoEmpresa().ToList();";
+            string conteudoComTresBypasses = "db.Veiculos.IgnoreQueryFilters([\"Empresa\"]); db.Veiculos.SemEscopoEmpresa().ToList(); db.Veiculos.SemEscopoEmpresa().ToList();";
 
-            int contagem = ContarBypass(conteudoComDoisBypasses);
+            int contagem = ContarBypass(conteudoComTresBypasses);
 
-            Assert.Equal(2, contagem);
+            Assert.Equal(3, contagem);
             Assert.NotEqual(OcorrenciasPermitidas["AutoVia.Infrastructure/Persistence/EscopoEmpresa.cs"], contagem);
         }
 

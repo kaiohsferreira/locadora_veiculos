@@ -169,11 +169,16 @@ namespace AutoVia.Infrastructure.Services
                 Reserva? reserva = await _locacaoRepository.FindReservaParaRetiradaAsync(idReserva);
                 if (reserva == null || reserva.DisabledAt != null || reserva.Cliente == null ||
                     reserva.Cliente.DisabledAt != null || reserva.Veiculo == null || reserva.Veiculo.DisabledAt != null ||
-                    _contextoEmpresa.IdEmpresa <= 0 || reserva.Veiculo.IdEmpresa != _contextoEmpresa.IdEmpresa)
+                    _contextoEmpresa.IdEmpresa <= 0 || !_contextoEmpresa.PodeLerEmpresa(reserva.Veiculo.IdEmpresa))
                 {
                     throw new NotFoundException(ConstantsMessage.ErroReservaNaoEncontrada);
                 }
                 ReturnRetiradaVO retorno = _mapper.Map<ReturnRetiradaVO>(reserva);
+                if (_contextoEmpresa.VisaoPlataforma)
+                {
+                    retorno.IdLocadora = reserva.Veiculo.IdEmpresa;
+                    retorno.NomeLocadora = reserva.Veiculo.Empresa.NomeFantasia;
+                }
                 CargoFuncionario? cargo = _contextoEmpresa.Cargo;
                 if (cargo != CargoFuncionario.ATENDENTE && cargo != CargoFuncionario.ADMINISTRADOR)
                 {
@@ -284,6 +289,12 @@ namespace AutoVia.Infrastructure.Services
                 }
 
                 ReturnLocacaoVO retorno = _mapper.Map<ReturnLocacaoVO>(locacao);
+
+                if (_contextoEmpresa.VisaoPlataforma)
+                {
+                    retorno.IdLocadora = locacao.Veiculo.IdEmpresa;
+                    retorno.NomeLocadora = locacao.Veiculo.Empresa.NomeFantasia;
+                }
 
                 return retorno;
             }

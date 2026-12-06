@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AvisoProvider } from '@/components/ui';
 import { ErroApi, type Pagina } from '@/types/api';
 import type { RespostaVisaoGeral } from '@/types/painel';
@@ -142,11 +143,11 @@ function renderizar(
   return renderToStaticMarkup(
     <AutenticacaoContexto.Provider value={autenticacaoCom(cargo)}>
       <AvisoProvider>
-        <MemoryRouter initialEntries={['/back-office/frota/veiculos']}>
+        <QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={['/back-office/frota/veiculos']}>
           <ProvedorFiltrosFrota>
             <ListagemFrotaPagina />
           </ProvedorFiltrosFrota>
-        </MemoryRouter>
+        </MemoryRouter></QueryClientProvider>
       </AvisoProvider>
     </AutenticacaoContexto.Provider>,
   );

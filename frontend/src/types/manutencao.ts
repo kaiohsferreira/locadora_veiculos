@@ -77,6 +77,9 @@ export interface ManutencaoListaRetorno {
   custo: number | null;
   custoStr: string;
   aberta: boolean;
+  /** Só na visão da equipe da plataforma (ausentes para as locadoras). Nulo quando não se aplica. */
+  idLocadora?: number | null;
+  nomeLocadora?: string | null;
 }
 
 /** Filtros da listagem (GET /api/manutencoes). A ausência de um filtro vira parâmetro ausente. */
@@ -109,6 +112,9 @@ export interface AlertaRevisaoRetorno {
   situacao: SituacaoRevisao;
   fotoCapa: FotoCapaVeiculo | null;
   erroFotoCapa: string | null;
+  /** Só na visão da equipe da plataforma (ausentes para as locadoras). Nulo quando não se aplica. */
+  idLocadora?: number | null;
+  nomeLocadora?: string | null;
 }
 
 /** Lista de alertas (ReturnAlertasRevisaoVO), com o intervalo padrão que a tela mostra. */

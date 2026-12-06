@@ -35,9 +35,12 @@ export function chaveCategorias(): QueryKey {
 }
 
 /**
- * Listagem de veículos (tela 11 e, depois, tela 12) para um filtro. Cada combinação de página, tamanho, status,
- * categoria e busca tem a sua chave; fica sob a raiz dos veículos, então as mutações também a atualizam.
+ * Listagem de veículos (telas 11 e 12) para um filtro. Cada combinação de página, tamanho, status, categoria e busca tem
+ * a sua chave; fica sob a raiz dos veículos, então as mutações também a atualizam.
+ * `idLocadoraConsulta` vem só da equipe da plataforma: sem ele (quem não é da equipe) a chave fica igual à de sempre; com
+ * ele, "Todas" (nulo) e cada locadora têm chaves separadas.
  */
-export function chaveListagemVeiculos(filtro: FiltroListagemVeiculos): QueryKey {
-  return [CHAVE_VEICULOS, 'lista', filtro];
+export function chaveListagemVeiculos(filtro: FiltroListagemVeiculos, idLocadoraConsulta?: number | null): QueryKey {
+  if (idLocadoraConsulta === undefined) return [CHAVE_VEICULOS, 'lista', filtro];
+  return [CHAVE_VEICULOS, 'lista', filtro, { idLocadora: idLocadoraConsulta }];
 }

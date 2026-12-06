@@ -20,13 +20,15 @@ namespace AutoVia.Infrastructure.Services
         private readonly IRelogio _relogio;
         private readonly IMapper _mapper;
         private readonly ILogService _logService;
+        private readonly IContextoEmpresa _contextoEmpresa;
 
-        public DevolucoesPendentesService(ILocacaoRepository locacaoRepository, IRelogio relogio, IMapper mapper, ILogService logService)
+        public DevolucoesPendentesService(ILocacaoRepository locacaoRepository, IRelogio relogio, IMapper mapper, ILogService logService, IContextoEmpresa contextoEmpresa)
         {
             _locacaoRepository = locacaoRepository;
             _relogio = relogio;
             _mapper = mapper;
             _logService = logService;
+            _contextoEmpresa = contextoEmpresa;
         }
 
         /// <summary>Pagina das devolucoes pendentes. Status ausente ou EM_ANDAMENTO traz todas as em andamento; ATRASADA, so as atrasadas.</summary>
@@ -46,6 +48,13 @@ namespace AutoVia.Infrastructure.Services
                 {
                     ReturnDevolucaoPendenteVO item = _mapper.Map<ReturnDevolucaoPendenteVO>(locacao);
                     item.Atrasada = RegrasDevolucoesPendentes.EhAtrasada(locacao.Status, locacao.DataRetirada, locacao.DataDevolucaoPrevista, agora);
+
+                    if (_contextoEmpresa.VisaoPlataforma)
+                    {
+                        item.IdLocadora = locacao.Veiculo.IdEmpresa;
+                        item.NomeLocadora = locacao.Veiculo.Empresa.NomeFantasia;
+                    }
+
                     itens.Add(item);
                 }
 

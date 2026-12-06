@@ -23,6 +23,11 @@ export interface DecisaoVerificacaoProps {
   decisaoEnviada: DecisaoVerificacaoCliente | null;
   aoAprovar: () => void;
   aoRecusar: () => void;
+  /**
+   * Visão da equipe da plataforma (só consulta): a seção de decisão não aparece. Sem botões, sem justificativa e sem o
+   * texto de apoio, que só existe para a recusa. O servidor recusaria a gravação de qualquer forma.
+   */
+  somenteConsulta?: boolean;
 }
 
 /**
@@ -37,9 +42,12 @@ export function DecisaoVerificacao({
   decisaoEnviada,
   aoAprovar,
   aoRecusar,
+  somenteConsulta = false,
 }: DecisaoVerificacaoProps) {
   const idJustificativa = useId();
   const idApoio = `${idJustificativa}-apoio`;
+
+  if (somenteConsulta) return null;
 
   if (!mostrarDecisao(status)) {
     return <p className="text-corpo-denso text-texto-apoio">{MENSAGEM_VERIFICACAO_JA_APROVADO}</p>;

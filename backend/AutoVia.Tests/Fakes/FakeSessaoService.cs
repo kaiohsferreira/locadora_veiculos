@@ -21,7 +21,8 @@ namespace AutoVia.Tests.Fakes
             IdEmpresa = 1,
             Cargo = CargoFuncionario.ATENDENTE,
             EmpresaAtiva = true,
-            EmpresaOperadora = false
+            EmpresaOperadora = false,
+            Tipo = TipoFuncionario.LOCADORA
         };
 
         /// <summary>Quantas vezes Invalidar foi chamado.</summary>

@@ -40,5 +40,8 @@ namespace AutoVia.Communication.ViewObjects.Autenticacao
 
         /// <summary>Verdadeiro quando a empresa do funcionario e a operadora da plataforma; nulo para cliente.</summary>
         public bool? EmpresaOperadora { get; set; }
+
+        /// <summary>Verdadeiro quando o funcionario e da equipe de suporte da plataforma (empresa operadora e tipo AUTOVIA); nulo para cliente.</summary>
+        public bool? EquipeSuporteAutovia { get; set; }
     }
 }

@@ -9,6 +9,7 @@ import { JanelaAtualizarEtapa } from '@/features/seguros/sinistro/JanelaAtualiza
 import { ProgressoRegulacao } from '@/features/seguros/sinistro/PainelSinistro';
 import { ErroApi } from '@/types/api';
 import type { TipoSinistro } from '@/types/enums';
+import { AutenticacaoContexto, type AutenticacaoContextoValor } from '@/routes/autenticacao/AutenticacaoContexto';
 import type { Apolice } from '@/types/seguros';
 import type { RegistroHistoricoSinistro, Sinistro } from '@/types/sinistros';
 import DetalheSinistroPagina from './DetalheSinistroPagina';
@@ -84,6 +85,16 @@ const HISTORICO: RegistroHistoricoSinistro[] = [
   registro(2, 'ABERTO', 'EM_ANALISE', { origem: 'SEGURADORA', autor: 'Seguradora', observacao: 'Vistoria pericial agendada' }),
 ];
 
+/** Sessão de um gestor de locadora (não é da equipe da plataforma). */
+const SESSAO_GESTOR: AutenticacaoContextoValor = {
+  usuario: { nome: 'Teste', perfil: 'funcionario', cargo: 'GESTOR_FROTA' },
+  autenticado: true,
+  autenticacaoIgnorada: false,
+  entrar: () => undefined,
+  sair: () => undefined,
+  possuiPerfil: (perfis) => perfis.includes('funcionario'),
+};
+
 function consulta<T>(parcial: Record<string, unknown>): T {
   return { data: undefined, error: null, isPending: false, isError: false, isFetching: false, refetch: vi.fn(), ...parcial } as unknown as T;
 }
@@ -99,14 +110,17 @@ function renderizar(
   vi.mocked(useApolice).mockReturnValue(consulta(apolice));
   vi.mocked(useAlterarStatusSinistro).mockReturnValue({ mutate: vi.fn(), reset: vi.fn(), isPending: false, error: null } as unknown as ReturnType<typeof useAlterarStatusSinistro>);
   vi.mocked(useSincronizarSinistro).mockReturnValue({ mutate: vi.fn(), isPending: false } as unknown as ReturnType<typeof useSincronizarSinistro>);
+  // A tela lê a sessão (usePermissoes, para a equipe da plataforma). Sessão de gestor de locadora, como hoje.
   return renderToStaticMarkup(
-    <MemoryRouter initialEntries={[rota]}>
-      <AvisoProvider>
-        <Routes>
-          <Route path="/back-office/seguros/sinistros/:sinistroId" element={<DetalheSinistroPagina />} />
-        </Routes>
-      </AvisoProvider>
-    </MemoryRouter>,
+    <AutenticacaoContexto.Provider value={SESSAO_GESTOR}>
+      <MemoryRouter initialEntries={[rota]}>
+        <AvisoProvider>
+          <Routes>
+            <Route path="/back-office/seguros/sinistros/:sinistroId" element={<DetalheSinistroPagina />} />
+          </Routes>
+        </AvisoProvider>
+      </MemoryRouter>
+    </AutenticacaoContexto.Provider>,
   );
 }
 

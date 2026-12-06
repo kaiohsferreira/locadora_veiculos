@@ -17,9 +17,13 @@ export function chaveApolices(filtro: FiltroApolices): QueryKey {
   return [CHAVE_SEGUROS, 'lista', filtro];
 }
 
-/** Total de um indicador ("todas" ou "a vencer"), sem filtro de veículo. */
-export function chaveTotalApolices(apenasAVencer: boolean): QueryKey {
-  return [CHAVE_SEGUROS, 'total', apenasAVencer];
+/**
+ * Total de um indicador ("todas" ou "a vencer"), sem filtro de veículo. Fora da equipe da plataforma (`idLocadora`
+ * ausente), a chave é a de sempre. Dentro da equipe, a chave leva a locadora, ou `null` para "Todas".
+ */
+export function chaveTotalApolices(apenasAVencer: boolean, idLocadora?: number | null): QueryKey {
+  if (idLocadora === undefined) return [CHAVE_SEGUROS, 'total', apenasAVencer];
+  return [CHAVE_SEGUROS, 'total', apenasAVencer, idLocadora];
 }
 
 /** Uma apólice pelo id. Sem id, a consulta não roda. */

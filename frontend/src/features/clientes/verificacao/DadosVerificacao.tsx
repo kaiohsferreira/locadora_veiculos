@@ -15,6 +15,7 @@ import {
   MENSAGEM_VERIFICACAO_SECAO_DADOS,
   MENSAGEM_VERIFICACAO_SECAO_ENDERECO,
   MENSAGEM_VERIFICACAO_SECAO_PEDIDO,
+  MENSAGEM_VERIFICACAO_SECAO_PEDIDO_EQUIPE,
   mensagemVerificacaoPedidoEm,
   mensagemVerificacaoUltimaDecisao,
 } from '@/lib/mensagens';
@@ -23,6 +24,8 @@ import { dataExibicao, dataHoraExibicao, linhasEndereco } from './regras';
 
 export interface DadosVerificacaoProps {
   cliente: ClienteVerificacao;
+  /** Visão da equipe da plataforma (só consulta): o título do pedido fala da locadora, não da "sua" locadora. Padrão: falso. */
+  somenteEquipe?: boolean;
 }
 
 /**
@@ -30,7 +33,7 @@ export interface DadosVerificacaoProps {
  * (número, categoria e validade), endereço e o pedido nesta locadora (status, data do pedido, última decisão e motivo da
  * recusa quando houver).
  */
-export function DadosVerificacao({ cliente }: DadosVerificacaoProps) {
+export function DadosVerificacao({ cliente, somenteEquipe = false }: DadosVerificacaoProps) {
   const linhas = linhasEndereco(cliente);
   return (
     <div className="flex flex-col gap-4">
@@ -59,7 +62,7 @@ export function DadosVerificacao({ cliente }: DadosVerificacaoProps) {
         )}
       </BlocoDados>
 
-      <BlocoDados titulo={MENSAGEM_VERIFICACAO_SECAO_PEDIDO}>
+      <BlocoDados titulo={somenteEquipe ? MENSAGEM_VERIFICACAO_SECAO_PEDIDO_EQUIPE : MENSAGEM_VERIFICACAO_SECAO_PEDIDO}>
         <div className="col-span-full flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <Etiqueta status={cliente.status} />

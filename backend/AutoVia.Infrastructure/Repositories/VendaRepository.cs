@@ -18,8 +18,8 @@ using System.Threading.Tasks;
 namespace AutoVia.Infrastructure.Repositories
 {
     /// <summary>
-    /// Acesso a dados da venda (P6-BE-03 e P6-BE-04). Nenhuma consulta desliga o filtro "Empresa" (venda, proposta e locação
-    /// pelo veículo). A efetivação lê a proposta sem rastreamento, fora da transação, só para achar o veículo; depois abre a
+    /// Acesso a dados da venda (P6-BE-03 e P6-BE-04). Fora da visão da plataforma (equipe AutoVia), nenhuma consulta desliga o
+    /// filtro "Empresa" (venda, proposta e locação pelo veículo); na visão, as consultas de leitura passam por ComVisaoDaPlataforma. A efetivação lê a proposta sem rastreamento, fora da transação, só para achar o veículo; depois abre a
     /// transação em ReadCommitted, trava o veículo (e, só com nota fiscal, a locadora) e só então confere: as conferências
     /// leem o estado travado. Se o PostgreSQL recusar a gravação por conflito (40001 ou 40P01), ou a espera da trava estourar
     /// (55P03, em 5 s, Z5 de 30/11/2026), a recusa vira 409. Todo catch
@@ -165,12 +165,8 @@ namespace AutoVia.Infrastructure.Repositories
         {
             try
             {
-                Venda? venda = await _db.Vendas
-                    .AsNoTracking()
-                    .Include(x => x.Veiculo)
-                    .Include(x => x.Cliente)
-                    .Include(x => x.Funcionario)
-                    .FirstOrDefaultAsync(x => x.IdVenda == idVenda && x.DisabledAt == null);
+                Venda? venda = await ConsultaVendaParaDetalhe(idVenda)
+                    .FirstOrDefaultAsync();
 
                 return venda;
             }
@@ -244,17 +240,13 @@ namespace AutoVia.Infrastructure.Repositories
         {
             try
             {
-                IQueryable<PropostaCompra> abertas = _db.PropostasCompra
-                    .AsNoTracking()
-                    .Where(x => x.Status == StatusPropostaCompra.ENVIADA && x.DisabledAt == null);
+                IQueryable<PropostaCompra> abertas = ConsultaPropostasEmAberto();
 
                 int propostasEmAberto = await abertas.CountAsync();
                 decimal valorEmAberto = await abertas.SumAsync(x => (decimal?)x.ValorVenda) ?? 0m;
-                int emTransferencia = await _db.Vendas
-                    .AsNoTracking()
+                int emTransferencia = await ConsultaVendasParaResumo()
                     .CountAsync(x => x.StatusDocumentacao == StatusDocumentacaoVenda.EM_TRANSFERENCIA && x.DisabledAt == null);
-                int vendasNoMes = await _db.Vendas
-                    .AsNoTracking()
+                int vendasNoMes = await ConsultaVendasParaResumo()
                     .CountAsync(x => x.DataVenda >= inicioDoMes && x.DisabledAt == null);
                 int veiculosAVenda = await ConsultaVeiculosAVenda().CountAsync();
 
@@ -291,11 +283,20 @@ namespace AutoVia.Infrastructure.Repositories
         {
             try
             {
+                // As duas fontes recebem o helper FORA da subconsulta correlacionada: dentro da lambda do "from venda in" o EF
+                // nao traduz o metodo do helper. Desligado, as duas fontes saem iguais as de antes (mesmo SQL).
+                IQueryable<PropostaCompra> propostas = _db.PropostasCompra
+                    .AsNoTracking()
+                    .ComVisaoDaPlataforma(_db, x => x.Veiculo.Empresa, _logService);
+
+                IQueryable<Venda> vendas = _db.Vendas
+                    .ComVisaoDaPlataforma(_db, x => x.Veiculo.Empresa, _logService);
+
                 IQueryable<ParNegociacao> consulta =
-                    from proposta in _db.PropostasCompra.AsNoTracking()
+                    from proposta in propostas
                     where proposta.DisabledAt == null
                         && (proposta.Status == StatusPropostaCompra.ENVIADA || proposta.Status == StatusPropostaCompra.ACEITA)
-                    from venda in _db.Vendas
+                    from venda in vendas
                         .Where(x => x.IdVeiculo == proposta.IdVeiculo && x.DisabledAt == null && proposta.Status == StatusPropostaCompra.ACEITA)
                         .DefaultIfEmpty()
                     select new ParNegociacao { Proposta = proposta, Venda = venda };
@@ -328,6 +329,36 @@ namespace AutoVia.Infrastructure.Repositories
         {
             try
             {
+                if (_db.VisaoPlataformaAtiva)
+                {
+                    IQueryable<NegociacaoVendaRegistro> projecaoDaVisao = consulta.Select(x => new NegociacaoVendaRegistro(
+                        x.Proposta.IdPropostaCompra,
+                        x.Proposta.CreatedAt,
+                        x.Proposta.IdVeiculo,
+                        x.Proposta.Veiculo.Placa,
+                        x.Proposta.Veiculo.Marca,
+                        x.Proposta.Veiculo.Modelo,
+                        (int)x.Proposta.Veiculo.AnoFabricacao,
+                        (int)x.Proposta.Veiculo.AnoModelo,
+                        x.Proposta.Veiculo.Cor,
+                        x.Proposta.Cliente.Nome,
+                        x.Proposta.Cliente.Cpf,
+                        x.Proposta.ValorVenda,
+                        x.Proposta.ValorEntrada,
+                        x.Proposta.NumeroParcelas,
+                        x.Proposta.ValorParcela,
+                        x.Venda != null ? x.Venda.IdVenda : (int?)null,
+                        x.Venda != null ? x.Venda.Funcionario.Nome : null,
+                        x.Venda != null ? x.Venda.FormaPagamento : (FormaPagamentoVenda?)null,
+                        x.Venda != null ? x.Venda.NumeroNotaFiscal : null,
+                        x.Venda != null ? x.Venda.StatusDocumentacao : (StatusDocumentacaoVenda?)null,
+                        x.Venda != null ? x.Venda.DataVenda : (DateOnly?)null,
+                        x.Proposta.Veiculo.IdEmpresa,
+                        x.Proposta.Veiculo.Empresa.NomeFantasia));
+
+                    return projecaoDaVisao;
+                }
+
                 IQueryable<NegociacaoVendaRegistro> projecao = consulta.Select(x => new NegociacaoVendaRegistro(
                     x.Proposta.IdPropostaCompra,
                     x.Proposta.CreatedAt,
@@ -411,6 +442,7 @@ namespace AutoVia.Infrastructure.Repositories
                 IQueryable<Veiculo> consulta = _db.Veiculos
                     .AsNoTracking()
                     .Where(x => x.DisabledAt == null && ids.Contains(x.IdVeiculo))
+                    .ComVisaoDaPlataforma(_db, x => x.Empresa, _logService)
                     .Include(x => x.Fotos.Where(foto => foto.DisabledAt == null).OrderBy(foto => foto.Ordem).ThenBy(foto => foto.IdVeiculoFoto).Take(ConstantsValues.QuantidadeFotoCapaPorVeiculo));
 
                 return consulta;
@@ -434,13 +466,87 @@ namespace AutoVia.Infrastructure.Repositories
             {
                 IQueryable<Veiculo> consulta = _db.Veiculos
                     .AsNoTracking()
-                    .Where(x => x.DisabledAt == null && x.Status == StatusVeiculo.DISPONIVEL && x.ValorVenda != null);
+                    .Where(x => x.DisabledAt == null && x.Status == StatusVeiculo.DISPONIVEL && x.ValorVenda != null)
+                    .ComVisaoDaPlataforma(_db, x => x.Empresa, _logService);
 
                 return consulta;
             }
             catch (Exception ex)
             {
                 _logService.Write(ex, ConstantsMessage.ErroListarNegociacoes, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Consulta nomeada do resumo: propostas enviadas e ativas da locadora do contexto (ou de todas, na visão da plataforma).
+        /// Mesma base de FindNegociacoesAsync para a etapa de proposta enviada.
+        /// </summary>
+        public IQueryable<PropostaCompra> ConsultaPropostasEmAberto()
+        {
+            try
+            {
+                IQueryable<PropostaCompra> consulta = _db.PropostasCompra
+                    .AsNoTracking()
+                    .Where(x => x.Status == StatusPropostaCompra.ENVIADA && x.DisabledAt == null)
+                    .ComVisaoDaPlataforma(_db, x => x.Veiculo.Empresa, _logService);
+
+                return consulta;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroListarNegociacoes, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Consulta nomeada dos cartões de venda (em transferência e vendas no mês): vendas sem rastreamento, da locadora do
+        /// contexto (ou de todas, na visão da plataforma). Os predicados de data e de estágio ficam em quem chama.
+        /// </summary>
+        public IQueryable<Venda> ConsultaVendasParaResumo()
+        {
+            try
+            {
+                IQueryable<Venda> consulta = _db.Vendas
+                    .AsNoTracking()
+                    .ComVisaoDaPlataforma(_db, x => x.Veiculo.Empresa, _logService);
+
+                return consulta;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroListarNegociacoes, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Consulta do detalhe da venda ativa pelo id, com veiculo, cliente e funcionario. Na visao da plataforma, acha a venda de
+        /// qualquer locadora ativa (menos a operadora) e inclui a locadora do veiculo; fora dela, a consulta e a de sempre.
+        /// </summary>
+        public IQueryable<Venda> ConsultaVendaParaDetalhe(int idVenda)
+        {
+            try
+            {
+                IQueryable<Venda> consulta = _db.Vendas
+                    .AsNoTracking()
+                    .Where(x => x.IdVenda == idVenda && x.DisabledAt == null)
+                    .ComVisaoDaPlataforma(_db, x => x.Veiculo.Empresa, _logService)
+                    .Include(x => x.Veiculo)
+                    .Include(x => x.Cliente)
+                    .Include(x => x.Funcionario);
+
+                if (_db.VisaoPlataformaAtiva)
+                {
+                    consulta = consulta.Include(x => x.Veiculo).ThenInclude(x => x.Empresa);
+                }
+
+                return consulta;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroBuscarVenda, GetType().ToString());
                 throw;
             }
         }

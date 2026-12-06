@@ -6,8 +6,11 @@ namespace AutoVia.Communication.ViewObjects.Manutencao
     /// Filtros da lista de ordens de manutencao (GET /api/manutencoes): paginacao (herdada) e, opcionais, a busca, o tipo, a
     /// situacao e o veiculo. Estrutura plana. A validacao e feita pelo FiltroManutencaoVOValidator.
     /// </summary>
-    public class FiltroManutencaoVO : FiltroPaginacaoVO
+    public class FiltroManutencaoVO : FiltroPaginacaoVO, IFiltroPorLocadora
     {
+        /// <summary>Locadora escolhida pela equipe da plataforma (consulta em todas as locadoras). Opcional; nulo = todas. Nao usado por locadora.</summary>
+        public int? IdLocadora { get; set; }
+
         /// <summary>Texto da busca: placa, marca, modelo ou codigo da ordem ("OS #id"). Opcional, ate 60 caracteres depois do Trim.</summary>
         public string? Busca { get; set; }
 

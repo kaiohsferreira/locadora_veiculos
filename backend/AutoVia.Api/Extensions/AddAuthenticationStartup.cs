@@ -87,6 +87,14 @@ namespace AutoVia.Api.Extensions
                     policy.AddRequirements(new RequisitoOperadora());
                 });
 
+                // Equipe da plataforma (consulta, telas padrao, lista de locadoras): funcionario AUTOVIA de empresa operadora, qualquer cargo.
+                options.AddPolicy(ConstantsValues.PoliticaEquipePlataforma, policy =>
+                {
+                    policy.RequireAuthenticatedUser();
+                    policy.RequireRole(nameof(PerfilUsuario.FUNCIONARIO));
+                    policy.AddRequirements(new RequisitoEquipePlataforma());
+                });
+
                 // Verificacao do cadastro do cliente pela locadora (T-BE-06): ATENDENTE ou ADMINISTRADOR da locadora do contexto.
                 options.AddPolicy(ConstantsValues.PoliticaVerificadorCadastro, policy =>
                 {
@@ -179,6 +187,7 @@ namespace AutoVia.Api.Extensions
             // Handlers das politicas por empresa: Scoped, porque leem o IContextoEmpresa da requisicao.
             services.AddScoped<IAuthorizationHandler, AutorizacaoAdministradorHandler>();
             services.AddScoped<IAuthorizationHandler, AutorizacaoOperadoraHandler>();
+            services.AddScoped<IAuthorizationHandler, AutorizacaoEquipePlataformaHandler>();
             services.AddScoped<IAuthorizationHandler, AutorizacaoVerificadorCadastroHandler>();
             services.AddScoped<IAuthorizationHandler, AutorizacaoGestorFrotaHandler>();
             services.AddScoped<IAuthorizationHandler, AutorizacaoFinanceiroHandler>();
@@ -344,7 +353,7 @@ namespace AutoVia.Api.Extensions
             }
 
             IContextoEmpresa contextoEmpresa = contexto.HttpContext.RequestServices.GetRequiredService<IContextoEmpresa>();
-            contextoEmpresa.Definir(situacao.IdEmpresa!.Value, idUsuario, situacao.Cargo!.Value, situacao.EmpresaOperadora);
+            contextoEmpresa.Definir(situacao.IdEmpresa!.Value, idUsuario, situacao.Cargo!.Value, situacao.EmpresaOperadora, situacao.Tipo ?? TipoFuncionario.LOCADORA);
 
             return true;
         }

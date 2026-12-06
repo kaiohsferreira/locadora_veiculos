@@ -145,6 +145,8 @@ export const MENSAGENS_RETIRADA = {
   /** Página de entrada da retirada (locacao.contract.json, pagina_de_entrada_da_retirada.textos_novos): novos, aprovados pelo Kaio em 24/11/2026. */
   entradaTitulo: 'Retirada de veículos',
   entradaSubtitulo: 'Abra a retirada pelo código da reserva, pela lista de hoje ou pela lista de devoluções pendentes.',
+  /** Versão da equipe da plataforma (visão só consulta), aprovada pelo Kaio em 05/12/2026. */
+  entradaSubtituloEquipe: 'Retiradas de hoje e devoluções pendentes das locadoras, só para consulta.',
   entradaCampoRotulo: 'Código da reserva',
   entradaCampoDica: 'Exemplo: AV-00042 ou 42.',
   entradaCampoBotao: 'Abrir retirada',

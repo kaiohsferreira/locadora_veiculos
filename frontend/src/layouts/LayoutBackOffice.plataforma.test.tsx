@@ -36,7 +36,7 @@ function renderizarMenu(usuario: UsuarioSessao): string {
 
 describe('menu do back office: grupo Plataforma', () => {
   it('aparece para o ADMINISTRADOR da empresa operadora, com o item Categorias', () => {
-    const html = renderizarMenu({ nome: 'Dono', perfil: 'funcionario', cargo: 'ADMINISTRADOR', empresaOperadora: true });
+    const html = renderizarMenu({ nome: 'Dono', perfil: 'funcionario', cargo: 'ADMINISTRADOR', empresaOperadora: true, equipeSuporteAutovia: true });
 
     expect(html).toContain(GRUPO_PLATAFORMA);
     expect(html).toContain(ITEM_CATEGORIAS);
@@ -52,7 +52,7 @@ describe('menu do back office: grupo Plataforma', () => {
   });
 
   it('"Vendas das locadoras" aparece depois de "Aluguéis das locadoras", só para o ADMINISTRADOR da operadora', () => {
-    const html = renderizarMenu({ nome: 'Dono', perfil: 'funcionario', cargo: 'ADMINISTRADOR', empresaOperadora: true });
+    const html = renderizarMenu({ nome: 'Dono', perfil: 'funcionario', cargo: 'ADMINISTRADOR', empresaOperadora: true, equipeSuporteAutovia: true });
 
     expect(html).toContain(`href="${CAMINHOS.plataformaVendas}"`);
     expect(html.indexOf('>Aluguéis das locadoras<')).toBeGreaterThan(-1);
@@ -63,11 +63,24 @@ describe('menu do back office: grupo Plataforma', () => {
   });
 
   it('"Visão da plataforma" é o primeiro item do grupo, antes de Categorias, e leva à visão', () => {
-    const html = renderizarMenu({ nome: 'Dono', perfil: 'funcionario', cargo: 'ADMINISTRADOR', empresaOperadora: true });
+    const html = renderizarMenu({ nome: 'Dono', perfil: 'funcionario', cargo: 'ADMINISTRADOR', empresaOperadora: true, equipeSuporteAutovia: true });
 
     expect(html).toContain(`href="${CAMINHOS.plataformaVisaoGeral}"`);
     expect(html.indexOf('>Visão da plataforma<')).toBeGreaterThan(-1);
     expect(html.indexOf('>Visão da plataforma<')).toBeLessThan(html.indexOf('>Categorias<'));
+  });
+
+  it('não aparece para o ADMINISTRADOR da operadora de tipo LOCADORA (sem a equipe AUTOVIA)', () => {
+    const html = renderizarMenu({
+      nome: 'Dono da locadora da operadora',
+      perfil: 'funcionario',
+      cargo: 'ADMINISTRADOR',
+      empresaOperadora: true,
+      equipeSuporteAutovia: false,
+    });
+
+    expect(html).not.toContain(GRUPO_PLATAFORMA);
+    expect(html).not.toContain(ITEM_CATEGORIAS);
   });
 
   it('não aparece para funcionário da operadora que não é ADMINISTRADOR', () => {

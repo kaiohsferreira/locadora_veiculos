@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { EstadoErro } from '@/components/ui';
+import { FiltroLocadoraConsulta } from '@/features/consulta-plataforma/componentes/FiltroLocadoraConsulta';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { obterMensagemErro } from '@/lib/erros';
 import { aoFalharFotoCapa, criarControleNovaConsultaFoto, primeiraMensagemErroFotoCapa } from '@/lib/fotosVeiculo';
@@ -32,28 +33,32 @@ import { temFiltroFrotaAplicado } from '@/features/frota/listagem/parametrosList
  */
 export default function ListagemFrotaPagina() {
   useTituloDocumento(MENSAGEM_FROTA_TITULO_PAGINA);
-  const { cargo } = usePermissoes();
+  const { cargo, somenteConsulta } = usePermissoes();
   /** Área da tabela (seção): destino do foco depois da troca de status. */
   const refAreaTabela = useRef<HTMLElement>(null);
   const troca = useTrocaStatusFrota(refAreaTabela);
   const filtros = useFiltrosFrota();
-  const { estado, consulta, rodape, temFiltroNaLista } = filtros;
+  const { estado, consulta, rodape, temFiltroNaLista, consultaLocadora } = filtros;
   const dados = consulta.data;
-  const painel = usePainelVisaoGeral(PERIODO_PADRAO_VISAO_GERAL);
+  /** Locadora do filtro da equipe: os cartões seguem a mesma escolha da lista (undefined fora da equipe). */
+  const idLocadoraConsulta = consultaLocadora.ativo ? consultaLocadora.idLocadora : undefined;
+  const painel = usePainelVisaoGeral(PERIODO_PADRAO_VISAO_GERAL, idLocadoraConsulta);
   const categorias = useCategorias();
   /** Uma nova consulta por visita quando uma capa falha (ver `aoFalharFotoCapa`). */
   const [controleFoto] = useState(criarControleNovaConsultaFoto);
 
-  /** Só GESTOR_FROTA e ADMINISTRADOR veem o menu de três pontos (o servidor confere de novo). */
-  const podeTrocar = podeTrocarStatusVeiculo(cargo);
+  /** Só GESTOR_FROTA e ADMINISTRADOR veem o menu de três pontos (o servidor confere de novo). A equipe não troca status. */
+  const podeTrocar = podeTrocarStatusVeiculo(cargo, somenteConsulta);
   /**
    * Cadastrar e editar veículo: só GESTOR_FROTA e ADMINISTRADOR (Z8). Sem isso, não há "Novo veículo" nem o lápis: quem não
-   * edita vê o olho (abre o veículo em modo leitura).
+   * edita vê o olho (abre o veículo em modo leitura). A equipe da plataforma só consulta.
    */
-  const podeCadastrar = podeCadastrarEditarVeiculo(cargo);
+  const podeCadastrar = podeCadastrarEditarVeiculo(cargo, somenteConsulta);
   const resumo = montarResumoCartoesFrota(painel.data);
   const opcoesCategoria = montarOpcoesCategoriaFrota(categorias.data?.itens);
-  const podeLimpar = temFiltroFrotaAplicado(estado.filtros);
+  /** Filtro "Locadora" só para a equipe da plataforma; "Limpar" também volta a locadora para "Todas". */
+  const filtroLocadora = consultaLocadora.ativo ? <FiltroLocadoraConsulta consulta={consultaLocadora} /> : undefined;
+  const podeLimpar = temFiltroFrotaAplicado(estado.filtros) || consultaLocadora.idLocadora !== null;
 
   function aoFalharFoto() {
     aoFalharFotoCapa(controleFoto, () => void consulta.refetch());
@@ -83,6 +88,7 @@ export default function ListagemFrotaPagina() {
         aoMudarStatus={(status) => filtros.mudarFiltro({ status })}
         podeLimpar={podeLimpar}
         aoLimpar={filtros.limparFiltros}
+        filtroLocadora={filtroLocadora}
       />
 
       <section
@@ -105,6 +111,8 @@ export default function ListagemFrotaPagina() {
               carregando={consulta.isPending}
               aoFalharFotoCapa={aoFalharFoto}
               podeEditar={podeCadastrar}
+              mostrarLocadora={consultaLocadora.ativo}
+              opcoesLocadora={consultaLocadora.opcoes.data?.itens}
               vazio={<EstadoVazioFrota comFiltro={temFiltroNaLista} aoLimpar={filtros.limparFiltros} podeCadastrar={podeCadastrar} />}
               acoesStatus={
                 podeTrocar ? { idEmAndamento: troca.idEmAndamento, aoEscolher: troca.aoEscolherItem } : undefined

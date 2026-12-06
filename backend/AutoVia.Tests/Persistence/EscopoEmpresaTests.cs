@@ -267,12 +267,27 @@ namespace AutoVia.Tests.Persistence
 
             public bool PodeVerValores { get; } = false;
 
-            public void Definir(int idEmpresa, int idFuncionario, AutoVia.Communication.Enums.CargoFuncionario cargo, bool empresaOperadora)
+            public bool EquipeSuporteAutovia { get; } = false;
+
+            public bool VisaoPlataforma { get; } = false;
+
+            public int? IdLocadoraConsulta { get; } = null;
+
+            public void Definir(int idEmpresa, int idFuncionario, AutoVia.Communication.Enums.CargoFuncionario cargo, bool empresaOperadora, AutoVia.Communication.Enums.TipoFuncionario tipo = AutoVia.Communication.Enums.TipoFuncionario.LOCADORA)
             {
             }
 
             public void DefinirCliente(int idCliente)
             {
+            }
+
+            public void DefinirVisaoPlataforma(int? idLocadora)
+            {
+            }
+
+            public bool PodeLerEmpresa(int idEmpresaDoRegistro)
+            {
+                return idEmpresaDoRegistro == IdEmpresa;
             }
         }
     }

@@ -1,4 +1,5 @@
 using AutoVia.Communication.Enums;
+using System.Text.Json.Serialization;
 
 namespace AutoVia.Communication.ViewObjects.Clientes
 {
@@ -33,5 +34,13 @@ namespace AutoVia.Communication.ViewObjects.Clientes
 
         /// <summary>Justificativa da ultima recusa; nulo quando nao ha recusa registrada.</summary>
         public string? JustificativaRecusa { get; set; }
+
+        /// <summary>Locadora da linha. Preenchido so na visao da equipe da plataforma; fora dela o campo some do JSON.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? IdLocadora { get; set; }
+
+        /// <summary>Nome fantasia da locadora da linha. Preenchido so na visao da equipe da plataforma.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? NomeLocadora { get; set; }
     }
 }

@@ -1,3 +1,4 @@
+using AutoVia.Api.Filters;
 using AutoVia.Communication.CustomExceptions;
 using AutoVia.Communication.ViewObjects.Contratos;
 using AutoVia.Core.ServicesInterface;
@@ -32,6 +33,7 @@ namespace AutoVia.Api.Controllers
 
         /// <summary>Retorna o contrato da locacao: o documento montado enquanto nao assinado; a copia guardada depois de assinado.</summary>
         [HttpGet]
+        [ConsultaDaPlataforma]
         [Authorize(Policy = ConstantsValues.PoliticaContratoLocacao)]
         [ProducesResponseType(typeof(ReturnContratoLocacaoVO), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]

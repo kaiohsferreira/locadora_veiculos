@@ -43,26 +43,57 @@ describe('calcularPermissoes por cargo', () => {
       cargo: null,
       ehAdministrador: false,
       podeVerValores: false,
-      ehOperadora: false,
+      ehEquipeSuporte: false,
+      somenteConsulta: false,
     });
   });
 });
 
-describe('calcularPermissoes: locadora e perfis', () => {
-  it('ehOperadora só vale para funcionário de empresa operadora', () => {
-    expect(calcularPermissoes(funcionario('ADMINISTRADOR', { empresaOperadora: true })).ehOperadora).toBe(true);
-    expect(calcularPermissoes(funcionario('ADMINISTRADOR', { empresaOperadora: false })).ehOperadora).toBe(false);
-    expect(calcularPermissoes(funcionario('ADMINISTRADOR')).ehOperadora).toBe(false);
+describe('calcularPermissoes: equipe de suporte da plataforma', () => {
+  it.each(CARGO_FUNCIONARIO)('cargo %s da equipe AUTOVIA: é equipe e só consulta', (cargo) => {
+    const permissoes = calcularPermissoes(funcionario(cargo, { equipeSuporteAutovia: true }));
+
+    expect(permissoes.ehEquipeSuporte).toBe(true);
+    expect(permissoes.somenteConsulta).toBe(true);
   });
 
-  it('cliente não tem cargo nem permissão, mesmo com dado de locadora', () => {
-    const cliente: UsuarioSessao = { nome: 'Ana', perfil: 'cliente', empresaOperadora: true };
+  it.each(CARGO_FUNCIONARIO)('cargo %s sem a equipe AUTOVIA: não é equipe', (cargo) => {
+    const permissoes = calcularPermissoes(funcionario(cargo, { equipeSuporteAutovia: false }));
+
+    expect(permissoes.ehEquipeSuporte).toBe(false);
+    expect(permissoes.somenteConsulta).toBe(false);
+  });
+
+  it('ADMINISTRADOR da operadora de tipo LOCADORA (operadora sim, AUTOVIA não) não é equipe', () => {
+    const permissoes = calcularPermissoes(
+      funcionario('ADMINISTRADOR', { empresaOperadora: true, equipeSuporteAutovia: false }),
+    );
+
+    expect(permissoes.ehEquipeSuporte).toBe(false);
+    expect(permissoes.somenteConsulta).toBe(false);
+  });
+
+  it('sessão antiga, sem o campo equipeSuporteAutovia: não é equipe e nada muda', () => {
+    const permissoes = calcularPermissoes(funcionario('ADMINISTRADOR', { empresaOperadora: true }));
+
+    expect(permissoes.ehEquipeSuporte).toBe(false);
+    expect(permissoes.somenteConsulta).toBe(false);
+    expect(permissoes.ehAdministrador).toBe(true);
+  });
+
+  it('campo null vale falso', () => {
+    expect(calcularPermissoes(funcionario('ADMINISTRADOR', { equipeSuporteAutovia: null })).ehEquipeSuporte).toBe(false);
+  });
+
+  it('cliente nunca é equipe, mesmo com o campo verdadeiro', () => {
+    const cliente: UsuarioSessao = { nome: 'Ana', perfil: 'cliente', equipeSuporteAutovia: true };
 
     expect(calcularPermissoes(cliente)).toEqual({
       cargo: null,
       ehAdministrador: false,
       podeVerValores: false,
-      ehOperadora: false,
+      ehEquipeSuporte: false,
+      somenteConsulta: false,
     });
   });
 
@@ -71,7 +102,8 @@ describe('calcularPermissoes: locadora e perfis', () => {
       cargo: null,
       ehAdministrador: false,
       podeVerValores: false,
-      ehOperadora: false,
+      ehEquipeSuporte: false,
+      somenteConsulta: false,
     });
   });
 });
@@ -90,7 +122,8 @@ describe('usePermissoes', () => {
     const permissoes = usePermissoes();
     return (
       <span>
-        {permissoes.cargo ?? 'sem-cargo'}|{String(permissoes.ehAdministrador)}|{String(permissoes.podeVerValores)}
+        {permissoes.cargo ?? 'sem-cargo'}|{String(permissoes.ehAdministrador)}|{String(permissoes.podeVerValores)}|
+        {String(permissoes.ehEquipeSuporte)}
       </span>
     );
   }
@@ -102,7 +135,7 @@ describe('usePermissoes', () => {
       </AutenticacaoContexto.Provider>,
     );
 
-    expect(marcado).toContain('ADMINISTRADOR|true|true');
+    expect(marcado).toContain('ADMINISTRADOR|true|true|false');
   });
 
   it('sem cargo, devolve as permissões negadas', () => {
@@ -112,6 +145,16 @@ describe('usePermissoes', () => {
       </AutenticacaoContexto.Provider>,
     );
 
-    expect(marcado).toContain('ATENDENTE|false|false');
+    expect(marcado).toContain('ATENDENTE|false|false|');
+  });
+
+  it('lê a equipe de suporte da sessão', () => {
+    const marcado = renderToStaticMarkup(
+      <AutenticacaoContexto.Provider value={contextoCom(funcionario('ADMINISTRADOR', { equipeSuporteAutovia: true }))}>
+        <Sonda />
+      </AutenticacaoContexto.Provider>,
+    );
+
+    expect(marcado).toContain('ADMINISTRADOR|true|true|true');
   });
 });

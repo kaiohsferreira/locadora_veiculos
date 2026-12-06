@@ -51,6 +51,7 @@ namespace AutoVia.Tests.Empresas
             Assert.True(empresa.Ativo);
             Assert.False(empresa.Operadora);
             Assert.Equal(CargoFuncionario.ADMINISTRADOR, responsavel.Cargo);
+            Assert.Equal(TipoFuncionario.LOCADORA, responsavel.Tipo);
             Assert.Equal("MAT-0001", responsavel.Matricula);
             Assert.True(responsavel.Ativo);
             Assert.Equal(CpfDigitos, responsavel.Cpf);

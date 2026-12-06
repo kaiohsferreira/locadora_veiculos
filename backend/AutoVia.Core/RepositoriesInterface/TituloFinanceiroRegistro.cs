@@ -32,5 +32,11 @@ namespace AutoVia.Core.RepositoriesInterface
 
         /// <summary>CPF do cliente dono da origem, ainda sem mascara (o servico aplica RegrasPainelFinanceiro.MascararCpf).</summary>
         public string? ClienteCpf { get; set; }
+
+        /// <summary>Locadora do veiculo da origem; so vem preenchida na visao da plataforma (nula fora dela).</summary>
+        public int? IdLocadora { get; set; }
+
+        /// <summary>Nome fantasia da locadora do veiculo da origem; so vem preenchido na visao da plataforma (nulo fora dela).</summary>
+        public string? NomeLocadora { get; set; }
     }
 }

@@ -1,3 +1,4 @@
+using AutoVia.Api.Filters;
 using AutoVia.Communication.CustomExceptions;
 using AutoVia.Communication.ViewObjects.MultasLocacao;
 using AutoVia.Communication.ViewObjects.Utils;
@@ -60,6 +61,7 @@ public sealed class MultasLocacaoController : ControllerBase
 
     /// <summary>Lista o historico paginado de multas da locadora, inclusive de locacoes encerradas; nao consulta provedor.</summary>
     [HttpGet]
+    [ConsultaDaPlataforma]
     [ProducesResponseType(typeof(PaginaVO<ReturnMultaLocacaoVO>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]

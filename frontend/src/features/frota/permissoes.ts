@@ -11,7 +11,12 @@ import { CARGOS_TROCA_STATUS_VEICULO } from '@/features/frota/status/menuOperaci
 
 export const CARGOS_CADASTRAR_E_EDITAR_VEICULO: readonly CargoFuncionario[] = CARGOS_TROCA_STATUS_VEICULO;
 
-/** Só GESTOR_FROTA e ADMINISTRADOR cadastram e alteram veículo. Sem cargo, nunca. Só afeta a tela. */
-export function podeCadastrarEditarVeiculo(cargo: CargoFuncionario | null): boolean {
+/**
+ * Só GESTOR_FROTA e ADMINISTRADOR cadastram e alteram veículo. Sem cargo, nunca. Só afeta a tela.
+ * `somenteConsulta` é a equipe da plataforma (consulta, sem gravação): nunca cadastra nem edita. Sem o parâmetro, vale a
+ * regra de cargo de antes.
+ */
+export function podeCadastrarEditarVeiculo(cargo: CargoFuncionario | null, somenteConsulta = false): boolean {
+  if (somenteConsulta) return false;
   return cargoPermitido(cargo, CARGOS_CADASTRAR_E_EDITAR_VEICULO);
 }

@@ -7,6 +7,7 @@ import { ChassiEAno, PlacaMercosul } from '@/features/frota/componentes/PlacaECh
 import { montarMenuOperacional, type ItemMenuOperacional } from '@/features/frota/status/menuOperacional';
 import { formatarQuilometragem } from '@/lib/formatters';
 import {
+  MENSAGEM_CONSULTA_ROTULO_LOCADORA,
   MENSAGEM_FROTA_BOTAO_DETALHES,
   MENSAGEM_FROTA_COLUNA_ACOES,
   MENSAGEM_FROTA_COLUNA_CHASSI,
@@ -20,18 +21,28 @@ import {
 } from '@/lib/mensagens';
 import { urlDaImagem } from '@/lib/fotosVeiculo';
 import type { CategoriaVeiculo } from '@/types/categorias';
+import type { OpcaoLocadoraConsulta } from '@/types/consultaPlataforma';
 import type { VeiculoRetorno } from '@/types/veiculos';
+import { CelulaLocadoraFrota } from './CelulaLocadoraFrota';
+import { CHAVE_COLUNA_LOCADORA_FROTA, inserirColunaDepoisDaPlaca } from './colunasLocadoraFrota';
 import { EtiquetaStatusFrota } from './EtiquetaStatusFrota';
 
+/** Uma coluna da tabela: chave, título e alinhamento. */
+interface ColunaTabelaVeiculos {
+  chave: string;
+  titulo: string;
+  alinhamento: 'esquerda' | 'direita';
+}
+
 /** Colunas da tabela da frota (cabeçalho e número de células). Sem câmbio, motor, pátio e caixas de seleção. */
-const COLUNAS = [
+const COLUNAS: readonly ColunaTabelaVeiculos[] = [
   { chave: 'veiculo', titulo: MENSAGEM_FROTA_COLUNA_VEICULO, alinhamento: 'esquerda' },
   { chave: 'placa', titulo: MENSAGEM_FROTA_COLUNA_PLACA, alinhamento: 'esquerda' },
   { chave: 'chassi', titulo: MENSAGEM_FROTA_COLUNA_CHASSI, alinhamento: 'esquerda' },
   { chave: 'km', titulo: MENSAGEM_FROTA_COLUNA_KM, alinhamento: 'esquerda' },
   { chave: 'status', titulo: MENSAGEM_FROTA_COLUNA_STATUS, alinhamento: 'esquerda' },
   { chave: 'acoes', titulo: MENSAGEM_FROTA_COLUNA_ACOES, alinhamento: 'direita' },
-] as const;
+];
 
 const LINHAS_ESQUELETO = 5;
 
@@ -63,6 +74,10 @@ export interface TabelaVeiculosProps {
   categorias?: readonly CategoriaVeiculo[];
   /** Menu de troca de status em cada linha. Opcional: sem ela, a tabela fica igual à de antes. */
   acoesStatus?: AcoesStatusTabelaVeiculos;
+  /** Coluna "Locadora" depois da placa (só a equipe da plataforma). Sem ela, a tabela fica igual à de antes. */
+  mostrarLocadora?: boolean;
+  /** Opções do filtro de locadora (cidade, UF e desativada da coluna). `undefined` enquanto carregam ou com erro. */
+  opcoesLocadora?: readonly OpcaoLocadoraConsulta[];
 }
 
 /**
@@ -71,10 +86,26 @@ export interface TabelaVeiculosProps {
  * placa, o chassi e ano, a quilometragem, a situação e o botão Detalhes, que abre o cadastro do veículo (para quem edita,
  * e em modo leitura para os demais: lote 4). Com `acoesStatus`, o botão de três pontos fica ao lado do Detalhes.
  */
-export function TabelaVeiculos({ itens, carregando, vazio, aoFalharFotoCapa, categorias, acoesStatus }: TabelaVeiculosProps) {
+export function TabelaVeiculos({
+  itens,
+  carregando,
+  vazio,
+  aoFalharFotoCapa,
+  categorias,
+  acoesStatus,
+  mostrarLocadora = false,
+  opcoesLocadora,
+}: TabelaVeiculosProps) {
   const descricaoPorCategoria = new Map<number, string | null>(
     (categorias ?? []).map((categoria) => [categoria.idCategoria, categoria.descricao]),
   );
+  const colunas = mostrarLocadora
+    ? inserirColunaDepoisDaPlaca(COLUNAS, {
+        chave: CHAVE_COLUNA_LOCADORA_FROTA,
+        titulo: MENSAGEM_CONSULTA_ROTULO_LOCADORA,
+        alinhamento: 'esquerda',
+      })
+    : COLUNAS;
   /** Um menu aberto por vez: guarda o id da linha. Se a linha sumir da página, o menu fecha sozinho. */
   const [idMenuAberto, setIdMenuAberto] = useState<number | null>(null);
   const menuAbertoValido = itens.some((veiculo) => veiculo.idVeiculo === idMenuAberto) ? idMenuAberto : null;
@@ -84,7 +115,7 @@ export function TabelaVeiculos({ itens, carregando, vazio, aoFalharFotoCapa, cat
         <caption className="sr-only">{MENSAGEM_FROTA_TABELA_LEGENDA}</caption>
         <thead className="bg-steel-suave">
           <tr>
-            {COLUNAS.map((coluna) => (
+            {colunas.map((coluna) => (
               <th
                 key={coluna.chave}
                 scope="col"
@@ -101,7 +132,7 @@ export function TabelaVeiculos({ itens, carregando, vazio, aoFalharFotoCapa, cat
           {carregando &&
             Array.from({ length: LINHAS_ESQUELETO }, (_, indice) => (
               <tr key={`esqueleto-${indice}`}>
-                {COLUNAS.map((coluna) => (
+                {colunas.map((coluna) => (
                   <td key={coluna.chave} className="px-4 py-3.5">
                     <Esqueleto className="h-4 w-full" />
                   </td>
@@ -111,7 +142,7 @@ export function TabelaVeiculos({ itens, carregando, vazio, aoFalharFotoCapa, cat
 
           {!carregando && itens.length === 0 && (
             <tr>
-              <td colSpan={COLUNAS.length}>{vazio}</td>
+              <td colSpan={colunas.length}>{vazio}</td>
             </tr>
           )}
 
@@ -125,6 +156,8 @@ export function TabelaVeiculos({ itens, carregando, vazio, aoFalharFotoCapa, cat
                 acoesStatus={acoesStatus}
                 menuAberto={menuAbertoValido === veiculo.idVeiculo}
                 aoAbrirMenu={setIdMenuAberto}
+                mostrarLocadora={mostrarLocadora}
+                opcoesLocadora={opcoesLocadora}
               />
             ))}
         </tbody>
@@ -143,15 +176,27 @@ interface LinhaVeiculoProps {
   menuAberto: boolean;
   /** Abre o menu desta linha (id) ou fecha qualquer um (null). */
   aoAbrirMenu: (idVeiculo: number | null) => void;
+  /** Mostra a célula "Locadora" depois da placa (só a equipe da plataforma). */
+  mostrarLocadora: boolean;
+  opcoesLocadora: readonly OpcaoLocadoraConsulta[] | undefined;
 }
 
-function LinhaVeiculo({ veiculo, aoFalharFotoCapa, descricaoCategoria, acoesStatus, menuAberto, aoAbrirMenu }: LinhaVeiculoProps) {
+function LinhaVeiculo({
+  veiculo,
+  aoFalharFotoCapa,
+  descricaoCategoria,
+  acoesStatus,
+  menuAberto,
+  aoAbrirMenu,
+  mostrarLocadora,
+  opcoesLocadora,
+}: LinhaVeiculoProps) {
   const nome = `${veiculo.marca} ${veiculo.modelo}`;
   // Detalhes abre o cadastro do veículo: para quem edita é a edição; para os demais, o mesmo caminho em modo leitura (lote 4).
   const botaoDetalhes = (
     <Link
       to={caminhoEditarVeiculo(veiculo.idVeiculo)}
-      className="inline-flex h-8 items-center rounded-sm bg-steel-suave px-2.5 text-rotulo font-semibold text-texto-desenho transition-colors hover:bg-steel-alto"
+      className="relative inline-flex h-8 items-center rounded-sm bg-steel-suave px-2.5 text-rotulo font-semibold text-texto-desenho transition-colors hover:bg-steel-alto"
     >
       {MENSAGEM_FROTA_BOTAO_DETALHES}
       <span className="sr-only"> {mensagemFrotaDetalhesDoVeiculo(veiculo.placa)}</span>
@@ -181,6 +226,13 @@ function LinhaVeiculo({ veiculo, aoFalharFotoCapa, descricaoCategoria, acoesStat
       <td className="px-4 py-3.5 align-middle">
         <PlacaMercosul placa={veiculo.placa} />
       </td>
+
+      {mostrarLocadora && (
+        <CelulaLocadoraFrota
+          crua={{ idLocadora: veiculo.idLocadora, nomeLocadora: veiculo.locadoraNomeFantasia }}
+          opcoes={opcoesLocadora}
+        />
+      )}
 
       <td className="px-4 py-3.5 align-middle">
         <ChassiEAno chassi={veiculo.chassi} anoFabricacao={veiculo.anoFabricacao} anoModelo={veiculo.anoModelo} />

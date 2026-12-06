@@ -6,7 +6,10 @@ using System.Threading.Tasks;
 
 namespace AutoVia.Core.RepositoriesInterface
 {
-    /// <summary>Uma linha da listagem de negociações: dados da proposta, do veículo, do cliente e, depois da venda, dela.</summary>
+    /// <summary>
+    /// Uma linha da listagem de negociações: dados da proposta, do veículo, do cliente e, depois da venda, dela. A locadora
+    /// (id e nome fantasia) só vem preenchida na visão da plataforma; fora dela, nula.
+    /// </summary>
     public sealed record NegociacaoVendaRegistro(
         int IdPropostaCompra,
         DateTime DataProposta,
@@ -28,7 +31,9 @@ namespace AutoVia.Core.RepositoriesInterface
         FormaPagamentoVenda? FormaPagamento,
         string? NumeroNotaFiscal,
         StatusDocumentacaoVenda? StatusDocumentacao,
-        DateOnly? DataVenda);
+        DateOnly? DataVenda,
+        int? IdLocadora = null,
+        string? NomeLocadora = null);
 
     /// <summary>Totais dos cartões da gestão de vendas, inclusive os veículos à venda (estoque comercial da locadora do contexto).</summary>
     public sealed record ResumoNegociacoesRegistro(int PropostasEmAberto, decimal ValorPropostasEmAberto, int EmTransferencia, int VendasNoMes, int VeiculosAVenda);
@@ -38,7 +43,7 @@ namespace AutoVia.Core.RepositoriesInterface
 
     /// <summary>
     /// Acesso a dados da venda (P6-BE-03 e P6-BE-04). Todas as consultas passam pelo filtro "Empresa" (venda e proposta pelo
-    /// veículo): a locadora só vê as próprias negociações.
+    /// veículo): a locadora só vê as próprias negociações. Na visão da plataforma (equipe AutoVia), as leituras veem as locadoras.
     /// </summary>
     public interface IVendaRepository
     {

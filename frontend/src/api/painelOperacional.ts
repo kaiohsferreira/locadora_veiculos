@@ -54,8 +54,15 @@ function normalizarResposta(bruta: RespostaPainelBruta): RespostaPainelOperacion
   };
 }
 
-/** Retiradas e devoluções previstas para hoje da locadora do funcionário (200 ReturnPainelDiarioVO), normalizadas. */
-export async function buscarRetiradasDeHoje(): Promise<RespostaPainelOperacionalHoje> {
-  const resposta = await api.get<RespostaPainelBruta>(CAMINHO_PAINEL_HOJE);
+/**
+ * Retiradas e devoluções previstas para hoje (200 ReturnPainelDiarioVO), normalizadas. Sem `idLocadora` (ou com nulo) a
+ * chamada é a de sempre, sem parâmetro. Só a equipe da plataforma manda `idLocadora` (painel-operacional v5); com ele, a
+ * query leva o id, e nunca `idLocadora=` vazio.
+ */
+export async function buscarRetiradasDeHoje(idLocadora?: number | null): Promise<RespostaPainelOperacionalHoje> {
+  const resposta =
+    idLocadora === undefined || idLocadora === null
+      ? await api.get<RespostaPainelBruta>(CAMINHO_PAINEL_HOJE)
+      : await api.get<RespostaPainelBruta>(CAMINHO_PAINEL_HOJE, { params: { idLocadora } });
   return normalizarResposta(resposta.data);
 }

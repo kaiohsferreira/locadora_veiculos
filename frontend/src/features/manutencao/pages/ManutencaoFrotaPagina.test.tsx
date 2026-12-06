@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AvisoProvider } from '@/components/ui';
+import { AutenticacaoContexto, type AutenticacaoContextoValor } from '@/routes/autenticacao/AutenticacaoContexto';
 import { ErroApi, type Pagina } from '@/types/api';
 import type {
   AlertasRevisaoRetorno,
@@ -123,13 +125,28 @@ function consulta<T>(parcial: Record<string, unknown>): T {
   return { data: undefined, error: null, isPending: false, isError: false, isFetching: false, isSuccess: false, refetch: vi.fn(), ...parcial } as unknown as T;
 }
 
+/** Sessão de uma locadora comum (fora da equipe da plataforma): a página lê as permissões, mas não muda nada para ela. */
+const SESSAO_LOCADORA: AutenticacaoContextoValor = {
+  usuario: { nome: 'Teste', perfil: 'funcionario', cargo: 'GESTOR_FROTA', empresaOperadora: false },
+  autenticado: true,
+  autenticacaoIgnorada: false,
+  entrar: () => undefined,
+  sair: () => undefined,
+  possuiPerfil: (perfis) => perfis.includes('funcionario'),
+};
+
 function renderizar(): string {
+  // A página consulta as opções de locadora (desligadas fora da equipe), o que exige um QueryClient.
   return renderToStaticMarkup(
-    <MemoryRouter>
-      <AvisoProvider>
-        <ManutencaoFrotaPagina />
-      </AvisoProvider>
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient()}>
+      <AutenticacaoContexto.Provider value={SESSAO_LOCADORA}>
+        <MemoryRouter>
+          <AvisoProvider>
+            <ManutencaoFrotaPagina />
+          </AvisoProvider>
+        </MemoryRouter>
+      </AutenticacaoContexto.Provider>
+    </QueryClientProvider>,
   );
 }
 

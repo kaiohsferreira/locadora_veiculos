@@ -100,7 +100,8 @@ export interface ResumoPainelReservas {
  * sem eles o cartão mostra zero, sem quebrar a tela.
  */
 export function resumirPainelReservas(resposta: RespostaPainelOperacionalHoje): ResumoPainelReservas {
-  const retiradasTotal = resposta.retiradas.length;
+  // Na visão da equipe (painel-operacional v5) o servidor manda os totais antes do corte em 200; sem eles, conta a lista.
+  const retiradasTotal = resposta.retiradasTotal ?? resposta.retiradas.length;
   const entregues = resposta.retiradas.filter(ehEntregue).length;
   const devolucoes = devolucoesDeLocacao(resposta.devolucoes);
   const devolucoesConcluidas = resposta.devolucoesConcluidasHoje;
@@ -110,7 +111,7 @@ export function resumirPainelReservas(resposta: RespostaPainelOperacionalHoje): 
     entregues,
     pendentes: resposta.retiradas.filter(ehPendente).length,
     progressoRetiradas: retiradasTotal === 0 ? 0 : Math.round((entregues * 100) / retiradasTotal),
-    devolucoesTotal: devolucoes.length,
+    devolucoesTotal: resposta.devolucoesTotal ?? devolucoes.length,
     devolucoesComAtraso: devolucoes.filter(ehComAtraso).length,
     devolucoesConcluidas,
     progressoDevolucoes: progressoDevolucoes(devolucoesConcluidas, devolucoes.length),
@@ -183,4 +184,13 @@ export function acoesDaRetirada(item: ItemPainelOperacional, cargo: CargoFuncion
 export function idLocacaoParaRegistrarDevolucao(item: ItemPainelOperacional, cargo: CargoFuncionario | null): number | null {
   if (!ehEntregue(item) || item.idLocacao === null) return null;
   return podeEncerrarLocacao(cargo) ? item.idLocacao : null;
+}
+
+/**
+ * Id da locação para o "Ver detalhe" da devolução na visão da equipe da plataforma (leva à tela 06, em leitura). Só item de
+ * locação com id; não depende do cargo, porque a equipe não encerra a locação, só a consulta. Nulo quando não há link.
+ */
+export function idLocacaoParaVerDetalheDevolucao(item: ItemPainelOperacional): number | null {
+  if (!ehEntregue(item) || item.idLocacao === null) return null;
+  return item.idLocacao;
 }

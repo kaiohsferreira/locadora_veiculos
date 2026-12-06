@@ -24,7 +24,8 @@ namespace AutoVia.Core.Profiles
                 .ForMember(dest => dest.ValorVendaStr, opt => opt.MapFrom(src => StaticMethods.FormateToMonetary(src.ValorVenda)))
                 .ForMember(dest => dest.DataAquisicaoStr, opt => opt.MapFrom(src => StaticMethods.FormateDateToPTBR(src.DataAquisicao)))
                 .ForMember(dest => dest.FotoCapa, opt => opt.Ignore())
-                .ForMember(dest => dest.ErroFotoCapa, opt => opt.Ignore());
+                .ForMember(dest => dest.ErroFotoCapa, opt => opt.Ignore())
+                .ForMember(dest => dest.IdLocadora, opt => opt.Ignore());
         }
     }
 }

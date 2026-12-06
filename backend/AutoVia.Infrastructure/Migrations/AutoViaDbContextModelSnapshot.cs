@@ -1021,6 +1021,14 @@ namespace AutoVia.Infrastructure.Migrations
                         .HasColumnType("character varying(255)")
                         .HasColumnName("senha_hash");
 
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("LOCADORA")
+                        .HasColumnName("tipo");
+
                     b.Property<DateTime>("UpdatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("timestamp without time zone")
@@ -1042,6 +1050,8 @@ namespace AutoVia.Infrastructure.Migrations
                     b.ToTable("funcionario", null, t =>
                         {
                             t.HasCheckConstraint("ck_funcionario_cargo", "cargo IN ('ATENDENTE', 'VENDEDOR', 'GESTOR_FROTA', 'FINANCEIRO', 'ADMINISTRATIVO', 'ADMINISTRADOR')");
+
+                            t.HasCheckConstraint("ck_funcionario_tipo", "tipo IN ('LOCADORA', 'AUTOVIA')");
                         });
                 });
 

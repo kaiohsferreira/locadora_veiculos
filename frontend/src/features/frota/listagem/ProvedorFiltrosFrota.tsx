@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { useConsultaPlataforma } from '@/features/consulta-plataforma/hooks/useConsultaPlataforma';
 import { useListarVeiculos } from '@/features/frota/hooks/useListarVeiculos';
 import { criarAgendadorBusca } from '@/features/frota/listagem/agendarBusca';
 import { ContextoFiltrosFrota, type FiltrosListagemFrotaValor } from '@/features/frota/listagem/ContextoFiltrosFrota';
@@ -62,8 +63,21 @@ export function ProvedorFiltrosFrota({ children }: ProvedorFiltrosFrotaProps) {
     return () => agendador.cancelar();
   }, [termoDigitado, buscaConsulta]);
 
+  /**
+   * Trocar a locadora (filtro da equipe da plataforma) leva a busca que está na tela para a consulta, como a pílula e a
+   * categoria, e volta para a página 1. Fora da equipe nunca é chamado.
+   */
+  function aoTrocarLocadora() {
+    setBuscaConsulta(termoDigitado);
+    setEstado((anterior) => ({ ...anterior, pagina: 1 }));
+  }
+  const consultaLocadora = useConsultaPlataforma(aoTrocarLocadora);
+  /** Locadora escolhida pela equipe (null = "Todas", e sempre null para quem não é da equipe). */
+  const idLocadoraEscolhida = consultaLocadora.ativo ? consultaLocadora.idLocadora : null;
+  const filtroApi = montarFiltroListagemFrota(estado.pagina, estado.tamanhoPagina, { ...estado.filtros, busca: buscaConsulta });
   const consulta = useListarVeiculos(
-    montarFiltroListagemFrota(estado.pagina, estado.tamanhoPagina, { ...estado.filtros, busca: buscaConsulta }),
+    idLocadoraEscolhida === null ? filtroApi : { ...filtroApi, idLocadora: idLocadoraEscolhida },
+    consultaLocadora.ativo ? consultaLocadora.idLocadora : undefined,
   );
   const dados = consulta.data;
 
@@ -77,7 +91,7 @@ export function ProvedorFiltrosFrota({ children }: ProvedorFiltrosFrotaProps) {
 
   // Com ou sem filtro: o filtro que vale é o da consulta (a busca que foi à API), não o texto digitado. Enquanto a
   // próxima resposta carrega, a tabela mostra a anterior, e o texto segue o filtro dela.
-  const temFiltro = temFiltroFrotaAplicado({ ...estado.filtros, busca: buscaConsulta });
+  const temFiltro = temFiltroFrotaAplicado({ ...estado.filtros, busca: buscaConsulta }) || idLocadoraEscolhida !== null;
   if (dados !== undefined && !consulta.isPlaceholderData && comFiltroNaUltimaResposta !== temFiltro) {
     setComFiltroNaUltimaResposta(temFiltro);
   }
@@ -113,6 +127,8 @@ export function ProvedorFiltrosFrota({ children }: ProvedorFiltrosFrotaProps) {
   }
 
   function limparFiltros() {
+    // A locadora da equipe é um filtro como os outros: "Limpar" volta para "Todas" (antes da busca e do estado, que vencem).
+    if (idLocadoraEscolhida !== null) consultaLocadora.definirLocadora(null);
     setBuscaConsulta(ESTADO_FILTROS_FROTA_INICIAL.busca);
     setEstado((anterior) => ({ ...anterior, filtros: ESTADO_FILTROS_FROTA_INICIAL, pagina: 1 }));
   }
@@ -123,6 +139,7 @@ export function ProvedorFiltrosFrota({ children }: ProvedorFiltrosFrotaProps) {
     termoDigitado,
     temFiltroNaLista,
     rodape,
+    consultaLocadora,
     digitarBusca,
     mudarPagina,
     mudarFiltro,

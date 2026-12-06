@@ -92,6 +92,7 @@ CREATE TABLE funcionario (
     cpf character(11) NOT NULL,
     matricula character varying(20) NOT NULL,
     cargo character varying(40) NOT NULL,
+    tipo character varying(20) NOT NULL DEFAULT 'LOCADORA',
     email character varying(120),
     data_admissao date NOT NULL,
     ativo boolean NOT NULL DEFAULT TRUE,
@@ -102,6 +103,7 @@ CREATE TABLE funcionario (
     disabled_at timestamp without time zone,
     CONSTRAINT funcionario_pkey PRIMARY KEY (id_funcionario),
     CONSTRAINT ck_funcionario_cargo CHECK (cargo IN ('ATENDENTE', 'VENDEDOR', 'GESTOR_FROTA', 'FINANCEIRO', 'ADMINISTRATIVO', 'ADMINISTRADOR')),
+    CONSTRAINT ck_funcionario_tipo CHECK (tipo IN ('LOCADORA', 'AUTOVIA')),
     CONSTRAINT fk_funcionario_empresa FOREIGN KEY (id_empresa) REFERENCES empresa (id_empresa)
 );
 

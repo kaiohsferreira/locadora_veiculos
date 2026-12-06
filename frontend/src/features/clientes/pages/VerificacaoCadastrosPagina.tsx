@@ -1,10 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Botao, EstadoErro, EstadoVazio, Esqueleto, Icone, Paginacao, useAviso } from '@/components/ui';
+import { LinhaLocadoraConsulta } from '@/features/consulta-plataforma/componentes/LinhaLocadoraConsulta';
+import { useConsultaPlataforma } from '@/features/consulta-plataforma/hooks/useConsultaPlataforma';
+import type { LocadoraCruaDaLinha } from '@/types/consultaPlataforma';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import {
   MENSAGEM_VERIFICACAO_BOTAO_SINCRONIZAR,
   MENSAGEM_VERIFICACAO_DESCRICAO,
+  MENSAGEM_VERIFICACAO_DESCRICAO_EQUIPE,
   MENSAGEM_VERIFICACAO_LIMPAR_FILTROS,
   MENSAGEM_VERIFICACAO_MIGALHA_LEGENDA,
   MENSAGEM_VERIFICACAO_MIGALHA_MODULO,
@@ -14,6 +18,7 @@ import {
   MENSAGEM_VERIFICACAO_RODAPE_ITENS,
   MENSAGEM_VERIFICACAO_TITULO_PAGINA,
   MENSAGEM_VERIFICACAO_VAZIA_DESCRICAO,
+  MENSAGEM_VERIFICACAO_VAZIA_DESCRICAO_EQUIPE,
   MENSAGEM_VERIFICACAO_VAZIA_FILTRO_DESCRICAO,
   MENSAGEM_VERIFICACAO_VAZIA_FILTRO_TITULO,
   MENSAGEM_VERIFICACAO_VAZIA_TITULO,
@@ -66,6 +71,18 @@ export default function VerificacaoCadastrosPagina() {
   const [idSelecionado, setIdSelecionado] = useState<number | null>(null);
   const [justificativa, setJustificativa] = useState('');
   const [decisaoEnviada, setDecisaoEnviada] = useState<DecisaoVerificacaoCliente | null>(null);
+  /** Locadora da linha aberta (só a equipe da plataforma tem locadora na linha): id e nome para o painel. */
+  const [locadoraSelecionada, setLocadoraSelecionada] = useState<LocadoraCruaDaLinha | null>(null);
+
+  /** Trocar a locadora volta à página 1 (a página fica em estado da tela, não na URL). */
+  const voltarPrimeiraPagina = useCallback(
+    () => setEstado((atual) => alterarListagemFila(atual, { tipo: 'pagina', pagina: 1 })),
+    [],
+  );
+  const consulta = useConsultaPlataforma(voltarPrimeiraPagina);
+  // Fora da equipe, nada é mandado: a query, a chave e a chamada são as de sempre.
+  const idLocadoraConsulta = consulta.ativo ? consulta.idLocadora : undefined;
+  const locadoraDoPainel = consulta.ativo ? (locadoraSelecionada?.idLocadora ?? undefined) : undefined;
 
   const agendador = useMemo(
     () =>
@@ -77,10 +94,10 @@ export default function VerificacaoCadastrosPagina() {
   );
   useEffect(() => () => agendador.cancelar(), [agendador]);
 
-  const fila = useFilaVerificacao(montarFiltroFila(estado));
-  const pendentes = useTotalPendentesVerificacao();
-  const cliente = useVerificacaoCliente(idSelecionado);
-  const documentos = useDocumentosVerificacao(idSelecionado);
+  const fila = useFilaVerificacao(montarFiltroFila(estado, idLocadoraConsulta));
+  const pendentes = useTotalPendentesVerificacao(idLocadoraConsulta);
+  const cliente = useVerificacaoCliente(idSelecionado, locadoraDoPainel);
+  const documentos = useDocumentosVerificacao(idSelecionado, locadoraDoPainel);
   const decisao = useDecidirVerificacao();
 
   const dados = fila.data;
@@ -109,13 +126,16 @@ export default function VerificacaoCadastrosPagina() {
     setEstado(ESTADO_LISTAGEM_FILA_INICIAL);
   }
 
-  function abrirCadastro(idCliente: number) {
-    if (idCliente !== idSelecionado) setJustificativa('');
+  function abrirCadastro(idCliente: number, idLocadora: number | null) {
+    const linha = dados?.itens.find((item) => item.idCliente === idCliente && (item.idLocadora ?? null) === idLocadora);
+    if (idCliente !== idSelecionado || idLocadora !== (locadoraSelecionada?.idLocadora ?? null)) setJustificativa('');
     setIdSelecionado(idCliente);
+    setLocadoraSelecionada({ idLocadora, nomeLocadora: linha?.nomeLocadora ?? null });
   }
 
   function fecharPainel() {
     setIdSelecionado(null);
+    setLocadoraSelecionada(null);
     setJustificativa('');
   }
 
@@ -156,7 +176,10 @@ export default function VerificacaoCadastrosPagina() {
       }
     />
   ) : (
-    <EstadoVazio titulo={MENSAGEM_VERIFICACAO_VAZIA_TITULO} descricao={MENSAGEM_VERIFICACAO_VAZIA_DESCRICAO} />
+    <EstadoVazio
+      titulo={MENSAGEM_VERIFICACAO_VAZIA_TITULO}
+      descricao={consulta.ativo ? MENSAGEM_VERIFICACAO_VAZIA_DESCRICAO_EQUIPE : MENSAGEM_VERIFICACAO_VAZIA_DESCRICAO}
+    />
   );
 
   const estadoDocumentos: EstadoConsultaDocumentos =
@@ -181,7 +204,9 @@ export default function VerificacaoCadastrosPagina() {
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div className="flex flex-col">
             <h1 className="text-titulo-documentos text-navy-profundo">{MENSAGEM_VERIFICACAO_TITULO_PAGINA}</h1>
-            <p className="mt-1 text-corpo-denso text-texto-apoio">{MENSAGEM_VERIFICACAO_DESCRICAO}</p>
+            <p className="mt-1 text-corpo-denso text-texto-apoio">
+              {consulta.ativo ? MENSAGEM_VERIFICACAO_DESCRICAO_EQUIPE : MENSAGEM_VERIFICACAO_DESCRICAO}
+            </p>
           </div>
           <Botao
             variante="secundario"
@@ -206,6 +231,7 @@ export default function VerificacaoCadastrosPagina() {
             aoMudarBusca={aoMudarBusca}
             status={estado.status}
             aoMudarStatus={aoMudarStatus}
+            consulta={consulta}
           />
 
           <section className="flex flex-col overflow-hidden rounded-cartao bg-branco shadow-cartao">
@@ -220,6 +246,9 @@ export default function VerificacaoCadastrosPagina() {
                   idSelecionado={idSelecionado}
                   aoAbrir={abrirCadastro}
                   comPainel={comPainel}
+                  comLocadora={consulta.ativo}
+                  opcoesLocadoras={consulta.opcoes.data?.itens}
+                  locadoraSelecionada={locadoraSelecionada?.idLocadora ?? null}
                 />
                 {dados !== undefined && (
                   <Paginacao
@@ -257,7 +286,16 @@ export default function VerificacaoCadastrosPagina() {
 
               {cliente.data !== undefined && (
                 <div className="flex flex-col gap-6">
-                  <DadosVerificacao cliente={cliente.data} />
+                  {consulta.ativo && (
+                    <LinhaLocadoraConsulta
+                      crua={{
+                        idLocadora: locadoraSelecionada?.idLocadora ?? null,
+                        nomeLocadora: locadoraSelecionada?.nomeLocadora ?? null,
+                      }}
+                      opcoes={consulta.opcoes.data?.itens}
+                    />
+                  )}
+                  <DadosVerificacao cliente={cliente.data} somenteEquipe={consulta.ativo} />
                   <DocumentosVerificacao
                     estado={estadoDocumentos}
                     aoTentarNovamente={() => void documentos.refetch()}
@@ -270,6 +308,7 @@ export default function VerificacaoCadastrosPagina() {
                     decisaoEnviada={decisaoEnviada}
                     aoAprovar={() => decidir('APROVADO')}
                     aoRecusar={() => decidir('RECUSADO')}
+                    somenteConsulta={consulta.ativo}
                   />
                 </div>
               )}

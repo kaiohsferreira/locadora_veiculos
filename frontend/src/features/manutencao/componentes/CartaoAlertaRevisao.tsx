@@ -1,4 +1,5 @@
 import { Icone, ImagemVeiculo } from '@/components/ui';
+import { LinhaLocadoraConsulta } from '@/features/consulta-plataforma/componentes/LinhaLocadoraConsulta';
 import { urlDaImagem } from '@/lib/fotosVeiculo';
 import { formatarPlaca, formatarQuilometragem } from '@/lib/formatters';
 import {
@@ -11,6 +12,7 @@ import {
   mensagemManutencaoCategoria,
 } from '@/lib/mensagens';
 import { faixaDoAlerta, larguraBarraCiclo, seloDoAlerta, textoCicloDoAlerta, textoFaltamDoAlerta, type FaixaAlerta } from '@/features/manutencao/alertas/faixaAlerta';
+import type { OpcaoLocadoraConsulta } from '@/types/consultaPlataforma';
 import type { TipoManutencao } from '@/types/enums';
 import type { AlertaRevisaoRetorno } from '@/types/manutencao';
 
@@ -76,13 +78,27 @@ export interface CartaoAlertaRevisaoProps {
   aoVerHistorico: (idVeiculo: number) => void;
   /** Chamado na primeira falha da capa (a página refaz a consulta, uma vez por visita). */
   aoFalharFotoCapa: () => void;
+  /** Equipe da plataforma (só consulta): some Bloquear p/ Oficina e Abrir ordem; Ver histórico fica. Padrão falso. */
+  somenteConsulta?: boolean;
+  /** Equipe da plataforma: mostra a linha "Locadora" do cartão. Padrão falso (para as locadoras, nada muda). */
+  mostrarLocadora?: boolean;
+  /** Opções carregadas do filtro (cidade, UF e desativada da locadora). Ausentes enquanto carregam ou com erro. */
+  opcoesLocadoras?: readonly OpcaoLocadoraConsulta[];
 }
 
 /**
  * Cartão de um veículo perto da revisão (desenho 14, cartões 1 a 4). A faixa (vermelha, laranja ou azul-cinza) sai da
  * situação e dos km que faltam. Só o vermelho tem Bloquear p/ Oficina e Ver Histórico; os outros têm Abrir ordem.
  */
-export function CartaoAlertaRevisao({ alerta, aoAbrirOrdem, aoVerHistorico, aoFalharFotoCapa }: CartaoAlertaRevisaoProps) {
+export function CartaoAlertaRevisao({
+  alerta,
+  aoAbrirOrdem,
+  aoVerHistorico,
+  aoFalharFotoCapa,
+  somenteConsulta = false,
+  mostrarLocadora = false,
+  opcoesLocadoras,
+}: CartaoAlertaRevisaoProps) {
   const faixa = faixaDoAlerta(alerta);
   const vermelha = faixa === 'VERMELHA';
   const estilo = ESTILO_POR_FAIXA[faixa];
@@ -116,6 +132,8 @@ export function CartaoAlertaRevisao({ alerta, aoAbrirOrdem, aoVerHistorico, aoFa
             {formatarPlaca(alerta.placa)}
           </span>
         </div>
+
+        {mostrarLocadora && <LinhaLocadoraConsulta crua={alerta} opcoes={opcoesLocadoras} />}
 
         <div className="relative my-1">
           <ImagemVeiculo
@@ -153,38 +171,42 @@ export function CartaoAlertaRevisao({ alerta, aoAbrirOrdem, aoVerHistorico, aoFa
         </div>
       </div>
 
-      <div className="mt-2 flex gap-2 pt-4">
-        {vermelha ? (
-          <>
+      {(vermelha || !somenteConsulta) && (
+        <div className="mt-2 flex gap-2 pt-4">
+          {vermelha ? (
+            <>
+              {!somenteConsulta && (
+                <button
+                  type="button"
+                  onClick={() => aoAbrirOrdem(alerta.idVeiculo, 'PREVENTIVA')}
+                  className="inline-flex h-9 flex-1 items-center justify-center gap-1 rounded bg-manutencao-alerta text-corpo-denso font-semibold text-branco shadow-sm transition-colors enabled:hover:bg-manutencao-alerta-escuro focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-acao"
+                >
+                  <Icone nome="lock" tamanho={16} />
+                  {MENSAGEM_MANUTENCAO_BLOQUEAR_OFICINA}
+                </button>
+              )}
+              <button
+                type="button"
+                title={MENSAGEM_MANUTENCAO_VER_HISTORICO}
+                aria-label={MENSAGEM_MANUTENCAO_VER_HISTORICO}
+                onClick={() => aoVerHistorico(alerta.idVeiculo)}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded bg-steel-suave text-texto-desenho transition-colors hover:bg-steel-alto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-acao"
+              >
+                <Icone nome="history" tamanho={18} />
+              </button>
+            </>
+          ) : (
             <button
               type="button"
-              onClick={() => aoAbrirOrdem(alerta.idVeiculo, 'PREVENTIVA')}
-              className="inline-flex h-9 flex-1 items-center justify-center gap-1 rounded bg-manutencao-alerta text-corpo-denso font-semibold text-branco shadow-sm transition-colors enabled:hover:bg-manutencao-alerta-escuro focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-acao"
+              onClick={() => aoAbrirOrdem(alerta.idVeiculo)}
+              className="inline-flex h-9 flex-1 items-center justify-center gap-1 rounded bg-steel-fundo text-corpo-denso font-semibold text-texto-desenho transition-colors hover:bg-steel-alto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-acao"
             >
-              <Icone nome="lock" tamanho={16} />
-              {MENSAGEM_MANUTENCAO_BLOQUEAR_OFICINA}
+              <Icone nome="calendar_today" tamanho={16} />
+              {MENSAGEM_MANUTENCAO_BOTAO_ABRIR_ORDEM}
             </button>
-            <button
-              type="button"
-              title={MENSAGEM_MANUTENCAO_VER_HISTORICO}
-              aria-label={MENSAGEM_MANUTENCAO_VER_HISTORICO}
-              onClick={() => aoVerHistorico(alerta.idVeiculo)}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded bg-steel-suave text-texto-desenho transition-colors hover:bg-steel-alto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-acao"
-            >
-              <Icone nome="history" tamanho={18} />
-            </button>
-          </>
-        ) : (
-          <button
-            type="button"
-            onClick={() => aoAbrirOrdem(alerta.idVeiculo)}
-            className="inline-flex h-9 flex-1 items-center justify-center gap-1 rounded bg-steel-fundo text-corpo-denso font-semibold text-texto-desenho transition-colors hover:bg-steel-alto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-acao"
-          >
-            <Icone nome="calendar_today" tamanho={16} />
-            {MENSAGEM_MANUTENCAO_BOTAO_ABRIR_ORDEM}
-          </button>
-        )}
-      </div>
+          )}
+        </div>
+      )}
     </article>
   );
 }

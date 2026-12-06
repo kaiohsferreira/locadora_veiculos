@@ -23,11 +23,16 @@ import {
 } from '@/features/financeiro/hooks/chavesPainelFinanceiro';
 import { chaveFamiliaVisaoGeral } from '@/features/visao-geral/chaveVisaoGeral';
 
-/** Indicadores do mês corrente (o servidor escolhe o período). */
-export function useIndicadoresFinanceiros(): UseQueryResult<RespostaIndicadoresFinanceiros, ErroApi | Error> {
+/**
+ * Indicadores do mês corrente (o servidor escolhe o período). `idLocadora` só vem da equipe da plataforma (null = Todas);
+ * sem ele, a consulta é a de sempre.
+ */
+export function useIndicadoresFinanceiros(
+  idLocadora?: number | null,
+): UseQueryResult<RespostaIndicadoresFinanceiros, ErroApi | Error> {
   return useQuery<RespostaIndicadoresFinanceiros, ErroApi | Error>({
-    queryKey: chaveIndicadoresFinanceiros(),
-    queryFn: buscarIndicadoresFinanceiros,
+    queryKey: chaveIndicadoresFinanceiros(idLocadora),
+    queryFn: () => buscarIndicadoresFinanceiros(idLocadora),
   });
 }
 

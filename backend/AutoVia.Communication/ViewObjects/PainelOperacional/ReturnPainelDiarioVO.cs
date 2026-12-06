@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 
 namespace AutoVia.Communication.ViewObjects.PainelOperacional
 {
@@ -28,5 +29,17 @@ namespace AutoVia.Communication.ViewObjects.PainelOperacional
 
         /// <summary>Locacoes em aberto com retirada hoje e sem vistoria ENTRADA ativa.</summary>
         public int VistoriasPendentes { get; set; }
+
+        /// <summary>Verdadeiro quando alguma lista passou do teto de itens. So na visao da equipe; fora dela o campo some do JSON.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public bool? ListasCortadas { get; set; }
+
+        /// <summary>Total de itens de retirada do dia antes do corte (reservas e locacoes). So na visao da equipe; fora dela some do JSON.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? RetiradasTotal { get; set; }
+
+        /// <summary>Total de itens de devolucao do dia com origem LOCACAO, antes do corte. So na visao da equipe; fora dela some do JSON.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? DevolucoesTotal { get; set; }
     }
 }

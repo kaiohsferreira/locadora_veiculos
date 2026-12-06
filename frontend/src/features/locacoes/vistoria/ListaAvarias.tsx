@@ -75,6 +75,8 @@ export function ListaAvarias({ linhas, somenteLeitura, enviando, aoTentarDeNovo 
 export interface GradeFotosAvariasProps {
   linhas: readonly LinhaAvaria[];
   enviando: boolean;
+  /** Só leitura (equipe da plataforma): some o envio de nova foto; as fotos e os erros continuam aparecendo. */
+  somenteLeitura?: boolean;
   /** Foto com erro de avaria gravada: envia a nova foto (PUT), que substitui a anterior. Vale também com a vistoria registrada. */
   aoEnviarFotoGravada(idAvaria: number, arquivo: File): void;
   /** Pede a lista de novo quando a imagem falha (a URL da foto expira em 15 min). Chamado uma vez por avaria gravada. */
@@ -90,7 +92,7 @@ function chaveFoto(modelo: ModeloLinhaAvaria, url: string): string {
  * Fotos das avarias: legenda "Avaria n" e selo "Marcador n", como no desenho. Sem arquivo, ou com a imagem que não carrega,
  * o erro da foto aparece no lugar; a avaria gravada ganha o envio de nova foto (também na leitura, sem mapa nem lista de edição).
  */
-export function GradeFotosAvarias({ linhas, enviando, aoEnviarFotoGravada, aoRecarregarLista }: GradeFotosAvariasProps) {
+export function GradeFotosAvarias({ linhas, enviando, somenteLeitura = false, aoEnviarFotoGravada, aoRecarregarLista }: GradeFotosAvariasProps) {
   const modelos = linhas.map(modeloLinhaAvaria);
   const comFoto = modelos.filter((modelo) => modelo.urlFoto !== null || modelo.semArquivo);
   const [falhas, setFalhas] = useState<ReadonlySet<string>>(() => new Set());
@@ -122,7 +124,7 @@ export function GradeFotosAvarias({ linhas, enviando, aoEnviarFotoGravada, aoRec
           {comFoto.map((modelo) => {
             const url = modelo.urlFoto;
             const semImagem = url === null || falhas.has(chaveFoto(modelo, url));
-            const podeEnviar = modelo.chaveLocal === null && modelo.idAvaria !== null;
+            const podeEnviar = !somenteLeitura && modelo.chaveLocal === null && modelo.idAvaria !== null;
             return (
               <li
                 key={modelo.chaveLocal !== null ? `local-${modelo.chaveLocal}` : `servidor-${modelo.idAvaria}`}

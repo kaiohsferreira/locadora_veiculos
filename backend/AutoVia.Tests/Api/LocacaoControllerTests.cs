@@ -100,7 +100,7 @@ namespace AutoVia.Tests.Api
             FakeLogService logService = new FakeLogService();
             FakeRelogio relogio = new FakeRelogio(new DateTime(2026, 11, 19, 9, 30, 0));
             CaucaoRetiradaOptions semCaucao = new CaucaoRetiradaOptions(0m);
-            CaucaoRetiradaService caucao = new CaucaoRetiradaService(new FakeCaucaoGateway(), repositorio, semCaucao, logService);
+            CaucaoRetiradaService caucao = new CaucaoRetiradaService(new FakeCaucaoGateway(), repositorio, semCaucao, logService, ContextoEmpresaDeTeste.Criar());
             LocacaoService servico = new LocacaoService(repositorio, relogio, mapper, logService, ContextoEmpresaDeTeste.Criar(), new FotoCapaVeiculoService(new FakeArmazenamentoGateway(), logService), new FakeClienteDocumentoRepository(), caucao);
             LocacaoController controller = new LocacaoController(servico, logService, semCaucao, new TetoCaucaoPorFuncionario(ConstantsValues.LimiteCaucaoPorFuncionarioMinutoPadrao, TimeSpan.FromMinutes(ConstantsValues.JanelaEmMinutosLimiteCaucaoPorFuncionario)));
             DefaultHttpContext contexto = new DefaultHttpContext();

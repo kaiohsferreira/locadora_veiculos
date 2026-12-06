@@ -23,14 +23,16 @@ namespace AutoVia.Infrastructure.Services
         private readonly IVeiculoRepository _veiculoRepository;
         private readonly IMapper _mapper;
         private readonly IRelogio _relogio;
+        private readonly IContextoEmpresa _contextoEmpresa;
         private readonly ILogService _logService;
 
-        public SeguroService(ISeguroRepository seguroRepository, IVeiculoRepository veiculoRepository, IMapper mapper, IRelogio relogio, ILogService logService)
+        public SeguroService(ISeguroRepository seguroRepository, IVeiculoRepository veiculoRepository, IMapper mapper, IRelogio relogio, IContextoEmpresa contextoEmpresa, ILogService logService)
         {
             _seguroRepository = seguroRepository;
             _veiculoRepository = veiculoRepository;
             _mapper = mapper;
             _relogio = relogio;
+            _contextoEmpresa = contextoEmpresa;
             _logService = logService;
         }
 
@@ -56,9 +58,10 @@ namespace AutoVia.Infrastructure.Services
                 List<Seguro> seguros = await _seguroRepository.FindAllAsync(filtro.IdVeiculo, fimVigenciaDe, fimVigenciaAte, filtro.Deslocamento, filtro.TamanhoPagina);
                 List<ReturnSeguroVO> itens = _mapper.Map<List<ReturnSeguroVO>>(seguros);
 
-                foreach (ReturnSeguroVO item in itens)
+                for (int indice = 0; indice < itens.Count; indice++)
                 {
-                    PreencherDestaqueVencimento(item, hoje);
+                    PreencherDestaqueVencimento(itens[indice], hoje);
+                    PreencherLocadora(itens[indice], seguros[indice]);
                 }
 
                 PaginaVO<ReturnSeguroVO> pagina = new PaginaVO<ReturnSeguroVO>(itens, total, filtro.Pagina, filtro.TamanhoPagina);
@@ -94,6 +97,7 @@ namespace AutoVia.Infrastructure.Services
 
                 ReturnSeguroVO retorno = _mapper.Map<ReturnSeguroVO>(seguro);
                 PreencherDestaqueVencimento(retorno, DateOnly.FromDateTime(_relogio.Agora));
+                PreencherLocadora(retorno, seguro);
 
                 return retorno;
             }
@@ -230,6 +234,21 @@ namespace AutoVia.Infrastructure.Services
                 _logService.Write(ex, ConstantsMessage.ErroSalvarSeguro, GetType().ToString());
                 throw;
             }
+        }
+
+        /// <summary>
+        /// Locadora do veiculo da apolice, so no modo consulta da equipe da plataforma (IContextoEmpresa.VisaoPlataforma).
+        /// Fora dele, os campos ficam nulos e nao saem no JSON. A apolice vem com o veiculo e a locadora pelo repositorio.
+        /// </summary>
+        private void PreencherLocadora(ReturnSeguroVO retorno, Seguro seguro)
+        {
+            if (!_contextoEmpresa.VisaoPlataforma)
+            {
+                return;
+            }
+
+            retorno.IdLocadora = seguro.Veiculo?.IdEmpresa;
+            retorno.NomeLocadora = seguro.Veiculo?.Empresa?.NomeFantasia;
         }
 
         /// <summary>

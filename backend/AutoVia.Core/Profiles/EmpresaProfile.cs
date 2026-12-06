@@ -36,6 +36,7 @@ namespace AutoVia.Core.Profiles
                 .ForMember(dest => dest.Email, opt => opt.MapFrom(src => src.ResponsavelEmail))
                 .ForMember(dest => dest.Matricula, opt => opt.Ignore())
                 .ForMember(dest => dest.Cargo, opt => opt.Ignore())
+                .ForMember(dest => dest.Tipo, opt => opt.Ignore())
                 .ForMember(dest => dest.DataAdmissao, opt => opt.Ignore())
                 .ForMember(dest => dest.Ativo, opt => opt.Ignore())
                 .ForMember(dest => dest.SenhaHash, opt => opt.Ignore())

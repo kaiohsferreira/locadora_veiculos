@@ -23,6 +23,7 @@ namespace AutoVia.Api.Controllers
     [ApiController]
     [Route("api/plataforma/funcionarios")]
     [Authorize(Policy = ConstantsValues.PoliticaOperadora)]
+    [PermiteGravacaoDaPlataforma]
     public class PlataformaFuncionarioController : ControllerBase
     {
         private readonly IPlataformaUsuarioService _plataformaUsuarioService;

@@ -17,7 +17,7 @@ const ITEM_VENDAS = `href="${CAMINHOS.plataformaVendas}"`;
 const CONTEUDO_PROTEGIDO = 'conteudo protegido de vendas';
 
 function usuarioCom(cargo: CargoFuncionario, operadora: boolean): UsuarioSessao {
-  return { nome: 'Teste', perfil: 'funcionario', cargo, empresaOperadora: operadora };
+  return { nome: 'Teste', perfil: 'funcionario', cargo, empresaOperadora: operadora, equipeSuporteAutovia: operadora };
 }
 
 function contextoCom(usuario: UsuarioSessao): AutenticacaoContextoValor {

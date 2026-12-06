@@ -1,6 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Botao, EstadoErro, EstadoVazio, Icone, Paginacao } from '@/components/ui';
+import { FiltroLocadoraConsulta } from '@/features/consulta-plataforma/componentes/FiltroLocadoraConsulta';
+import { useConsultaPlataforma } from '@/features/consulta-plataforma/hooks/useConsultaPlataforma';
 import { FiltroPlaca, PilulasSituacao } from '@/features/seguros/componentes/FiltrosSeguros';
 import { IndicadoresSeguros } from '@/features/seguros/componentes/IndicadoresSeguros';
 import { ListaSinistros } from '@/features/seguros/componentes/ListaSinistros';
@@ -99,16 +101,28 @@ function ItensPorPagina({ valor, aoMudar }: { valor: number; aoMudar: (tamanho: 
  */
 export default function GestaoSegurosPagina() {
   useTituloDocumento(SEGUROS_TITULO_DOCUMENTO);
-  const { cargo } = usePermissoes();
-  /** Criar e alterar apólice: só GESTOR_FROTA e ADMINISTRADOR (Z7). Quem só lê não vê os botões. O servidor confere de novo. */
-  const podeGerir = podeGerirApolices(cargo);
+  const { cargo, somenteConsulta } = usePermissoes();
+  /**
+   * Criar e alterar apólice: só GESTOR_FROTA e ADMINISTRADOR (Z7). Quem só lê não vê os botões. Para a equipe da plataforma
+   * (somente consulta), nenhum botão de gravação aparece. O servidor confere de novo.
+   */
+  const podeGerir = podeGerirApolices(cargo, somenteConsulta);
   const [parametros, setParametros] = useSearchParams();
   const chaveEndereco = parametros.toString();
-  const estado = useMemo(() => lerFiltrosSeguros(new URLSearchParams(chaveEndereco)), [chaveEndereco]);
+  /**
+   * Locadora da equipe da plataforma (`?locadora=`). Fora da equipe, fica `undefined`: a chave e a URL são as de sempre.
+   * Dentro da equipe, `null` é "Todas" e o número é a locadora escolhida.
+   */
+  const consultaLocadora = useConsultaPlataforma();
+  const idLocadora = consultaLocadora.ativo ? consultaLocadora.idLocadora : undefined;
+  const estado = useMemo(
+    () => ({ ...lerFiltrosSeguros(new URLSearchParams(chaveEndereco)), idLocadora }),
+    [chaveEndereco, idLocadora],
+  );
 
   const consulta = useApolices(montarFiltroApolices(estado));
-  const totalCadastradas = useTotalApolices(false);
-  const totalAVencer = useTotalApolices(true);
+  const totalCadastradas = useTotalApolices(false, idLocadora);
+  const totalAVencer = useTotalApolices(true, idLocadora);
 
   const [painel, setPainel] = useState<ModoPainelApolice | null>(null);
   const refGatilho = useRef<HTMLElement | null>(null);
@@ -228,7 +242,14 @@ export default function GestaoSegurosPagina() {
               aoMudarSituacao={mudarSituacao}
             />
           </div>
-          <FiltroPlaca veiculo={estado.veiculo} aoEscolherVeiculo={escolherVeiculo} />
+          <div className={consultaLocadora.ativo ? 'flex flex-col gap-4 md:flex-row md:items-start' : undefined}>
+            <FiltroPlaca veiculo={estado.veiculo} aoEscolherVeiculo={escolherVeiculo} />
+            {consultaLocadora.ativo && (
+              <div className="w-full md:max-w-sm">
+                <FiltroLocadoraConsulta consulta={consultaLocadora} variante="padrao" ocultarRotulo={false} />
+              </div>
+            )}
+          </div>
         </div>
 
         {consulta.isError && !dados ? (
@@ -247,6 +268,8 @@ export default function GestaoSegurosPagina() {
                 vazio={vazio}
                 aoEditar={podeGerir ? abrirEdicao : undefined}
                 aoFiltrarVeiculo={filtrarVeiculoDaApolice}
+                mostrarLocadora={consultaLocadora.ativo}
+                opcoesLocadoras={consultaLocadora.opcoes.data?.itens}
               />
             </div>
             {dados && dados.total > 0 && (
@@ -266,7 +289,11 @@ export default function GestaoSegurosPagina() {
         )}
       </section>
 
-      <ListaSinistros />
+      <ListaSinistros
+        idLocadora={idLocadora}
+        mostrarLocadora={consultaLocadora.ativo}
+        opcoesLocadoras={consultaLocadora.opcoes.data?.itens}
+      />
 
       {painel !== null && <PainelApolice modo={painel} refGatilho={refGatilho} aoFechar={() => setPainel(null)} />}
     </div>

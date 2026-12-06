@@ -1,5 +1,6 @@
 import { createContext } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
+import type { ConsultaPlataforma } from '@/features/consulta-plataforma/hooks/useConsultaPlataforma';
 import type { ErroApi, Pagina } from '@/types/api';
 import type { VeiculoRetorno } from '@/types/veiculos';
 import type { EstadoFiltrosFrota, EstadoListagemFrota } from './parametrosListagemFrota';
@@ -26,6 +27,11 @@ export interface FiltrosListagemFrotaValor {
   temFiltroNaLista: boolean;
   /** Rodapé da lista, ou nulo enquanto não há resposta. */
   rodape: RodapeFiltrosFrota | null;
+  /**
+   * Filtro "Locadora" das telas da frota (só a equipe da plataforma vê o filtro: `ativo`). Fica no provedor porque a
+   * lista e os cartões da tela dependem da locadora escolhida.
+   */
+  consultaLocadora: ConsultaPlataforma;
   digitarBusca: (busca: string) => void;
   mudarPagina: (pagina: number) => void;
   mudarFiltro: (parcial: Partial<EstadoFiltrosFrota>) => void;

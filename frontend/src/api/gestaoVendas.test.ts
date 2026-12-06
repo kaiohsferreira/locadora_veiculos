@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '@/api/client';
-import { listarNegociacoes, montarParametrosNegociacoes } from '@/api/gestaoVendas';
+import { buscarResumoNegociacoes, listarNegociacoes, montarParametrosNegociacoes } from '@/api/gestaoVendas';
 import type { RespostaNegociacoes } from '@/types/gestaoVendas';
 
 vi.mock('@/api/client', () => ({
@@ -19,6 +19,54 @@ describe('montarParametrosNegociacoes', () => {
       tamanhoPagina: 10,
       etapa: 'CONCLUIDA',
     });
+  });
+});
+
+describe('locadora na visão da equipe da plataforma (consulta)', () => {
+  beforeEach(() => {
+    getMock.mockReset();
+    getMock.mockResolvedValue({ data: RESPOSTA });
+  });
+
+  it('sem idLocadora, a query não leva o parâmetro (nem vazio)', () => {
+    expect(montarParametrosNegociacoes({ pagina: 1, tamanhoPagina: 20 })).not.toHaveProperty('idLocadora');
+  });
+
+  it('com idLocadora, a query leva o id', () => {
+    expect(montarParametrosNegociacoes({ pagina: 1, tamanhoPagina: 20, etapa: 'PROPOSTA_ENVIADA' }, 7)).toEqual({
+      pagina: 1,
+      tamanhoPagina: 20,
+      etapa: 'PROPOSTA_ENVIADA',
+      idLocadora: 7,
+    });
+  });
+
+  it('listarNegociacoes sem locadora chama exatamente como antes', async () => {
+    await listarNegociacoes({ pagina: 2, tamanhoPagina: 10 });
+
+    expect(getMock).toHaveBeenCalledWith('/api/vendas/negociacoes', { params: { pagina: 2, tamanhoPagina: 10 } });
+  });
+
+  it('listarNegociacoes com locadora manda idLocadora na query', async () => {
+    await listarNegociacoes({ pagina: 1, tamanhoPagina: 20 }, 3);
+
+    expect(getMock).toHaveBeenCalledWith('/api/vendas/negociacoes', { params: { pagina: 1, tamanhoPagina: 20, idLocadora: 3 } });
+  });
+
+  it('buscarResumoNegociacoes sem locadora chama só com a URL', async () => {
+    getMock.mockResolvedValueOnce({ data: { propostasEmAberto: 1 } });
+
+    await buscarResumoNegociacoes();
+
+    expect(getMock).toHaveBeenCalledWith('/api/vendas/negociacoes/resumo');
+  });
+
+  it('buscarResumoNegociacoes com locadora manda idLocadora na query', async () => {
+    getMock.mockResolvedValueOnce({ data: { propostasEmAberto: 1 } });
+
+    await buscarResumoNegociacoes(5);
+
+    expect(getMock).toHaveBeenCalledWith('/api/vendas/negociacoes/resumo', { params: { idLocadora: 5 } });
   });
 });
 

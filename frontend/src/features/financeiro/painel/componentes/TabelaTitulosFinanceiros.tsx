@@ -1,5 +1,7 @@
-import { EstadoVazio, Esqueleto, Icone } from '@/components/ui';
+import { EstadoVazio, Esqueleto, Icone, type ColunaTabela } from '@/components/ui';
+import { colunaLocadora } from '@/features/consulta-plataforma/componentes/colunaLocadora';
 import {
+  MENSAGEM_CONSULTA_ROTULO_LOCADORA,
   MENSAGEM_FINANCEIRO_ACAO_DAR_BAIXA,
   MENSAGEM_FINANCEIRO_CARREGANDO,
   MENSAGEM_FINANCEIRO_COLUNA_ACAO,
@@ -22,40 +24,71 @@ import {
   situacaoExibida,
   textoVencimento,
 } from '@/features/financeiro/painel/regrasPainelFinanceiro';
+import type { OpcaoLocadoraConsulta } from '@/types/consultaPlataforma';
 import type { SituacaoTituloFinanceiro, TituloFinanceiro } from '@/types/painelFinanceiro';
 
 const LINHAS_ESQUELETO = 5;
 
-const COLUNAS: readonly { chave: string; titulo: string; direita?: boolean }[] = [
-  { chave: 'origem', titulo: MENSAGEM_FINANCEIRO_COLUNA_ORIGEM },
-  { chave: 'cliente', titulo: MENSAGEM_FINANCEIRO_COLUNA_CLIENTE },
-  { chave: 'tipo', titulo: MENSAGEM_FINANCEIRO_COLUNA_TIPO },
-  { chave: 'valor', titulo: MENSAGEM_FINANCEIRO_COLUNA_VALOR },
-  { chave: 'vencimento', titulo: MENSAGEM_FINANCEIRO_COLUNA_VENCIMENTO },
-  { chave: 'status', titulo: MENSAGEM_FINANCEIRO_COLUNA_STATUS },
-  { chave: 'acao', titulo: MENSAGEM_FINANCEIRO_COLUNA_ACAO, direita: true },
-];
+interface ColunaCabecalho {
+  chave: string;
+  titulo: string;
+  direita?: boolean;
+}
+
+/**
+ * Colunas do cabeçalho na ordem do desenho. A coluna "Locadora" entra logo depois de Origem (a que identifica a linha)
+ * e só existe quando a tela manda `locadoras` (equipe da plataforma). A coluna de ação só existe quando há `aoDarBaixa`.
+ */
+function montarColunas(comLocadora: boolean, comAcao: boolean): readonly ColunaCabecalho[] {
+  const colunas: ColunaCabecalho[] = [{ chave: 'origem', titulo: MENSAGEM_FINANCEIRO_COLUNA_ORIGEM }];
+  if (comLocadora) colunas.push({ chave: 'locadora', titulo: MENSAGEM_CONSULTA_ROTULO_LOCADORA });
+  colunas.push(
+    { chave: 'cliente', titulo: MENSAGEM_FINANCEIRO_COLUNA_CLIENTE },
+    { chave: 'tipo', titulo: MENSAGEM_FINANCEIRO_COLUNA_TIPO },
+    { chave: 'valor', titulo: MENSAGEM_FINANCEIRO_COLUNA_VALOR },
+    { chave: 'vencimento', titulo: MENSAGEM_FINANCEIRO_COLUNA_VENCIMENTO },
+    { chave: 'status', titulo: MENSAGEM_FINANCEIRO_COLUNA_STATUS },
+  );
+  if (comAcao) colunas.push({ chave: 'acao', titulo: MENSAGEM_FINANCEIRO_COLUNA_ACAO, direita: true });
+  return colunas;
+}
 
 export interface TabelaTitulosFinanceirosProps {
   /** Títulos da página atual, já sem caução. A paginação é do servidor. */
   itens: readonly TituloFinanceiro[];
   carregando: boolean;
-  /** Abre o diálogo de dar baixa numa linha. */
-  aoDarBaixa: (titulo: TituloFinanceiro) => void;
+  /**
+   * Abre o diálogo de dar baixa numa linha. Sem ele (equipe da plataforma, só consulta), a coluna de ação e o botão não
+   * aparecem.
+   */
+  aoDarBaixa?: (titulo: TituloFinanceiro) => void;
+  /**
+   * Só para a equipe da plataforma: entra a coluna "Locadora" com as opções carregadas (`undefined` enquanto carregam ou
+   * com erro). Sem ele, a tabela é a de sempre.
+   */
+  locadoras?: { opcoes: readonly OpcaoLocadoraConsulta[] | undefined };
 }
 
 /**
  * Tabela de títulos (desenho 09, seção de títulos). Colunas do desenho, com o botão "Dar baixa" no lugar das ações que
  * foram cortadas. Linhas em atraso ganham o fundo de alerta do desenho.
  */
-export function TabelaTitulosFinanceiras({ itens, carregando, aoDarBaixa }: TabelaTitulosFinanceirosProps) {
+export function TabelaTitulosFinanceiras({ itens, carregando, aoDarBaixa, locadoras }: TabelaTitulosFinanceirosProps) {
+  const colunas = montarColunas(locadoras !== undefined, aoDarBaixa !== undefined);
+  const celulaLocadora =
+    locadoras === undefined
+      ? undefined
+      : colunaLocadora<TituloFinanceiro>(
+          (titulo) => ({ idLocadora: titulo.idLocadora, nomeLocadora: titulo.nomeLocadora }),
+          locadoras.opcoes,
+        );
   return (
     <div className="w-full overflow-x-auto">
       <table className="w-full border-collapse text-apoio" aria-busy={carregando || undefined}>
         <caption className="sr-only">{MENSAGEM_FINANCEIRO_LEGENDA_TABELA}</caption>
         <thead className="bg-steel-fundo">
           <tr>
-            {COLUNAS.map((coluna) => (
+            {colunas.map((coluna) => (
               <th
                 key={coluna.chave}
                 scope="col"
@@ -72,7 +105,7 @@ export function TabelaTitulosFinanceiras({ itens, carregando, aoDarBaixa }: Tabe
           {carregando &&
             Array.from({ length: LINHAS_ESQUELETO }, (_, indice) => (
               <tr key={`esqueleto-${indice}`}>
-                {COLUNAS.map((coluna) => (
+                {colunas.map((coluna) => (
                   <td key={coluna.chave} className="px-4 py-3.5">
                     <Esqueleto className="h-4 w-full" />
                   </td>
@@ -82,7 +115,7 @@ export function TabelaTitulosFinanceiras({ itens, carregando, aoDarBaixa }: Tabe
 
           {carregando && (
             <tr>
-              <td colSpan={COLUNAS.length} className="sr-only">
+              <td colSpan={colunas.length} className="sr-only">
                 {MENSAGEM_FINANCEIRO_CARREGANDO}
               </td>
             </tr>
@@ -90,7 +123,7 @@ export function TabelaTitulosFinanceiras({ itens, carregando, aoDarBaixa }: Tabe
 
           {!carregando && itens.length === 0 && (
             <tr>
-              <td colSpan={COLUNAS.length}>
+              <td colSpan={colunas.length}>
                 <EstadoVazio titulo={MENSAGEM_FINANCEIRO_TABELA_VAZIA} />
               </td>
             </tr>
@@ -98,7 +131,12 @@ export function TabelaTitulosFinanceiras({ itens, carregando, aoDarBaixa }: Tabe
 
           {!carregando &&
             itens.map((titulo) => (
-              <LinhaTitulo key={titulo.idPagamento} titulo={titulo} aoDarBaixa={aoDarBaixa} />
+              <LinhaTitulo
+                key={titulo.idPagamento}
+                titulo={titulo}
+                aoDarBaixa={aoDarBaixa}
+                celulaLocadora={celulaLocadora}
+              />
             ))}
         </tbody>
       </table>
@@ -179,7 +217,14 @@ function CelulaVencimento({ titulo, situacao }: { titulo: TituloFinanceiro; situ
   );
 }
 
-function LinhaTitulo({ titulo, aoDarBaixa }: { titulo: TituloFinanceiro; aoDarBaixa: (titulo: TituloFinanceiro) => void }) {
+interface LinhaTituloProps {
+  titulo: TituloFinanceiro;
+  aoDarBaixa?: (titulo: TituloFinanceiro) => void;
+  /** Coluna "Locadora" já montada pela tabela (só na equipe da plataforma). */
+  celulaLocadora?: ColunaTabela<TituloFinanceiro>;
+}
+
+function LinhaTitulo({ titulo, aoDarBaixa, celulaLocadora }: LinhaTituloProps) {
   const situacao = situacaoExibida(titulo);
   const atrasado = situacao === 'ATRASADO';
   return (
@@ -187,6 +232,9 @@ function LinhaTitulo({ titulo, aoDarBaixa }: { titulo: TituloFinanceiro; aoDarBa
       <td className="whitespace-nowrap px-4 py-3.5 align-middle">
         <SeloOrigem titulo={titulo} />
       </td>
+      {celulaLocadora !== undefined && (
+        <td className="px-4 py-3.5 align-middle">{celulaLocadora.renderizar(titulo)}</td>
+      )}
       <td className="px-4 py-3.5 align-middle">
         <div className="flex flex-col">
           <span className="text-corpo-denso font-semibold text-texto-desenho">{titulo.clienteNome}</span>
@@ -207,17 +255,19 @@ function LinhaTitulo({ titulo, aoDarBaixa }: { titulo: TituloFinanceiro; aoDarBa
       <td className="whitespace-nowrap px-4 py-3.5 align-middle">
         <SeloSituacao situacao={situacao} />
       </td>
-      <td className="whitespace-nowrap px-4 py-3.5 text-right align-middle">
-        {podeMostrarDarBaixa(titulo) && (
-          <button
-            type="button"
-            onClick={() => aoDarBaixa(titulo)}
-            className="inline-flex items-center gap-1.5 rounded-sm bg-frota-oficina px-3 py-1.5 text-rotulo font-semibold text-branco shadow-sm transition-colors hover:bg-financeiro-acao-hover"
-          >
-            {MENSAGEM_FINANCEIRO_ACAO_DAR_BAIXA}
-          </button>
-        )}
-      </td>
+      {aoDarBaixa !== undefined && (
+        <td className="whitespace-nowrap px-4 py-3.5 text-right align-middle">
+          {podeMostrarDarBaixa(titulo) && (
+            <button
+              type="button"
+              onClick={() => aoDarBaixa(titulo)}
+              className="inline-flex items-center gap-1.5 rounded-sm bg-frota-oficina px-3 py-1.5 text-rotulo font-semibold text-branco shadow-sm transition-colors hover:bg-financeiro-acao-hover"
+            >
+              {MENSAGEM_FINANCEIRO_ACAO_DAR_BAIXA}
+            </button>
+          )}
+        </td>
+      )}
     </tr>
   );
 }

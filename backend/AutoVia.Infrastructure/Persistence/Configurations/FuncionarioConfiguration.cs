@@ -1,3 +1,4 @@
+using AutoVia.Communication.Enums;
 using AutoVia.Core.Entities.PgSql;
 using AutoVia.Helpers;
 using Microsoft.EntityFrameworkCore;
@@ -14,6 +15,10 @@ namespace AutoVia.Infrastructure.Persistence.Configurations
                 table.HasCheckConstraint(
                     "ck_funcionario_cargo",
                     "cargo IN ('ATENDENTE', 'VENDEDOR', 'GESTOR_FROTA', 'FINANCEIRO', 'ADMINISTRATIVO', 'ADMINISTRADOR')");
+
+                table.HasCheckConstraint(
+                    "ck_funcionario_tipo",
+                    "tipo IN ('LOCADORA', 'AUTOVIA')");
             });
 
             builder.HasKey(x => x.IdFuncionario).HasName("funcionario_pkey");
@@ -23,6 +28,11 @@ namespace AutoVia.Infrastructure.Persistence.Configurations
             builder.Property(x => x.Cpf).IsRequired(true).HasMaxLength(11).IsFixedLength();
             builder.Property(x => x.Matricula).IsRequired(true).HasMaxLength(20);
             builder.Property(x => x.Cargo).IsRequired(true).HasConversion<string>().HasMaxLength(40);
+            builder.Property(x => x.Tipo)
+                .IsRequired(true)
+                .HasConversion<string>()
+                .HasMaxLength(20)
+                .HasDefaultValue(TipoFuncionario.LOCADORA);
             builder.Property(x => x.Email).IsRequired(false).HasMaxLength(120);
             builder.Property(x => x.DataAdmissao).IsRequired(true).HasColumnType("date");
 

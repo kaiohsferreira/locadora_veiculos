@@ -21,6 +21,7 @@ namespace AutoVia.Api.Controllers
     [ApiController]
     [Route("api/plataforma/clientes")]
     [Authorize(Policy = ConstantsValues.PoliticaOperadora)]
+    [PermiteGravacaoDaPlataforma]
     public partial class PlataformaClienteController : ControllerBase
     {
         private readonly IPlataformaUsuarioService _plataformaUsuarioService;

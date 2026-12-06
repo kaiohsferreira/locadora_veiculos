@@ -1,3 +1,4 @@
+import { PARAMETRO_LOCADORA_CONSULTA } from '@/features/consulta-plataforma/locadoraDaUrl';
 import type { FiltroApolices } from '@/types/seguros';
 
 /** 20 apólices por página (o padrão do servidor). */
@@ -13,6 +14,11 @@ export interface EstadoFiltrosSeguros {
   tamanhoPagina: number;
   apenasAVencer: boolean;
   veiculo: { idVeiculo: number; placa: string } | null;
+  /**
+   * Locadora escolhida pela equipe da plataforma. Não vem do `lerFiltrosSeguros`: a tela o põe a partir da consulta da
+   * plataforma (que só existe para a equipe), e ele volta ao endereço como `locadora=ID`.
+   */
+  idLocadora?: number | null;
 }
 
 /** Inteiro positivo do endereço; qualquer outra coisa é ignorada. */
@@ -38,6 +44,7 @@ export function lerFiltrosSeguros(parametros: URLSearchParams): EstadoFiltrosSeg
 /** Escreve os filtros no endereço: só o que está ativo, e a página quando não é a primeira. */
 export function escreverFiltrosSeguros(estado: EstadoFiltrosSeguros): URLSearchParams {
   const parametros = new URLSearchParams();
+  if (typeof estado.idLocadora === 'number') parametros.set(PARAMETRO_LOCADORA_CONSULTA, String(estado.idLocadora));
   if (estado.veiculo !== null) {
     parametros.set('veiculo', String(estado.veiculo.idVeiculo));
     if (estado.veiculo.placa) parametros.set('placa', estado.veiculo.placa);
@@ -56,5 +63,7 @@ export function montarFiltroApolices(estado: EstadoFiltrosSeguros): FiltroApolic
     apenasAVencer: estado.apenasAVencer,
   };
   if (estado.veiculo !== null) filtro.idVeiculo = estado.veiculo.idVeiculo;
+  // Ausente fora da equipe (chave de hoje); `null` = "Todas" na equipe, marcador da chave. Só um número vai à query.
+  if (estado.idLocadora !== undefined) filtro.idLocadora = estado.idLocadora;
   return filtro;
 }

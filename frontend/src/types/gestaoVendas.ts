@@ -47,6 +47,12 @@ export interface Negociacao {
   fotoCapa: FotoCapaVeiculo | null;
   /** Texto do servidor quando a foto não pôde ser carregada (com fotoCapa nula). Nulo nos demais casos. */
   erroFotoCapa: string | null;
+  /**
+   * Locadora da venda ou proposta. Só vem na visão da equipe da plataforma (contrato venda v4); fora dela, o servidor não
+   * manda o campo.
+   */
+  idLocadora?: number | null;
+  nomeLocadora?: string | null;
 }
 
 /** Totais dos cartões (GET /api/vendas/negociacoes/resumo). */

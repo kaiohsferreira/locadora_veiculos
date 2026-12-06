@@ -1,4 +1,5 @@
 using System;
+using System.Text.Json.Serialization;
 
 namespace AutoVia.Communication.ViewObjects.Seguros
 {
@@ -65,5 +66,13 @@ namespace AutoVia.Communication.ViewObjects.Seguros
         /// sincronização pede de novo). Nulo nas demais respostas.
         /// </summary>
         public string? AvisoSeguradora { get; set; }
+
+        /// <summary>Locadora do veículo; sai no JSON só na consulta da equipe da plataforma.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? IdLocadora { get; set; }
+
+        /// <summary>Nome da locadora do veículo; sai no JSON só na consulta da equipe da plataforma.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? NomeLocadora { get; set; }
     }
 }

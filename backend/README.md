@@ -40,7 +40,7 @@ Também funcionam a variável `ConnectionStrings__AutoViaConnection` e a `DATABA
 
 O banco **não** é criado rodando SQL à mão. Quem cria o esquema são as migrations.
 
-Hoje são **28 migrations** (scripts 01 a 08, 11 a 23 e 25 a 31 em `backend/docs/sql`; os números 09 e 10 não existem; o script 24 é de dado, não é migration). A lista completa e a conferência estão em [`docs/CONFERENCIA_ESQUEMA.md`](docs/CONFERENCIA_ESQUEMA.md). A tabela abaixo mostra só as duas primeiras:
+Hoje são **29 migrations** (scripts 01 a 08, 11 a 23 e 25 a 32 em `backend/docs/sql`; os números 09 e 10 não existem; o script 24 é de dado, não é migration). A lista completa e a conferência estão em [`docs/CONFERENCIA_ESQUEMA.md`](docs/CONFERENCIA_ESQUEMA.md). A tabela abaixo mostra só as duas primeiras:
 
 | Migration | O que faz |
 |---|---|
@@ -63,7 +63,7 @@ Depois do `database update`, rode também o script de dado `docs/sql/24_Configur
 Regras:
 - Migration já aplicada **nunca** é editada. Uma correção vira migration nova.
 - Depois de gerar, procure e remova qualquer `.Annotation("Npgsql:IdentitySequenceOptions", ...)`. Com `UseSerialColumns()`, normalmente não aparece nenhuma.
-- Conferência contra a especificação: [`docs/CONFERENCIA_ESQUEMA.md`](docs/CONFERENCIA_ESQUEMA.md). A primeira migration é igual ao Apêndice A (0 diferenças). O esquema atual é o Apêndice A mais as diferenças aprovadas e registradas; o comando de conferência acusa erro se aparecer diferença sem decisão registrada. Nada disso é prova em banco de verdade. Medido em 01/12/2026 no modo com decisões: 104 diferenças registradas, 0 sem decisão, código 0. A 26ª migration (foto da categoria) acrescenta uma coluna que o código lê e grava. A 27ª (`AdicionarAtivoCliente`, coluna `cliente.ativo`) e a 28ª (`AdicionarVersaoSessaoCliente`, coluna `cliente.versao_sessao`) também acrescentam colunas que o código lê e grava: sem as duas no banco, o login de todos os clientes quebra. Aplique as três, nesta ordem (26, 27 e depois 28), em cada banco antes de publicar esta versão.
+- Conferência contra a especificação: [`docs/CONFERENCIA_ESQUEMA.md`](docs/CONFERENCIA_ESQUEMA.md). A primeira migration é igual ao Apêndice A (0 diferenças). O esquema atual é o Apêndice A mais as diferenças aprovadas e registradas; o comando de conferência acusa erro se aparecer diferença sem decisão registrada. Nada disso é prova em banco de verdade. Medido em 01/12/2026 no modo com decisões: 104 diferenças registradas, 0 sem decisão, código 0. A 26ª migration (foto da categoria) acrescenta uma coluna que o código lê e grava. A 27ª (`AdicionarAtivoCliente`, coluna `cliente.ativo`) e a 28ª (`AdicionarVersaoSessaoCliente`, coluna `cliente.versao_sessao`) também acrescentam colunas que o código lê e grava: sem as duas no banco, o login de todos os clientes quebra. A 29ª (`AdicionarTipoFuncionario`, coluna `funcionario.tipo`) acrescenta outra coluna que o código lê e grava: sem ela no banco, o login de todos os funcionários quebra. Aplique as quatro, nesta ordem (26, 27, 28 e depois 29), em cada banco antes de publicar esta versão.
 - Regra das próximas migrations: toda migration nova que muda o esquema entra, no mesmo commit, em `docs/especificacao/desvios_aprovados.json` (com os campos `migration` e `cobre`) e no quadro de `docs/CONFERENCIA_ESQUEMA.md`. Rode o comando de conferência antes de commitar: ele tem de terminar sem diferença não registrada.
 
 ## Estrutura
@@ -95,7 +95,7 @@ backend/
 │  ├─ Persistence/           AutoViaDbContext + Configurations/ (uma por entidade)
 │  ├─ Repositories/          implementação dos repositórios
 │  ├─ Services/              implementação dos serviços
-│  └─ Migrations/            28 migrations (lista em docs/CONFERENCIA_ESQUEMA.md)
+│  └─ Migrations/            29 migrations (lista em docs/CONFERENCIA_ESQUEMA.md)
 ├─ AutoVia.Api/              controllers, Extensions/Add*Startup.cs, Filters/, Middleware/
 ├─ AutoVia.Tests/            xUnit (sem PostgreSQL real)
 ├─ AutoVia.Tests.Postgres/   xUnit em PostgreSQL local descartável (só com a variável da suíte)
@@ -206,7 +206,7 @@ Para que serve: prova no PostgreSQL de verdade o que os testes sem banco só con
   ```
 
 - **O que ela prova:**
-  - banco vazio: as 28 migrations aplicam e o esquema bate com a conferência (26 tabelas, 340 colunas);
+  - banco vazio: as 29 migrations aplicam e o esquema bate com a conferência (26 tabelas, 341 colunas);
   - venda de seminovo: corrida pela mesma proposta e por propostas diferentes, RP-11, nota fiscal, token de outra locadora, trava do veículo e espera máxima de 5 s;
   - manutenção: encerramento, período (CHECK), alertas e corrida de encerramento;
   - cobrança: atraso pela origem ativa, indicadores do painel, PIX (validade, cancelamento em corrida e baixa) e webhook (assinatura e baixa uma vez);
@@ -214,7 +214,7 @@ Para que serve: prova no PostgreSQL de verdade o que os testes sem banco só con
 
 ## Plataforma: consulta de aluguéis, vendas e visão geral
 
-Área do administrador geral (fatia 3). Só leitura: as rotas são GET e não há nenhuma ação de escrita. Os controllers têm a política `Operadora` na classe: sem token 401; outro cargo ou cliente 403.
+Área do administrador geral (fatia 3). Só leitura: as rotas são GET e não há nenhuma ação de escrita. A política `Operadora` exige a equipe da plataforma (empresa operadora e tipo `AUTOVIA`) e o cargo ADMINISTRADOR (`AutorizacaoOperadoraHandler`). Os controllers de aluguéis, vendas e visão geral têm essa política na classe: sem token 401; cliente, outro cargo ou funcionário fora da equipe 403. As opções de locadoras (`PlataformaLocadoraOpcoesController`) têm a política `EquipePlataforma`, que aceita a equipe de qualquer cargo, porque o filtro "Locadora" das telas padrão também usa essa rota.
 
 Rotas (10):
 
@@ -248,10 +248,10 @@ Desvios de escopo (bases privadas com `SemEscopoEmpresa`, cada uma nomeada e gua
 
 ### Demais áreas da plataforma: categorias, locadoras e usuários
 
-Os controllers `Plataforma*Controller` têm a política `Operadora` na classe. Cada rota tem o filtro de teto da sua área (`TetoPlataforma...Filter`).
+Os controllers `Plataforma*Controller` têm a política `Operadora` na classe, menos o `PlataformaLocadoraOpcoesController` (política `EquipePlataforma`, descrita acima). Cada rota tem o filtro de teto da sua área (`TetoPlataforma...Filter`).
 
 - **Categorias** (`PlataformaCategoriaController.cs`): lista em `GET /api/plataforma/categorias`; situação em `PATCH /api/plataforma/categorias/{id}/situacao`; foto em `PUT` e `DELETE /api/plataforma/categorias/{id}/foto`. Desativar categoria com veículos ativos responde 409 (`CategoriaService.AlterarSituacaoAsync`). O envio de foto tem limite de tamanho do corpo (`PlataformaCategoriaController.EnviarFoto`, atributo `[RequestSizeLimit]`).
-- **Locadoras** (`PlataformaLocadoraController.cs`): lista em `GET /api/plataforma/locadoras`, detalhe em `GET /api/plataforma/locadoras/{id}`, opções (descritas acima) e situação em `PATCH /api/plataforma/locadoras/{id}/situacao`.
+- **Locadoras** (`PlataformaLocadoraController.cs`): lista em `GET /api/plataforma/locadoras`, detalhe em `GET /api/plataforma/locadoras/{id}` e situação em `PATCH /api/plataforma/locadoras/{id}/situacao`. As opções (descritas acima) ficam em `PlataformaLocadoraOpcoesController.cs`.
 - **Clientes** (`PlataformaClienteController.cs` e `PlataformaClienteController.Situacao.cs`): busca em `POST /api/plataforma/clientes/busca`, que aceita só CPF completo ou e-mail completo (`PlataformaUsuarioService.BuscarClientesAsync`). Situação em `PATCH /api/plataforma/clientes/{id}/situacao`.
 - **Funcionários** (`PlataformaFuncionarioController.cs`): busca paginada em `POST /api/plataforma/funcionarios/busca`. Sem termo, lista os funcionários. Com termo, aceita só CPF completo, e-mail completo ou nome com pelo menos três letras (`RegrasBuscaPessoa.Classificar`, com `ConstantsValues.MinimoLetrasNomeBusca`); termo fora desses tipos é recusado com 400 (`PlataformaUsuarioService.BuscarFuncionariosAsync` lança `ValidationException`, do FluentValidation, que o `ErrorHandlingMiddleware` responde como 400). Situação em `PATCH /api/plataforma/funcionarios/{id}/situacao`.
 - **Limites:** as chaves de configuração dos tetos são as constantes `ConstantsValues.ChaveLimite...` (por exemplo `ChaveLimiteBuscaClientesPorOperadorMinuto`), com padrões no arquivo `ConstantsValues.PlataformaUsuario.cs`. O teto de escrita (`ConstantsValues.ChaveLimiteEscritaPorOperadorMinuto`, filtro `TetoPlataformaEscritaFilter`) é um só para oito rotas de escrita do operador, que somam no mesmo teto: `POST /api/categorias` e `PUT /api/categorias/{id}` (`CategoriaController`); `PATCH` de situação de categoria, locadora, funcionário e cliente; e `PUT` e `DELETE` da foto da categoria.
@@ -268,4 +268,4 @@ Os controllers `Plataforma*Controller` têm a política `Operadora` na classe. C
 
 - **AutoMapper 16:** a partir da versão 15, o AutoMapper exige uma chave de licença; sem ela, só registra um aviso no log e continua funcionando. A licença *Community* é gratuita para uso educacional (luckypennysoftware.com). Ficamos na 16 porque a 14, a última gratuita sem chave, tem uma vulnerabilidade alta (GHSA-rvv3-g6hj-g44x) sem correção. A versão em uso é a 16.3.0; a 16.2.0 tinha dois avisos altos (NU1903), corrigidos na 16.3.0.
 - **Autenticação** (JWT, perfis de cliente e de funcionário) foi feita na **P2-BE-01** e fica em `AutoVia.Api/Extensions/AddAuthenticationStartup.cs`, registrada no `Program.cs` por `AddAuthenticationJwt`.
-- **Cargo do funcionário e sessão:** o cargo fica guardado por sessão, pelo tempo de `Autenticacao:Sessao:CacheSegundos` (padrão 60 s). Trocar o cargo ou desativar o funcionário pela API vale na chamada seguinte; uma troca feita direto no banco só vale quando esse tempo passa.
+- **Cargo, tipo do funcionário e sessão:** o cargo e o tipo (`AUTOVIA` ou `LOCADORA`) ficam guardados por sessão, pelo tempo de `Autenticacao:Sessao:CacheSegundos` (padrão 60 s; o máximo aceito é 300 s). Trocar o cargo ou desativar o funcionário pela API vale na chamada seguinte; uma troca feita direto no banco só vale quando esse tempo passa. O tipo só muda direto no banco, pela coluna `tipo`. O front só vê a troca de tipo depois que a pessoa sai e entra de novo, porque o campo `equipeSuporteAutovia` vem da resposta do login.

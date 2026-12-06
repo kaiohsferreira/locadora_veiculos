@@ -19,13 +19,16 @@ import {
 interface PropsAreaAssinatura {
   contrato: ContratoLocacao;
   idLocacao: number;
+  /** Equipe da plataforma (só consulta): sem formulário nem quadro de assinatura enquanto o contrato está pendente. */
+  somenteConsulta?: boolean;
 }
 
 /**
  * Área de assinatura (desenho 08, coluna da direita). Antes de assinar, mostra o formulário com os aceites, o nome e o
- * quadro; depois de assinar, mostra a cópia guardada e não deixa mudar nada.
+ * quadro; depois de assinar, mostra a cópia guardada e não deixa mudar nada. Para a equipe da plataforma, o pendente
+ * não tem área (a leitura do contrato segue na coluna da esquerda).
  */
-export function AreaAssinatura({ contrato, idLocacao }: PropsAreaAssinatura) {
+export function AreaAssinatura({ contrato, idLocacao, somenteConsulta = false }: PropsAreaAssinatura) {
   if (contrato.situacao === 'ASSINADO' && contrato.assinatura !== null) {
     return <AssinaturaRealizada contrato={contrato} />;
   }
@@ -33,6 +36,7 @@ export function AreaAssinatura({ contrato, idLocacao }: PropsAreaAssinatura) {
   if (typeof hash !== 'string' || !/^[a-f0-9]{64}$/.test(hash)) {
     return <EstadoErro mensagem={M.documentoSemConferencia} />;
   }
+  if (somenteConsulta) return null;
   return <FormularioAssinatura key={`${idLocacao}:${hash}`} contrato={contrato} idLocacao={idLocacao} hashDocumento={hash} />;
 }
 

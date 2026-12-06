@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { generatePath } from 'react-router-dom';
 import { BotaoLink, EstadoErro, EstadoVazio, Etiqueta, Paginacao, Tabela, type ColunaTabela } from '@/components/ui';
+import { colunaLocadora } from '@/features/consulta-plataforma/componentes/colunaLocadora';
 import { useSinistros } from '@/features/seguros/hooks/useSinistros';
 import { codigoSinistro } from '@/features/seguros/regras/regrasSinistro';
 import { formatarPlaca } from '@/lib/formatters';
@@ -24,13 +25,14 @@ import {
 } from '@/lib/mensagensSinistro';
 import { CAMINHOS } from '@/routes/caminhos';
 import { ROTULO_TIPO_SINISTRO } from '@/types/enums';
-import type { Sinistro } from '@/types/sinistros';
+import type { OpcaoLocadoraConsulta } from '@/types/consultaPlataforma';
+import type { FiltroSinistros, Sinistro } from '@/types/sinistros';
 
 /** Tamanhos de página oferecidos na lista (10, 20 ou 50). */
 const OPCOES_TAMANHO_SINISTROS: readonly number[] = [10, 20, 50];
 const TAMANHO_PADRAO_SINISTROS = 10;
 
-/** Link "Ver detalhe": leva à tela 07 do sinistro. */
+/** Link "Ver detalhe": leva à tela 07 do sinistro. O nome acessível já traz o código (aria-label). */
 function LinkDetalhe({ sinistro }: { sinistro: Sinistro }) {
   const codigo = codigoSinistro(sinistro);
   return (
@@ -85,16 +87,43 @@ const COLUNAS: readonly ColunaTabela<Sinistro>[] = [
   },
 ];
 
+export interface ListaSinistrosProps {
+  /**
+   * Locadora escolhida pela equipe da plataforma; `null` = "Todas" dentro da equipe. Ausente fora da equipe: a consulta e
+   * a chave são as de sempre.
+   */
+  idLocadora?: number | null;
+  /** Só a equipe da plataforma: entra a coluna "Locadora", logo depois do código. */
+  mostrarLocadora?: boolean;
+  /** Opções carregadas do filtro (cidade, UF e desativada); `undefined` enquanto carregam ou com erro. */
+  opcoesLocadoras?: readonly OpcaoLocadoraConsulta[];
+}
+
 /**
  * Lista mínima de sinistros da locadora (tela 13, abaixo das apólices): código, veículo, data, tipo, status e o link para o
  * detalhe (tela 07). Paginada no servidor, com 10, 20 ou 50 por página; a página fica na própria lista, sem mexer no endereço
- * das apólices.
+ * das apólices. Trocar a locadora da equipe da plataforma volta para a página 1.
  */
-export function ListaSinistros() {
+export function ListaSinistros({ idLocadora, mostrarLocadora = false, opcoesLocadoras }: ListaSinistrosProps) {
   const [pagina, setPagina] = useState(1);
   const [tamanhoPagina, setTamanhoPagina] = useState(TAMANHO_PADRAO_SINISTROS);
-  const consulta = useSinistros({ pagina, tamanhoPagina });
+  const [locadoraAnterior, setLocadoraAnterior] = useState(idLocadora);
+  // Ajuste de estado durante o render (padrão do React): trocar a locadora volta à página 1, sem efeito extra.
+  if (locadoraAnterior !== idLocadora) {
+    setLocadoraAnterior(idLocadora);
+    setPagina(1);
+  }
+  // Fora da equipe (sem idLocadora), o filtro não entra: a chamada e a chave são as de sempre.
+  const filtro: FiltroSinistros = idLocadora !== undefined ? { pagina, tamanhoPagina, idLocadora } : { pagina, tamanhoPagina };
+  const consulta = useSinistros(filtro);
   const dados = consulta.data;
+  const colunas: readonly ColunaTabela<Sinistro>[] = mostrarLocadora
+    ? [
+        COLUNAS[0],
+        colunaLocadora<Sinistro>((sinistro) => ({ idLocadora: sinistro.idLocadora, nomeLocadora: sinistro.nomeLocadora }), opcoesLocadoras),
+        ...COLUNAS.slice(1),
+      ]
+    : COLUNAS;
 
   function mudarTamanho(novoTamanho: number) {
     setTamanhoPagina(novoTamanho);
@@ -126,7 +155,7 @@ export function ListaSinistros() {
         <>
           <div className={consulta.isPlaceholderData ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
             <Tabela<Sinistro>
-              colunas={COLUNAS}
+              colunas={colunas}
               dados={dados?.itens ?? []}
               obterChave={(sinistro) => sinistro.idSinistro}
               legenda={SINISTROS_LEGENDA_TABELA}

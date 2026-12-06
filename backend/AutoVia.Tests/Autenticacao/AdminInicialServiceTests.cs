@@ -80,6 +80,7 @@ namespace AutoVia.Tests.Autenticacao
             Funcionario administrador = Assert.Single(repositorio.Funcionarios);
             Assert.Equal(CpfAdminDigitos, administrador.Cpf);
             Assert.Equal(CargoFuncionario.ADMINISTRADOR, administrador.Cargo);
+            Assert.Equal(TipoFuncionario.AUTOVIA, administrador.Tipo);
             Assert.Equal(operadora.IdEmpresa, administrador.IdEmpresa);
             Assert.True(administrador.Ativo);
             Assert.StartsWith("v1.PBKDF2-SHA256.", administrador.SenhaHash);

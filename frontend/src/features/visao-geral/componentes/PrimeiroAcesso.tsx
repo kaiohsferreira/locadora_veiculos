@@ -65,8 +65,8 @@ export interface PrimeirosPassosProps {
  * pode cadastrar veículo (Z8); para os outros cargos o passo continua na tela, marcado como próximo, sem botão.
  */
 export function PrimeirosPassos({ passos }: PrimeirosPassosProps) {
-  const { cargo } = usePermissoes();
-  const podeCadastrar = podeCadastrarEditarVeiculo(cargo);
+  const { cargo, somenteConsulta } = usePermissoes();
+  const podeCadastrar = podeCadastrarEditarVeiculo(cargo, somenteConsulta);
   const etapa = etapaEmAndamento(passos);
   return (
     <section aria-labelledby="titulo-primeiros-passos" className="flex flex-col gap-4 rounded-cartao bg-branco p-6 shadow-cartao">

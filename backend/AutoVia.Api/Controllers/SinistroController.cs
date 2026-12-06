@@ -1,3 +1,4 @@
+using AutoVia.Api.Filters;
 using AutoVia.Communication.CustomExceptions;
 using AutoVia.Communication.ViewObjects.Seguros;
 using AutoVia.Communication.ViewObjects.Utils;
@@ -37,10 +38,12 @@ namespace AutoVia.Api.Controllers
         /// <summary>GetAll - Lista os sinistros da locadora, do mais recente ao mais antigo, com filtro opcional por veículo e status.</summary>
         [HttpGet]
         [Authorize(Policy = ConstantsValues.PoliticaAcessoSeguros)]
+        [ConsultaDaPlataforma]
         [ProducesResponseType(typeof(PaginaVO<ReturnSinistroVO>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
         public async Task<IActionResult> GetAll([FromQuery] FiltroSinistroVO filtro)
         {
             try
@@ -67,10 +70,12 @@ namespace AutoVia.Api.Controllers
         /// <summary>GetById - Consulta um sinistro da locadora pelo id (404 se não existir).</summary>
         [HttpGet("{id:int}")]
         [Authorize(Policy = ConstantsValues.PoliticaAcessoSeguros)]
+        [ConsultaDaPlataforma]
         [ProducesResponseType(typeof(ReturnSinistroVO), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
         public async Task<IActionResult> GetById(int id)
         {
             try
@@ -208,10 +213,12 @@ namespace AutoVia.Api.Controllers
         /// <summary>GetHistorico - Linha do tempo do sinistro: cada mudança com o status anterior e o novo, o autor e a data.</summary>
         [HttpGet("{id:int}/historico")]
         [Authorize(Policy = ConstantsValues.PoliticaAcessoSeguros)]
+        [ConsultaDaPlataforma]
         [ProducesResponseType(typeof(List<ReturnSinistroHistoricoVO>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
         public async Task<IActionResult> GetHistorico(int id)
         {
             try

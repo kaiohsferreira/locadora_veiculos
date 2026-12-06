@@ -59,14 +59,19 @@ namespace AutoVia.Core.Profiles
                 .ForMember(d => d.ValorCaucao, o => o.Ignore())
                 .ForMember(d => d.ValorCaucaoStr, o => o.Ignore())
                 .ForMember(d => d.CaucaoDisponivel, o => o.Ignore())
-                .ForMember(d => d.CaucaoModoSimulacao, o => o.Ignore());
+                .ForMember(d => d.CaucaoModoSimulacao, o => o.Ignore())
+                // Locadora: preenchida pelo servico na consulta da plataforma, nunca pelo profile.
+                .ForMember(d => d.IdLocadora, o => o.Ignore())
+                .ForMember(d => d.NomeLocadora, o => o.Ignore());
 
             CreateMap<Locacao, ReturnLocacaoVO>()
                 .ForMember(dest => dest.IdReserva, opt => opt.MapFrom(src => src.IdReserva ?? 0))
                 .ForMember(dest => dest.DataRetiradaStr, opt => opt.MapFrom(src => StaticMethods.FormateDateTimeToPTBR(src.DataRetirada)))
                 .ForMember(dest => dest.DataDevolucaoPrevistaStr, opt => opt.MapFrom(src => StaticMethods.FormateDateToPTBR(DateOnly.FromDateTime(src.DataDevolucaoPrevista))))
                 .ForMember(dest => dest.ValorDiariaStr, opt => opt.MapFrom(src => StaticMethods.FormateToMonetary(src.ValorDiaria)))
-                .ForMember(dest => dest.ValorCaucaoStr, opt => opt.MapFrom(src => StaticMethods.FormateToMonetary(src.ValorCaucao)));
+                .ForMember(dest => dest.ValorCaucaoStr, opt => opt.MapFrom(src => StaticMethods.FormateToMonetary(src.ValorCaucao)))
+                .ForMember(dest => dest.IdLocadora, opt => opt.Ignore())
+                .ForMember(dest => dest.NomeLocadora, opt => opt.Ignore());
         }
     }
 }

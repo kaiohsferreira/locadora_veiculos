@@ -2,7 +2,7 @@
 
 Data: 04/11/2026 · Responsável: Kaio Henrique dos Santos Ferreira
 
-Atualizado em 30/11/2026 (T-BE-02, RF-44) · Estado: **entregue com ressalva**
+Atualizado em 04/12/2026 (T-BE-02, RF-44; migration 29, `AdicionarTipoFuncionario`) · Estado: **entregue com ressalva**
 
 ## Regra de equivalência e estado (19/11/2026)
 
@@ -24,13 +24,13 @@ Além disso, o casamento é só pelo nome: um item de `cobre` aceita qualquer ti
 
 ## Quadro: Apêndice A -> hoje
 
-Números do modo literal (Apêndice A, sem decisões) e do modelo atual com as decisões, conferidos em 30/11/2026:
+Números do modo literal (Apêndice A, sem decisões) e do modelo atual com as decisões, conferidos em 30/11/2026 e atualizados em 04/12/2026 (migration 29, `AdicionarTipoFuncionario`: +1 coluna e +1 CHECK; a coluna "Hoje" é o modelo atual):
 
 | Item | Apêndice A | Hoje (Apêndice + decisões) |
 |---|---|---|
 | Tabelas | 16 | 26 (+10: `redefinicao_senha`, `empresa`, `cliente_locadora`, `sinistro_historico`, `veiculo_foto`, `cliente_documento`, `configuracao_cobranca_extra`, `apuracao_cobranca_extra`, `contrato_locacao`, `proposta_compra`) |
-| Colunas | 148 | 340 |
-| CHECK | 32 | 56 |
+| Colunas | 148 | 341 |
+| CHECK | 32 | 57 |
 | Chaves estrangeiras | 22 | 48 |
 | Índices | 11 | 44 (11 do Apêndice + 15 que eram UNIQUE + 18 novos) |
 | UNIQUE | 15 | 0 |
@@ -65,13 +65,13 @@ Os 16 do Apêndice A estão em dois arquivos: 14 tabelas de negócio em `apendic
 
 A especificação diz "dez índices" num ponto e 11 em outro. O Apêndice tem 11, e é esse número que o quadro usa.
 
-Os números 148 colunas e 11 índices são do Apêndice A puro. Os números 193 e 26 da saída do segundo comando são o Apêndice com os desvios: 148 + 43 colunas de auditoria + 2 `senha_hash` = 193, e 11 + 15 UNIQUE convertidos em índice = 26. O quadro mostra o número de hoje (340 colunas e 44 índices).
+Os números 148 colunas e 11 índices são do Apêndice A puro. Os números 193 e 26 da saída do segundo comando são o Apêndice com os desvios: 148 + 43 colunas de auditoria + 2 `senha_hash` = 193, e 11 + 15 UNIQUE convertidos em índice = 26. O quadro mostra o número de hoje (341 colunas e 44 índices).
 
-Números da cadeia de migrations (`dotnet ef migrations script 0`, sem banco), medidos em 20/11/2026: 24 CREATE TABLE além do histórico, 0 DROP TABLE, 56 CREATE INDEX (15 únicos) e 15 DROP INDEX; no fim, 41 índices e nenhum único. O histórico tem 21 registros. (Medição de 19/11/2026, antes das migrations do Eduardo: 22, 52, 37 e 18.) Em 26/11/2026 entraram as migrations `AdicionarAnguloPosicaoAvaria` (só 3 colunas e 3 CHECK) e `AdicionarContratoLocacao` (1 tabela e 1 índice comum): o histórico passa a 23 registros. A cadeia inteira não foi medida de novo nessa data. Em 27/11/2026 entrou, pela junção da branch da Maria, a migration `AdicionarPropostaCompra` (1 tabela, 5 CHECK, 2 FKs e 2 índices comuns): o histórico passa a 24 registros. A cadeia inteira também não foi medida de novo nessa data. Em 30/11/2026 entrou a migration `AdicionarIdentidadeMultasLocacao` (5 colunas, sem CHECK, FK ou índice): a lista passa a 25 migrations. A cadeia inteira não foi medida de novo nessa data. Em 01/12/2026 entrou a migration `AdicionarFotoCategoria` (uma coluna, `chave_foto` em `categoria`, sem CHECK, FK ou índice): a lista passa a 26 migrations. A cadeia inteira não foi medida de novo nessa data. Em 01/12/2026, pelo desvio `cliente_ativo`, entrou a migration `AdicionarAtivoCliente` (uma coluna, `cliente.ativo`, sem CHECK, FK ou índice): a lista passa a 27 migrations. A cadeia inteira não foi medida de novo nessa data. Em 01/12/2026, pela decisão de encerrar a sessão antiga do cliente, entrou a migration `AdicionarVersaoSessaoCliente` (uma coluna, `cliente.versao_sessao`, sem CHECK, FK ou índice): a lista passa a 28 migrations. A cadeia inteira não foi medida de novo nessa data.
+Números da cadeia de migrations (`dotnet ef migrations script 0`, sem banco), medidos em 20/11/2026: 24 CREATE TABLE além do histórico, 0 DROP TABLE, 56 CREATE INDEX (15 únicos) e 15 DROP INDEX; no fim, 41 índices e nenhum único. O histórico tem 21 registros. (Medição de 19/11/2026, antes das migrations do Eduardo: 22, 52, 37 e 18.) Em 26/11/2026 entraram as migrations `AdicionarAnguloPosicaoAvaria` (só 3 colunas e 3 CHECK) e `AdicionarContratoLocacao` (1 tabela e 1 índice comum): o histórico passa a 23 registros. A cadeia inteira não foi medida de novo nessa data. Em 27/11/2026 entrou, pela junção da branch da Maria, a migration `AdicionarPropostaCompra` (1 tabela, 5 CHECK, 2 FKs e 2 índices comuns): o histórico passa a 24 registros. A cadeia inteira também não foi medida de novo nessa data. Em 30/11/2026 entrou a migration `AdicionarIdentidadeMultasLocacao` (5 colunas, sem CHECK, FK ou índice): a lista passa a 25 migrations. A cadeia inteira não foi medida de novo nessa data. Em 01/12/2026 entrou a migration `AdicionarFotoCategoria` (uma coluna, `chave_foto` em `categoria`, sem CHECK, FK ou índice): a lista passa a 26 migrations. A cadeia inteira não foi medida de novo nessa data. Em 01/12/2026, pelo desvio `cliente_ativo`, entrou a migration `AdicionarAtivoCliente` (uma coluna, `cliente.ativo`, sem CHECK, FK ou índice): a lista passa a 27 migrations. A cadeia inteira não foi medida de novo nessa data. Em 01/12/2026, pela decisão de encerrar a sessão antiga do cliente, entrou a migration `AdicionarVersaoSessaoCliente` (uma coluna, `cliente.versao_sessao`, sem CHECK, FK ou índice): a lista passa a 28 migrations. A cadeia inteira não foi medida de novo nessa data. Em 04/12/2026 entrou a migration `AdicionarTipoFuncionario` (uma coluna, `funcionario.tipo`, com o CHECK `ck_funcionario_tipo` e um UPDATE de dados): a lista passa a 29 migrations. A cadeia inteira não foi medida de novo nessa data.
 
-## Migrations do projeto (28)
+## Migrations do projeto (29)
 
-Lista das 28 migrations, na ordem. "Esquema" muda tabela, coluna, CHECK, FK ou índice; "dados" só mexe em linhas. A coluna "Script" é o arquivo em `docs/sql`.
+Lista das 29 migrations, na ordem. "Esquema" muda tabela, coluna, CHECK, FK ou índice; "dados" só mexe em linhas. A coluna "Script" é o arquivo em `docs/sql`.
 
 | Nº | MigrationId | Esquema ou dados | Script |
 |---|---|---|---|
@@ -103,6 +103,7 @@ Lista das 28 migrations, na ordem. "Esquema" muda tabela, coluna, CHECK, FK ou �
 | 29 | `20261201165948_AdicionarFotoCategoria` | esquema | `29_AdicionarFotoCategoria.sql` |
 | 30 | `20261201213646_AdicionarAtivoCliente` | esquema | `30_AdicionarAtivoCliente.sql` |
 | 31 | `20261202021859_AdicionarVersaoSessaoCliente` | esquema | `31_AdicionarVersaoSessaoCliente.sql` |
+| 32 | `20261204045754_AdicionarTipoFuncionario` | esquema e dados | `32_AdicionarTipoFuncionario.sql` |
 
 Os números 09 e 10 não existem (ver "Números 09 e 10 dos scripts"). Os números 21 e 22 são as migrations do Eduardo (ids 20261118163147 e 20261119023757): seguem a ordem de chegada ao projeto, por isso a tabela não está em ordem de id. O número 24 é script de dado do PIX (não é migration), por isso a tabela pula de 23 para 25. O número 27 é a migration da Maria (id 20261121151200, gerada em 21/11/2026): chegou ao projeto em 27/11/2026, depois da 25 e da 26, e por isso também fica fora da ordem de id. O EF aplica pela ordem de id, então num banco sem as três ela roda antes da 25 e da 26. O número 28 é a migration do Eduardo (id 20261129192255, tarefa P5-BE-03), juntada em 30/11/2026; tem o maior id da lista, então não muda a ordem de aplicação.
 
@@ -180,6 +181,7 @@ Os trechos marcados como HISTORICO abaixo são de datas anteriores. Não foram a
 | `sql/29_AdicionarFotoCategoria.sql` | SQL da migration `AdicionarFotoCategoria` (01/12/2026, 26ª migration); script escrito no molde dos anteriores |
 | `sql/30_AdicionarAtivoCliente.sql` | SQL da migration `AdicionarAtivoCliente` (01/12/2026, 27ª migration): coluna `cliente.ativo` |
 | `sql/31_AdicionarVersaoSessaoCliente.sql` | SQL da migration `AdicionarVersaoSessaoCliente` (01/12/2026, 28ª migration): coluna `cliente.versao_sessao` |
+| `sql/32_AdicionarTipoFuncionario.sql` | SQL da migration `AdicionarTipoFuncionario` (04/12/2026, 29ª migration): coluna `funcionario.tipo`, CHECK `ck_funcionario_tipo` e UPDATE de dados; gerado com `dotnet ef migrations script` (sem banco) |
 | `especificacao/desvios_aprovados.json` | Desvios aprovados pelo dono; cada bloco que muda o esquema tem `migration` e `cobre` |
 | `../tools/compare_schema.py` | Script que compara a especificação com o SQL gerado |
 
@@ -544,4 +546,11 @@ Bloco `categoria_foto` em `especificacao/desvios_aprovados.json`, aprovado pelo 
 - Contagens depois do desvio `cliente_ativo` (desvios_aprovados.json): Tabelas 26 (inalterado); Colunas 338 -> 339; CHECK, FK, UNIQUE e índices inalterados; medido em 01/12/2026 com `python -I tools/compare_schema.py` no modo com decisões: `Diferencas registradas: 103`, `Diferencas nao registradas: 0`, `Registros sem diferenca: 0`, `Blocos sem registro: 0`.
 - Desvio de 01/12/2026, segunda coluna do bloqueio de cliente na plataforma: `cliente.versao_sessao` (bloco `cliente_versao_sessao` em `desvios_aprovados.json`). Migration `20261202021859_AdicionarVersaoSessaoCliente`: o `Up` só acrescenta `cliente.versao_sessao INTEGER NOT NULL DEFAULT 0` e o `Down` só a remove. Script `sql/31_AdicionarVersaoSessaoCliente.sql`. O código desta versão lê e grava a coluna (sessão e bloqueio): aplicar antes de publicar o código, junto com `AdicionarAtivoCliente`. Quem aplica é o dono do projeto.
 - Contagens depois do desvio `cliente_versao_sessao`: Tabelas 26 (inalterado); Colunas 339 -> 340; CHECK, FK, UNIQUE e índices inalterados. Medido em 01/12/2026 com `python -I tools/compare_schema.py` no modo com decisões: `Diferencas registradas: 104`, `Diferencas nao registradas: 0`, `Registros sem diferenca: 0`, `Blocos sem registro: 0`.
-- O teste de banco vazio (`BancoVazioTests`) espera 28 migrations e 340 colunas.
+- O teste de banco vazio (`BancoVazioTests`) passou depois do desvio `funcionario_tipo`. Em 04/12/2026, às 16:11, a suíte `AutoVia.Tests.Postgres` inteira rodou num PostgreSQL 18.7 descartável, com 257 de 257 aprovados e 0 ignorados. `MigrationsAplicamNumBancoVazio_HistoricoComVinteENove` aplicou as 29 migrations num banco vazio. `EsquemaTemOsNumerosDaConferencia` achou 26 tabelas, 341 colunas, 57 CHECK, 48 chaves estrangeiras, 44 índices e nenhum UNIQUE.
+
+## Desvio de 04/12/2026: tipo do funcionário (equipe de suporte da plataforma)
+
+Bloco `funcionario_tipo` em `especificacao/desvios_aprovados.json`, aprovado pelo dono do projeto no plano da coluna Locadora (decisão D1: atributo AUTOVIA no funcionário). Marca a equipe de suporte da plataforma: funcionário de empresa operadora com tipo AUTOVIA.
+- Coluna nova: `funcionario.tipo` VARCHAR(20) NOT NULL DEFAULT 'LOCADORA', com o CHECK `ck_funcionario_tipo` (`tipo IN ('LOCADORA', 'AUTOVIA')`). O enum C# `TipoFuncionario` é gravado como texto. Nenhuma tabela, FK ou índice muda.
+- Migration `20261204045754_AdicionarTipoFuncionario` (04/12/2026, 29ª migration): o `Up` acrescenta a coluna, acrescenta o CHECK e roda um UPDATE de dados. Esse UPDATE marca AUTOVIA só o funcionário que cumpre três condições: cargo ADMINISTRADOR; `ativo = TRUE` e `disabled_at` nulo; empresa operadora (`operadora = TRUE`) com `disabled_at` nulo. O `Down` remove o CHECK e a coluna. Script `sql/32_AdicionarTipoFuncionario.sql`. O código desta versão lê e grava a coluna (login, sessão e contexto): aplicar a migration em cada banco antes de publicar o código. Quem aplica é o dono do projeto.
+- Contagens depois do desvio `funcionario_tipo`: Tabelas 26 (inalterado); Colunas 340 -> 341; CHECK 56 -> 57; FK, UNIQUE e índices inalterados. Medido em 04/12/2026, às 17:03, com `python -I tools/compare_schema.py` no modo com decisões sobre `sql/00_ModeloAtual.sql`: `Desvios aprovados aplicados a especificacao: 60`, `Tabelas: especificacao=16 gerado=26`, `Colunas: especificacao=193 gerado=341`, `CHECK: especificacao=32 gerado=57`, `FK: especificacao=22 gerado=48`, `UNIQUE: especificacao=0 gerado=0`, `Indices: especificacao=26 gerado=44`, `Diferencas registradas: 106`, `Diferencas nao registradas: 0`, `Registros sem diferenca: 0`, `Blocos sem registro: 0`, código 0. Às 17:05, o modelo foi gerado de novo pelo `dotnet ef dbcontext script`, sem banco, num arquivo à parte, e deu a mesma saída.

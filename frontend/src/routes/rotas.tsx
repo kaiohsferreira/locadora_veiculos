@@ -72,6 +72,7 @@ import {
 import { RotaPlataforma } from './RotaPlataforma';
 import { RotaPorCargo } from './RotaPorCargo';
 import { RotaProtegida } from './RotaProtegida';
+import { RotaSomenteLocadora } from './RotaSomenteLocadora';
 
 /** Todas as rotas da aplicação. Os caminhos vêm de `CAMINHOS` (fonte única). */
 export const rotas: RouteObject[] = [
@@ -163,10 +164,16 @@ export const rotas: RouteObject[] = [
               { path: CAMINHOS.frotaVeiculos, element: <ListagemFrotaPagina /> },
             ],
           },
-          // Novo veículo: só GESTOR_FROTA e ADMINISTRADOR (Z8). O servidor confere de novo.
+          // Novo veículo: só GESTOR_FROTA e ADMINISTRADOR (Z8), e nunca para a equipe da plataforma (que só consulta).
+          // O servidor confere de novo.
           {
-            element: <RotaPorCargo cargosPermitidos={CARGOS_CADASTRAR_E_EDITAR_VEICULO} />,
-            children: [{ path: CAMINHOS.frotaNovoVeiculo, element: <CadastroVeiculoPagina /> }],
+            element: <RotaSomenteLocadora />,
+            children: [
+              {
+                element: <RotaPorCargo cargosPermitidos={CARGOS_CADASTRAR_E_EDITAR_VEICULO} />,
+                children: [{ path: CAMINHOS.frotaNovoVeiculo, element: <CadastroVeiculoPagina /> }],
+              },
+            ],
           },
           // Edição: qualquer funcionário (lote 4). Quem não cadastra nem edita vê o veículo em modo leitura, dentro da própria
           // página; o servidor confere cada chamada de escrita.

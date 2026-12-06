@@ -13,7 +13,7 @@ namespace AutoVia.Infrastructure.Repositories
 {
     /// <summary>
     /// Consultas da tela 10 (custo e resultado da frota, lote 4 de 30/11/2026) sobre as ordens de manutencao, no AutoViaDbContext
-    /// com o filtro global "Empresa" do contexto. As consultas nomeadas sao publicas para o teste de SQL; quem executa e cada
+    /// com o filtro global "Empresa" do contexto, exceto na visão da plataforma, que usa ComVisaoDaPlataforma. As consultas nomeadas sao publicas para o teste de SQL; quem executa e cada
     /// metodo da interface. Todo catch registra no log e relanca.
     /// </summary>
     public class ResultadoFrotaRepository : IResultadoFrotaRepository
@@ -27,14 +27,15 @@ namespace AutoVia.Infrastructure.Repositories
             _logService = logService;
         }
 
-        /// <summary>Consulta nomeada: ordens encerradas com saida em [de, ate], nao desativadas, da locadora do contexto (sem tracking).</summary>
+        /// <summary>Consulta nomeada: ordens encerradas com saida em [de, ate], nao desativadas, da locadora do contexto (sem tracking), exceto na visão da plataforma, que usa ComVisaoDaPlataforma.</summary>
         public IQueryable<Manutencao> ConsultaOrdensEncerradasNoPeriodo(DateOnly de, DateOnly ate)
         {
             try
             {
                 IQueryable<Manutencao> consulta = _db.Manutencoes
                     .AsNoTracking()
-                    .Where(x => x.DisabledAt == null && x.DataSaida != null && x.DataSaida >= de && x.DataSaida <= ate);
+                    .Where(x => x.DisabledAt == null && x.DataSaida != null && x.DataSaida >= de && x.DataSaida <= ate)
+                    .ComVisaoDaPlataforma(_db, x => x.Veiculo.Empresa, _logService);
 
                 return consulta;
             }
@@ -45,14 +46,15 @@ namespace AutoVia.Infrastructure.Repositories
             }
         }
 
-        /// <summary>Consulta nomeada: ordens abertas (sem data de saida), nao desativadas, da locadora do contexto (sem tracking).</summary>
+        /// <summary>Consulta nomeada: ordens abertas (sem data de saida), nao desativadas, da locadora do contexto (sem tracking), exceto na visão da plataforma, que usa ComVisaoDaPlataforma.</summary>
         public IQueryable<Manutencao> ConsultaOrdensAbertasDaLocadora()
         {
             try
             {
                 IQueryable<Manutencao> consulta = _db.Manutencoes
                     .AsNoTracking()
-                    .Where(x => x.DisabledAt == null && x.DataSaida == null);
+                    .Where(x => x.DisabledAt == null && x.DataSaida == null)
+                    .ComVisaoDaPlataforma(_db, x => x.Veiculo.Empresa, _logService);
 
                 return consulta;
             }
@@ -108,7 +110,7 @@ namespace AutoVia.Infrastructure.Repositories
             }
         }
 
-        /// <summary>Ordens abertas da locadora, contadas por tipo, no banco.</summary>
+        /// <summary>Ordens abertas da locadora, contadas por tipo, no banco. Na visão da plataforma, a contagem segue a consulta nomeada, que usa ComVisaoDaPlataforma.</summary>
         public async Task<List<OrdensAbertasTipoRegistro>> ContarOrdensAbertasPorTipoAsync()
         {
             try

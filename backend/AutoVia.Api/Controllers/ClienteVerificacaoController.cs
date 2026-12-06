@@ -1,8 +1,10 @@
+using AutoVia.Api.Filters;
 using AutoVia.Communication.CustomExceptions;
 using AutoVia.Communication.ViewObjects.Clientes;
 using AutoVia.Communication.ViewObjects.Utils;
 using AutoVia.Core.ServicesInterface;
 using AutoVia.Helpers;
+using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -38,6 +40,7 @@ namespace AutoVia.Api.Controllers
         /// </summary>
         [HttpGet("verificacoes")]
         [Authorize(Policy = ConstantsValues.PoliticaVerificadorCadastro)]
+        [ConsultaDaPlataforma]
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         [ProducesResponseType(typeof(PaginaVO<ReturnClienteFilaVO>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -59,6 +62,10 @@ namespace AutoVia.Api.Controllers
             {
                 throw;
             }
+            catch (ValidationException)
+            {
+                throw;
+            }
             catch (Exception ex)
             {
                 _logService.Write(ex, ConstantsMessage.ErroListarFilaVerificacao, GetType().ToString());
@@ -72,12 +79,14 @@ namespace AutoVia.Api.Controllers
         /// </summary>
         [HttpGet("{id:int}/verificacao")]
         [Authorize(Policy = ConstantsValues.PoliticaVerificadorCadastro)]
+        [ConsultaDaPlataforma]
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         [ProducesResponseType(typeof(ReturnClienteVerificacaoVO), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> ObterVerificacao(int id)
+        public async Task<IActionResult> ObterVerificacao(int id, [FromQuery] int? idLocadora)
         {
             try
             {
@@ -90,6 +99,10 @@ namespace AutoVia.Api.Controllers
                 throw;
             }
             catch (NotFoundException)
+            {
+                throw;
+            }
+            catch (ValidationException)
             {
                 throw;
             }
@@ -107,15 +120,17 @@ namespace AutoVia.Api.Controllers
         /// </summary>
         [HttpGet("{id:int}/verificacao/documentos")]
         [Authorize(Policy = ConstantsValues.PoliticaVerificadorCadastro)]
+        [ConsultaDaPlataforma]
         [EnableRateLimiting(ConstantsValues.PoliticaLimiteListaDocumentoEquipe)]
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         [ProducesResponseType(typeof(List<ReturnClienteDocumentoVO>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status502BadGateway)]
-        public async Task<IActionResult> ListarDocumentos(int id)
+        public async Task<IActionResult> ListarDocumentos(int id, [FromQuery] int? idLocadora)
         {
             try
             {
@@ -128,6 +143,10 @@ namespace AutoVia.Api.Controllers
                 throw;
             }
             catch (NotFoundException)
+            {
+                throw;
+            }
+            catch (ValidationException)
             {
                 throw;
             }

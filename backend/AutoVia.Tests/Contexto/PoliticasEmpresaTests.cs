@@ -71,11 +71,23 @@ namespace AutoVia.Tests.Contexto
         [Fact]
         public async Task Operadora_AdministradorDaOperadora_Permite()
         {
-            AutorizacaoOperadoraHandler handler = new AutorizacaoOperadoraHandler(ContextoDe(CargoFuncionario.ADMINISTRADOR, true), new FakeLogService());
+            IContextoEmpresa contexto = ContextoEmpresaDeTeste.Criar(1, CargoFuncionario.ADMINISTRADOR, true, TipoFuncionario.AUTOVIA);
+            AutorizacaoOperadoraHandler handler = new AutorizacaoOperadoraHandler(contexto, new FakeLogService());
 
             bool permitido = await AvaliarAsync(handler, new RequisitoOperadora());
 
             Assert.True(permitido);
+        }
+
+        [Fact]
+        public async Task Operadora_AdministradorLocadoraDaOperadora_Nega()
+        {
+            IContextoEmpresa contexto = ContextoEmpresaDeTeste.Criar(1, CargoFuncionario.ADMINISTRADOR, true, TipoFuncionario.LOCADORA);
+            AutorizacaoOperadoraHandler handler = new AutorizacaoOperadoraHandler(contexto, new FakeLogService());
+
+            bool permitido = await AvaliarAsync(handler, new RequisitoOperadora());
+
+            Assert.False(permitido);
         }
 
         [Theory]

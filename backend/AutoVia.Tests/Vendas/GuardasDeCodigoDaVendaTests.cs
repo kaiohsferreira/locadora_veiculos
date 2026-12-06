@@ -59,7 +59,8 @@ namespace AutoVia.Tests.Vendas
         {
             "EfetivarAsync", "FindByIdAsync", "UpdateDocumentacaoAsync", "FindNegociacoesAsync", "CountNegociacoesAsync",
             "ResumoAsync", "FindVeiculosComCapaAsync", "ConsultaNegociacoes", "Projetar", "ConsultaTravaVeiculo",
-            "ConsultaTravaEmpresa", "ConsultaVeiculosComCapa", "ConsultaVendasComNotaFiscal", "ConsultaVeiculosAVenda"
+            "ConsultaTravaEmpresa", "ConsultaVeiculosComCapa", "ConsultaVendasComNotaFiscal", "ConsultaVeiculosAVenda",
+            "ConsultaPropostasEmAberto", "ConsultaVendasParaResumo", "ConsultaVendaParaDetalhe"
         };
 
         /// <summary>Le o codigo do repositorio (subindo a partir da pasta do teste ate achar o AutoVia.sln), sem os comentarios: as guardas so acham o que esta em codigo.</summary>

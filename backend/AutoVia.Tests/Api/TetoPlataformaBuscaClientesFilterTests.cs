@@ -361,12 +361,27 @@ namespace AutoVia.Tests.Api
 
             public bool PodeVerValores { get; } = false;
 
-            public void Definir(int idEmpresa, int idFuncionario, CargoFuncionario cargo, bool empresaOperadora)
+            public bool EquipeSuporteAutovia { get; } = false;
+
+            public bool VisaoPlataforma { get; } = false;
+
+            public int? IdLocadoraConsulta { get; } = null;
+
+            public void Definir(int idEmpresa, int idFuncionario, CargoFuncionario cargo, bool empresaOperadora, TipoFuncionario tipo = TipoFuncionario.LOCADORA)
             {
             }
 
             public void DefinirCliente(int idCliente)
             {
+            }
+
+            public void DefinirVisaoPlataforma(int? idLocadora)
+            {
+            }
+
+            public bool PodeLerEmpresa(int idEmpresaDoRegistro)
+            {
+                return idEmpresaDoRegistro == IdEmpresa;
             }
         }
     }

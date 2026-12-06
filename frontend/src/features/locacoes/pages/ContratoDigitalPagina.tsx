@@ -8,6 +8,7 @@ import { MENSAGENS_CONTRATO_LOCACAO as M } from '@/lib/mensagensContratoLocacao'
 import { MENSAGENS_RETIRADA } from '@/lib/mensagensRetirada';
 import { MENSAGENS_VISTORIA } from '@/lib/mensagensVistoria';
 import { CAMINHOS } from '@/routes/caminhos';
+import { usePermissoes } from '@/routes/autenticacao/usePermissoes';
 import { ErroApi } from '@/types/api';
 import type { ContratoLocacao } from '@/types/contratoLocacao';
 import { lerIdLocacao } from '../vistoria/validacaoVistoria';
@@ -113,6 +114,8 @@ interface PropsConteudoContrato {
 function ConteudoContrato({ contrato, idLocacao }: PropsConteudoContrato) {
   const { documento } = contrato;
   const assinado = contrato.situacao === 'ASSINADO';
+  // Equipe da plataforma (só consulta): a tela lê o contrato e não coleta a assinatura.
+  const { somenteConsulta } = usePermissoes();
 
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6">
@@ -163,7 +166,7 @@ function ConteudoContrato({ contrato, idLocacao }: PropsConteudoContrato) {
         </div>
         <div className="flex flex-col gap-4 lg:col-span-5">
           <CartoesResumo documento={documento} />
-          <AreaAssinatura contrato={contrato} idLocacao={idLocacao} />
+          <AreaAssinatura contrato={contrato} idLocacao={idLocacao} somenteConsulta={somenteConsulta} />
           <CartaoVeiculoContrato documento={documento} />
         </div>
       </div>

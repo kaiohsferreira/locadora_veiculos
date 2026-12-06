@@ -1,3 +1,4 @@
+using AutoVia.Api.Filters;
 using AutoVia.Communication.CustomExceptions;
 using AutoVia.Communication.ViewObjects.Manutencao;
 using AutoVia.Communication.ViewObjects.Utils;
@@ -113,10 +114,13 @@ namespace AutoVia.Api.Controllers
         /// o total. A proxima revisao e a ultima preventiva mais 10.000 km.
         /// </summary>
         [HttpGet("alertas")]
+        [ConsultaDaPlataforma]
         [ProducesResponseType(typeof(ReturnAlertasRevisaoVO), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
-        public async Task<IActionResult> Alertas()
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
+        public async Task<IActionResult> Alertas([FromQuery] int? idLocadora)
         {
             try
             {
@@ -145,10 +149,12 @@ namespace AutoVia.Api.Controllers
         /// recente primeiro. Devolve 200 com a pagina e o total.
         /// </summary>
         [HttpGet]
+        [ConsultaDaPlataforma]
         [ProducesResponseType(typeof(PaginaVO<ReturnManutencaoListaVO>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
         public async Task<IActionResult> Listar([FromQuery] FiltroManutencaoVO filtro)
         {
             try
@@ -181,10 +187,13 @@ namespace AutoVia.Api.Controllers
         /// no mes corrente. Sem parametros. Devolve 200 com o resumo.
         /// </summary>
         [HttpGet("resumo")]
+        [ConsultaDaPlataforma]
         [ProducesResponseType(typeof(ReturnResumoManutencaoVO), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
-        public async Task<IActionResult> Resumo()
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
+        public async Task<IActionResult> Resumo([FromQuery] int? idLocadora)
         {
             try
             {

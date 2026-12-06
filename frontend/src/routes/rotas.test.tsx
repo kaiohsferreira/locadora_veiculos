@@ -7,6 +7,7 @@ import { CAMINHOS } from './caminhos';
 import { rotas } from './rotas';
 import { CadastroVeiculoPagina, EntradaRetiradaPagina, PainelReservasPagina } from './paginas';
 import { RotaPlataforma } from './RotaPlataforma';
+import { RotaSomenteLocadora } from './RotaSomenteLocadora';
 
 // A árvore de rotas é lida como ela é montada no app. O roteador do navegador não existe no ambiente de teste (sem DOM),
 // então é trocado por um dublê; a API também não é chamada (a camada HTTP usa `window` ao ser importada).
@@ -142,6 +143,39 @@ describe('rotas de novo veículo e de edição em rotas.tsx (lote 4: edição em
   it('a rota de edição existe e abre CadastroVeiculoPagina (sem isto, apagar a rota também deixaria o teste acima verde)', () => {
     const elemento = elementoDaRota(CAMINHOS.frotaEditarVeiculo, rotas);
     expect(isValidElement(elemento) ? elemento.type : null).toBe(CadastroVeiculoPagina);
+  });
+});
+
+describe('novo veículo em rotas.tsx: a equipe da plataforma só consulta, então não abre o cadastro novo', () => {
+  /** Cadeia de rotas até o caminho dado (os ancestrais e a própria rota, que é o último item). */
+  function cadeiaDe(caminho: string, arvore: readonly RouteObject[], ancestrais: readonly RouteObject[] = []): readonly RouteObject[] | undefined {
+    for (const rota of arvore) {
+      const cadeia = [...ancestrais, rota];
+      if (rota.path === caminho) return cadeia;
+      if (rota.children !== undefined) {
+        const achada = cadeiaDe(caminho, rota.children, cadeia);
+        if (achada !== undefined) return achada;
+      }
+    }
+    return undefined;
+  }
+
+  function dentroDaGuardaSomenteLocadora(cadeia: readonly RouteObject[] | undefined): boolean {
+    return (cadeia ?? []).some((rota) => isValidElement(rota.element) && rota.element.type === RotaSomenteLocadora);
+  }
+
+  it('o cadastro novo fica dentro da RotaSomenteLocadora', () => {
+    expect(dentroDaGuardaSomenteLocadora(cadeiaDe(CAMINHOS.frotaNovoVeiculo, rotas))).toBe(true);
+  });
+
+  it('a edição do veículo não fica dentro dela (o modo leitura é da fatia da Frota)', () => {
+    expect(dentroDaGuardaSomenteLocadora(cadeiaDe(CAMINHOS.frotaEditarVeiculo, rotas))).toBe(false);
+  });
+
+  it('o cadastro novo continua restrito a GESTOR_FROTA e ADMINISTRADOR, dentro da nova guarda', () => {
+    const cargos = cargosDaRota(CAMINHOS.frotaNovoVeiculo, rotas);
+
+    expect([...(cargos ?? [])].sort()).toEqual(['ADMINISTRADOR', 'GESTOR_FROTA']);
   });
 });
 

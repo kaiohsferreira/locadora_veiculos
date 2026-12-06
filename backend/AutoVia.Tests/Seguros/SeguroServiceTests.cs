@@ -328,7 +328,7 @@ namespace AutoVia.Tests.Seguros
 
                 MapperConfiguration configuracao = new MapperConfiguration(cfg => cfg.AddProfile<SeguroProfile>(), NullLoggerFactory.Instance);
                 IMapper mapper = configuracao.CreateMapper();
-                Servico = new SeguroService(Seguros, Veiculos, mapper, Relogio, Log);
+                Servico = new SeguroService(Seguros, Veiculos, mapper, Relogio, ContextoEmpresaDeTeste.Criar(), Log);
             }
 
             public FakeSeguroRepository Seguros { get; }

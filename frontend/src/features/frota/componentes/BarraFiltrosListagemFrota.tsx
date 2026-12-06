@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Campo, Icone, Select, type OpcaoSelect } from '@/components/ui';
 import {
   MENSAGEM_FROTA_BUSCA_PLACEHOLDER,
@@ -33,6 +34,8 @@ export interface BarraFiltrosListagemFrotaProps {
   /** Há algum filtro aplicado: sem filtro, o botão Limpar fica desligado. */
   podeLimpar: boolean;
   aoLimpar: () => void;
+  /** Filtro "Locadora" (só a equipe da plataforma), depois do status. Sem ele, a barra fica como antes. */
+  filtroLocadora?: ReactNode;
 }
 
 /**
@@ -52,10 +55,17 @@ export function BarraFiltrosListagemFrota({
   aoMudarStatus,
   podeLimpar,
   aoLimpar,
+  filtroLocadora,
 }: BarraFiltrosListagemFrotaProps) {
+  // Com o filtro da equipe, os campos alinham pelo topo: o aviso de erro do filtro não empurra os vizinhos para baixo.
+  const comFiltroLocadora = filtroLocadora !== undefined && filtroLocadora !== null;
   return (
-    <div className="flex flex-col gap-4 rounded-cartao bg-branco p-4 shadow-sm lg:flex-row lg:items-center lg:justify-between">
-      <div className="flex w-full flex-1 flex-col items-center gap-2 sm:flex-row sm:flex-wrap lg:w-auto">
+    <div
+      className={`flex flex-col gap-4 rounded-cartao bg-branco p-4 shadow-sm lg:flex-row ${comFiltroLocadora ? 'lg:items-start' : 'lg:items-center'} lg:justify-between`}
+    >
+      <div
+        className={`flex w-full flex-1 flex-col ${comFiltroLocadora ? 'items-start' : 'items-center'} gap-2 sm:flex-row sm:flex-wrap lg:w-auto`}
+      >
         <div className="w-full sm:w-80">
           <Campo
             variante="frota"
@@ -99,6 +109,7 @@ export function BarraFiltrosListagemFrota({
             }}
           />
         </div>
+        {comFiltroLocadora && <div className="w-full sm:w-52">{filtroLocadora}</div>}
       </div>
 
       <div className="flex w-full items-center justify-end gap-2 lg:w-auto">

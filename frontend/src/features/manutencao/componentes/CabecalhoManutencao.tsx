@@ -12,6 +12,8 @@ import { CAMINHOS } from '@/routes/caminhos';
 export interface CabecalhoManutencaoProps {
   /** Abre o modal de abrir ordem sem veículo escolhido. */
   aoAbrirOrdem: () => void;
+  /** Equipe da plataforma (só consulta): o botão Abrir ordem some; o link da tela 10 fica. Padrão falso. */
+  somenteConsulta?: boolean;
 }
 
 /**
@@ -19,7 +21,7 @@ export interface CabecalhoManutencaoProps {
  * ordem" (laranja, o do desenho). "Exportar Relatório" e "Agendar manutenção" foram cortados pelo P7 (o último virou
  * "Abrir ordem").
  */
-export function CabecalhoManutencao({ aoAbrirOrdem }: CabecalhoManutencaoProps) {
+export function CabecalhoManutencao({ aoAbrirOrdem, somenteConsulta = false }: CabecalhoManutencaoProps) {
   return (
     <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
       <div className="flex min-w-0 flex-col gap-1">
@@ -35,9 +37,11 @@ export function CabecalhoManutencao({ aoAbrirOrdem }: CabecalhoManutencaoProps) 
         <BotaoLink to={CAMINHOS.custoResultadoFrota} variante="contorno" icone="assessment">
           {MENSAGEM_CUSTO_LINK_TELA_14}
         </BotaoLink>
-        <Botao variante="laranjaAcao" icone="add_circle" onClick={aoAbrirOrdem}>
-          {MENSAGEM_MANUTENCAO_BOTAO_ABRIR_ORDEM}
-        </Botao>
+        {!somenteConsulta && (
+          <Botao variante="laranjaAcao" icone="add_circle" onClick={aoAbrirOrdem}>
+            {MENSAGEM_MANUTENCAO_BOTAO_ABRIR_ORDEM}
+          </Botao>
+        )}
       </div>
     </header>
   );

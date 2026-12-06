@@ -3,6 +3,8 @@ import { Botao, EstadoErro, EstadoVazio, Esqueleto, Paginacao } from '@/componen
 import { useDebounce } from '@/hooks/useDebounce';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { AvisoFotoCapaFrota } from '@/features/frota/componentes/AvisoFotoCapaFrota';
+import { FiltroLocadoraConsulta } from '@/features/consulta-plataforma/componentes/FiltroLocadoraConsulta';
+import { useConsultaPlataforma } from '@/features/consulta-plataforma/hooks/useConsultaPlataforma';
 import { obterMensagemErro } from '@/lib/erros';
 import { aoFalharFotoCapa, criarControleNovaConsultaFoto, primeiraMensagemErroFotoCapa } from '@/lib/fotosVeiculo';
 import { formatarNumero } from '@/lib/formatters';
@@ -42,6 +44,8 @@ import { FiltrosOrdensResultado } from '@/features/manutencao/custo-resultado/Fi
 import { SeletorPeriodo } from '@/features/manutencao/custo-resultado/SeletorPeriodo';
 import { valorOuAusente } from '@/features/manutencao/custo-resultado/regrasCustoResultado';
 import { TabelaOrdensResultado } from '@/features/manutencao/custo-resultado/TabelaOrdensResultado';
+import { podeAcionarManutencao } from '@/features/manutencao/permissoes';
+import { usePermissoes } from '@/routes/autenticacao/usePermissoes';
 
 /**
  * P8-FE-02 · Custo de manutenção e resultado da frota (tela 10, desenho 10_back_office_financeiro_e_manuten_o). O período
@@ -55,7 +59,17 @@ export default function CustoResultadoFrotaPagina() {
   // Período: nasce vazio (o servidor escolhe o padrão). A primeira resposta dá o período inicial para os campos.
   const [periodo, setPeriodo] = useState<PeriodoCustoResultado | undefined>(undefined);
   const [periodoInicial, setPeriodoInicial] = useState<PeriodoCustoResultado | undefined>(undefined);
-  const resultado = useCustoResultadoFrota(periodo);
+  // Tabela: busca, tipo e página. Reaproveita o estado da tela 14 (a situação e o veículo ficam sempre vazios aqui).
+  const [estado, setEstado] = useState<EstadoFiltrosManutencao>(ESTADO_FILTROS_MANUTENCAO_INICIAL);
+  // Equipe da plataforma: a locadora (null = todas) vale para os cartões e para a tabela; trocar volta à página 1.
+  // Só consulta: as ações somem. Para as locadoras, nada disto muda.
+  const consulta = useConsultaPlataforma(() =>
+    setEstado((anterior) => alterarFiltrosManutencao(anterior, { tipo: 'pagina', pagina: 1 })),
+  );
+  const idLocadora = consulta.ativo ? consulta.idLocadora : undefined;
+  const permissoes = usePermissoes();
+  const somenteConsulta = !podeAcionarManutencao(permissoes);
+  const resultado = useCustoResultadoFrota(periodo, idLocadora);
   const dados = resultado.data;
   if (periodoInicial === undefined && periodo === undefined && dados !== undefined) {
     setPeriodoInicial({ de: dados.de, ate: dados.ate });
@@ -64,13 +78,11 @@ export default function CustoResultadoFrotaPagina() {
   const erroCartoes = resultado.isError && dados === undefined ? obterMensagemErro(resultado.error) : null;
   const atualizacaoFalhou = resultado.isError && dados !== undefined;
 
-  // Tabela: busca, tipo e página. Reaproveita o estado da tela 14 (a situação e o veículo ficam sempre vazios aqui).
-  const [estado, setEstado] = useState<EstadoFiltrosManutencao>(ESTADO_FILTROS_MANUTENCAO_INICIAL);
   const buscaAplicada = useDebounce(estado.busca, ATRASO_BUSCA_MANUTENCAO_MS);
   const filtro = montarFiltroManutencao(estado, buscaAplicada);
-  const tabela = useListarManutencoes(filtro);
+  const tabela = useListarManutencoes(filtro, idLocadora);
   // Números dos filtros: contagens por tipo com a mesma busca, sem depender do filtro escolhido nem da página.
-  const contagens = useContagemOrdensPorTipo(buscaAplicada);
+  const contagens = useContagemOrdensPorTipo(buscaAplicada, idLocadora);
   const [controleFotoLista] = useState(criarControleNovaConsultaFoto);
   // Ordem aberta cujo modal de encerrar está aberto (nulo quando fechado), como na tela 14.
   const [encerrando, setEncerrando] = useState<ManutencaoListaRetorno | null>(null);
@@ -143,6 +155,7 @@ export default function CustoResultadoFrotaPagina() {
             tipo={estado.tipo}
             aoMudarTipo={(valor) => mudar({ tipo: 'tipo', valor })}
             contagens={contagens}
+            filtroLocadora={consulta.ativo ? <FiltroLocadoraConsulta consulta={consulta} variante="frota" /> : undefined}
           />
         </div>
 
@@ -161,6 +174,9 @@ export default function CustoResultadoFrotaPagina() {
               carregando={tabela.isPending}
               aoFalharFotoCapa={() => aoFalharFotoCapa(controleFotoLista, () => void tabela.refetch())}
               aoEncerrar={setEncerrando}
+              somenteConsulta={somenteConsulta}
+              mostrarLocadora={consulta.ativo}
+              opcoesLocadoras={consulta.opcoes.data?.itens}
               vazio={
                 filtroAplicado ? (
                   <EstadoVazio

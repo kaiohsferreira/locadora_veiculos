@@ -39,13 +39,18 @@ const colunas: readonly ColunaTabela<MultaLocacao>[] = [
   { chave: 'lancamento', titulo: M.lancamento, renderizar: multa => multa.dataLancamentoStr },
 ];
 
-export function BlocoMultasLocacao(props: BlocoMultasLocacaoProps) {
-  const { cargo } = usePermissoes();
-  if (cargo !== 'ATENDENTE' && cargo !== 'ADMINISTRADOR') return null;
-  return <ConteudoMultas key={props.contexto.locacao.idLocacao} {...props} />;
+interface ConteudoMultasProps extends BlocoMultasLocacaoProps {
+  /** Equipe da plataforma (só consulta): vê o histórico, mas não consulta o provedor. */
+  somenteConsulta: boolean;
 }
 
-function ConteudoMultas({ contexto, atualizando }: BlocoMultasLocacaoProps) {
+export function BlocoMultasLocacao(props: BlocoMultasLocacaoProps) {
+  const { cargo, somenteConsulta } = usePermissoes();
+  if (cargo !== 'ATENDENTE' && cargo !== 'ADMINISTRADOR') return null;
+  return <ConteudoMultas key={props.contexto.locacao.idLocacao} {...props} somenteConsulta={somenteConsulta} />;
+}
+
+function ConteudoMultas({ contexto, atualizando, somenteConsulta }: ConteudoMultasProps) {
   const [pagina, definirPagina] = useState(1);
   // A caixa fica aberta durante a consulta e fecha quando ela termina (com sucesso ou erro).
   const [caixa, definirCaixa] = useState<EstadoCaixaMultas>('fechada');
@@ -102,7 +107,7 @@ function ConteudoMultas({ contexto, atualizando }: BlocoMultasLocacaoProps) {
     <Cartao titulo={M.titulo} descricao={M.descricao}>
       <div className="space-y-4" aria-busy={consulta.isPending || historico.isFetching}>
         <p className="text-corpo-denso text-texto-suave">{M.periodo}</p>
-        {habilitada ? (
+        {habilitada && !somenteConsulta ? (
           <>
             <Botao ref={botaoConsultarRef} variante="contorno" carregando={consulta.isPending} disabled={ocupada} onClick={abrirConfirmacao}>
               {consulta.isPending ? M.consultando : M.consultar}
@@ -111,7 +116,7 @@ function ConteudoMultas({ contexto, atualizando }: BlocoMultasLocacaoProps) {
               <CaixaConfirmacaoMultas podeConfirmar={podeConfirmar} podeCancelar={podeCancelar} consultando={consultandoCaixa} aoConfirmar={confirmarConsulta} aoCancelar={cancelarConfirmacao} />
             )}
           </>
-        ) : <p className="text-corpo-denso">{aberta ? M.semSaida : M.somenteHistorico}</p>}
+        ) : somenteConsulta && aberta ? null : <p className="text-corpo-denso">{aberta ? M.semSaida : M.somenteHistorico}</p>}
         {consulta.isError && <p role="alert" className="text-corpo-denso text-status-perigo">{M.falhaConsulta} {obterMensagemErro(consulta.error)}</p>}
         {resultado && (
           <div aria-live="polite" aria-atomic="true" className="space-y-2 rounded-md bg-offwhite p-4 text-corpo-denso">

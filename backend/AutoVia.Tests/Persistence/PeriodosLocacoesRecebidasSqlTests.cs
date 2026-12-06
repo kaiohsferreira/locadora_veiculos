@@ -36,6 +36,10 @@ namespace AutoVia.Tests.Persistence
         private const string InicioDoFrom = "FROM";
         private const int EmpresaA = 4242;
         private const int EmpresaB = 7373;
+        private const int IdOperadora = 4343;
+        private const int IdLocadoraEscolhida = 5;
+        private const string TextoDaOperadora = "operadora";
+        private const string TextoDaDesativacao = "disabled_at IS NULL";
 
         private static readonly DateOnly De = new DateOnly(2026, 11, 1);
         private static readonly DateOnly Ate = new DateOnly(2026, 11, 30);
@@ -110,6 +114,45 @@ namespace AutoVia.Tests.Persistence
             string sql = CriarRepositorio(0).ConsultaPeriodosLocacoesRecebidas(De, Ate).ToQueryString();
 
             Assert.Contains(GuardaFalsa, sql);
+        }
+
+        [Fact]
+        public void VisaoLigadaSemLocadora_TiraOFiltroEAcrescentaOperadoraEDesativacaoDaEmpresa()
+        {
+            string desligado = CriarRepositorio(EmpresaA).ConsultaPeriodosLocacoesRecebidas(De, Ate).ToQueryString();
+            string ligado = CriarRepositorioDaEquipe(null).ConsultaPeriodosLocacoesRecebidas(De, Ate).ToQueryString();
+
+            Assert.DoesNotContain(ParametroDoContexto, ligado);
+            Assert.Contains(TextoDaOperadora, ligado);
+            Assert.True(ContarOcorrencias(ligado, TextoDaDesativacao) > ContarOcorrencias(desligado, TextoDaDesativacao));
+        }
+
+        [Fact]
+        public void VisaoLigadaComLocadora_EntraOIdEscolhidoENaoTemAOperadora()
+        {
+            string ligado = CriarRepositorioDaEquipe(IdLocadoraEscolhida).ConsultaPeriodosLocacoesRecebidas(De, Ate).ToQueryString();
+
+            Assert.DoesNotContain(ParametroDoContexto, ligado);
+            Assert.Contains($"'{IdLocadoraEscolhida}'", ligado);
+            Assert.Contains(TextoDaOperadora, ligado);
+            Assert.Contains(TextoDaDesativacao, ligado);
+        }
+
+        /// <summary>Repositorio do painel financeiro com a visao da plataforma ligada (equipe AUTOVIA na operadora).</summary>
+        private static PainelFinanceiroRepository CriarRepositorioDaEquipe(int? idLocadora)
+        {
+            ContextoEmpresa contexto = new ContextoEmpresa(new FakeLogService());
+            contexto.Definir(IdOperadora, 1, CargoFuncionario.ADMINISTRADOR, true, TipoFuncionario.AUTOVIA);
+            contexto.DefinirVisaoPlataforma(idLocadora);
+            AutoViaDbContext db = new AutoViaDbContext(Opcoes, contexto);
+
+            return new PainelFinanceiroRepository(db, new FakeLogService());
+        }
+
+        /// <summary>Quantas vezes o trecho aparece no texto.</summary>
+        private static int ContarOcorrencias(string texto, string trecho)
+        {
+            return texto.Split(trecho, StringSplitOptions.None).Length - 1;
         }
     }
 }

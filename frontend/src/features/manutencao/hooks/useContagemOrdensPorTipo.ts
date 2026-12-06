@@ -22,13 +22,14 @@ export interface ContagemOrdensPorTipo {
  * do filtro selecionado na tela nem da página da tabela. Ao mudar a busca, mantém o número anterior até o novo chegar;
  * em erro devolve nulo, para o número antigo não ficar na tela.
  */
-function useTotalDoTipo(tipo: TipoManutencao, buscaAplicada: string): number | null {
+function useTotalDoTipo(tipo: TipoManutencao, buscaAplicada: string, idLocadora?: number | null): number | null {
   const busca = buscaAplicada.trim();
   const consulta = useQuery({
-    queryKey: chaveContagemOrdensPorTipo(tipo, busca),
+    queryKey: chaveContagemOrdensPorTipo(tipo, busca, idLocadora),
     queryFn: () =>
       listarManutencoes(
         montarFiltroManutencao({ ...ESTADO_FILTROS_MANUTENCAO_INICIAL, tipo, pagina: 1, tamanhoPagina: 1 }, busca),
+        idLocadora ?? undefined,
       ),
     placeholderData: keepPreviousData,
   });
@@ -38,9 +39,9 @@ function useTotalDoTipo(tipo: TipoManutencao, buscaAplicada: string): number | n
 }
 
 /** Contagens de Preventivas e Corretivas com a busca aplicada, e Todas como a soma das duas. */
-export function useContagemOrdensPorTipo(buscaAplicada: string): ContagemOrdensPorTipo {
-  const preventivas = useTotalDoTipo('PREVENTIVA', buscaAplicada);
-  const corretivas = useTotalDoTipo('CORRETIVA', buscaAplicada);
+export function useContagemOrdensPorTipo(buscaAplicada: string, idLocadora?: number | null): ContagemOrdensPorTipo {
+  const preventivas = useTotalDoTipo('PREVENTIVA', buscaAplicada, idLocadora);
+  const corretivas = useTotalDoTipo('CORRETIVA', buscaAplicada, idLocadora);
   return {
     todas: preventivas !== null && corretivas !== null ? preventivas + corretivas : null,
     preventivas,

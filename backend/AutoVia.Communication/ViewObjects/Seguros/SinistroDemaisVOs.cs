@@ -5,11 +5,14 @@ using System;
 namespace AutoVia.Communication.ViewObjects.Seguros
 {
     /// <summary>Filtros da listagem de sinistros (GET /api/sinistros): paginação, veículo e status, todos opcionais.</summary>
-    public class FiltroSinistroVO : FiltroPaginacaoVO
+    public class FiltroSinistroVO : FiltroPaginacaoVO, IFiltroPorLocadora
     {
         public int? IdVeiculo { get; set; }
 
         public StatusSinistro? Status { get; set; }
+
+        /// <summary>Locadora pedida pela equipe da plataforma (consulta); ignorado fora dela.</summary>
+        public int? IdLocadora { get; set; }
     }
 
     /// <summary>Mudança de status pelo funcionário (PATCH /api/sinistros/{id}/status, P9-BE-03).</summary>

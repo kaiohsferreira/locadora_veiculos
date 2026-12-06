@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace AutoVia.Communication.ViewObjects.Locacoes
 {
     /// <summary>
@@ -35,5 +37,13 @@ namespace AutoVia.Communication.ViewObjects.Locacoes
 
         /// <summary>Devolucao prevista efetiva formatada em pt-BR.</summary>
         public string DevolucaoPrevistaEfetivaStr { get; set; } = string.Empty;
+
+        /// <summary>Locadora do veiculo: so na consulta da plataforma (fora dela, o campo nao sai no JSON).</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? IdLocadora { get; set; }
+
+        /// <summary>Nome fantasia da locadora do veiculo: so na consulta da plataforma.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? NomeLocadora { get; set; }
     }
 }

@@ -814,7 +814,9 @@ namespace AutoVia.Tests.Api
                 EmpresaComum = comum;
                 EmpresaOperadora = Repositorio.Empresas.Single(x => x.Operadora);
                 AdminOperadora = CriarFuncionario("Admin Operadora", CpfAdminOperadora, EmpresaOperadora.IdEmpresa);
+                AdminOperadora.Tipo = TipoFuncionario.AUTOVIA;
                 OutroOperador = CriarFuncionario("Outro Operador", CpfOutroOperador, EmpresaOperadora.IdEmpresa);
+                OutroOperador.Tipo = TipoFuncionario.AUTOVIA;
                 AdminComum = CriarFuncionario("Admin Comum", CpfAdminComum, EmpresaComum.IdEmpresa);
             }
 
