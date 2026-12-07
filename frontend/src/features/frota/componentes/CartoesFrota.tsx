@@ -37,18 +37,26 @@ const ESTILO_CARTAO: Readonly<
 /** Ordem dos cartões no esqueleto de carregamento (a mesma da tela). */
 const CHAVES_CARREGANDO: readonly ChaveCartaoFrota[] = ['total', 'disponiveis', 'locados', 'oficina', 'reservados'];
 
+/** Grade dos cinco cartões, a mesma para os prontos e para os esqueletos. */
+const CLASSE_GRADE_CARTOES = 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6 xl:grid-cols-5';
+
+/** Classe do `<li>` pela posição: de 1024 a 1279 px os três primeiros ocupam 2 de 6 colunas e os dois últimos, 3. */
+function classeItemDaGrade(posicao: number): string {
+  return posicao < 3 ? 'min-w-0 lg:col-span-2 xl:col-span-1' : 'min-w-0 lg:col-span-3 xl:col-span-1';
+}
+
 export interface CartoesFrotaProps {
   /** Cinco cartões prontos. Ausente enquanto o resumo carrega (aparecem os esqueletos). */
   cartoes: readonly CartaoFrota[] | undefined;
 }
 
-/** Cinco cartões da frota: 1 coluna no celular, 2 em telas médias e 5 a partir de 1024 px. */
+/** Cinco cartões da frota: 1 coluna no celular, 2 em telas médias, 3 em cima e 2 embaixo de 1024 a 1279 px, e 5 lado a lado a partir de 1280 px. */
 export function CartoesFrota({ cartoes }: CartoesFrotaProps) {
   if (cartoes === undefined) {
     return (
-      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5" aria-label={MENSAGEM_FROTA_CARREGANDO_RESUMO}>
-        {CHAVES_CARREGANDO.map((chave) => (
-          <li key={chave} aria-hidden="true">
+      <ul className={CLASSE_GRADE_CARTOES} aria-label={MENSAGEM_FROTA_CARREGANDO_RESUMO}>
+        {CHAVES_CARREGANDO.map((chave, indice) => (
+          <li key={chave} className={classeItemDaGrade(indice)} aria-hidden="true">
             <section className="relative flex h-full min-w-0 flex-col justify-between overflow-hidden rounded-cartao bg-branco p-4 shadow-sm">
               <Esqueleto className="h-4 w-24" />
               <div className="mt-3 flex flex-col gap-2">
@@ -63,9 +71,9 @@ export function CartoesFrota({ cartoes }: CartoesFrotaProps) {
   }
 
   return (
-    <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-      {cartoes.map((cartao) => (
-        <li key={cartao.chave} className="min-w-0">
+    <ul className={CLASSE_GRADE_CARTOES}>
+      {cartoes.map((cartao, indice) => (
+        <li key={cartao.chave} className={classeItemDaGrade(indice)}>
           <CartaoFrotaVisao cartao={cartao} />
         </li>
       ))}
@@ -115,8 +123,9 @@ function CartaoFrotaVisao({ cartao }: CartaoFrotaVisaoProps) {
           </p>
         )}
 
+        {/* De 1280 a 1365 px o cartão é estreito e o desenho não tem este espaço: o gap de 8 px só volta a partir de 1366 px. */}
         {!mostraNovos && cartao.chave !== 'total' && (
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2 xl:gap-0 min-[1366px]:gap-2">
             <span className={`text-micro ${estilo.apoio}`}>{cartao.apoio ?? VALOR_AUSENTE}</span>
             {cartao.chip !== null && (
               <span

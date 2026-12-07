@@ -280,13 +280,13 @@ function TelaVeiculo({ idVeiculo, veiculo, veioDoSistema, somenteLeitura }: Tela
         </output>
       )}
 
-      <div className="grid grid-cols-1 gap-8 pb-8 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-8 pb-8 xl:grid-cols-12">
         <form
           id={formId}
           ref={refFormulario}
           noValidate
           onSubmit={(evento) => void handleSubmit(aoEnviar, aoInvalido)(evento)}
-          className="flex min-w-0 flex-col gap-6 lg:col-span-8"
+          className="flex min-w-0 flex-col gap-6 xl:col-span-8"
         >
           <fieldset disabled={bloqueado || somenteLeitura} className="contents">
             <CamposIdentificacaoVeiculo valores={valores} erros={errosValidacao} aoMudar={aoMudar} somenteLeitura={somenteLeitura} />
@@ -303,7 +303,7 @@ function TelaVeiculo({ idVeiculo, veiculo, veioDoSistema, somenteLeitura }: Tela
           </fieldset>
         </form>
 
-        <div className="flex min-w-0 flex-col gap-6 lg:col-span-4">
+        <div className="flex min-w-0 flex-col gap-6 xl:col-span-4">
           <BlocoFotosVeiculo
             idVeiculo={idBloco}
             descricaoVeiculo={descricaoVeiculo || undefined}
