@@ -38,10 +38,10 @@ describe('AvisoProvider: opção "acima da barra" desligada', () => {
 });
 
 describe('AvisoProvider: opção "acima da barra" ligada', () => {
-  it('classeSecaoAvisos(true) sobe a área acima da barra de ações (bottom-40 no celular, bottom-24 a partir de sm)', () => {
+  it('classeSecaoAvisos(true) sobe a área acima da barra de ações (bottom-48 no celular, bottom-24 a partir de sm)', () => {
     const classe = classeSecaoAvisos(true);
 
-    expect(classe).toContain('bottom-40');
+    expect(classe).toContain('bottom-48');
     expect(classe).toContain('sm:bottom-24');
     expect(classe).not.toContain('bottom-4 ');
     expect(classe).not.toContain('sm:bottom-6');
@@ -55,7 +55,7 @@ describe('AvisoProvider: opção "acima da barra" ligada', () => {
     expect(classe).toContain('sm:right-6');
     expect(classe).toContain('sm:w-96');
     expect(classe).toBe(
-      'pointer-events-none fixed inset-x-4 bottom-40 z-[60] flex flex-col gap-2 sm:inset-x-auto sm:bottom-24 sm:right-6 sm:w-96',
+      'pointer-events-none fixed inset-x-4 bottom-48 z-[60] flex flex-col gap-2 sm:inset-x-auto sm:bottom-24 sm:right-6 sm:w-96',
     );
   });
 });

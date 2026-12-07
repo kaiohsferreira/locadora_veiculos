@@ -84,7 +84,7 @@ function ConteudoPainel({
 
       <AvisoListaCortada cortada={resposta.listasCortadas === true} />
 
-      <div className="grid gap-6 xl:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
         <section className="flex flex-col gap-3 xl:col-span-7">
           <div className="flex flex-wrap items-center gap-3">
             <span className="h-2.5 w-2.5 rounded-full bg-orange" aria-hidden="true" />

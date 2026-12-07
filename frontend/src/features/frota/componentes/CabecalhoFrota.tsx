@@ -27,7 +27,8 @@ export function CabecalhoFrota({ podeCadastrar }: CabecalhoFrotaProps) {
         <h1 className="text-titulo-acesso font-bold tracking-tight text-texto-desenho">{MENSAGEM_FROTA_TITULO_PAGINA}</h1>
         <p className="mt-0.5 text-corpo-denso text-texto-apoio">{MENSAGEM_FROTA_DESCRICAO}</p>
       </div>
-      <div className="flex shrink-0 items-center gap-2 self-start md:self-auto">
+      {/* Quando o botão não cabe ao lado da alternância (celular estreito), ele desce para a linha de baixo, na largura dele (flex-wrap). */}
+      <div className="flex shrink-0 flex-wrap items-center gap-2 self-start md:self-auto">
         <AlternanciaVisaoFrota />
         {podeCadastrar && (
           <BotaoLink to={CAMINHOS.frotaNovoVeiculo} icone="add" variante="frota">

@@ -64,7 +64,7 @@ export function ColunaDevolucoesHoje({ devolucoes, cargo, somenteConsulta = fals
                 <li key={chaveDoItem(item)} className="flex flex-col gap-2 rounded-lg bg-steel-fundo p-3">
                   <div className="flex items-start justify-between gap-2">
                     <div id={somenteConsulta ? idIdentificacao : undefined} className="flex min-w-0 flex-col">
-                      <span className="truncate text-corpo-denso font-semibold text-texto-desenho">{item.nomeCliente}</span>
+                      <span className="break-words sm:truncate text-corpo-denso font-semibold text-texto-desenho">{item.nomeCliente}</span>
                       {codigo !== '' && <span className="text-legenda tabular-nums text-texto-apoio">{codigo}</span>}
                     </div>
                     {ehStatusConhecido(item.status) ? (
@@ -78,7 +78,10 @@ export function ColunaDevolucoesHoje({ devolucoes, cargo, somenteConsulta = fals
                       <span className="break-words text-corpo-denso font-bold text-texto-desenho">{item.marca}</span>
                       <span className="break-words text-apoio text-texto-apoio">{item.modelo}</span>
                     </div>
-                    <PlacaMercosul placa={item.placa} />
+                    {/* A placa não encolhe nesta linha: o overflow-hidden dela cortava o fim do texto quando a linha apertava. O envoltório é caixa flex para a placa (inline-flex) não cair numa linha de texto, o que deixava o cartão mais alto. */}
+                    <div className="flex shrink-0">
+                      <PlacaMercosul placa={item.placa} />
+                    </div>
                   </div>
                   {somenteConsulta && <LinhaLocadoraConsulta crua={item} opcoes={opcoesLocadora} />}
                   {somenteConsulta

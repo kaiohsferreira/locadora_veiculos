@@ -27,9 +27,9 @@ export interface BarraAcoesVeiculoProps {
 }
 
 /**
- * Barra fixa inferior da tela 05, com botões alinhados à direita (o texto de auditoria saiu). No cadastro há
- * "Salvar como Rascunho"; na edição, o principal vira "Salvar Alterações" e o rascunho some. No modo leitura (lote 4)
- * fica só "Voltar".
+ * Barra fixa inferior da tela 05, com botões alinhados à direita a partir de 640 px (o texto de auditoria saiu). Abaixo
+ * de 640 px os botões ficam um embaixo do outro, cada um na largura toda. No cadastro há "Salvar como Rascunho"; na
+ * edição, o principal vira "Salvar Alterações" e o rascunho some. No modo leitura (lote 4) fica só "Voltar".
  */
 export function BarraAcoesVeiculo({
   modo,
@@ -52,7 +52,7 @@ export function BarraAcoesVeiculo({
         aria-label={MENSAGEM_VEICULO_ACOES_ARIA}
         className="sticky bottom-0 z-10 -mx-4 md:-mx-6 lg:-mx-8 flex items-center justify-end bg-superficie/95 px-4 md:px-6 lg:px-8 py-4 shadow-barra-inferior backdrop-blur-md"
       >
-        <Botao variante="cinzaAzulado" icone="arrow_back" onClick={aoCancelar}>
+        <Botao variante="cinzaAzulado" icone="arrow_back" onClick={aoCancelar} className="w-full sm:w-auto">
           {MENSAGEM_VEICULO_BOTAO_VOLTAR_LEITURA}
         </Botao>
       </aside>
@@ -64,7 +64,7 @@ export function BarraAcoesVeiculo({
       aria-label={MENSAGEM_VEICULO_ACOES_ARIA}
       className="sticky bottom-0 z-10 -mx-4 md:-mx-6 lg:-mx-8 flex flex-col items-center justify-end gap-4 bg-superficie/95 px-4 md:px-6 lg:px-8 py-4 shadow-barra-inferior backdrop-blur-md sm:flex-row"
     >
-      <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
+      <div className="flex w-full flex-col items-stretch justify-end gap-2 sm:w-auto sm:flex-row sm:items-center">
         <Botao variante="cinzaAzulado" icone="arrow_back" onClick={aoCancelar} disabled={enviando}>
           {MENSAGEM_VEICULO_BOTAO_CANCELAR}
         </Botao>

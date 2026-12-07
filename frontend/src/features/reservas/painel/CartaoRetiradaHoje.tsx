@@ -91,7 +91,7 @@ export function CartaoRetiradaHoje({ item, cargo, somenteConsulta = false, opcoe
             <Icone nome="directions_car" tamanho={24} />
           </span>
           <div id={somenteConsulta ? idIdentificacao : undefined} className="flex min-w-0 flex-col">
-            <span className="truncate text-titulo-md font-bold text-texto-desenho">{item.nomeCliente}</span>
+            <span className="break-words sm:truncate text-titulo-md font-bold text-texto-desenho">{item.nomeCliente}</span>
             {(codigo !== '' || linha.cpf !== null) && (
               // Abaixo de sm, código e CPF em linhas separadas, sem o ponto. A partir de sm, na mesma linha, com o ponto.
               <span className="flex flex-col gap-x-2 text-apoio text-texto-apoio sm:flex-row sm:flex-wrap sm:items-center">
