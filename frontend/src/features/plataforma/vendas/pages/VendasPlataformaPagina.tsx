@@ -84,7 +84,7 @@ export default function VendasPlataformaPagina() {
         limiteLocadoras={opcoesLocadora.data?.limite ?? 0}
         extras={
           <>
-            <div className="w-56">
+            <div className="w-full sm:w-56">
               <Select
                 rotulo={MENSAGEM_COMPRAS_FILTRO_ESTAGIO}
                 opcoes={ESTAGIOS_VENDA.map((valor: EstagioDocumentacaoVenda) => ({
@@ -98,7 +98,7 @@ export default function VendasPlataformaPagina() {
                 }
               />
             </div>
-            <div className="w-56">
+            <div className="w-full sm:w-56">
               <Select
                 rotulo={MENSAGEM_COMPRAS_FILTRO_FORMA}
                 opcoes={FORMAS_VENDA.map((valor: FormaPagamentoVenda) => ({

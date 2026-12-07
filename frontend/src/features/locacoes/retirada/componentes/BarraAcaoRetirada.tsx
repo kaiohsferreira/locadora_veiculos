@@ -16,7 +16,7 @@ export interface BarraAcaoRetiradaProps {
  */
 export function BarraAcaoRetirada({ pronto, ligado, carregando }: BarraAcaoRetiradaProps) {
   return (
-    <div className="sticky bottom-0 z-30 -mx-8 mt-8 flex flex-col items-center justify-between gap-4 bg-superficie/95 px-8 py-4 shadow-lg backdrop-blur-md sm:flex-row">
+    <div className="sticky bottom-0 z-30 -mx-4 md:-mx-6 lg:-mx-8 mt-8 flex flex-col items-center justify-between gap-4 bg-superficie/95 px-4 md:px-6 lg:px-8 py-4 shadow-lg backdrop-blur-md sm:flex-row">
       <div className="flex items-center gap-2">
         {pronto && (
           <>

@@ -50,7 +50,7 @@ export function BarraAcoesVeiculo({
     return (
       <aside
         aria-label={MENSAGEM_VEICULO_ACOES_ARIA}
-        className="sticky bottom-0 z-10 -mx-8 flex items-center justify-end bg-superficie/95 px-8 py-4 shadow-barra-inferior backdrop-blur-md"
+        className="sticky bottom-0 z-10 -mx-4 md:-mx-6 lg:-mx-8 flex items-center justify-end bg-superficie/95 px-4 md:px-6 lg:px-8 py-4 shadow-barra-inferior backdrop-blur-md"
       >
         <Botao variante="cinzaAzulado" icone="arrow_back" onClick={aoCancelar}>
           {MENSAGEM_VEICULO_BOTAO_VOLTAR_LEITURA}
@@ -62,7 +62,7 @@ export function BarraAcoesVeiculo({
   return (
     <aside
       aria-label={MENSAGEM_VEICULO_ACOES_ARIA}
-      className="sticky bottom-0 z-10 -mx-8 flex flex-col items-center justify-end gap-4 bg-superficie/95 px-8 py-4 shadow-barra-inferior backdrop-blur-md sm:flex-row"
+      className="sticky bottom-0 z-10 -mx-4 md:-mx-6 lg:-mx-8 flex flex-col items-center justify-end gap-4 bg-superficie/95 px-4 md:px-6 lg:px-8 py-4 shadow-barra-inferior backdrop-blur-md sm:flex-row"
     >
       <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
         <Botao variante="cinzaAzulado" icone="arrow_back" onClick={aoCancelar} disabled={enviando}>

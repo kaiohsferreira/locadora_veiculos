@@ -25,9 +25,9 @@ export function CampoBuscaPessoa({ rotuloBusca, dicaRecusa, valor, aoMudar, aoEn
       aria-label={rotuloBusca}
       noValidate
       onSubmit={aoEnviar}
-      className="flex flex-wrap items-end gap-4 rounded-cartao bg-branco p-4 shadow-cartao"
+      className="flex flex-wrap items-start gap-4 rounded-cartao bg-branco p-4 shadow-cartao"
     >
-      <div className="flex flex-wrap items-end gap-4">
+      <div className="flex w-full flex-wrap items-start gap-4 sm:w-auto">
         <div className="w-full min-w-0 sm:w-[28rem]">
           <Campo
             rotulo={rotuloBusca}
@@ -48,7 +48,7 @@ export function CampoBuscaPessoa({ rotuloBusca, dicaRecusa, valor, aoMudar, aoEn
           </Botao>
         </div>
       </div>
-      {filtros && <div className="flex flex-wrap items-end gap-4">{filtros}</div>}
+      {filtros && <div className="flex flex-wrap items-start gap-4">{filtros}</div>}
     </form>
   );
 }

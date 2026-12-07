@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Botao, Campo } from '@/components/ui';
-import { CLASSE_ALINHAR_BOTAO_AO_CAMPO } from '@/components/ui/estilosCampo';
+import { CLASSE_ALINHAR_BOTAO_AO_CAMPO_SM } from '@/components/ui/estilosCampo';
 import {
   MENSAGEM_COMPRAS_PERIODO_APLICAR,
   MENSAGEM_COMPRAS_PERIODO_ATE,
@@ -64,8 +64,8 @@ export function FiltroPeriodoPlataforma({ aplicado, aoAplicar }: FiltroPeriodoPl
 
   return (
     <div className="flex flex-col gap-2">
-      <form noValidate onSubmit={handleSubmit(aoEnviar)} className="flex flex-wrap items-start gap-3">
-        <div className="w-40">
+      <form noValidate onSubmit={handleSubmit(aoEnviar)} className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
+        <div className="w-full sm:w-40">
           <Campo
             type="date"
             rotulo={MENSAGEM_COMPRAS_PERIODO_DE}
@@ -75,7 +75,7 @@ export function FiltroPeriodoPlataforma({ aplicado, aoAplicar }: FiltroPeriodoPl
             {...register('de')}
           />
         </div>
-        <div className="w-40">
+        <div className="w-full sm:w-40">
           <Campo
             type="date"
             rotulo={MENSAGEM_COMPRAS_PERIODO_ATE}
@@ -85,7 +85,7 @@ export function FiltroPeriodoPlataforma({ aplicado, aoAplicar }: FiltroPeriodoPl
             {...register('ate')}
           />
         </div>
-        <Botao type="submit" variante="contorno" className={CLASSE_ALINHAR_BOTAO_AO_CAMPO}>
+        <Botao type="submit" variante="contorno" className={`w-full sm:w-auto ${CLASSE_ALINHAR_BOTAO_AO_CAMPO_SM}`}>
           {MENSAGEM_COMPRAS_PERIODO_APLICAR}
         </Botao>
       </form>

@@ -7,7 +7,7 @@ import {
   MENSAGEM_COMPRAS_LIMPAR_FILTROS,
 } from '@/lib/mensagens';
 import { Botao, Select } from '@/components/ui';
-import { CLASSE_ALINHAR_BOTAO_AO_CAMPO } from '@/components/ui/estilosCampo';
+import { CLASSE_ALINHAR_BOTAO_AO_CAMPO_SM } from '@/components/ui/estilosCampo';
 import { AbrirPorCodigo } from '@/features/plataforma/compartilhado/AbrirPorCodigo';
 import { FiltroPeriodoPlataforma, type PeriodoAplicado } from '@/features/plataforma/compartilhado/FiltroPeriodoPlataforma';
 import { opcoesDoFiltroLocadora } from '@/features/plataforma/compartilhado/opcoesLocadoraCompras';
@@ -73,8 +73,8 @@ export function FiltrosCompras({
 }: FiltrosComprasProps) {
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start gap-4">
-        <div className="flex w-64 flex-col gap-1">
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start">
+        <div className="flex w-full flex-col gap-1 sm:w-64">
           <Select
             rotulo={MENSAGEM_COMPRAS_FILTRO_LOCADORA}
             opcoes={opcoesDoFiltroLocadora(opcoesLocadora, idLocadora, carregandoLocadoras)}
@@ -95,7 +95,7 @@ export function FiltrosCompras({
         </div>
         {extras}
         {comFiltro && (
-          <Botao variante="contorno" onClick={aoLimparFiltros} className={CLASSE_ALINHAR_BOTAO_AO_CAMPO}>
+          <Botao variante="contorno" onClick={aoLimparFiltros} className={`w-full sm:w-auto ${CLASSE_ALINHAR_BOTAO_AO_CAMPO_SM}`}>
             {MENSAGEM_COMPRAS_LIMPAR_FILTROS}
           </Botao>
         )}

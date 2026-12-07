@@ -81,7 +81,7 @@ export default function ReservasPlataformaPagina() {
         truncadoLocadoras={opcoesLocadora.data?.truncado ?? false}
         limiteLocadoras={opcoesLocadora.data?.limite ?? 0}
         extras={
-          <div className="w-56">
+          <div className="w-full sm:w-56">
             <Select
               rotulo={MENSAGEM_COMPRAS_FILTRO_SITUACAO}
               opcoes={opcoesSituacao}
