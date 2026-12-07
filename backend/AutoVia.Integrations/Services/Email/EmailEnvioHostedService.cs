@@ -1,9 +1,12 @@
+using AutoVia.Communication.CustomExceptions;
 using AutoVia.Core.ServicesInterface;
 using AutoVia.Helpers;
 using AutoVia.Integrations.Communication.Email;
+using AutoVia.Integrations.Helpers.Email;
 using AutoVia.Integrations.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using System.Text.RegularExpressions;
 
 namespace AutoVia.Integrations.Services.Email
 {
@@ -62,13 +65,40 @@ namespace AutoVia.Integrations.Services.Email
             {
                 throw;
             }
+            catch (BusinessException ex)
+            {
+                RegistrarDescarte(mensagem, ex.Message);
+            }
+            catch (IntegrationException ex)
+            {
+                RegistrarDescarte(mensagem, ex.Message);
+            }
             catch (Exception ex)
             {
-                _logService.Write(
-                    string.Format(ConstantsMessage.LogEmailTipoFalha, ex.GetType().Name),
-                    ConstantsMessage.ErroEmailEnviar,
-                    GetType().ToString());
+                RegistrarDescarte(mensagem, string.Format(ConstantsMessage.LogEmailTipoFalha, ex.GetType().Name));
             }
+        }
+
+        /// <summary>Registra a mensagem descartada: etiqueta, identificador e motivo (nunca destinatario, assunto ou corpo).</summary>
+        private void RegistrarDescarte(EmailMensagem mensagem, string motivo)
+        {
+            _logService.Write(
+                string.Format(ConstantsMessage.LogEmailMensagemDescartada, mensagem.Etiqueta ?? ConstantsEmail.MarcadorAusente, IdentificadorParaLog(mensagem.IdentificadorEnvio), motivo),
+                ConstantsMessage.ErroEmailEnviar,
+                GetType().ToString());
+        }
+
+        /// <summary>Identificador so vai para o log quando casa com o padrao: nulo, vazio ou fora do padrao vira o marcador.</summary>
+        private static string IdentificadorParaLog(string? identificador)
+        {
+            if (string.IsNullOrWhiteSpace(identificador)
+                || identificador.Length > ConstantsEmail.IdentificadorEnvioTamanhoMaximo
+                || !Regex.IsMatch(identificador, ConstantsEmail.PadraoIdentificadorEnvio))
+            {
+                return ConstantsEmail.MarcadorAusente;
+            }
+
+            return identificador;
         }
     }
 }

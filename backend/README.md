@@ -191,6 +191,88 @@ Quando o cliente paga o PIX, o Mercado Pago avisa a API, e a API dá a baixa da 
   - `Pagamentos:LimiteWebhookPorMinuto`: limite de avisos por minuto e por IP. É opcional: sem a chave, valor zero ou negativo, vale o padrão de 120. Pode ficar no `appsettings` ou na variável de ambiente `Pagamentos__LimiteWebhookPorMinuto`.
 - **No painel do Mercado Pago:** cadastre a URL pública da API seguida de `/api/pagamentos/webhook/mercadopago` (exemplo fictício: `https://api.exemplo.com/api/pagamentos/webhook/mercadopago`), marque o tipo de aviso de pagamento (`payment`) e copie para o `webhook_secret`, no banco, o segredo de assinatura que o painel mostra para a aplicação. O segredo copiado tem de ser o da mesma aplicação que recebe o aviso.
 
+### E-mail com Resend
+
+A integração `EMAIL` tem dois provedores: `FAKE` (grava a mensagem em arquivo, só em desenvolvimento) e `RESEND` (envia de verdade pela API do Resend). Quem escolhe é a chave `provedor`, no banco. Enquanto ela valer `FAKE`, nada muda. Não há migration, `appsettings`, variável de ambiente nem pacote novo: tudo é `UPDATE` nas linhas que o seed já criou.
+
+- **Onde cada valor fica** (integração `EMAIL`):
+
+  | Valor | Onde | O que colocar |
+  |---|---|---|
+  | `base_url` | coluna `integration.base_url` | `https://api.resend.com` (qualquer outro valor é recusado antes da rede) |
+  | `timeout_ms` | coluna `integration.timeout_ms` | cerca de `10000` (o seed deixa `30000`; com `30000` uma mensagem que falha pode segurar a fila por cerca de 90 segundos) |
+  | `ambiente` | coluna `integration.ambiente` | `SANDBOX` ou `PRODUCAO`. `HOMOLOGACAO`: com o `RESEND`, só envia para `resend.dev` (como `SANDBOX`); com o `FAKE`, o envio é recusado (o `FAKE` só funciona em `SANDBOX`) |
+  | `api_key` | `integration_setting`, `protegido = true` | chave "só envio" do Resend, presa ao domínio |
+  | `remetente_email` | `integration_setting` | endereço do domínio verificado, por exemplo `nao-responda@seu-dominio.exemplo` |
+  | `remetente_nome` | `integration_setting` | nome simples, por exemplo `AutoVia` (sem `< > " , ; @ \`) |
+  | `provedor` | `integration_setting` | `FAKE` ou `RESEND` |
+
+- **No Resend (antes do banco):** crie a conta, adicione o domínio (o Resend recomenda um **subdomínio** de envio, para separar a reputação do e-mail do sistema do seu domínio principal), crie no DNS os registros que o painel mostrar e espere "verificado". Deixe **desligado** o rastreamento de abertura e de clique: ele pode reescrever o link de redefinição de senha. Crie uma chave do tipo "só envio", presa ao domínio. Ela aparece uma vez só.
+- **Ordem dos `UPDATE`s** (com o ambiente ainda em `SANDBOX` e o provedor ainda em `FAKE`). Confira "1 linha afetada" em cada um: 0 linhas = a chave não existe; mais de 1 = chave repetida (vale a de maior `id_setting`).
+
+  ```sql
+  -- Conferência (só leitura; não mostra valor protegido)
+  SELECT codigo, ambiente, base_url, timeout_ms, ativo FROM integration WHERE codigo = 'EMAIL';
+  SELECT s.id_setting, s.chave, s.protegido, s.disabled_at,
+         CASE WHEN s.protegido THEN '(protegida)' ELSE s.valor END AS valor
+  FROM integration_setting s
+  JOIN integration i ON i.id_integration = s.id_integration
+  WHERE i.codigo = 'EMAIL'
+  ORDER BY s.chave, s.id_setting;
+
+  -- 1. endereço base
+  UPDATE integration SET base_url = 'https://api.resend.com' WHERE codigo = 'EMAIL';
+
+  -- 2. remetente (do domínio verificado no Resend)
+  UPDATE integration_setting SET valor = 'nao-responda@seu-dominio.exemplo'
+  WHERE chave = 'remetente_email' AND disabled_at IS NULL
+    AND id_integration = (SELECT id_integration FROM integration WHERE codigo = 'EMAIL');
+
+  -- 3. tempo limite
+  UPDATE integration SET timeout_ms = 10000 WHERE codigo = 'EMAIL';
+
+  -- 4. chave (mantenha protegido = true)
+  UPDATE integration_setting SET valor = '<chave mostrada uma vez pelo painel do Resend>', protegido = true
+  WHERE chave = 'api_key' AND disabled_at IS NULL
+    AND id_integration = (SELECT id_integration FROM integration WHERE codigo = 'EMAIL');
+
+  -- 5. por último: liga o Resend
+  UPDATE integration_setting SET valor = 'RESEND'
+  WHERE chave = 'provedor' AND disabled_at IS NULL
+    AND id_integration = (SELECT id_integration FROM integration WHERE codigo = 'EMAIL');
+  ```
+
+  No `psql`, a chave não precisa ficar no histórico: rode `\prompt 'Chave: ' chave` antes do passo 4 e, no `UPDATE` do passo 4, use `:'chave'` no lugar do valor. Depois do passo 4, rode `\unset chave`. O `\prompt` mostra na tela o que é digitado ou colado: limpe ou feche o terminal depois. Em outra ferramenta, apague o comando do histórico depois de rodar.
+
+  A configuração fica em cache por 5 minutos: depois de cada `UPDATE`, espere esse prazo ou reinicie a API. Nunca cole a chave em commit, issue, chat ou log.
+
+- **Estado depois de cada passo:**
+
+  | Depois de | `provedor` | `ambiente` | O que acontece com o e-mail |
+  |---|---|---|---|
+  | Seed (início) | `FAKE` | `SANDBOX` | Grava em arquivo, só em desenvolvimento. Nada é enviado |
+  | Passos 1 a 4 | `FAKE` | `SANDBOX` | Igual a antes: os valores novos ainda não são usados |
+  | Passo 5 | `RESEND` | `SANDBOX` | Envia **só** para endereços de teste do Resend (domínio `resend.dev`, como `delivered@resend.dev`). Qualquer outro destinatário é recusado e registrado no log |
+  | `ambiente = 'PRODUCAO'` | `RESEND` | `PRODUCAO` | Envia para qualquer endereço. Vale para **toda** API que use este banco, inclusive a rodando na sua máquina |
+  | Erro comum: `PRODUCAO` com `FAKE` | `FAKE` | `PRODUCAO` | Todo envio falha: o `FAKE` só funciona em `SANDBOX` |
+
+- **Primeiro teste de verdade:** em `SANDBOX`, use um endereço de teste do Resend (por exemplo, uma conta de cliente criada com um e-mail `delivered+teste@resend.dev` e um pedido de recuperação de senha). Só depois passe para `PRODUCAO` e teste com um e-mail seu.
+- **Voltar ao `FAKE`:** os dois juntos, na mesma transação (o `FAKE` não funciona fora de `SANDBOX`):
+
+  ```sql
+  BEGIN;
+  UPDATE integration SET ambiente = 'SANDBOX' WHERE codigo = 'EMAIL';
+  UPDATE integration_setting SET valor = 'FAKE'
+  WHERE chave = 'provedor' AND disabled_at IS NULL
+    AND id_integration = (SELECT id_integration FROM integration WHERE codigo = 'EMAIL');
+  COMMIT;
+  ```
+
+  Em emergência, revogar a chave no painel do Resend vale na hora.
+- **O que o código confere antes de chamar a rede** (cada recusa vira uma mensagem no log, sem repetir o valor): endereço base igual ao oficial; chave presente, marcada como protegida e com prefixo `re_`; remetente com um único endereço válido; destinatário de `resend.dev` quando o ambiente não é `PRODUCAO`.
+- **Limites:** o e-mail que falha se perde (não há nova tentativa pela fila, e a fila some quando a API reinicia). Quem não recebeu a recuperação de senha pede de novo. O Resend guarda o corpo dos e-mails enviados, inclusive o link de redefinição. Recibo da devolução, aviso de cobrança, anexos e avisos de entrega do Resend não fazem parte desta entrega.
+- **"Protegida" não é criptografia.** `protegido = true` só esconde o valor dos logs e das respostas da API. A chave fica em **texto** na coluna `valor`, visível a quem lê o banco ou uma cópia dele. Por isso: chave só de envio, presa ao domínio, e revogada no painel se vazar.
+
 ## Suíte de prova em PostgreSQL (`AutoVia.Tests.Postgres`)
 
 Para que serve: prova no PostgreSQL de verdade o que os testes sem banco só conferem pelo texto ou por repositórios de mentira (esquema, vendas, manutenção, atraso, PIX, webhook, cargos e isolamento por locadora).

@@ -16,7 +16,8 @@ namespace AutoVia.Integrations.Services.Email
     /// EMAIL, le 'provedor', 'remetente_email' e 'remetente_nome', escolhe o IEmailProvider pelo Nome e
     /// repassa a entrega. Falha do provedor vira IntegrationException (502) com a excecao original.
     ///
-    /// Log: provedor, etiqueta e identificador nos envios; tipo da excecao nas falhas inesperadas.
+    /// Log: provedor, etiqueta e identificador nos envios. Desde a decisao D8, a falha de negocio ou de integracao
+    /// registra tambem a mensagem da excecao (constante, sem valor); a falha inesperada registra so o tipo.
     /// Nunca destinatario, assunto ou corpo.
     /// </summary>
     public class EmailGateway : IEmailGateway
@@ -37,27 +38,40 @@ namespace AutoVia.Integrations.Services.Email
         {
             ArgumentNullException.ThrowIfNull(mensagem);
 
+            // Antes do try: o log de falha precisa destes valores mesmo quando a falha vem cedo.
+            string nomeProvedor = ConstantsEmail.MarcadorAusente;
+            string etiqueta = mensagem.Etiqueta ?? ConstantsEmail.MarcadorAusente;
+            string identificador = ConstantsEmail.MarcadorAusente;
+
             try
             {
                 ValidarMensagem(mensagem);
+                identificador = mensagem.IdentificadorEnvio;
 
                 ConfiguracaoIntegracao configuracao = await _integrationResolver.ResolveAsync(ConstantsIntegration.Email, cancellationToken);
                 IEmailProvider provider = SelecionarProvedor(configuracao);
+                nomeProvedor = provider.Nome;
                 string remetenteEmail = configuracao.GetRequired(ConstantsEmail.ChaveRemetenteEmail);
                 string remetenteNome = configuracao.GetRequired(ConstantsEmail.ChaveRemetenteNome);
-                string identificador = Guid.NewGuid().ToString("N");
 
                 await provider.EnviarAsync(configuracao, mensagem, remetenteEmail, remetenteNome, cancellationToken);
 
-                string etiqueta = mensagem.Etiqueta ?? ConstantsEmail.MarcadorAusente;
-                _logService.WriteInfo(string.Format(ConstantsMessage.LogEmailEnviado, provider.Nome, etiqueta, identificador), GetType().ToString());
+                _logService.WriteInfo(string.Format(ConstantsMessage.LogEmailEnviado, nomeProvedor, etiqueta, identificador), GetType().ToString());
             }
-            catch (BusinessException)
+            catch (BusinessException ex)
             {
+                _logService.Write(
+                    string.Format(ConstantsMessage.LogEmailFalhaProvedor, nomeProvedor, etiqueta, identificador, ex.Message),
+                    ConstantsMessage.ErroEmailEnviar,
+                    GetType().ToString());
                 throw;
             }
-            catch (IntegrationException)
+            catch (IntegrationException ex)
             {
+                _logService.Write(
+                    string.Format(ConstantsMessage.LogEmailFalhaProvedor, nomeProvedor, etiqueta, identificador, ex.Message),
+                    ConstantsMessage.ErroEmailEnviar,
+                    GetType().ToString());
                 throw;
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -68,7 +82,7 @@ namespace AutoVia.Integrations.Services.Email
             catch (Exception ex)
             {
                 _logService.Write(
-                    string.Format(ConstantsMessage.LogEmailTipoFalha, ex.GetType().Name),
+                    string.Format(ConstantsMessage.LogEmailFalhaInesperada, nomeProvedor, etiqueta, identificador, ex.GetType().Name),
                     ConstantsMessage.ErroEmailEnviar,
                     GetType().ToString());
                 throw new IntegrationException(ConstantsIntegration.Email, ConstantsMessage.ErroEmailEnviar, ex);
@@ -96,6 +110,13 @@ namespace AutoVia.Integrations.Services.Email
             if (string.IsNullOrWhiteSpace(mensagem.Assunto)
                 || mensagem.Assunto.Length > ConstantsEmail.AssuntoTamanhoMaximo
                 || ContemQuebraDeLinha(mensagem.Assunto))
+            {
+                throw new BusinessException(ConstantsMessage.ErroEmailMensagemInvalida);
+            }
+
+            if (string.IsNullOrWhiteSpace(mensagem.IdentificadorEnvio)
+                || mensagem.IdentificadorEnvio.Length > ConstantsEmail.IdentificadorEnvioTamanhoMaximo
+                || !Regex.IsMatch(mensagem.IdentificadorEnvio, ConstantsEmail.PadraoIdentificadorEnvio))
             {
                 throw new BusinessException(ConstantsMessage.ErroEmailMensagemInvalida);
             }

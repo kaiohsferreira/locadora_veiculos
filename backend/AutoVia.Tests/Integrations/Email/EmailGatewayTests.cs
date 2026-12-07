@@ -268,5 +268,163 @@ namespace AutoVia.Tests.Integrations.Email
                 && entrada.Contains(tipoDeFalha, StringComparison.Ordinal));
             AssertLogSemDadoPessoal(log);
         }
+
+        // ------------------------------------------------------------------
+        // Provedor RESEND, identificador de envio e registro de falha (R1, R5, R13, R14)
+        // ------------------------------------------------------------------
+
+        [Fact]
+        public async Task EnviarAsync_ProvedorResend_EscolheORESENDESemChamarOFake()
+        {
+            ProvedorRoteirizado fake = new ProvedorRoteirizado(ConstantsEmail.ProvedorFake);
+            ProvedorRoteirizado resend = new ProvedorRoteirizado(ConstantsEmail.ProvedorResend);
+            EmailGateway gateway = CriarGateway(CriarRepositorio(CriarIntegracao(ConstantsEmail.ProvedorResend, AmbienteIntegracao.SANDBOX)), new FakeLogService(), fake, resend);
+
+            await gateway.EnviarAsync(CriarMensagem());
+
+            Assert.Equal(1, resend.Chamadas);
+            Assert.Equal(0, fake.Chamadas);
+        }
+
+        [Fact]
+        public async Task EnviarAsync_Sucesso_LogaOIdentificadorDoEnvio()
+        {
+            FakeLogService log = new FakeLogService();
+            EmailGateway gateway = CriarGateway(CriarRepositorio(CriarIntegracao(NomeProvedorTeste, AmbienteIntegracao.SANDBOX)), log, new ProvedorRoteirizado(NomeProvedorTeste));
+            EmailMensagem mensagem = CriarMensagem();
+
+            await gateway.EnviarAsync(mensagem);
+
+            Assert.Contains(log.Entries, entrada => entrada.Contains(mensagem.IdentificadorEnvio, StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public async Task EnviarAsync_FalhaDeIntegracaoDoProvedor_RegistraUmaVezComProvedorEtiquetaIdentificadorEMotivo()
+        {
+            ProvedorRoteirizado provedor = new ProvedorRoteirizado(ConstantsEmail.ProvedorResend);
+            IntegrationException original = new IntegrationException(ConstantsIntegration.Email, ConstantsMessage.ErroEmailResendIndisponivel);
+            provedor.Excecao = original;
+            FakeLogService log = new FakeLogService();
+            EmailGateway gateway = CriarGateway(CriarRepositorio(CriarIntegracao(ConstantsEmail.ProvedorResend, AmbienteIntegracao.SANDBOX)), log, provedor);
+            EmailMensagem mensagem = CriarMensagem();
+
+            IntegrationException excecao = await Assert.ThrowsAsync<IntegrationException>(() => gateway.EnviarAsync(mensagem));
+
+            Assert.Same(original, excecao);
+            List<string> registros = log.Entries.Where(entrada => entrada.Contains(mensagem.IdentificadorEnvio, StringComparison.Ordinal)).ToList();
+            string registro = Assert.Single(registros);
+            Assert.Contains(ConstantsEmail.ProvedorResend, registro, StringComparison.Ordinal);
+            Assert.Contains(Etiqueta, registro, StringComparison.Ordinal);
+            Assert.Contains(ConstantsMessage.ErroEmailResendIndisponivel, registro, StringComparison.Ordinal);
+            AssertLogSemDadoPessoal(log);
+        }
+
+        [Fact]
+        public async Task EnviarAsync_RecusaDeNegocioDoProvedor_RegistraERelancaAMesmaMensagem()
+        {
+            ProvedorRoteirizado provedor = new ProvedorRoteirizado(ConstantsEmail.ProvedorResend);
+            BusinessException original = new BusinessException(ConstantsMessage.ErroEmailResendRecusado);
+            provedor.Excecao = original;
+            FakeLogService log = new FakeLogService();
+            EmailGateway gateway = CriarGateway(CriarRepositorio(CriarIntegracao(ConstantsEmail.ProvedorResend, AmbienteIntegracao.SANDBOX)), log, provedor);
+            EmailMensagem mensagem = CriarMensagem();
+
+            BusinessException excecao = await Assert.ThrowsAsync<BusinessException>(() => gateway.EnviarAsync(mensagem));
+
+            Assert.Same(original, excecao);
+            Assert.Contains(log.Entries, entrada => entrada.Contains(ConstantsMessage.ErroEmailResendRecusado, StringComparison.Ordinal)
+                && entrada.Contains(mensagem.IdentificadorEnvio, StringComparison.Ordinal));
+            AssertLogSemDadoPessoal(log);
+        }
+
+        [Theory]
+        [InlineData("")]
+        [InlineData("   ")]
+        [InlineData("ID-COM\r\nQUEBRA")]
+        public async Task EnviarAsync_IdentificadorInvalido_LancaBusinessExceptionSemChamarOProvedor(string identificador)
+        {
+            ProvedorRoteirizado provedor = new ProvedorRoteirizado(NomeProvedorTeste);
+            EmailGateway gateway = CriarGateway(CriarRepositorio(CriarIntegracao(NomeProvedorTeste, AmbienteIntegracao.SANDBOX)), new FakeLogService(), provedor);
+            EmailMensagem mensagem = CriarMensagem();
+            mensagem.IdentificadorEnvio = identificador;
+
+            BusinessException excecao = await Assert.ThrowsAsync<BusinessException>(() => gateway.EnviarAsync(mensagem));
+
+            Assert.Equal(ConstantsMessage.ErroEmailMensagemInvalida, excecao.Message);
+            Assert.Equal(0, provedor.Chamadas);
+        }
+
+        [Fact]
+        public async Task EnviarAsync_IdentificadorComMaisDeDuzentosECinquentaESeisCaracteres_LancaBusinessException()
+        {
+            ProvedorRoteirizado provedor = new ProvedorRoteirizado(NomeProvedorTeste);
+            EmailGateway gateway = CriarGateway(CriarRepositorio(CriarIntegracao(NomeProvedorTeste, AmbienteIntegracao.SANDBOX)), new FakeLogService(), provedor);
+            EmailMensagem mensagem = CriarMensagem();
+            mensagem.IdentificadorEnvio = new string('a', ConstantsEmail.IdentificadorEnvioTamanhoMaximo + 1);
+
+            BusinessException excecao = await Assert.ThrowsAsync<BusinessException>(() => gateway.EnviarAsync(mensagem));
+
+            Assert.Equal(ConstantsMessage.ErroEmailMensagemInvalida, excecao.Message);
+            Assert.Equal(0, provedor.Chamadas);
+        }
+
+        [Fact]
+        public void IdentificadorEnvio_TemFormatoFixoEEhUnicoPorMensagem()
+        {
+            EmailMensagem primeira = new EmailMensagem();
+            EmailMensagem segunda = new EmailMensagem();
+
+            Assert.Matches("^[0-9a-f]{32}$", primeira.IdentificadorEnvio);
+            Assert.NotEqual(primeira.IdentificadorEnvio, segunda.IdentificadorEnvio);
+        }
+
+        /// <summary>T2 (acrescimo): os erros gravados (Erros, com a cadeia completa) tambem nao trazem dado pessoal.</summary>
+        private static void AssertErrosSemDadoPessoal(FakeLogService log)
+        {
+            Assert.DoesNotContain(log.Erros, erro => erro.Contains(Destinatario));
+            Assert.DoesNotContain(log.Erros, erro => erro.Contains(DestinatarioNome));
+            Assert.DoesNotContain(log.Erros, erro => erro.Contains(Assunto));
+            Assert.DoesNotContain(log.Erros, erro => erro.Contains("ABC-TOKEN-987"));
+        }
+
+        /// <summary>P3: identificador fora do padrao (espaco, tabulacao, caractere fora do ASCII ou barra) e recusado antes do provedor; o log traz o marcador no lugar dele.</summary>
+        [Theory]
+        [InlineData("ID COM ESPACO")]
+        [InlineData("ID\tTAB")]
+        [InlineData("ID-ação")]
+        [InlineData("ID/BARRA")]
+        public async Task EnviarAsync_IdentificadorForaDoPadrao_RecusaERegistraOMarcadorNoLugarDele(string identificador)
+        {
+            ProvedorRoteirizado provedor = new ProvedorRoteirizado(NomeProvedorTeste);
+            FakeLogService log = new FakeLogService();
+            EmailGateway gateway = CriarGateway(CriarRepositorio(CriarIntegracao(NomeProvedorTeste, AmbienteIntegracao.SANDBOX)), log, provedor);
+            EmailMensagem mensagem = CriarMensagem();
+            mensagem.IdentificadorEnvio = identificador;
+
+            BusinessException excecao = await Assert.ThrowsAsync<BusinessException>(() => gateway.EnviarAsync(mensagem));
+
+            Assert.Equal(ConstantsMessage.ErroEmailMensagemInvalida, excecao.Message);
+            Assert.Equal(0, provedor.Chamadas);
+            Assert.Contains(log.Erros, erro => erro.Contains("identificador " + ConstantsEmail.MarcadorAusente + ",", StringComparison.Ordinal));
+            Assert.DoesNotContain(log.Entries, entrada => entrada.Contains(identificador, StringComparison.Ordinal));
+            AssertLogSemDadoPessoal(log);
+            AssertErrosSemDadoPessoal(log);
+        }
+
+        /// <summary>T2 (acrescimo): falha de integracao do provedor, registrada pelo gateway; os erros gravados nao trazem dado pessoal.</summary>
+        [Fact]
+        public async Task EnviarAsync_FalhaDeIntegracaoDoProvedor_ErrosGravadosSemDadoPessoal()
+        {
+            ProvedorRoteirizado provedor = new ProvedorRoteirizado(ConstantsEmail.ProvedorResend);
+            provedor.Excecao = new IntegrationException(ConstantsIntegration.Email, ConstantsMessage.ErroEmailResendIndisponivel);
+            FakeLogService log = new FakeLogService();
+            EmailGateway gateway = CriarGateway(CriarRepositorio(CriarIntegracao(ConstantsEmail.ProvedorResend, AmbienteIntegracao.SANDBOX)), log, provedor);
+
+            await Assert.ThrowsAsync<IntegrationException>(() => gateway.EnviarAsync(CriarMensagem()));
+
+            Assert.Single(log.Erros);
+            AssertLogSemDadoPessoal(log);
+            AssertErrosSemDadoPessoal(log);
+        }
     }
 }

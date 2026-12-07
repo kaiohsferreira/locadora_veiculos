@@ -1,3 +1,5 @@
+using AutoVia.Integrations.Helpers.Email;
+
 namespace AutoVia.Integrations.Communication.Email
 {
     /// <summary>
@@ -24,5 +26,8 @@ namespace AutoVia.Integrations.Communication.Email
 
         /// <summary>Etiqueta de origem, so para log (ex.: recuperacao-senha).</summary>
         public string? Etiqueta { get; set; }
+
+        /// <summary>Identificador unico do envio. Nasce com a mensagem; e a Idempotency-Key do Resend e o identificador do log.</summary>
+        public string IdentificadorEnvio { get; set; } = Guid.NewGuid().ToString(ConstantsEmail.FormatoIdentificadorEnvio);
     }
 }
