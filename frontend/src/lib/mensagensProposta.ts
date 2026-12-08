@@ -85,3 +85,17 @@ export function textoPrazoParcelas(numeroParcelas: number): string {
   const anos = numeroParcelas / 12;
   return anos === 1 ? '1 ano' : `${anos} anos`;
 }
+
+/** Galeria de fotos do cartão do carro: mesmos textos da ficha de aluguel. */
+export const PROPOSTA_GALERIA_ROTULO = 'Fotos do veículo';
+export const PROPOSTA_GALERIA_FALHA = 'Não foi possível carregar esta foto.';
+
+/** Texto alternativo de uma foto da galeria, com o número e o título do veículo. */
+export function propostaGaleriaFoto(numero: number, titulo: string): string {
+  return `Foto ${numero} de ${titulo}`;
+}
+
+/** Rótulo do botão que troca a foto grande pela miniatura de número `numero`. */
+export function propostaGaleriaSelecionar(numero: number): string {
+  return `Exibir foto ${numero}`;
+}

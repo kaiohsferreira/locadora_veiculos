@@ -1,6 +1,6 @@
 /**
  * Tipos da venda de seminovos: detalhe público do veículo, simulação do parcelamento e proposta de compra
- * (contrato proposta-compra v1, P6-BE-02). Os nomes e formatos seguem exatamente o contrato.
+ * (contrato proposta-compra v2, P6-BE-02). Os nomes e formatos seguem exatamente o contrato.
  */
 import type { Pagina } from './api';
 import type { FotoCapaVeiculo } from './fotosVeiculo';
@@ -28,6 +28,17 @@ export interface VeiculoAVenda {
   fotoCapa: FotoCapaVeiculo | null;
   /** Texto do servidor quando o armazenamento falhou (com fotoCapa nula). Nulo nas respostas sem erro. */
   erroFotoCapa: string | null;
+}
+
+/**
+ * Detalhe do seminovo (GET /api/veiculos/a-venda/{id}): o mesmo veículo, com a galeria. A lista do catálogo e a gestão
+ * continuam em VeiculoAVenda. Os campos são opcionais de propósito: resposta sem eles é tolerada.
+ */
+export interface VeiculoAVendaDetalhe extends VeiculoAVenda {
+  /** Galeria do veículo, até 15 fotos, capa primeiro. Lista vazia quando não há foto cadastrada. */
+  fotos?: FotoCapaVeiculo[];
+  /** Texto do servidor quando alguma foto ou miniatura não pôde ser assinada. Nulo nas respostas sem erro. */
+  erroFotos?: string | null;
 }
 
 /** Parâmetros da simulação (query de GET /api/veiculos/{id}/simulacao). */

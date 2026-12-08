@@ -45,7 +45,7 @@ namespace AutoVia.Tests.Persistence
         private const string FromDaTabelaDeFotos = "FROM veiculo_foto";
         private const string ParticaoDaPrimeiraFoto = "ROW_NUMBER() OVER(PARTITION BY";
         private const string OrdemDaPrimeiraFotoNaJanela = @"ROW_NUMBER\(\) OVER\(PARTITION BY \w+\.id_veiculo ORDER BY \w+\.ordem, \w+\.id_veiculo_foto\)";
-        private const string LimiteDaPrimeiraFoto = "row <= 1";
+        private const string LimiteDaPrimeiraFotoRegex = @"row <= 1(?!\d)";
         private const string JuncaoEsquerdaDasFotos = "LEFT JOIN";
         private const string NomeStatusDisponivel = "DISPONIVEL";
         private const string NomeStatusReservado = "RESERVADO";
@@ -272,7 +272,7 @@ namespace AutoVia.Tests.Persistence
                 string galeria = TrechoDaSubconsultaDeFotos(sql);
                 AssertFotoAtivaNaSubconsulta(galeria);
                 Assert.Matches(OrdemDaPrimeiraFotoNaJanela, galeria);
-                Assert.Contains($"row <= {ConstantsValues.MaximoFotosPorVeiculo}", galeria);
+                Assert.Matches($@"row <= {ConstantsValues.MaximoFotosPorVeiculo}(?!\d)", galeria);
             }
         }
 
@@ -537,7 +537,7 @@ namespace AutoVia.Tests.Persistence
             AssertFotoAtivaNaSubconsulta(subconsulta);
             Assert.Contains(ParticaoDaPrimeiraFoto, subconsulta);
             Assert.Matches(OrdemDaPrimeiraFotoNaJanela, subconsulta);
-            Assert.Contains(LimiteDaPrimeiraFoto, subconsulta);
+            Assert.Matches(LimiteDaPrimeiraFotoRegex, subconsulta);
         }
 
         [Fact]
@@ -570,6 +570,44 @@ namespace AutoVia.Tests.Persistence
 
             Assert.True(sqlDisponiveis.IndexOf(Limit, StringComparison.Ordinal) < sqlDisponiveis.IndexOf(JuncaoEsquerdaDasFotos, StringComparison.Ordinal), $"A paginacao precisa vir antes do join das fotos. SQL: {sqlDisponiveis}");
             Assert.True(sqlCatalogo.IndexOf(Limit, StringComparison.Ordinal) < sqlCatalogo.IndexOf(JuncaoEsquerdaDasFotos, StringComparison.Ordinal), $"A paginacao precisa vir antes do join das fotos. SQL: {sqlCatalogo}");
+        }
+
+        [Fact]
+        public void ConsultaAVendaComGaleria_TrazAsFotosAtivasOrdenadasELimitadasAQuinze_SemParametroDeEmpresa()
+        {
+            foreach (AutoViaDbContext db in CriarTresContextos())
+            {
+                using AutoViaDbContext contextoDoTeste = db;
+                VeiculoRepository repositorio = new VeiculoRepository(contextoDoTeste, new FakeLogService());
+
+                string sql = repositorio.ConsultaAVendaComGaleria(42).ToQueryString();
+
+                Assert.DoesNotContain(ParametroEmpresa, sql);
+                Assert.Contains(TabelaDeFotos, sql);
+                AssertVeiculoAtivoNoWhere(sql);
+                AssertLocadoraAtivaNoWhere(sql);
+                string galeria = TrechoDaSubconsultaDeFotos(sql);
+                AssertFotoAtivaNaSubconsulta(galeria);
+                Assert.Matches(OrdemDaPrimeiraFotoNaJanela, galeria);
+                Assert.Matches($@"row <= {ConstantsValues.MaximoFotosPorVeiculo}(?!\d)", galeria);
+            }
+        }
+
+        [Fact]
+        public void ConsultaAVendaPorId_AFotoDeCapaContinuaComLimiteDeUmaPorVeiculo()
+        {
+            foreach (AutoViaDbContext db in CriarTresContextos())
+            {
+                using AutoViaDbContext contextoDoTeste = db;
+                VeiculoRepository repositorio = new VeiculoRepository(contextoDoTeste, new FakeLogService());
+
+                string sql = repositorio.ConsultaAVendaPorId(42).ToQueryString();
+
+                Assert.DoesNotContain(ParametroEmpresa, sql);
+                AssertVeiculoAtivoNoWhere(sql);
+                AssertLocadoraAtivaNoWhere(sql);
+                AssertFotoDeCapaEAtivaOrdenadaELimitadaAUmaPorVeiculo(sql);
+            }
         }
 
         [Fact]

@@ -1,6 +1,6 @@
 /**
  * Chamadas da venda de seminovos: catálogo (P6-BE-01, GET /api/veiculos/a-venda), detalhe público do veículo e simulação
- * do parcelamento (públicas, contrato proposta-compra v1) e envio da proposta (cliente autenticado). As telas usam estas funções pelos hooks do
+ * do parcelamento (públicas, contrato proposta-compra v2) e envio da proposta (cliente autenticado). As telas usam estas funções pelos hooks do
  * TanStack Query, nunca direto.
  */
 import { api } from './client';
@@ -11,7 +11,7 @@ import type {
   PropostaCompraRequisicao,
   RespostaCatalogo,
   SimulacaoParcelamento,
-  VeiculoAVenda,
+  VeiculoAVendaDetalhe,
 } from '@/types/vendas';
 
 const CAMINHO_VEICULOS = '/api/veiculos';
@@ -27,9 +27,9 @@ export function caminhoSimulacao(idVeiculo: number): string {
   return `${CAMINHO_VEICULOS}/${idVeiculo}/simulacao`;
 }
 
-/** Detalhe público do seminovo (200). Veículo fora do catálogo responde 404 (ErroApi). */
-export async function buscarVeiculoAVenda(idVeiculo: number): Promise<VeiculoAVenda> {
-  const resposta = await api.get<VeiculoAVenda>(caminhoVeiculoAVenda(idVeiculo));
+/** Detalhe público do seminovo (200), com a galeria (fotos e erroFotos). Veículo fora do catálogo responde 404 (ErroApi). */
+export async function buscarVeiculoAVenda(idVeiculo: number): Promise<VeiculoAVendaDetalhe> {
+  const resposta = await api.get<VeiculoAVendaDetalhe>(caminhoVeiculoAVenda(idVeiculo));
   return resposta.data;
 }
 

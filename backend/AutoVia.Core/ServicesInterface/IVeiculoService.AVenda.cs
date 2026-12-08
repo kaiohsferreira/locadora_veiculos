@@ -7,9 +7,9 @@ namespace AutoVia.Core.ServicesInterface
     public partial interface IVeiculoService
     {
         /// <summary>
-        /// Retorna um veiculo do catalogo de seminovos pelo id, no mesmo VO publico do catalogo (sem placa, chassi nem renavam),
-        /// com a capa preenchida. 404 quando o veiculo nao esta a venda.
+        /// Retorna um veiculo do catalogo de seminovos pelo id, no VO publico do detalhe (sem placa, chassi nem renavam),
+        /// com a capa e a galeria de fotos preenchidas. 404 quando o veiculo nao esta a venda.
         /// </summary>
-        Task<ReturnVeiculoCatalogoVO> GetAVendaByIdAsync(int idVeiculo);
+        Task<ReturnVeiculoAVendaVO> GetAVendaByIdAsync(int idVeiculo);
     }
 }

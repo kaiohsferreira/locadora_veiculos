@@ -22,14 +22,74 @@ namespace AutoVia.Infrastructure.Repositories
         {
             try
             {
-                Veiculo? veiculo = await ConsultaCatalogo(null, null, null, null, null, null)
+                Veiculo? veiculo = await ConsultaAVendaPorId(idVeiculo).FirstOrDefaultAsync();
+
+                return veiculo;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroPropostaBuscarVeiculo, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Detalhe publico do seminovo com a galeria: mesmo recorte do catalogo, com a categoria, a locadora e as fotos ativas
+        /// (ate ConstantsValues.MaximoFotosPorVeiculo, por ordem e id). Nulo quando o veiculo nao esta a venda.
+        /// </summary>
+        public async Task<Veiculo?> FindAVendaComGaleriaByIdAsync(int idVeiculo)
+        {
+            try
+            {
+                Veiculo? veiculo = await ConsultaAVendaComGaleria(idVeiculo).FirstOrDefaultAsync();
+
+                return veiculo;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroPropostaBuscarVeiculo, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Consulta da capa do seminovo pelo id (uma foto por veiculo): base de FindAVendaByIdAsync, usada pela simulacao e pela proposta.
+        /// Publica para o teste de SQL; nao faz parte da interface.
+        /// </summary>
+        public IQueryable<Veiculo> ConsultaAVendaPorId(int idVeiculo)
+        {
+            try
+            {
+                IQueryable<Veiculo> consulta = ConsultaCatalogo(null, null, null, null, null, null)
                     .Where(x => x.IdVeiculo == idVeiculo)
                     .Include(x => x.Categoria)
                     .Include(x => x.Empresa)
-                    .Include(x => x.Fotos.Where(foto => foto.DisabledAt == null).OrderBy(foto => foto.Ordem).ThenBy(foto => foto.IdVeiculoFoto).Take(ConstantsValues.QuantidadeFotoCapaPorVeiculo))
-                    .FirstOrDefaultAsync();
+                    .Include(x => x.Fotos.Where(foto => foto.DisabledAt == null).OrderBy(foto => foto.Ordem).ThenBy(foto => foto.IdVeiculoFoto).Take(ConstantsValues.QuantidadeFotoCapaPorVeiculo));
 
-                return veiculo;
+                return consulta;
+            }
+            catch (Exception ex)
+            {
+                _logService.Write(ex, ConstantsMessage.ErroPropostaBuscarVeiculo, GetType().ToString());
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Consulta do detalhe do seminovo com a galeria: as fotos ativas por ordem e id, ate ConstantsValues.MaximoFotosPorVeiculo
+        /// por veiculo. Publica para o teste de SQL; nao faz parte da interface.
+        /// </summary>
+        public IQueryable<Veiculo> ConsultaAVendaComGaleria(int idVeiculo)
+        {
+            try
+            {
+                IQueryable<Veiculo> consulta = ConsultaCatalogo(null, null, null, null, null, null)
+                    .Where(x => x.IdVeiculo == idVeiculo)
+                    .Include(x => x.Categoria)
+                    .Include(x => x.Empresa)
+                    .Include(x => x.Fotos.Where(foto => foto.DisabledAt == null).OrderBy(foto => foto.Ordem).ThenBy(foto => foto.IdVeiculoFoto).Take(ConstantsValues.MaximoFotosPorVeiculo));
+
+                return consulta;
             }
             catch (Exception ex)
             {

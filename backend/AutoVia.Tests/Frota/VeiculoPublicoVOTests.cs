@@ -80,12 +80,34 @@ namespace AutoVia.Tests.Frota
         }
 
         [Fact]
+        public void ReturnVeiculoCatalogoVO_NaoExpoeFotosNemErroFotos()
+        {
+            List<string> nomes = NomesPublicos(typeof(ReturnVeiculoCatalogoVO));
+
+            Assert.DoesNotContain("Fotos", nomes);
+            Assert.DoesNotContain("ErroFotos", nomes);
+        }
+
+        [Fact]
+        public void ReturnVeiculoAVendaVO_TemOsCamposDoCatalogoMaisFotosEErroFotos()
+        {
+            List<string> nomesCatalogo = NomesPublicos(typeof(ReturnVeiculoCatalogoVO));
+            List<string> nomesDetalhe = NomesPublicos(typeof(ReturnVeiculoAVendaVO));
+            List<string> esperados = new List<string>(nomesCatalogo) { "Fotos", "ErroFotos" };
+
+            Assert.Equal(esperados.Count, nomesDetalhe.Count);
+            Assert.True(new HashSet<string>(esperados).SetEquals(nomesDetalhe), "O detalhe deveria ter so os campos do catalogo mais Fotos e ErroFotos.");
+            Assert.Empty(NomesQueContem(nomesDetalhe, NomesProibidosEmQualquerVOPublico));
+        }
+
+        [Fact]
         public void VOsPublicosEDeReserva_NaoExpoemFornecedorNemNotaFiscalDeCompra()
         {
             Type[] tipos = new Type[]
             {
                 typeof(ReturnVeiculoDisponivelVO),
                 typeof(ReturnVeiculoCatalogoVO),
+                typeof(ReturnVeiculoAVendaVO),
                 typeof(ReturnVeiculoLocacaoVO),
                 typeof(ReturnReservaVO),
                 typeof(ReturnReservaCriadaVO)

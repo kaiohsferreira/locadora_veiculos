@@ -22,6 +22,25 @@ describe('buscarVeiculoAVenda', () => {
     expect(getMock).toHaveBeenCalledWith('/api/veiculos/a-venda/4');
     expect(veiculo.marca).toBe('Jeep');
   });
+
+  it('entrega a galeria (fotos e erroFotos) quando a API manda', async () => {
+    getMock.mockResolvedValue({
+      data: {
+        idVeiculo: 4,
+        fotos: [
+          { url: 'https://arquivo.test/capa.jpg', urlMiniatura: 'https://arquivo.test/capa-min.jpg', expiraEm: '2026-12-07T12:00:00Z' },
+          { url: 'https://arquivo.test/2.jpg', urlMiniatura: null, expiraEm: '2026-12-07T12:00:00Z' },
+        ],
+        erroFotos: 'Uma foto do veículo está indisponível no momento.',
+      },
+    });
+
+    const veiculo = await buscarVeiculoAVenda(4);
+
+    expect(veiculo.fotos).toHaveLength(2);
+    expect(veiculo.fotos?.[1].urlMiniatura).toBeNull();
+    expect(veiculo.erroFotos).toBe('Uma foto do veículo está indisponível no momento.');
+  });
 });
 
 describe('simularParcelamento', () => {

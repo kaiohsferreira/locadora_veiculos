@@ -10,24 +10,25 @@ namespace AutoVia.Infrastructure.Services
 {
     /// <summary>
     /// Detalhe publico do seminovo a venda (P6-FE-02). Arquivo parcial do VeiculoService: mesmo recorte e mesmo VO do
-    /// catalogo de seminovos, com a capa preenchida pelo IFotoCapaVeiculoService (url nula e erroFotoCapa quando o
-    /// armazenamento falha).
+    /// catalogo de seminovos, com a capa (IFotoCapaVeiculoService.PreencherAsync) e a galeria (PreencherGaleriaAsync)
+    /// preenchidas; a falha do armazenamento vira erroFotoCapa e erroFotos, sem derrubar a resposta.
     /// </summary>
     public partial class VeiculoService
     {
-        public async Task<ReturnVeiculoCatalogoVO> GetAVendaByIdAsync(int idVeiculo)
+        public async Task<ReturnVeiculoAVendaVO> GetAVendaByIdAsync(int idVeiculo)
         {
             try
             {
-                Veiculo? veiculo = await _veiculoRepository.FindAVendaByIdAsync(idVeiculo);
+                Veiculo? veiculo = await _veiculoRepository.FindAVendaComGaleriaByIdAsync(idVeiculo);
 
                 if (veiculo == null)
                 {
                     throw new NotFoundException(ConstantsMessage.ErroPropostaVeiculoNaoDisponivel);
                 }
 
-                ReturnVeiculoCatalogoVO retorno = _mapper.Map<ReturnVeiculoCatalogoVO>(veiculo);
-                await _fotoCapaVeiculoService.PreencherAsync(new List<Veiculo?> { veiculo }, new List<ReturnVeiculoCatalogoVO> { retorno });
+                ReturnVeiculoAVendaVO retorno = _mapper.Map<ReturnVeiculoAVendaVO>(veiculo);
+                await _fotoCapaVeiculoService.PreencherAsync(new List<Veiculo?> { veiculo }, new List<ReturnVeiculoAVendaVO> { retorno });
+                await _fotoCapaVeiculoService.PreencherGaleriaAsync(veiculo, retorno);
 
                 return retorno;
             }

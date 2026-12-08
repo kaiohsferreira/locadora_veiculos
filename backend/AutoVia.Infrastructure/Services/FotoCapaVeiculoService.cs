@@ -81,7 +81,7 @@ namespace AutoVia.Infrastructure.Services
         }
 
         /// <summary>Assina apenas as fotos ativas do veículo consultado em um lote e conserva os arquivos disponíveis.</summary>
-        public async Task PreencherGaleriaAsync(Veiculo veiculo, ReturnVeiculoLocacaoVO ficha, CancellationToken cancellationToken = default)
+        public async Task PreencherGaleriaAsync(Veiculo veiculo, IComGaleriaFotos ficha, CancellationToken cancellationToken = default)
         {
             try
             {

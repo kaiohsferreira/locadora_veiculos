@@ -52,6 +52,11 @@ namespace AutoVia.Tests.Api
             Assert.False(item.TryGetProperty("placa", out JsonElement _));
             Assert.False(item.TryGetProperty("chassi", out JsonElement _));
             Assert.False(item.TryGetProperty("renavam", out JsonElement _));
+            foreach (JsonElement itemDaLista in corpo.GetProperty("itens").EnumerateArray())
+            {
+                Assert.False(itemDaLista.TryGetProperty("fotos", out JsonElement _));
+                Assert.False(itemDaLista.TryGetProperty("erroFotos", out JsonElement _));
+            }
         }
 
         [Fact]

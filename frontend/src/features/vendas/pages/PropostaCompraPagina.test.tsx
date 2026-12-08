@@ -7,7 +7,7 @@ import { useSimulacaoParcelamento } from '@/features/vendas/hooks/useSimulacaoPa
 import { useVeiculoAVenda } from '@/features/vendas/hooks/useVeiculoAVenda';
 import { AutenticacaoContexto, type AutenticacaoContextoValor } from '@/routes/autenticacao/AutenticacaoContexto';
 import { ErroApi } from '@/types/api';
-import type { SimulacaoParcelamento, VeiculoAVenda } from '@/types/vendas';
+import type { SimulacaoParcelamento, VeiculoAVenda, VeiculoAVendaDetalhe } from '@/types/vendas';
 import PropostaCompraPagina from './PropostaCompraPagina';
 
 // Nenhum teste chama a API: o cliente HTTP vira dublê e os hooks devolvem consultas prontas.
@@ -200,6 +200,34 @@ describe('PropostaCompraPagina (P6-FE-02)', () => {
     expect(html).toMatch(/checked="" value="48"/);
     expect(html).toContain('48x de R$ 145,83');
     expect(vi.mocked(useSimulacaoParcelamento)).toHaveBeenCalledWith(4, 3000, 48, 10000);
+  });
+
+  it('com a galeria do detalhe (3 fotos), mostra as miniaturas e a foto grande com a km por cima', () => {
+    const galeria: VeiculoAVendaDetalhe = {
+      ...VEICULO,
+      fotoCapa: { url: 'https://arquivo.test/1.jpg', urlMiniatura: null, expiraEm: '2026-12-07T12:00:00Z' },
+      fotos: [
+        { url: 'https://arquivo.test/1.jpg', urlMiniatura: 'https://arquivo.test/1-min.jpg', expiraEm: '2026-12-07T12:00:00Z' },
+        { url: 'https://arquivo.test/2.jpg', urlMiniatura: 'https://arquivo.test/2-min.jpg', expiraEm: '2026-12-07T12:00:00Z' },
+        { url: 'https://arquivo.test/3.jpg', urlMiniatura: null, expiraEm: '2026-12-07T12:00:00Z' },
+      ],
+    };
+    const html = renderizar({ veiculo: consulta<ConsultaVeiculo>({ data: galeria }) });
+
+    expect(html).toContain('aria-label="Fotos do veículo"');
+    expect(html).toContain('aria-label="Exibir foto 1"');
+    expect(html).toContain('aria-label="Exibir foto 1"');
+    expect(html).toContain('aria-label="Exibir foto 2"');
+    expect(html).toContain('aria-label="Exibir foto 3"');
+    expect(html).toContain('src="https://arquivo.test/2-min.jpg"');
+    expect(html).toMatch(/data-testid="km-sobre-foto"[^>]*>30\.000 km/);
+  });
+
+  it('sem fotos no detalhe (resposta antiga), continua mostrando o cartão com a km e sem miniaturas', () => {
+    const html = renderizar({ veiculo: consulta<ConsultaVeiculo>({ data: VEICULO }) });
+
+    expect(html).toMatch(/data-testid="km-sobre-foto"[^>]*>30\.000 km/);
+    expect(html).not.toContain('aria-label="Fotos do veículo"');
   });
 
   it('com erroFotoCapa, mostra o aviso do servidor junto da foto', () => {

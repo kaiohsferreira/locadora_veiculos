@@ -14,7 +14,7 @@ namespace AutoVia.Core.ServicesInterface
     public interface IFotoCapaVeiculoService
     {
         /// <summary>Assina em lote a galeria pública do veículo e preserva as fotos disponíveis.</summary>
-        Task PreencherGaleriaAsync(Veiculo veiculo, ReturnVeiculoLocacaoVO ficha, CancellationToken cancellationToken = default);
+        Task PreencherGaleriaAsync(Veiculo veiculo, IComGaleriaFotos ficha, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Preenche fotoCapa e erroFotoCapa de cada item pelo IdVeiculo, usando a capa (primeira foto ativa) de cada veiculo

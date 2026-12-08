@@ -3,8 +3,15 @@ using AutoVia.Core.Entities.PgSql;
 using AutoVia.Core.Options;
 using AutoVia.Helpers;
 using AutoVia.Infrastructure.Services;
+using AutoVia.Integrations.Interfaces;
 using AutoVia.Tests.Fakes;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -113,6 +120,9 @@ namespace AutoVia.Tests.Api
             Assert.False(corpo.TryGetProperty("placa", out JsonElement _));
             Assert.False(corpo.TryGetProperty("chassi", out JsonElement _));
             Assert.False(corpo.TryGetProperty("renavam", out JsonElement _));
+            Assert.Equal(JsonValueKind.Array, corpo.GetProperty("fotos").ValueKind);
+            Assert.Equal(0, corpo.GetProperty("fotos").GetArrayLength());
+            Assert.Equal(JsonValueKind.Null, corpo.GetProperty("erroFotos").ValueKind);
         }
 
         [Fact]
@@ -142,6 +152,88 @@ namespace AutoVia.Tests.Api
             HttpResponseMessage resposta = await _cliente.SendAsync(RequisicaoProposta(token));
 
             Assert.Equal(HttpStatusCode.Forbidden, resposta.StatusCode);
+        }
+
+        [Fact]
+        public async Task DetalheAVenda_ComDuasFotos_DevolveAGaleriaSoComOsCamposPublicos()
+        {
+            using PropostaWebFactory fabrica = new PropostaWebFactory();
+            using HttpClient cliente = fabrica.CreateClient();
+            Veiculo veiculo = new Veiculo
+            {
+                IdCategoria = fabrica.CategoriaSuv.IdCategoria,
+                Categoria = fabrica.CategoriaSuv,
+                Placa = "ABC1D23",
+                Chassi = "9BWZZZ377VT004251",
+                Renavam = "12345678901",
+                Marca = "Jeep",
+                Modelo = "Renegade",
+                AnoFabricacao = 2022,
+                AnoModelo = 2023,
+                KmAtual = 20000,
+                ValorDiaria = 150m,
+                ValorVenda = 89900m,
+                Status = StatusVeiculo.DISPONIVEL,
+                Fotos = new List<VeiculoFoto>
+                {
+                    new VeiculoFoto { IdVeiculoFoto = 1, Ordem = 1, ChaveObjeto = "veiculos/1/fotos/1.jpg", ChaveMiniatura = "veiculos/1/fotos/1-min.jpg", IdFuncionarioEnvio = 1 },
+                    new VeiculoFoto { IdVeiculoFoto = 2, Ordem = 2, ChaveObjeto = "veiculos/1/fotos/2.jpg", ChaveMiniatura = "veiculos/1/fotos/2-min.jpg", IdFuncionarioEnvio = 1 }
+                }
+            };
+            fabrica.Veiculos.Adicionar(veiculo);
+            foreach (VeiculoFoto foto in veiculo.Fotos)
+            {
+                foto.IdVeiculo = veiculo.IdVeiculo;
+            }
+
+            HttpResponseMessage resposta = await cliente.GetAsync($"/api/veiculos/a-venda/{veiculo.IdVeiculo}");
+
+            Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+            JsonElement corpo = await LerJsonAsync(resposta);
+            JsonElement fotos = corpo.GetProperty("fotos");
+            Assert.Equal(JsonValueKind.Array, fotos.ValueKind);
+            Assert.Equal(2, fotos.GetArrayLength());
+            for (int indice = 0; indice < 2; indice++)
+            {
+                JsonElement item = fotos[indice];
+                string[] camposDaFoto = item.EnumerateObject().Select(campo => campo.Name).Order(StringComparer.Ordinal).ToArray();
+                Assert.Equal(new string[] { "expiraEm", "url", "urlMiniatura" }, camposDaFoto);
+                int numero = indice + 1;
+                Assert.Equal(UrlDaChaveDeTeste($"veiculos/1/fotos/{numero}.jpg"), item.GetProperty("url").GetString());
+                Assert.Equal(UrlDaChaveDeTeste($"veiculos/1/fotos/{numero}-min.jpg"), item.GetProperty("urlMiniatura").GetString());
+                Assert.Equal(JsonValueKind.String, item.GetProperty("expiraEm").ValueKind);
+            }
+            Assert.Equal(fotos[0].GetProperty("url").GetString(), corpo.GetProperty("fotoCapa").GetProperty("url").GetString());
+            Assert.Equal(JsonValueKind.Null, corpo.GetProperty("erroFotos").ValueKind);
+        }
+
+        /// <summary>Servidor de teste com o armazenamento trocado por um fake que o teste enxerga (assinaturas do detalhe).</summary>
+        private sealed class PropostaWebFactory : VeiculoWebFactory
+        {
+            public PropostaWebFactory()
+            {
+                Armazenamento = new FakeArmazenamentoGateway();
+            }
+
+            /// <summary>Armazenamento em memoria usado pelo servidor deste teste.</summary>
+            public FakeArmazenamentoGateway Armazenamento { get; }
+
+            protected override void ConfigureWebHost(IWebHostBuilder builder)
+            {
+                base.ConfigureWebHost(builder);
+
+                builder.ConfigureTestServices(services =>
+                {
+                    services.RemoveAll<IArmazenamentoGateway>();
+                    services.AddSingleton<IArmazenamentoGateway>(Armazenamento);
+                });
+            }
+        }
+
+        /// <summary>URL que o FakeArmazenamentoGateway devolve para a chave (mesmo formato do fake).</summary>
+        private static string UrlDaChaveDeTeste(string chave)
+        {
+            return "https://storage.example/foto/" + Uri.EscapeDataString(chave);
         }
 
         private static string RotaSimulacao(int idVeiculo, string valorEntrada, int numeroParcelas)

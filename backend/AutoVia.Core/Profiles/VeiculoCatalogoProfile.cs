@@ -26,6 +26,11 @@ namespace AutoVia.Core.Profiles
                 .ForMember(dest => dest.LocadoraUf, opt => opt.MapFrom(src => src.Empresa != null ? src.Empresa.Uf : string.Empty))
                 .ForMember(dest => dest.FotoCapa, opt => opt.Ignore())
                 .ForMember(dest => dest.ErroFotoCapa, opt => opt.Ignore());
+
+            CreateMap<Veiculo, ReturnVeiculoAVendaVO>()
+                .IncludeBase<Veiculo, ReturnVeiculoCatalogoVO>()
+                .ForMember(dest => dest.Fotos, opt => opt.Ignore())
+                .ForMember(dest => dest.ErroFotos, opt => opt.Ignore());
         }
     }
 }

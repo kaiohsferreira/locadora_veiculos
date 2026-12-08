@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace AutoVia.Communication.ViewObjects.Frota
 {
     /// <summary>Ficha pública de um veículo elegível para locação.</summary>
-    public class ReturnVeiculoLocacaoVO
+    public class ReturnVeiculoLocacaoVO : IComGaleriaFotos
     {
         public int IdVeiculo { get; set; }
         public int IdCategoria { get; set; }

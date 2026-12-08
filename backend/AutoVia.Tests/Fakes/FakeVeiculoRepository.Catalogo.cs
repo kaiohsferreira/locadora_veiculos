@@ -1,5 +1,6 @@
 using AutoVia.Communication.Enums;
 using AutoVia.Core.Entities.PgSql;
+using AutoVia.Helpers;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,6 +18,12 @@ namespace AutoVia.Tests.Fakes
     {
         /// <summary>Falha simulada do catalogo: quando informada, FindAllAVendaAsync e CountAVendaAsync a relancam (teste de log).</summary>
         public Exception? ExcecaoAoListarCatalogo { get; set; }
+
+        /// <summary>Quantas vezes FindAVendaByIdAsync foi chamado (simulacao e proposta; o detalhe nao deve usa-lo).</summary>
+        public int ChamadasFindAVenda { get; private set; }
+
+        /// <summary>Quantas vezes FindAVendaComGaleriaByIdAsync foi chamado (o detalhe publico usa este metodo).</summary>
+        public int ChamadasFindAVendaComGaleria { get; private set; }
 
         /// <summary>Lista os veiculos a venda que atendem aos filtros, ordenados por valor de venda e id, na pagina pedida.</summary>
         public Task<List<Veiculo>> FindAllAVendaAsync(string? marca, decimal? precoMinimo, decimal? precoMaximo, int? anoMinimo, int? anoMaximo, int? kmMaximo, int deslocamento, int quantidade)
@@ -53,6 +60,8 @@ namespace AutoVia.Tests.Fakes
         /// <summary>Veiculo do catalogo pelo id, com o mesmo recorte de FiltrarCatalogo (simulacao e proposta de compra).</summary>
         public Task<Veiculo?> FindAVendaByIdAsync(int idVeiculo)
         {
+            ChamadasFindAVenda++;
+
             if (ExcecaoAoListarCatalogo != null)
             {
                 throw ExcecaoAoListarCatalogo;
@@ -62,6 +71,34 @@ namespace AutoVia.Tests.Fakes
                 .Where(x => x.IdVeiculo == idVeiculo)
                 .Select(x => Copiar(x))
                 .FirstOrDefault();
+
+            return Task.FromResult(veiculo);
+        }
+
+        /// <summary>Veiculo do catalogo pelo id com a galeria: fotos ativas por ordem e id, ate ConstantsValues.MaximoFotosPorVeiculo (como o Include do repositorio).</summary>
+        public Task<Veiculo?> FindAVendaComGaleriaByIdAsync(int idVeiculo)
+        {
+            ChamadasFindAVendaComGaleria++;
+
+            if (ExcecaoAoListarCatalogo != null)
+            {
+                throw ExcecaoAoListarCatalogo;
+            }
+
+            Veiculo? veiculo = FiltrarCatalogo(null, null, null, null, null, null)
+                .Where(x => x.IdVeiculo == idVeiculo)
+                .Select(x => Copiar(x))
+                .FirstOrDefault();
+
+            if (veiculo != null)
+            {
+                veiculo.Fotos = veiculo.Fotos
+                    .Where(foto => foto.DisabledAt == null)
+                    .OrderBy(foto => foto.Ordem)
+                    .ThenBy(foto => foto.IdVeiculoFoto)
+                    .Take(ConstantsValues.MaximoFotosPorVeiculo)
+                    .ToList();
+            }
 
             return Task.FromResult(veiculo);
         }

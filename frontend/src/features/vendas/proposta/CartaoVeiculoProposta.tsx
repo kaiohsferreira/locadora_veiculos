@@ -1,5 +1,4 @@
 import { Icone } from '@/components/ui';
-import { FotoCapaVeiculoVenda } from '@/features/vendas/componentes/FotoCapaVeiculoVenda';
 import { formatarQuilometragem } from '@/lib/formatters';
 import {
   PROPOSTA_FICHA_ANO_MODELO,
@@ -9,14 +8,19 @@ import {
   PROPOSTA_ROTULO_PRECO,
   PROPOSTA_TITULO_FICHA,
 } from '@/lib/mensagensProposta';
-import type { VeiculoAVenda } from '@/types/vendas';
+import type { VeiculoAVendaDetalhe } from '@/types/vendas';
+import { GaleriaVeiculoProposta } from './GaleriaVeiculoProposta';
+import { erroDoDetalhe, fotosDoDetalhe } from './fotosProposta';
 import { separarCentavos, textoAnos, textoCidadeUf } from './textosProposta';
 
 export interface CartaoVeiculoPropostaProps {
-  veiculo: VeiculoAVenda;
-  /** Chamado quando a imagem da capa falha ao carregar (a tela pode refazer a consulta uma vez). */
+  veiculo: VeiculoAVendaDetalhe;
+  /** Chamado quando uma foto da galeria falha ao carregar (a tela pode refazer a consulta uma vez). */
   aoFalharFoto?: () => void;
 }
+
+/** Usado quando o cartão não recebe `aoFalharFoto`: a falha da foto só cai no ícone, sem nova consulta. */
+const semAcaoAoFalhar = () => undefined;
 
 /** Item da ficha técnica: rótulo pequeno e valor. */
 function ItemFicha({ rotulo, valor }: { rotulo: string; valor: string }) {
@@ -29,8 +33,9 @@ function ItemFicha({ rotulo, valor }: { rotulo: string; valor: string }) {
 }
 
 /**
- * Coluna do carro (desenho 31): foto com a km por cima, nome, ano e cor, "Valor anunciado à vista" com o texto do
- * servidor, ficha técnica (ano/modelo, km e cor) e o cartão da locadora com nome e cidade/UF.
+ * Coluna do carro (desenho 31): galeria de fotos (foto grande com a km por cima e miniaturas quando há mais de uma),
+ * nome, ano e cor, "Valor anunciado à vista" com o texto do servidor, ficha técnica (ano/modelo, km e cor) e o cartão
+ * da locadora com nome e cidade/UF.
  *
  * Fora do desenho por não existirem no sistema: placa, selo "Laudo Dekra", "Único dono", "Veículo Certificado", câmbio,
  * FIPE e economia, motorização, transmissão, combustível, a lista "Incluso nesta Aquisição" e endereço/test-drive do pátio.
@@ -45,15 +50,20 @@ export function CartaoVeiculoProposta({ veiculo, aoFalharFoto }: CartaoVeiculoPr
 
   return (
     <section aria-label={nome} className="overflow-hidden rounded-cartao bg-branco shadow-cartao">
-      <div className="relative">
-        <FotoCapaVeiculoVenda veiculo={veiculo} className="aspect-[16/10] w-full" aoFalhar={aoFalharFoto} />
-        <span
-          className="absolute bottom-3 right-3 rounded bg-navy px-2 py-0.5 text-legenda font-semibold text-branco tabular-nums"
-          data-testid="km-sobre-foto"
-        >
-          {km}
-        </span>
-      </div>
+      <GaleriaVeiculoProposta
+        fotos={fotosDoDetalhe(veiculo)}
+        titulo={nome}
+        erro={erroDoDetalhe(veiculo)}
+        aoFalharFoto={aoFalharFoto ?? semAcaoAoFalhar}
+        sobreFoto={
+          <span
+            className="absolute bottom-3 right-3 rounded bg-navy px-2 py-0.5 text-legenda font-semibold text-branco tabular-nums"
+            data-testid="km-sobre-foto"
+          >
+            {km}
+          </span>
+        }
+      />
 
       <div className="flex flex-col gap-4 p-6">
         <div>
