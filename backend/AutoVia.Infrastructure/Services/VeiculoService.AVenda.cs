@@ -32,8 +32,9 @@ namespace AutoVia.Infrastructure.Services
 
                 return retorno;
             }
-            catch (NotFoundException)
+            catch (NotFoundException ex)
             {
+                _logService.Write(ex, ConstantsMessage.ErroPropostaBuscarVeiculo, GetType().ToString());
                 throw;
             }
             catch (Exception ex)

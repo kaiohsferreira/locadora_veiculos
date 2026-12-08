@@ -243,6 +243,21 @@ namespace AutoVia.Tests.Vendas
             Assert.Contains(cenario.LogServico.Entries, entrada => entrada.StartsWith(ConstantsMessage.ErroPropostaBuscarVeiculo, StringComparison.Ordinal));
         }
 
+        [Fact]
+        public async Task GT11_Veiculo404RegistraUmaVezAExcecaoERelanca()
+        {
+            Cenario cenario = new Cenario();
+            Veiculo veiculo = cenario.Semear(89900m, StatusVeiculo.MANUTENCAO, false);
+
+            NotFoundException erro = await Assert.ThrowsAsync<NotFoundException>(() => cenario.Servico.GetAVendaByIdAsync(veiculo.IdVeiculo));
+
+            Assert.Equal(ConstantsMessage.ErroPropostaVeiculoNaoDisponivel, erro.Message);
+            int registros = cenario.LogServico.Entries.Count(entrada => entrada.StartsWith(ConstantsMessage.ErroPropostaBuscarVeiculo, StringComparison.Ordinal));
+            Assert.Equal(1, registros);
+            Assert.Contains(cenario.LogServico.Erros, entrada => entrada.Contains(nameof(NotFoundException), StringComparison.Ordinal) && entrada.Contains(ConstantsMessage.ErroPropostaVeiculoNaoDisponivel, StringComparison.Ordinal));
+            Assert.Equal(0, cenario.Gateway.AssinaturaLoteCount);
+        }
+
         private static string ChaveDaFoto(int idVeiculoFoto)
         {
             return $"veiculos/1/fotos/{idVeiculoFoto}.jpg";
