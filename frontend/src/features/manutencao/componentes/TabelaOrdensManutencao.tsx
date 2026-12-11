@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Esqueleto, Icone, ImagemVeiculo } from '@/components/ui';
+import { Botao, Esqueleto, Etiqueta, ImagemVeiculo } from '@/components/ui';
 import { CelulaLocadoraConsulta } from '@/features/consulta-plataforma/componentes/CelulaLocadoraConsulta';
 import { montarLocadoraDaLinha } from '@/features/consulta-plataforma/montarLocadoraDaLinha';
 import { urlDaImagem } from '@/lib/fotosVeiculo';
@@ -23,7 +23,7 @@ import {
   mensagemManutencaoEncerrarTitulo,
   mensagemManutencaoOs,
 } from '@/lib/mensagens';
-import { ROTULO_TIPO_MANUTENCAO, type TipoManutencao } from '@/types/enums';
+import { ROTULO_TIPO_MANUTENCAO } from '@/types/enums';
 import type { OpcaoLocadoraConsulta } from '@/types/consultaPlataforma';
 import type { ManutencaoListaRetorno } from '@/types/manutencao';
 
@@ -36,8 +36,8 @@ interface ColunaOrdem {
 }
 
 /**
- * Colunas da tabela. A equipe da plataforma ganha "Locadora" logo depois de "Veículo"; sem ações (só consulta), a última
- * coluna some. Para as locadoras, a ordem é a de sempre.
+ * Colunas da tabela (protótipo BoManutencao.html). A equipe da plataforma ganha "Locadora" logo depois de "Veículo"; sem
+ * ações (só consulta), a última coluna some.
  */
 function montarColunas(mostrarLocadora: boolean, mostrarAcoes: boolean): readonly ColunaOrdem[] {
   const veiculo: ColunaOrdem = { chave: 'veiculo', titulo: MENSAGEM_MANUTENCAO_COLUNA_VEICULO };
@@ -66,7 +66,7 @@ export interface TabelaOrdensManutencaoProps {
   aoFalharFotoCapa: () => void;
   /** Abre o modal de encerrar a ordem (só para ordem aberta). */
   aoEncerrar: (ordem: ManutencaoListaRetorno) => void;
-  /** Equipe da plataforma (só consulta): some a coluna de ações e o Encerrar OS. Padrão falso. */
+  /** Equipe da plataforma (só consulta): some a coluna de ações e o Encerrar ordem. Padrão falso. */
   somenteConsulta?: boolean;
   /** Equipe da plataforma: a coluna "Locadora" depois de "Veículo". Padrão falso. */
   mostrarLocadora?: boolean;
@@ -75,8 +75,8 @@ export interface TabelaOrdensManutencaoProps {
 }
 
 /**
- * Tabela de ordens (desenho 14, seção 2). As colunas são as do desenho, sem previsão, sem hora e sem "Aguardando Peças".
- * A segunda linha da oficina é a descrição da ordem. Ações: só "Encerrar OS", e só em ordem aberta (P7 cortou o resto).
+ * Tabela de ordens da tela 14 (protótipo BoManutencao.html, "Histórico e ordens de manutenção"). Linhas de 40 px de botão
+ * na ação, tabela com rolagem própria no celular. A ação "Encerrar ordem" só aparece em ordem aberta.
  */
 export function TabelaOrdensManutencao({
   itens,
@@ -91,15 +91,18 @@ export function TabelaOrdensManutencao({
   const colunas = montarColunas(mostrarLocadora, !somenteConsulta);
   return (
     <div className="w-full overflow-x-auto">
-      <table className="w-full border-collapse text-apoio" aria-busy={carregando || undefined}>
-        <caption className="sr-only">{MENSAGEM_MANUTENCAO_HISTORICO_TITULO}</caption>
-        <thead className="bg-steel-fundo">
-          <tr>
+      <table
+        aria-label={MENSAGEM_MANUTENCAO_HISTORICO_TITULO}
+        className="w-full min-w-[1100px] border-collapse text-left text-corpo-denso"
+        aria-busy={carregando || undefined}
+      >
+        <thead>
+          <tr className="border-b border-preto">
             {colunas.map((coluna) => (
               <th
                 key={coluna.chave}
                 scope="col"
-                className={`whitespace-nowrap px-4 py-2 first:px-6 last:px-6 text-micro font-semibold uppercase tracking-wider text-texto-apoio ${
+                className={`whitespace-nowrap px-3 pb-3 pt-0 font-semibold text-texto-secundario ${
                   coluna.direita ? 'text-right' : 'text-left'
                 }`}
               >
@@ -108,12 +111,12 @@ export function TabelaOrdensManutencao({
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-steel-suave">
+        <tbody>
           {carregando &&
             Array.from({ length: LINHAS_ESQUELETO }, (_, indice) => (
-              <tr key={`esqueleto-${indice}`}>
+              <tr key={`esqueleto-${indice}`} className="border-b border-linha-clara">
                 {colunas.map((coluna) => (
-                  <td key={coluna.chave} className="px-4 py-4 first:px-6 last:px-6">
+                  <td key={coluna.chave} className="px-3 py-4">
                     <Esqueleto className="h-4 w-full" />
                   </td>
                 ))}
@@ -144,33 +147,6 @@ export function TabelaOrdensManutencao({
   );
 }
 
-function TipoOrdem({ tipo }: { tipo: TipoManutencao }) {
-  const preventiva = tipo === 'PREVENTIVA';
-  return (
-    <span
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-sm px-1.5 py-0.5 text-micro font-semibold ${
-        preventiva ? 'bg-steel-alto text-navy-profundo' : 'bg-frota-oficina-fundo text-pagamento-texto-pendente'
-      }`}
-    >
-      <Icone nome={preventiva ? 'verified' : 'build'} tamanho={14} className={preventiva ? 'text-navy-profundo' : 'text-frota-oficina'} />
-      {ROTULO_TIPO_MANUTENCAO[tipo]}
-    </span>
-  );
-}
-
-function EtiquetaSituacaoOrdem({ aberta }: { aberta: boolean }) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-micro font-semibold ${
-        aberta ? 'bg-frota-oficina-fundo text-manutencao-execucao-texto' : 'bg-manutencao-concluida-fundo text-pagamento-texto-compensado'
-      }`}
-    >
-      <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${aberta ? 'bg-frota-oficina' : 'bg-navy'}`} />
-      {aberta ? MENSAGEM_MANUTENCAO_STATUS_EXECUCAO : MENSAGEM_MANUTENCAO_STATUS_CONCLUIDA}
-    </span>
-  );
-}
-
 interface LinhaOrdemManutencaoProps {
   ordem: ManutencaoListaRetorno;
   aoFalharFotoCapa: () => void;
@@ -180,6 +156,7 @@ interface LinhaOrdemManutencaoProps {
   opcoesLocadoras?: readonly OpcaoLocadoraConsulta[];
 }
 
+/** Uma ordem da tabela. Ordem aberta: custo "Em aberto" e ação Encerrar ordem; encerrada: custo e data de saída. */
 function LinhaOrdemManutencao({
   ordem,
   aoFalharFotoCapa,
@@ -191,75 +168,78 @@ function LinhaOrdemManutencao({
   const nome = `${ordem.marca} ${ordem.modelo}`;
   const locadora = mostrarLocadora ? montarLocadoraDaLinha(ordem, opcoesLocadoras) : null;
   return (
-    <tr className="transition-colors hover:bg-steel-fundo/60">
-      <td className="px-4 py-4 align-middle first:px-6 last:px-6">
+    <tr className="border-b border-linha-clara transition-colors last:border-b-0 hover:bg-cinza-claro">
+      <th scope="row" className="px-3 py-3 text-left align-middle font-normal">
         <div className="flex items-center gap-3">
           <ImagemVeiculo
             url={ordem.fotoCapa ? urlDaImagem(ordem.fotoCapa) : null}
             alt={mensagemFotoAlt(nome)}
-            className="h-9 w-12 shrink-0 rounded"
+            className="h-10 w-14 shrink-0 rounded-controle"
+            classeFundo="bg-cinza-medio"
             tamanhoIcone={18}
             aoFalhar={aoFalharFotoCapa}
           />
           <div className="flex min-w-0 flex-col">
-            <span className="text-corpo-denso font-semibold text-texto-desenho">{nome}</span>
-            <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-              <span className="rounded-sm bg-steel-suave px-1 text-dado-tabular font-semibold text-texto-apoio">
-                {formatarPlaca(ordem.placa)}
-              </span>
-              <span className="text-micro text-contorno">{mensagemManutencaoOs(ordem.idManutencao)}</span>
-            </div>
+            <span className="font-semibold text-preto">{nome}</span>
+            <span className="text-corpo-denso text-texto-secundario">
+              {formatarPlaca(ordem.placa)}, {mensagemManutencaoOs(ordem.idManutencao)}
+            </span>
           </div>
         </div>
-      </td>
+      </th>
 
       {mostrarLocadora && (
-        <td className="px-4 py-4 align-middle">{locadora !== null && <CelulaLocadoraConsulta {...locadora} />}</td>
+        <td className="px-3 py-3 align-middle">{locadora !== null && <CelulaLocadoraConsulta {...locadora} />}</td>
       )}
 
-      <td className="px-4 py-4 align-middle">
-        <TipoOrdem tipo={ordem.tipo} />
-      </td>
+      <td className="px-3 py-3 align-middle text-preto">{ROTULO_TIPO_MANUTENCAO[ordem.tipo]}</td>
 
-      <td className="whitespace-nowrap px-4 py-4 align-middle text-dado-tabular text-texto-desenho">
+      <td className="whitespace-nowrap px-3 py-3 align-middle text-dado-tabular text-preto">
         {formatarData(ordem.dataEntrada)}
       </td>
 
-      <td className="whitespace-nowrap px-4 py-4 align-middle text-dado-tabular text-texto-desenho">
+      <td className="whitespace-nowrap px-3 py-3 align-middle text-dado-tabular text-preto">
         {ordem.aberta ? (
-          <span className="text-contorno">{MENSAGEM_MANUTENCAO_EM_ABERTO}</span>
+          <span className="text-texto-secundario">{MENSAGEM_MANUTENCAO_EM_ABERTO}</span>
         ) : (
-          <span className="font-medium">{formatarData(ordem.dataSaida)}</span>
+          formatarData(ordem.dataSaida)
         )}
       </td>
 
-      <td className="px-4 py-4 align-middle first:px-6 last:px-6">
-        <div className="flex flex-col">
-          <span className="font-medium text-texto-desenho">{ordem.oficina ?? VALOR_AUSENTE}</span>
-          {ordem.descricao && <span className="text-micro text-contorno">{ordem.descricao}</span>}
-        </div>
+      <td className="px-3 py-3 align-middle text-preto">
+        <span className="block">{ordem.oficina ?? VALOR_AUSENTE}</span>
+        {ordem.descricao && <span className="block text-corpo-denso text-texto-secundario">{ordem.descricao}</span>}
       </td>
 
-      <td className="whitespace-nowrap px-4 py-4 text-right align-middle text-dado-tabular font-bold text-texto-desenho">
-        {ordem.custo === null ? VALOR_AUSENTE : formatarMoeda(ordem.custo)}
+      <td className="whitespace-nowrap px-3 py-3 text-right align-middle text-dado-tabular font-semibold text-preto">
+        {ordem.aberta ? (
+          <span className="font-semibold text-texto-secundario">{MENSAGEM_MANUTENCAO_EM_ABERTO}</span>
+        ) : ordem.custo === null ? (
+          VALOR_AUSENTE
+        ) : (
+          formatarMoeda(ordem.custo)
+        )}
       </td>
 
-      <td className="px-4 py-4 text-center align-middle">
-        <EtiquetaSituacaoOrdem aberta={ordem.aberta} />
+      <td className="whitespace-nowrap px-3 py-3 align-middle">
+        {ordem.aberta ? (
+          <Etiqueta rotulo={MENSAGEM_MANUTENCAO_STATUS_EXECUCAO} tom="pendente" />
+        ) : (
+          <Etiqueta rotulo={MENSAGEM_MANUTENCAO_STATUS_CONCLUIDA} tom="sucesso" />
+        )}
       </td>
 
       {mostrarAcoes && (
-        <td className="whitespace-nowrap px-4 py-4 text-right align-middle last:px-6">
+        <td className="whitespace-nowrap px-3 py-3 text-right align-middle">
           {ordem.aberta && (
-            <button
-              type="button"
-              title={MENSAGEM_MANUTENCAO_ENCERRAR_OS}
+            <Botao
+              variante="secundario"
+              tamanho="pequeno"
               aria-label={mensagemManutencaoEncerrarTitulo(ordem.idManutencao)}
               onClick={() => aoEncerrar(ordem)}
-              className="inline-flex items-center justify-center rounded p-1.5 text-contorno transition-colors hover:bg-steel-suave hover:text-frota-oficina focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-acao"
             >
-              <Icone nome="check_circle" tamanho={18} />
-            </button>
+              {MENSAGEM_MANUTENCAO_ENCERRAR_OS}
+            </Botao>
           )}
         </td>
       )}

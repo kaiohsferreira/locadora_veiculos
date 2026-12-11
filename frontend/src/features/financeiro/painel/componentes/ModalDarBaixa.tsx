@@ -37,7 +37,7 @@ export interface ModalDarBaixaProps {
 }
 
 /**
- * Diálogo "Dar baixa no pagamento": escolhe a forma (obrigatória) e confirma. Quando o servidor recusa por haver PIX
+ * Diálogo "Registrar pagamento": escolhe a forma (obrigatória) e confirma. Quando o servidor recusa por haver PIX
  * gerado (409), mostra a mensagem dele e a caixa "Confirmo a baixa mesmo com o PIX gerado."; marcando a caixa e
  * confirmando de novo, a baixa vai com a confirmação. Qualquer outro erro aparece com a mensagem do servidor.
  */
@@ -110,12 +110,12 @@ export function ModalDarBaixa({ titulo, aoFechar }: ModalDarBaixaProps) {
       }
     >
       <form id={idFormulario} noValidate onSubmit={enviar} className="flex flex-col gap-4">
-        <p className="break-words rounded-cartao bg-steel-fundo p-4 text-texto-apoio">
-          <span className="font-semibold text-navy">{titulo.origemStr}</span>
+        <p className="break-words rounded-painel bg-cinza-medio p-4 text-texto-secundario">
+          <span className="font-semibold text-preto">{titulo.origemStr}</span>
           {MENSAGEM_FINANCEIRO_SEPARADOR_RESUMO}
           <span>{titulo.clienteNome}</span>
           {MENSAGEM_FINANCEIRO_SEPARADOR_RESUMO}
-          <span className="font-semibold tabular-nums text-navy">{titulo.valorStr}</span>
+          <span className="font-semibold tabular-nums text-preto">{titulo.valorStr}</span>
         </p>
 
         <Select
@@ -132,10 +132,10 @@ export function ModalDarBaixa({ titulo, aoFechar }: ModalDarBaixaProps) {
         />
 
         {caixaPixVisivel && (
-          <label className="flex items-start gap-2 rounded-md bg-steel-fundo p-3 text-corpo-denso text-texto-desenho">
+          <label className="flex items-start gap-2 rounded-controle bg-cinza-medio p-3 text-corpo-denso text-preto">
             <input
               type="checkbox"
-              className={`mt-0.5 h-4 w-4 accent-navy ${caixaPixInvalida ? 'ring-2 ring-status-perigo' : ''}`}
+              className={`mt-0.5 h-4 w-4 accent-preto ${caixaPixInvalida ? 'ring-2 ring-erro' : ''}`}
               id={idCaixaPix}
               {...campoConfirmarPix}
               onChange={(evento) => {

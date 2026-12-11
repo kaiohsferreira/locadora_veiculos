@@ -31,7 +31,7 @@ const OPCOES: readonly OpcaoLocadoraConsulta[] = [
   { idLocadora: 2, nomeFantasia: 'Velha Frota', cidade: 'Santos', uf: 'SP', desativada: true },
 ];
 
-const CABECALHOS_SEM_LOCADORA = ['Origem / Contrato', 'Cliente / Devedor', 'Tipo do Lançamento', 'Valor Bruto', 'Vencimento', 'Status Operacional', 'Ação Direta'];
+const CABECALHOS_SEM_LOCADORA = ['Origem / contrato', 'Cliente / devedor', 'Tipo do lançamento', 'Valor bruto', 'Vencimento', 'Status', 'Ação direta'];
 
 describe('TabelaTitulosFinanceiras: fora da equipe (sem locadoras e com ação), é a tabela de sempre', () => {
   it('mostra os sete cabeçalhos do desenho, sem a coluna Locadora', () => {
@@ -39,24 +39,24 @@ describe('TabelaTitulosFinanceiras: fora da equipe (sem locadoras e com ação),
       <TabelaTitulosFinanceiras itens={[titulo({})]} carregando={false} aoDarBaixa={() => undefined} />,
     );
 
-    for (const cabecalho of CABECALHOS_SEM_LOCADORA) expect(marcado).toContain(`>${cabecalho}</th>`);
-    expect(marcado).not.toContain(`>${MENSAGEM_CONSULTA_ROTULO_LOCADORA}</th>`);
-    expect(marcado).toContain('>Dar baixa</button>');
+    for (const cabecalho of CABECALHOS_SEM_LOCADORA) expect(marcado).toContain(`>${cabecalho}</span>`);
+    expect(marcado).not.toContain(`>${MENSAGEM_CONSULTA_ROTULO_LOCADORA}</span>`);
+    expect(marcado).toContain('>Registrar pagamento</button>');
   });
 });
 
 describe('TabelaTitulosFinanceiras: equipe da plataforma (locadoras, sem ação)', () => {
-  it('a coluna Locadora entra logo depois de Origem, e a Ação Direta sai', () => {
+  it('a coluna Locadora entra logo depois de Origem, e a Ação direta sai', () => {
     const marcado = renderToStaticMarkup(
       <TabelaTitulosFinanceiras itens={[titulo({})]} carregando={false} locadoras={{ opcoes: OPCOES }} />,
     );
 
-    const posicoes = ['Origem / Contrato', 'Locadora', 'Cliente / Devedor', 'Valor Bruto', 'Status Operacional'].map((c) =>
-      marcado.indexOf(`>${c}</th>`),
+    const posicoes = ['Origem / contrato', 'Locadora', 'Cliente / devedor', 'Valor bruto', 'Status'].map((c) =>
+      marcado.indexOf(`>${c}</span>`),
     );
     for (let i = 1; i < posicoes.length; i += 1) expect(posicoes[i]).toBeGreaterThan(posicoes[i - 1]);
-    expect(marcado).not.toContain('Ação Direta');
-    expect(marcado).not.toContain('Dar baixa');
+    expect(marcado).not.toContain('Ação direta');
+    expect(marcado).not.toContain('Registrar pagamento');
   });
 
   it('a célula mostra o nome, a cidade/UF e a marca de desativada das opções', () => {
@@ -99,13 +99,13 @@ describe('TabelaTitulosFinanceiras: equipe da plataforma (locadoras, sem ação)
     expect(marcado).toContain('Ana Souza');
   });
 
-  it('o esqueleto e o vazio contam a coluna nova (colSpan de seis, sem ação)', () => {
+  it('o vazio ocupa as sete colunas (colSpan 7, sem ação) e o carregando mostra o aviso para leitor de tela', () => {
     const carregando = renderToStaticMarkup(
       <TabelaTitulosFinanceiras itens={[]} carregando locadoras={{ opcoes: OPCOES }} />,
     );
     const vazia = renderToStaticMarkup(<TabelaTitulosFinanceiras itens={[]} carregando={false} locadoras={{ opcoes: OPCOES }} />);
 
-    expect(carregando).toContain('colSpan="7"');
+    expect(carregando).toContain('Carregando...');
     expect(vazia).toContain('colSpan="7"');
   });
 });

@@ -35,7 +35,7 @@ export function ehTituloExibivel(titulo: Pick<TituloFinanceiro, 'tipo'>): boolea
   return titulo.tipo !== TIPO_TITULO_CAUCAO;
 }
 
-/** O botão "Dar baixa" aparece só em PENDENTE e ATRASADO, e só quando o servidor também libera a baixa. */
+/** O botão "Registrar pagamento" aparece só em PENDENTE e ATRASADO, e só quando o servidor também libera a baixa. */
 export function podeMostrarDarBaixa(titulo: TituloFinanceiro): boolean {
   const situacao = situacaoExibida(titulo);
   return titulo.podeDarBaixa && (situacao === 'PENDENTE' || situacao === 'ATRASADO');
@@ -78,4 +78,30 @@ export function textoLinhaEmAtraso(quantidade: number): string {
 export function ajustarPaginaAoTotal(pagina: number, total: number, tamanhoPagina: number): number {
   const ultimaPagina = Math.max(1, Math.ceil(total / Math.max(1, tamanhoPagina)));
   return pagina > ultimaPagina ? ultimaPagina : pagina;
+}
+
+/** Valores da faixa de recebimento (os três que o painel já recebe, em reais). */
+export interface ValoresRecebimento {
+  recebido: number;
+  aReceber: number;
+  emAtraso: number;
+}
+
+/**
+ * Percentuais inteiros da faixa de recebimento do resumo: quanto do total cobrado já foi recebido, falta vencer e está em
+ * atraso. Não é regra de negócio: só divide os valores que o servidor manda. Os inteiros somam sempre 100 (método do maior
+ * resto: cada parte começa pelo piso, e as unidades que sobram vão para as partes com a maior fração; empate vai para a
+ * primeira). Sem valor algum a dividir (total zero), não há faixa, e a função devolve nulo.
+ */
+export function percentuaisRecebimento(valores: ValoresRecebimento): ValoresRecebimento | null {
+  const total = valores.recebido + valores.aReceber + valores.emAtraso;
+  if (!(total > 0)) return null;
+  const partes = [valores.recebido, valores.aReceber, valores.emAtraso].map((valor) => (valor / total) * 100);
+  const pisos = partes.map((parte) => Math.floor(parte));
+  const sobra = 100 - pisos.reduce((soma, piso) => soma + piso, 0);
+  const ordemPelaFracao = partes
+    .map((parte, indice) => ({ indice, fracao: parte - Math.floor(parte) }))
+    .sort((a, b) => b.fracao - a.fracao || a.indice - b.indice);
+  for (let i = 0; i < sobra; i += 1) pisos[ordemPelaFracao[i].indice] += 1;
+  return { recebido: pisos[0], aReceber: pisos[1], emAtraso: pisos[2] };
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { ManutencaoListaRetorno, ResumoManutencaoRetorno } from '@/types/manutencao';
+import { mensagemManutencaoEncerrarTitulo } from '@/lib/mensagens';
 import { BarraFiltrosManutencao } from './BarraFiltrosManutencao';
 import { FaixaMetricasManutencao } from './FaixaMetricasManutencao';
 import { RodapeOrdensManutencao } from './RodapeOrdensManutencao';
@@ -74,14 +75,14 @@ describe('FaixaMetricasManutencao', () => {
     custoPeriodoStr: 'R$ 48.920,00',
   };
 
-  it('com dados: OS Ativas no plural e Custo Mês em reais', () => {
+  it('com dados: uma frase com as ordens ativas no plural e o custo do mês em reais', () => {
     const marcado = renderToStaticMarkup(
       <FaixaMetricasManutencao carregando={false} erro={false} tentando={false} resumo={resumo} aoTentarNovamente={vi.fn()} />,
     );
 
-    expect(marcado).toContain('OS Ativas');
     expect(marcado).toContain('18 ordens');
-    expect(marcado).toContain('Custo Mês');
+    expect(marcado).toContain('ativas');
+    expect(marcado).toContain('de custo no mês');
     expect(marcado).toContain('48.920,00');
   });
 
@@ -97,6 +98,7 @@ describe('FaixaMetricasManutencao', () => {
     );
 
     expect(marcado).toContain('1 ordem<');
+    expect(marcado).toContain('ativa,');
   });
 
   it('erro: a mensagem e Tentar de novo no lugar dos dois valores', () => {
@@ -106,16 +108,16 @@ describe('FaixaMetricasManutencao', () => {
 
     expect(marcado).toContain('Não foi possível carregar o resumo da manutenção.');
     expect(marcado).toContain('Tentar de novo');
-    expect(marcado).not.toContain('OS Ativas');
+    expect(marcado).not.toContain('de custo no mês');
   });
 
-  it('carregando: sem valores e com aria-busy', () => {
+  it('carregando: sem valores', () => {
     const marcado = renderToStaticMarkup(
       <FaixaMetricasManutencao carregando erro={false} tentando={false} resumo={undefined} aoTentarNovamente={vi.fn()} />,
     );
 
-    expect(marcado).toContain('aria-busy="true"');
     expect(marcado).not.toContain('R$');
+    expect(marcado).not.toContain('de custo no mês');
   });
 });
 
@@ -133,21 +135,21 @@ describe('BarraFiltrosManutencao', () => {
     atualizando: false,
   };
 
-  it('tem a busca, o tipo (Todas, Preventiva, Corretiva), o status e Atualizar', () => {
+  it('tem a busca, o grupo de tipo (Todas, Preventiva, Corretiva), o status e Atualizar', () => {
     const marcado = renderToStaticMarkup(<BarraFiltrosManutencao {...base} />);
 
-    expect(marcado).toContain('Buscar por placa, modelo ou código OS...');
-    for (const rotulo of ['Todas', 'Preventiva', 'Corretiva', 'Todos os Status', 'Em Execução', 'Concluída']) {
+    expect(marcado).toContain('Buscar por placa, modelo ou código OS');
+    for (const rotulo of ['Todas', 'Preventiva', 'Corretiva', 'Todos os status', 'Em execução', 'Concluída']) {
       expect(marcado).toContain(rotulo);
     }
-    expect(marcado).toContain('title="Atualizar"');
+    expect(marcado).toContain('aria-label="Atualizar"');
   });
 
-  it('o tipo marca o botão ativo com aria-pressed', () => {
+  it('o tipo marca o botão ativo com aria-pressed (só ele)', () => {
     const marcado = renderToStaticMarkup(<BarraFiltrosManutencao {...base} tipo="CORRETIVA" />);
 
-    expect(marcado).toMatch(/aria-pressed="true"[^>]*>Corretiva</);
-    expect(marcado).toMatch(/aria-pressed="false"[^>]*>Todas</);
+    expect(marcado).toMatch(/aria-pressed="true"[^>]*>\s*<span>Corretiva<\/span>/);
+    expect(marcado).toMatch(/aria-pressed="false"[^>]*>\s*<span>Todas<\/span>/);
   });
 
   it('Limpar filtros só aparece quando há filtro', () => {
@@ -162,16 +164,23 @@ describe('BarraFiltrosManutencao', () => {
     expect(marcado).not.toContain('Aguardando Peças');
     expect(marcado).not.toContain('Aprovação Pendente');
   });
+
+  it('usa só tokens do tema, sem as cores antigas', () => {
+    const marcado = renderToStaticMarkup(<BarraFiltrosManutencao {...base} />);
+
+    expect(marcado).not.toMatch(/steel|navy/);
+    expect(marcado).not.toContain('font-tabular');
+  });
 });
 
 describe('TabelaOrdensManutencao', () => {
-  it('mostra as colunas do desenho, a placa, a OS e as datas', () => {
+  it('mostra as colunas do protótipo, a placa, a OS e as datas', () => {
     const marcado = renderToStaticMarkup(
       <TabelaOrdensManutencao itens={[ORDEM_ABERTA]} carregando={false} vazio={null} {...ACOES_TABELA} />,
     );
 
-    for (const titulo of ['Veículo &amp; Placa', 'Tipo', 'Entrada', 'Saída', 'Oficina', 'Custo Total', 'Status', 'Ações']) {
-      expect(marcado).toContain(titulo);
+    for (const titulo of ['Veículo e placa', 'Tipo', 'Entrada', 'Saída', 'Oficina', 'Custo total', 'Status', 'Ações']) {
+      expect(marcado).toContain(`>${titulo}<`);
     }
     expect(marcado).toContain('Fiat Pulse Drive 1.3');
     expect(marcado).toContain('PUL2C55');
@@ -179,18 +188,18 @@ describe('TabelaOrdensManutencao', () => {
     expect(marcado).toContain('12/11/2026');
   });
 
-  it('ordem aberta: Em Execução, Em aberto, custo com traço e o botão Encerrar OS', () => {
+  it('ordem aberta: Em execução, Em aberto no custo e na saída, e o botão Encerrar ordem', () => {
     const marcado = renderToStaticMarkup(
       <TabelaOrdensManutencao itens={[ORDEM_ABERTA]} carregando={false} vazio={null} {...ACOES_TABELA} />,
     );
 
-    expect(marcado).toContain('Em Execução');
+    expect(marcado).toContain('Em execução');
     expect(marcado).toContain('Em aberto');
-    expect(marcado).toContain('title="Encerrar OS"');
-    expect(marcado).toContain('>—<');
+    expect(marcado).toContain('>Encerrar ordem<');
+    expect(marcado).toContain(`aria-label="${mensagemManutencaoEncerrarTitulo(8841)}"`);
   });
 
-  it('ordem encerrada: Concluída, data de saída, custo formatado e sem Encerrar OS', () => {
+  it('ordem encerrada: Concluída, data de saída, custo formatado e sem Encerrar ordem', () => {
     const marcado = renderToStaticMarkup(
       <TabelaOrdensManutencao itens={[ORDEM_ENCERRADA]} carregando={false} vazio={null} {...ACOES_TABELA} />,
     );
@@ -198,10 +207,10 @@ describe('TabelaOrdensManutencao', () => {
     expect(marcado).toContain('Concluída');
     expect(marcado).toContain('15/11/2026');
     expect(marcado).toContain('1.450,00');
-    expect(marcado).not.toContain('title="Encerrar OS"');
+    expect(marcado).not.toContain('Encerrar ordem');
   });
 
-  it('a segunda linha da oficina é a descrição da ordem (quando há)', () => {
+  it('a descrição da ordem aparece embaixo da oficina (quando há)', () => {
     const marcado = renderToStaticMarkup(
       <TabelaOrdensManutencao itens={[ORDEM_ABERTA]} carregando={false} vazio={null} {...ACOES_TABELA} />,
     );
@@ -217,16 +226,15 @@ describe('TabelaOrdensManutencao', () => {
     for (const texto of TEXTOS_CORTADOS) expect(marcado).not.toContain(texto);
   });
 
-  it('medidas do desenho: tabela em texto de apoio, cabeçalho em texto de apoio, margens de primeira e última coluna', () => {
+  it('a tabela tem rolagem própria no bloco e a coluna do veículo é a linha de cabeçalho (scope row)', () => {
     const marcado = renderToStaticMarkup(
       <TabelaOrdensManutencao itens={[ORDEM_ABERTA]} carregando={false} vazio={null} {...ACOES_TABELA} />,
     );
 
-    expect(marcado).toContain('border-collapse text-apoio');
-    expect(marcado).toMatch(/<th scope="col" class="[^"]*text-texto-apoio/);
-    expect(marcado).toContain('first:px-6 last:px-6');
-    expect(marcado).toContain('py-4');
-    expect(marcado).toContain('rounded-sm bg-steel-suave px-1');
+    expect(marcado).toContain('overflow-x-auto');
+    expect(marcado).toContain('<th scope="row"');
+    expect(marcado).toMatch(/<th scope="col"/);
+    expect(marcado).not.toMatch(/steel|navy/);
   });
 
   it('nenhum uso de font-tabular: a classe não existe no tema e não faz nada', () => {
@@ -239,9 +247,7 @@ describe('TabelaOrdensManutencao', () => {
   });
 
   it('carregando: linhas de esqueleto e aria-busy', () => {
-    const marcado = renderToStaticMarkup(
-      <TabelaOrdensManutencao itens={[]} carregando vazio={null} {...ACOES_TABELA} />,
-    );
+    const marcado = renderToStaticMarkup(<TabelaOrdensManutencao itens={[]} carregando vazio={null} {...ACOES_TABELA} />);
 
     expect(marcado).toContain('aria-busy="true"');
     expect(marcado).not.toContain('OS #');
@@ -253,44 +259,6 @@ describe('TabelaOrdensManutencao', () => {
     );
 
     expect(marcado).toContain('Nenhuma ordem de manutenção encontrada.');
-  });
-});
-
-describe('medidas do desenho na faixa de métricas e na barra de filtros', () => {
-  it('a faixa de métricas tem gap-4 entre os blocos (desenho 14, html:239)', () => {
-    const marcado = renderToStaticMarkup(
-      <FaixaMetricasManutencao
-        carregando={false}
-        erro={false}
-        tentando={false}
-        resumo={{ ordensAbertas: 18, periodoInicio: '2026-11-01', periodoInicioStr: '01/11/2026', periodoFim: '2026-11-30', periodoFimStr: '30/11/2026', custoPeriodo: 48920, custoPeriodoStr: 'R$ 48.920,00' }}
-        aoTentarNovamente={vi.fn()}
-      />,
-    );
-
-    expect(marcado).toContain('gap-4 rounded-cartao bg-branco p-1 shadow-sm');
-  });
-
-  it('o seletor Tipo e o botão Atualizar têm rounded (0,25rem do desenho); os botões do seletor seguem rounded-sm', () => {
-    const marcado = renderToStaticMarkup(
-      <BarraFiltrosManutencao
-        busca=""
-        aoMudarBusca={vi.fn()}
-        tipo=""
-        aoMudarTipo={vi.fn()}
-        situacao=""
-        aoMudarSituacao={vi.fn()}
-        podeLimpar={false}
-        aoLimpar={vi.fn()}
-        aoAtualizar={vi.fn()}
-        atualizando={false}
-      />,
-    );
-
-    expect(marcado).toContain('flex rounded bg-steel-fundo p-1');
-    expect(marcado).toContain('inline-flex h-10 items-center justify-center rounded bg-steel-fundo px-2');
-    expect(marcado).toContain('rounded-sm px-2 py-1 text-rotulo');
-    expect(marcado).not.toContain('font-tabular');
   });
 });
 

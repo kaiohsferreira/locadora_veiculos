@@ -25,13 +25,13 @@ function titulo(parcial: Partial<TituloFinanceiro>): TituloFinanceiro {
 }
 
 const CABECALHOS = [
-  'Origem / Contrato',
-  'Cliente / Devedor',
-  'Tipo do Lançamento',
-  'Valor Bruto',
+  'Origem / contrato',
+  'Cliente / devedor',
+  'Tipo do lançamento',
+  'Valor bruto',
   'Vencimento',
-  'Status Operacional',
-  'Ação Direta',
+  'Status',
+  'Ação direta',
 ];
 
 function renderizar(itens: readonly TituloFinanceiro[], carregando = false): string {
@@ -46,7 +46,7 @@ describe('TabelaTitulosFinanceiras: colunas e linhas', () => {
 
     let ultimaPosicao = -1;
     for (const cabecalho of CABECALHOS) {
-      const posicao = marcado.indexOf(`>${cabecalho}</th>`);
+      const posicao = marcado.indexOf(`>${cabecalho}</span>`);
       expect(posicao).toBeGreaterThan(ultimaPosicao);
       ultimaPosicao = posicao;
     }
@@ -64,21 +64,22 @@ describe('TabelaTitulosFinanceiras: colunas e linhas', () => {
     expect(marcado).toContain('Vencido há 6 dias');
   });
 
-  it('linha em atraso leva o selo Em Atraso e o fundo de alerta, com o botão Dar baixa', () => {
+  it('linha em atraso leva o selo "Em atraso" em perigo e o botão "Registrar pagamento"; a linha não ganha fundo colorido', () => {
     const marcado = renderizar([titulo({})]);
 
-    expect(marcado).toContain('Em Atraso');
-    expect(marcado).toContain('bg-manutencao-alerta-trilho/10');
-    expect(marcado).toContain('>Dar baixa</button>');
+    expect(marcado).toContain('Em atraso');
+    expect(marcado).not.toContain('bg-manutencao-alerta-trilho/10');
+    expect(marcado).toContain('>Registrar pagamento</button>');
+    expect(marcado).not.toContain('>Dar baixa</button>');
   });
 
-  it('origem venda usa o selo de venda e o texto do servidor', () => {
+  it('origem venda: o texto do servidor aparece em negrito na coluna de origem', () => {
     const marcado = renderizar([
       titulo({ origem: 'VENDA', origemStr: 'Venda nº 9', tipo: 'VENDA', tipoStr: 'Venda', situacao: 'PENDENTE', diasParaVencer: 4 }),
     ]);
 
     expect(marcado).toContain('Venda nº 9');
-    expect(marcado).toContain('bg-financeiro-origem-venda');
+    expect(marcado).toContain('font-semibold text-preto">Venda nº 9</span>');
   });
 
   it('sem CPF (nulo), não mostra a linha de CPF', () => {
@@ -90,30 +91,36 @@ describe('TabelaTitulosFinanceiras: colunas e linhas', () => {
 });
 
 describe('TabelaTitulosFinanceiras: situações e prazos', () => {
-  it('PENDENTE que vence amanhã mostra o prazo e o selo Pendente, com o botão', () => {
+  it('PENDENTE que vence amanhã mostra o prazo e o selo "Em aberto", com o botão', () => {
     const marcado = renderizar([
       titulo({ situacao: 'PENDENTE', diasParaVencer: 1, dataVencimentoStr: '19/11/2026' }),
     ]);
 
     expect(marcado).toContain('Vence amanhã');
-    expect(marcado).toContain('Pendente');
-    expect(marcado).toContain('>Dar baixa</button>');
+    expect(marcado).toContain('Em aberto');
+    expect(marcado).toContain('>Registrar pagamento</button>');
   });
 
-  it('PENDENTE com vencimento passado aparece como Em Atraso (regra da tela)', () => {
+  it('PENDENTE que vence hoje mostra o selo "Vence hoje"', () => {
+    const marcado = renderizar([titulo({ situacao: 'PENDENTE', diasParaVencer: 0 })]);
+
+    expect(marcado).toContain('Vence hoje');
+  });
+
+  it('PENDENTE com vencimento passado aparece como Em atraso (regra da tela)', () => {
     const marcado = renderizar([titulo({ situacao: 'PENDENTE', diasParaVencer: -2 })]);
 
-    expect(marcado).toContain('Em Atraso');
-    expect(marcado).not.toContain('>Pendente<');
+    expect(marcado).toContain('Em atraso');
+    expect(marcado).not.toContain('>Em aberto<');
   });
 
-  it('PAGO não tem botão Dar baixa e mostra a data do pagamento e o selo Compensado / Pago', () => {
+  it('PAGO não tem botão de pagamento e mostra a data do pagamento e o selo "Pago"', () => {
     const marcado = renderizar([
       titulo({ situacao: 'PAGO', diasParaVencer: -3, podeDarBaixa: false, dataPagamentoStr: '18/11/2026' }),
     ]);
 
-    expect(marcado).not.toContain('Dar baixa');
-    expect(marcado).toContain('Compensado / Pago');
+    expect(marcado).not.toContain('Registrar pagamento');
+    expect(marcado).toContain('>Pago<');
     expect(marcado).toContain('Pago em 18/11/2026');
     expect(marcado).not.toContain('bg-manutencao-alerta-trilho/10');
   });
@@ -121,7 +128,7 @@ describe('TabelaTitulosFinanceiras: situações e prazos', () => {
   it('sem a liberação do servidor (podeDarBaixa falso), não mostra o botão mesmo em PENDENTE', () => {
     const marcado = renderizar([titulo({ podeDarBaixa: false, situacao: 'PENDENTE', diasParaVencer: 3 })]);
 
-    expect(marcado).not.toContain('Dar baixa');
+    expect(marcado).not.toContain('Registrar pagamento');
   });
 });
 
@@ -130,7 +137,7 @@ describe('TabelaTitulosFinanceiras: estados', () => {
     const marcado = renderizar([]);
 
     expect(marcado).toContain('Nenhum título neste filtro.');
-    expect(marcado).not.toContain('Dar baixa');
+    expect(marcado).not.toContain('Registrar pagamento');
   });
 
   it('carregando mostra esqueletos, o texto para leitor de tela e nenhuma linha de dados', () => {

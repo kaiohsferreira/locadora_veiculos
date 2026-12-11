@@ -90,12 +90,12 @@ describe('ListaSinistros com a locadora da equipe da plataforma', () => {
     expect(marcado).toContain('Curitiba/PR');
   });
 
-  it('a lista não ganha atributo nem id novos: o "Ver detalhe" e o código ficam como antes, para todos', () => {
+  it('a lista não ganha atributo nem id novos: o código é o link do detalhe, para todos', () => {
     const marcado = renderizar({}, [sinistro()]);
 
     expect(marcado).not.toContain('aria-describedby');
     expect(marcado).not.toContain('codigo-sinistro-892');
-    expect(marcado).toMatch(/aria-label="Ver detalhe do sinistro SIN-2026-0892"[^>]*>Ver detalhe</);
+    expect(marcado).toMatch(/aria-label="Ver detalhe do sinistro SIN-2026-0892"[^>]*>SIN-2026-0892</);
   });
 
   it('na equipe, o nome acessível do "Ver detalhe" continua com o código do sinistro', () => {

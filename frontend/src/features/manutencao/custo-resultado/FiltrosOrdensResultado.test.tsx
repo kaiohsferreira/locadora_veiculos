@@ -24,15 +24,15 @@ function renderizar(
   );
 }
 
-/** Marca de um chip: o botão do rótulo dado (com ou sem o número entre parênteses) e seu aria-pressed. */
+/** Marca de um chip (botão do grupo): o aria-pressed do botão cujo rótulo, com ou sem o número, está no texto. */
 function chip(marcado: string, rotulo: string): string | null {
-  const achado = new RegExp(`<button[^>]*aria-pressed="(true|false)"[^>]*>${rotulo}(?: \\([^)]*\\))?</button>`).exec(marcado);
+  const achado = new RegExp(`<button[^>]*aria-pressed="(true|false)"[^>]*><span>${rotulo}(?: \\([^)]*\\))?</span>`).exec(marcado);
   return achado ? achado[1] : null;
 }
 
 /** Texto visível completo de um chip (rótulo mais número, quando há). */
 function textoDoChip(marcado: string, rotulo: string): string | null {
-  const achado = new RegExp(`<button[^>]*aria-pressed="(?:true|false)"[^>]*>(${rotulo}(?: \\([^)]*\\))?)</button>`).exec(marcado);
+  const achado = new RegExp(`<button[^>]*aria-pressed="(?:true|false)"[^>]*><span>(${rotulo}(?: \\([^)]*\\))?)</span>`).exec(marcado);
   return achado ? achado[1] : null;
 }
 
@@ -79,17 +79,17 @@ describe('FiltrosOrdensResultado', () => {
     expect(marcado).not.toContain('()');
   });
 
-  it('"Todas" só mostra número quando as duas contagens existem; o outro chip mostra o seu', () => {
+  it('"Todas" só mostra número quando a contagem existe; o outro chip mostra o seu', () => {
     const marcado = renderizar('', '', { todas: null, preventivas: 2, corretivas: null });
     expect(textoDoChip(marcado, MENSAGEM_MANUTENCAO_TIPO_TODAS)).toBe(MENSAGEM_MANUTENCAO_TIPO_TODAS);
     expect(textoDoChip(marcado, MENSAGEM_CUSTO_TIPO_PREVENTIVAS)).toBe('Preventivas (2)');
     expect(textoDoChip(marcado, MENSAGEM_CUSTO_TIPO_CORRETIVAS)).toBe(MENSAGEM_CUSTO_TIPO_CORRETIVAS);
   });
 
-  it('cada chip tem whitespace-nowrap, para o número não quebrar dentro do filtro', () => {
+  it('o rótulo com o número sai num único texto, dentro do mesmo botão (o número não fica solto)', () => {
     const marcado = renderizar('', '', CONTAGEM);
-    const botoes = marcado.match(/<button[^>]*aria-pressed[^>]*>/g) ?? [];
+    const botoes = marcado.match(/<button[^>]*aria-pressed[^>]*>[\s\S]*?<\/button>/g) ?? [];
     expect(botoes).toHaveLength(3);
-    for (const botao of botoes) expect(botao).toContain('whitespace-nowrap');
+    expect(botoes[1]).toContain('<span>Preventivas (1.000)</span>');
   });
 });

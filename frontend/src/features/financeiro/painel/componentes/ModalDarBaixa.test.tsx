@@ -48,7 +48,7 @@ describe('ModalDarBaixa', () => {
     const marcado = renderizar();
 
     expect(marcado).toContain('<dialog');
-    expect(marcado).toContain('Dar baixa no pagamento');
+    expect(marcado).toContain('Registrar pagamento');
     expect(marcado).toContain('Forma de pagamento');
     expect(marcado).toContain('aria-required="true"');
     for (const rotulo of ['PIX', 'Cartão', 'Boleto', 'Dinheiro', 'Transferência']) {
@@ -56,21 +56,21 @@ describe('ModalDarBaixa', () => {
     }
   });
 
-  it('tem os botões Cancelar e Confirmar baixa', () => {
+  it('tem os botões Cancelar e Confirmar pagamento', () => {
     const marcado = renderizar();
 
     expect(marcado).toContain('>Cancelar</button>');
-    expect(marcado).toContain('>Confirmar baixa</button>');
+    expect(marcado).toContain('>Confirmar pagamento</button>');
   });
 
   it('a caixa do PIX gerado só aparece depois da recusa do servidor (não aparece de início)', () => {
     expect(renderizar()).not.toContain('Confirmo a baixa mesmo com o PIX gerado.');
   });
 
-  it('mostra no corpo a origem, o cliente e o valor da linha recebida, separados por " · "', () => {
+  it('mostra no corpo a origem, o cliente e o valor da linha recebida, separados por vírgula', () => {
     const texto = textoSemTags(renderizar());
 
-    expect(texto).toContain('Locação nº 12 · Rodrigo Alcantara Dias · R$ 980,00');
+    expect(texto).toContain('Locação nº 12, Rodrigo Alcantara Dias, R$ 980,00');
   });
 
   it('com outra linha, mostra os dados dessa linha e não os da primeira', () => {
@@ -90,14 +90,14 @@ describe('ModalDarBaixa', () => {
       ),
     );
 
-    expect(texto).toContain('Venda nº 55 · Ana Paula Souza · R$ 1.250,00');
+    expect(texto).toContain('Venda nº 55, Ana Paula Souza, R$ 1.250,00');
     expect(texto).not.toContain('Locação nº 12');
     expect(texto).not.toContain('Rodrigo Alcantara Dias');
   });
 
   it('o resumo da cobrança aparece antes do campo Forma de pagamento', () => {
     const texto = textoSemTags(renderizar());
-    const posicaoResumo = texto.indexOf('Locação nº 12 · Rodrigo Alcantara Dias · R$ 980,00');
+    const posicaoResumo = texto.indexOf('Locação nº 12, Rodrigo Alcantara Dias, R$ 980,00');
     const posicaoForma = texto.indexOf('Forma de pagamento');
 
     expect(posicaoResumo).toBeGreaterThan(-1);

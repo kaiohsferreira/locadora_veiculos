@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { AutenticacaoContexto, type AutenticacaoContextoValor } from '@/routes/autenticacao/AutenticacaoContexto';
 import { ErroApi } from '@/types/api';
+import type { CargoFuncionario } from '@/types/enums';
 import type { RespostaIndicadoresFinanceiros, RespostaTitulosFinanceiros, TituloFinanceiro } from '@/types/painelFinanceiro';
 import {
   useIndicadoresFinanceiros,
@@ -27,8 +28,8 @@ vi.mock('@/features/financeiro/hooks/usePainelFinanceiro', () => ({
  * A página usa o filtro da equipe da plataforma, que lê a sessão, a URL e o cache de consultas: a montagem leva esses
  * contextos (sessão de FINANCEIRO, que não é da equipe). Nenhuma chamada sai daqui.
  */
-function envolver(tela: ReactElement): ReactElement {
-  const usuario = { nome: 'Teste', perfil: 'funcionario' as const, cargo: 'FINANCEIRO' as const, empresaOperadora: false };
+function envolver(tela: ReactElement, cargo: CargoFuncionario = 'FINANCEIRO'): ReactElement {
+  const usuario = { nome: 'Teste', perfil: 'funcionario' as const, cargo, empresaOperadora: false };
   const autenticacao: AutenticacaoContextoValor = {
     usuario,
     autenticado: true,
@@ -46,8 +47,8 @@ function envolver(tela: ReactElement): ReactElement {
   );
 }
 
-function renderizarPagina(): string {
-  return renderToStaticMarkup(envolver(<PainelFinanceiroPagina />));
+function renderizarPagina(cargo: CargoFuncionario = 'FINANCEIRO'): string {
+  return renderToStaticMarkup(envolver(<PainelFinanceiroPagina />, cargo));
 }
 
 type ConsultaIndicadores = ReturnType<typeof useIndicadoresFinanceiros>;
@@ -138,16 +139,21 @@ describe('PainelFinanceiroPagina: com dados', () => {
     vi.mocked(useTitulosFinanceiros).mockReturnValue(consultaTitulos({ data: TITULOS }));
   });
 
+  it('o link "Custos e resultado" aparece para GESTOR_FROTA (cargo da rota de custos) e não para FINANCEIRO', () => {
+    expect(renderizarPagina('GESTOR_FROTA')).toContain('Custos e resultado');
+    expect(renderizarPagina('FINANCEIRO')).not.toContain('Custos e resultado');
+  });
+
   it('mostra cabeçalho, período, cartões, abas com contadores e a linha da tabela', () => {
     const marcado = renderizarPagina();
 
-    expect(marcado).toContain('Dashboard &amp; Contas a Receber');
+    expect(marcado).toContain('Contas a receber');
     expect(marcado).toContain('Período: 01/11/2026 a 30/11/2026');
-    expect(marcado).toContain('Recebido no Mês');
-    expect(marcado).toContain('Todos os Títulos (2)');
-    expect(marcado).toContain('Em Atraso (1)');
+    expect(marcado).toContain('Recebido no mês');
+    expect(marcado).toContain('Todos os títulos (2)');
+    expect(marcado).toContain('Em atraso (1)');
     expect(marcado).toContain('Locação nº 12');
-    expect(marcado).toContain('>Dar baixa</button>');
+    expect(marcado).toContain('>Registrar pagamento</button>');
   });
 
   it('nunca mostra caução (a linha de caução vem da API e é descartada)', () => {
@@ -173,7 +179,7 @@ describe('PainelFinanceiroPagina: estados', () => {
 
     expect(marcado).toContain('Carregando...');
     expect(marcado).toContain('animate-pulse');
-    expect(marcado).not.toContain('Dar baixa');
+    expect(marcado).not.toContain('Registrar pagamento');
   });
 
   it('erro na tabela: mostra a mensagem do erro e o botão de tentar de novo, sem a tabela', () => {
@@ -201,7 +207,7 @@ describe('PainelFinanceiroPagina: estados', () => {
     const marcado = renderizarPagina();
 
     expect(marcado).toContain('Falha de conexão.');
-    expect(marcado).not.toContain('Recebido no Mês');
+    expect(marcado).not.toContain('Recebido no mês');
     expect(marcado).toContain('Locação nº 12');
   });
 

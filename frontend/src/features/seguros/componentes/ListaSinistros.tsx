@@ -1,15 +1,15 @@
 import { useState } from 'react';
-import { generatePath } from 'react-router-dom';
-import { BotaoLink, EstadoErro, EstadoVazio, Etiqueta, Paginacao, Tabela, type ColunaTabela } from '@/components/ui';
+import { generatePath, Link } from 'react-router-dom';
+import { EstadoErro, EstadoVazio, Etiqueta, Paginacao, Tabela, type ColunaTabela } from '@/components/ui';
 import { colunaLocadora } from '@/features/consulta-plataforma/componentes/colunaLocadora';
 import { useSinistros } from '@/features/seguros/hooks/useSinistros';
 import { codigoSinistro } from '@/features/seguros/regras/regrasSinistro';
+import { TOM_STATUS_SINISTRO } from '@/features/seguros/regras/tomSinistro';
 import { formatarPlaca } from '@/lib/formatters';
 import { obterMensagemErro } from '@/lib/erros';
 import {
   SINISTROS_COLUNA_CODIGO,
   SINISTROS_COLUNA_DATA,
-  SINISTROS_COLUNA_DETALHE,
   SINISTROS_COLUNA_STATUS,
   SINISTROS_COLUNA_TIPO,
   SINISTROS_COLUNA_VEICULO,
@@ -19,12 +19,11 @@ import {
   SINISTROS_RODAPE_ITENS,
   SINISTROS_TITULO_LISTA,
   SINISTROS_VAZIO_TITULO,
-  SINISTROS_VER_DETALHE,
   textoQuantidadeSinistros,
   textoVerDetalheSinistro,
 } from '@/lib/mensagensSinistro';
 import { CAMINHOS } from '@/routes/caminhos';
-import { ROTULO_TIPO_SINISTRO } from '@/types/enums';
+import { ROTULO_STATUS_SINISTRO, ROTULO_TIPO_SINISTRO } from '@/types/enums';
 import type { OpcaoLocadoraConsulta } from '@/types/consultaPlataforma';
 import type { FiltroSinistros, Sinistro } from '@/types/sinistros';
 
@@ -32,18 +31,19 @@ import type { FiltroSinistros, Sinistro } from '@/types/sinistros';
 const OPCOES_TAMANHO_SINISTROS: readonly number[] = [10, 20, 50];
 const TAMANHO_PADRAO_SINISTROS = 10;
 
-/** Link "Ver detalhe": leva à tela 07 do sinistro. O nome acessível já traz o código (aria-label). */
-function LinkDetalhe({ sinistro }: { sinistro: Sinistro }) {
+/**
+ * Código do sinistro como link para o detalhe (protótipo BoSeguros, `.vl`). O nome acessível traz o código inteiro.
+ */
+function CodigoSinistro({ sinistro }: { sinistro: Sinistro }) {
   const codigo = codigoSinistro(sinistro);
   return (
-    <BotaoLink
+    <Link
       to={generatePath(CAMINHOS.detalheSinistro, { sinistroId: String(sinistro.idSinistro) })}
-      variante="contorno"
-      tamanho="pequeno"
       aria-label={textoVerDetalheSinistro(codigo)}
+      className="inline-flex min-h-10 items-center font-semibold tabular-nums text-preto underline underline-offset-4 motion-reduce:transition-none"
     >
-      {SINISTROS_VER_DETALHE}
-    </BotaoLink>
+      {codigo}
+    </Link>
   );
 }
 
@@ -51,15 +51,15 @@ const COLUNAS: readonly ColunaTabela<Sinistro>[] = [
   {
     chave: 'codigo',
     titulo: SINISTROS_COLUNA_CODIGO,
-    renderizar: (sinistro) => <span className="font-semibold tabular-nums text-navy">{codigoSinistro(sinistro)}</span>,
+    renderizar: (sinistro) => <CodigoSinistro sinistro={sinistro} />,
   },
   {
     chave: 'veiculo',
     titulo: SINISTROS_COLUNA_VEICULO,
     renderizar: (sinistro) => (
       <span className="flex flex-col">
-        <span className="font-semibold tracking-wider text-texto-desenho">{formatarPlaca(sinistro.placaVeiculo)}</span>
-        <span className="text-legenda text-texto-suave">{`${sinistro.marcaVeiculo} ${sinistro.modeloVeiculo}`.trim()}</span>
+        <span className="font-bold tracking-wider text-preto">{formatarPlaca(sinistro.placaVeiculo)}</span>
+        <span className="text-corpo-denso text-texto-secundario">{`${sinistro.marcaVeiculo} ${sinistro.modeloVeiculo}`.trim()}</span>
       </span>
     ),
   },
@@ -77,13 +77,9 @@ const COLUNAS: readonly ColunaTabela<Sinistro>[] = [
   {
     chave: 'status',
     titulo: SINISTROS_COLUNA_STATUS,
-    renderizar: (sinistro) => <Etiqueta status={sinistro.status} />,
-  },
-  {
-    chave: 'detalhe',
-    titulo: SINISTROS_COLUNA_DETALHE,
-    alinhamento: 'direita',
-    renderizar: (sinistro) => <LinkDetalhe sinistro={sinistro} />,
+    renderizar: (sinistro) => (
+      <Etiqueta rotulo={ROTULO_STATUS_SINISTRO[sinistro.status]} tom={TOM_STATUS_SINISTRO[sinistro.status]} />
+    ),
   },
 ];
 
@@ -100,8 +96,8 @@ export interface ListaSinistrosProps {
 }
 
 /**
- * Lista mínima de sinistros da locadora (tela 13, abaixo das apólices): código, veículo, data, tipo, status e o link para o
- * detalhe (tela 07). Paginada no servidor, com 10, 20 ou 50 por página; a página fica na própria lista, sem mexer no endereço
+ * Lista de sinistros da locadora (protótipo BoSeguros, "Sinistros registrados"): código (link para o detalhe), veículo, data,
+ * tipo e status. Paginada no servidor, com 10, 20 ou 50 por página; a página fica na própria lista, sem mexer no endereço
  * das apólices. Trocar a locadora da equipe da plataforma volta para a página 1.
  */
 export function ListaSinistros({ idLocadora, mostrarLocadora = false, opcoesLocadoras }: ListaSinistrosProps) {
@@ -131,16 +127,15 @@ export function ListaSinistros({ idLocadora, mostrarLocadora = false, opcoesLoca
   }
 
   return (
-    <section aria-labelledby="titulo-lista-sinistros" className="overflow-hidden rounded-cartao bg-branco shadow-cartao">
-      <div className="flex items-center gap-2 p-4 sm:p-6">
-        <span aria-hidden="true" className="h-6 w-1.5 rounded-full bg-orange" />
-        <h2 id="titulo-lista-sinistros" className="text-secao font-bold text-navy">
+    <section aria-labelledby="titulo-lista-sinistros" className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2 border-b border-preto pb-3">
+        <h2 id="titulo-lista-sinistros" className="text-titulo-secao text-preto">
           {SINISTROS_TITULO_LISTA}
         </h2>
         {dados && (
-          <span className="rounded-full bg-steel-suave px-2 py-0.5 text-legenda font-semibold text-navy" data-testid="selo-sinistros">
+          <p className="text-corpo-denso text-texto-secundario" data-testid="selo-sinistros">
             {textoQuantidadeSinistros(dados.total)}
-          </span>
+          </p>
         )}
       </div>
 
@@ -152,19 +147,21 @@ export function ListaSinistros({ idLocadora, mostrarLocadora = false, opcoesLoca
           tentando={consulta.isFetching}
         />
       ) : (
-        <>
-          <div className={consulta.isPlaceholderData ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
-            <Tabela<Sinistro>
-              colunas={colunas}
-              dados={dados?.itens ?? []}
-              obterChave={(sinistro) => sinistro.idSinistro}
-              legenda={SINISTROS_LEGENDA_TABELA}
-              carregando={consulta.isPending}
-              vazio={<EstadoVazio titulo={SINISTROS_VAZIO_TITULO} />}
-            />
-          </div>
+        <div className={consulta.isPlaceholderData ? 'flex flex-col opacity-60 transition-opacity' : 'flex flex-col transition-opacity'}>
+          <Tabela<Sinistro>
+            colunas={colunas}
+            dados={dados?.itens ?? []}
+            obterChave={(sinistro) => sinistro.idSinistro}
+            legenda={SINISTROS_LEGENDA_TABELA}
+            carregando={consulta.isPending}
+            vazio={<EstadoVazio titulo={SINISTROS_VAZIO_TITULO} />}
+          />
           {dados && dados.total > 0 && (
-            <div className="border-t border-borda">
+            <div className="flex flex-col">
+              {/* Seletor numa linha própria acima da Paginacao, sem passar pelo complemento dela. */}
+              <div className="flex justify-end px-4 pt-3 sm:px-6">
+                <ItensPorPaginaSinistros valor={tamanhoPagina} aoMudar={mudarTamanho} />
+              </div>
               <Paginacao
                 pagina={dados.pagina}
                 tamanhoPagina={dados.tamanhoPagina}
@@ -172,11 +169,10 @@ export function ListaSinistros({ idLocadora, mostrarLocadora = false, opcoesLoca
                 aoMudarPagina={setPagina}
                 desabilitada={consulta.isFetching}
                 rotuloItens={SINISTROS_RODAPE_ITENS}
-                complemento={<ItensPorPaginaSinistros valor={tamanhoPagina} aoMudar={mudarTamanho} />}
               />
             </div>
           )}
-        </>
+        </div>
       )}
     </section>
   );
@@ -185,12 +181,12 @@ export function ListaSinistros({ idLocadora, mostrarLocadora = false, opcoesLoca
 /** Seletor "Itens por página" do rodapé da lista de sinistros. */
 function ItensPorPaginaSinistros({ valor, aoMudar }: { valor: number; aoMudar: (tamanho: number) => void }) {
   return (
-    <label className="flex items-center gap-2 text-corpo-denso text-texto-suave">
+    <label className="flex items-center gap-2 text-corpo-denso text-texto-secundario">
       {SINISTROS_ITENS_POR_PAGINA}
       <select
         value={valor}
         onChange={(evento) => aoMudar(Number(evento.target.value))}
-        className="h-8 rounded-md border border-borda bg-branco px-2 text-corpo-denso text-texto focus:outline-none focus:ring-2 focus:ring-orange"
+        className="h-11 rounded-controle border-[1.5px] border-borda-campo bg-branco px-2 text-corpo-denso text-preto"
       >
         {OPCOES_TAMANHO_SINISTROS.map((opcao) => (
           <option key={opcao} value={opcao}>

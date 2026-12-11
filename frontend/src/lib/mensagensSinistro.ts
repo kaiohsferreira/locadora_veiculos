@@ -3,7 +3,7 @@ export const SINISTRO_TITULO_DOCUMENTO = 'Detalhe do sinistro';
 export const SINISTRO_SUBTITULO = 'Acompanhamento da regulação do sinistro junto à seguradora, com a linha do tempo das mudanças.';
 export const SINISTRO_TRILHA_BASE: readonly string[] = ['Operações', 'Seguros e sinistros'];
 
-export const SINISTRO_BOTAO_ATUALIZAR_ETAPA = 'Atualizar Etapa do Sinistro';
+export const SINISTRO_BOTAO_ATUALIZAR_ETAPA = 'Atualizar etapa do sinistro';
 export const SINISTRO_BOTAO_SINCRONIZAR = 'Atualizar com a seguradora';
 export const SINISTRO_SUCESSO_ETAPA = 'Etapa do sinistro atualizada.';
 export const SINISTRO_SUCESSO_SINCRONIZAR = 'Sinistro atualizado com a seguradora.';
@@ -21,7 +21,7 @@ export const SINISTRO_FAIXA_LOCACAO = 'Locação de origem';
 export const SINISTRO_SEM_APOLICE = 'Sem apólice vinculada';
 export const SINISTRO_SEM_PROTOCOLO = 'Aguardando a seguradora';
 export const SINISTRO_SEM_LOCACAO = 'Sem locação vinculada';
-export const SINISTRO_ROTULO_PLACA = 'Placa:';
+export const SINISTRO_ROTULO_PLACA = 'Placa';
 
 /** "Apólice #0531.02.894120" (faixa do topo). */
 export function textoApolice(numero: string): string {
@@ -43,12 +43,11 @@ export function textoCliente(nome: string): string {
   return `Cliente: ${nome}`;
 }
 
-export const SINISTRO_TITULO_PROGRESSO = 'Progresso da Regulação';
-export const SINISTRO_ETAPA_ATUAL = 'Atual';
-export const SINISTRO_ETAPA_REGISTRO = 'Registro da Ocorrência';
-export const SINISTRO_ETAPA_ANALISE = 'Análise da Seguradora';
-export const SINISTRO_ETAPA_APROVACAO = 'Aprovação & Reparo';
-export const SINISTRO_ETAPA_NEGATIVA = 'Negativa da Seguradora';
+export const SINISTRO_TITULO_PROGRESSO = 'Progresso da regulação';
+export const SINISTRO_ETAPA_REGISTRO = 'Registro da ocorrência';
+export const SINISTRO_ETAPA_ANALISE = 'Análise da seguradora';
+export const SINISTRO_ETAPA_APROVACAO = 'Aprovação e reparo';
+export const SINISTRO_ETAPA_NEGATIVA = 'Negativa da seguradora';
 export const SINISTRO_ETAPA_ENCERRAMENTO = 'Encerramento';
 
 /** Frases das etapas que ainda não aconteceram (N6, aprovadas pelo Kaio em 30/11/2026); só aparecem na etapa pendente. */
@@ -66,29 +65,28 @@ export function textoEmAndamentoDesde(dataHora: string): string {
   return `Em andamento desde ${dataHora}`;
 }
 
-export const SINISTRO_TITULO_COBERTURA = 'Dados da Cobertura Contratada';
+export const SINISTRO_TITULO_COBERTURA = 'Dados da cobertura contratada';
 export const SINISTRO_COBERTURA_TIPO = 'Tipo de cobertura';
 export const SINISTRO_COBERTURA_INICIO = 'Início da vigência';
 export const SINISTRO_COBERTURA_FIM = 'Fim da vigência';
 export const SINISTRO_COBERTURA_SEM_TEXTO = 'Cobertura não informada';
 export const SINISTRO_COBERTURA_ERRO = 'Não foi possível carregar a cobertura da apólice agora.';
 
-export const SINISTRO_TITULO_DADOS = 'Dados Detalhados da Ocorrência';
+export const SINISTRO_TITULO_DADOS = 'Dados detalhados da ocorrência';
 export const SINISTRO_DADOS_DATA = 'Data da ocorrência';
 export const SINISTRO_DADOS_TIPO = 'Tipo';
 export const SINISTRO_DADOS_DESCRICAO = 'Narrativa circunstanciada do sinistro';
 export const SINISTRO_SEM_DESCRICAO = 'Sem descrição informada.';
 
-export const SINISTRO_TITULO_PREJUIZO = 'Demonstrativo Financeiro do Prejuízo';
-export const SINISTRO_PREJUIZO_TOTAL = 'Valor Total do Prejuízo';
+export const SINISTRO_TITULO_PREJUIZO = 'Demonstrativo financeiro do prejuízo';
+export const SINISTRO_PREJUIZO_TOTAL = 'Valor total do prejuízo';
 export const SINISTRO_SEM_PREJUIZO = 'Não informado';
 /** Texto embaixo do valor do prejuízo, só quando há valor (N8, aprovado pelo Kaio em 30/11/2026). */
 export const SINISTRO_PREJUIZO_ESTIMADO = 'Valor estimado informado na abertura do sinistro';
 
-export const SINISTRO_TITULO_HISTORICO = 'Histórico de Atualizações do Sinistro';
+export const SINISTRO_TITULO_HISTORICO = 'Histórico de atualizações do sinistro';
 export const SINISTRO_HISTORICO_VAZIO = 'Nenhuma mudança registrada ainda.';
 export const SINISTRO_ORIGEM_FUNCIONARIO = 'Funcionário';
-export const SINISTRO_ORIGEM_SEGURADORA = 'Seguradora';
 export const SINISTRO_HISTORICO_ABERTURA = 'Sinistro aberto';
 
 export const SINISTRO_JANELA_TITULO = 'Atualizar etapa do sinistro';
@@ -102,7 +100,9 @@ export const SINISTRO_ERRO_ETAPA = 'Escolha uma etapa permitida.';
 
 export const SINISTRO_NAO_ENCONTRADO_TITULO = 'Sinistro não encontrado';
 export const SINISTRO_NAO_ENCONTRADO_TEXTO = 'Ele não existe ou é de outra locadora.';
-export const SINISTRO_VOLTAR_SEGUROS = 'Voltar aos seguros';
+export const SINISTRO_VOLTAR_PARA_SEGUROS = 'Voltar para seguros';
+/** Nome acessível da trilha da faixa preta (o nome é lido por leitor de tela; não aparece na tela). */
+export const SINISTRO_ROTULO_TRILHA = 'Trilha de navegação';
 
 /** Lista de sinistros na gestão de seguros (tela 13). */
 export const SINISTROS_TITULO_LISTA = 'Sinistros registrados';
@@ -129,9 +129,9 @@ export function textoQuantidadeSinistros(total: number): string {
   return total === 1 ? '1 sinistro' : `${total} sinistros`;
 }
 
-/** "Aberto → Em análise" (mudança de um registro da linha do tempo). */
+/** "De Aberto para Em análise" (mudança de um registro do histórico); o primeiro registro é "Sinistro aberto". */
 export function textoMudanca(anterior: string | null, novo: string): string {
-  return anterior === null ? `${SINISTRO_HISTORICO_ABERTURA}: ${novo}` : `${anterior} → ${novo}`;
+  return anterior === null ? SINISTRO_HISTORICO_ABERTURA : `De ${anterior} para ${novo}`;
 }
 
 /** "Etapa 2 de 4". */

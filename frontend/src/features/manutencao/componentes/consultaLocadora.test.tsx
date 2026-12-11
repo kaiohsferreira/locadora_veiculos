@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { TabelaOrdensManutencao } from './TabelaOrdensManutencao';
-import { CartaoAlertaRevisao } from './CartaoAlertaRevisao';
+import { LinhaAlertaRevisao } from './LinhaAlertaRevisao';
 import { CabecalhoManutencao } from './CabecalhoManutencao';
 import {
   MENSAGEM_CONSULTA_LOCADORA_DESATIVADA,
@@ -67,9 +67,9 @@ const ALERTA_VERMELHO: AlertaRevisaoRetorno = {
 
 const SEM_OP = () => undefined;
 
-/** Cabeçalhos reais da tabela (<th>); não conta o <thead>. */
+/** Cabeçalhos de coluna (<th scope="col">); a célula do veículo é <th scope="row"> e não entra. */
 function cabecalhosDe(marcado: string): string[] {
-  return marcado.match(/<th[\s>][\s\S]*?<\/th>/g) ?? [];
+  return marcado.match(/<th scope="col"[\s>][\s\S]*?<\/th>/g) ?? [];
 }
 
 function tabela(props: Partial<Parameters<typeof TabelaOrdensManutencao>[0]>): string {
@@ -120,32 +120,35 @@ describe('TabelaOrdensManutencao: a equipe da plataforma (consulta)', () => {
   });
 });
 
-function cartao(props: Partial<Parameters<typeof CartaoAlertaRevisao>[0]>): string {
+function linhaAlerta(props: Partial<Parameters<typeof LinhaAlertaRevisao>[0]>): string {
   return renderToStaticMarkup(
-    <CartaoAlertaRevisao alerta={ALERTA_VERMELHO} aoAbrirOrdem={SEM_OP} aoVerHistorico={SEM_OP} aoFalharFotoCapa={SEM_OP} {...props} />,
+    <table>
+      <tbody>
+        <LinhaAlertaRevisao alerta={ALERTA_VERMELHO} aoAbrirOrdem={SEM_OP} aoVerHistorico={SEM_OP} aoFalharFotoCapa={SEM_OP} {...props} />
+      </tbody>
+    </table>,
   );
 }
 
-describe('CartaoAlertaRevisao: a equipe da plataforma (consulta)', () => {
-  it('locadora comum: mostra Bloquear p/ Oficina e Ver histórico, sem a linha Locadora', () => {
-    const marcado = cartao({});
+describe('LinhaAlertaRevisao: a equipe da plataforma (consulta)', () => {
+  it('locadora comum: mostra Bloquear para oficina e Ver histórico, sem a linha Locadora', () => {
+    const marcado = linhaAlerta({});
 
     expect(marcado).toContain(MENSAGEM_MANUTENCAO_BLOQUEAR_OFICINA);
     expect(marcado).toContain(MENSAGEM_MANUTENCAO_VER_HISTORICO);
     expect(marcado).not.toContain(`>${MENSAGEM_CONSULTA_ROTULO_LOCADORA}<`);
   });
 
-  it('equipe, cartão vermelho: some Bloquear p/ Oficina, fica Ver histórico, e aparece a linha Locadora', () => {
-    const marcado = cartao({ somenteConsulta: true, mostrarLocadora: true, opcoesLocadoras: OPCOES });
+  it('equipe, linha vermelha: some Bloquear para oficina, fica Ver histórico, e aparece a linha Locadora', () => {
+    const marcado = linhaAlerta({ somenteConsulta: true, mostrarLocadora: true, opcoesLocadoras: OPCOES });
 
     expect(marcado).not.toContain(MENSAGEM_MANUTENCAO_BLOQUEAR_OFICINA);
     expect(marcado).toContain(MENSAGEM_MANUTENCAO_VER_HISTORICO);
-    expect(marcado).toContain(`>${MENSAGEM_CONSULTA_ROTULO_LOCADORA}<`);
     expect(marcado).toContain('Locadora Beta');
   });
 
-  it('equipe, cartão sem alerta vermelho: não há botão de ação nenhum', () => {
-    const marcado = cartao({
+  it('equipe, linha sem alerta vermelho: não há botão de ação nenhum', () => {
+    const marcado = linhaAlerta({
       somenteConsulta: true,
       alerta: { ...ALERTA_VERMELHO, situacao: 'PROXIMA', faltamKm: 1200, percentualCiclo: 88 },
     });

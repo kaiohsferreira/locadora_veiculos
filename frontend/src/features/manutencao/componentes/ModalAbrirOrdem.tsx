@@ -53,8 +53,8 @@ const CampoTextoLongo = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
           id={idCampo}
           rows={3}
           aria-invalid={erro ? true : undefined}
-          className={`min-h-20 w-full resize-y rounded-md border bg-branco px-3 py-2 text-corpo-denso text-texto placeholder:text-texto-suave focus:outline-none focus:ring-2 ${
-            erro ? 'border-status-perigo focus:ring-status-perigo/20' : 'border-borda-forte focus:border-steel focus:ring-steel/30'
+          className={`min-h-20 w-full resize-y rounded-controle border-[1.5px] bg-branco px-3 py-2 text-corpo-denso text-preto placeholder:text-texto-secundario ${
+            erro ? 'border-erro' : 'border-borda-campo hover:border-preto focus:border-preto'
           } ${className}`}
         />
         {erro && (
@@ -102,7 +102,7 @@ export function ModalAbrirOrdem({ idVeiculoInicial, tipoInicial, aoFechar }: Mod
 
   const opcoesVeiculos: OpcaoSelect[] = (veiculos.data ?? []).map((veiculo) => ({
     valor: String(veiculo.idVeiculo),
-    rotulo: `${formatarPlaca(veiculo.placa)} · ${veiculo.marca} ${veiculo.modelo}`,
+    rotulo: `${formatarPlaca(veiculo.placa)}, ${veiculo.marca} ${veiculo.modelo}`,
   }));
 
   const enviar = handleSubmit((valores) => {
@@ -132,7 +132,7 @@ export function ModalAbrirOrdem({ idVeiculoInicial, tipoInicial, aoFechar }: Mod
       fecharAoClicarFora={!abrir.isPending}
       rodape={
         <>
-          <Botao variante="contorno" onClick={aoFechar} disabled={abrir.isPending}>
+          <Botao variante="secundario" onClick={aoFechar} disabled={abrir.isPending}>
             {MENSAGEM_MANUTENCAO_BOTAO_CANCELAR}
           </Botao>
           <Botao type="submit" form={idFormulario} carregando={abrir.isPending}>

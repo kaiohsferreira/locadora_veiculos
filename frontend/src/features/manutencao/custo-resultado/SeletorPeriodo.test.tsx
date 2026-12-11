@@ -29,12 +29,20 @@ describe('SeletorPeriodo', () => {
     expect(inicio).not.toBe(fim);
   });
 
-  it('o seletor não encolhe (shrink-0) e, a partir de lg, os campos e o Aplicar ficam numa linha', () => {
+  it('os campos e o Aplicar ficam numa linha que quebra no celular, alinhados pela base', () => {
     const marcado = renderToStaticMarkup(<SeletorPeriodo inicial={undefined} aoAplicar={vi.fn()} />);
     const formulario = /<form [^>]*class="([^"]*)"/.exec(marcado);
     expect(formulario).not.toBeNull();
-    expect(formulario?.[1]).toContain('shrink-0');
-    expect(formulario?.[1]).toContain('lg:flex-nowrap');
+    expect(formulario?.[1]).toContain('flex-wrap');
+    expect(formulario?.[1]).toContain('items-end');
+    expect(formulario?.[1]).not.toMatch(/steel|navy/);
+  });
+
+  it('o botão Aplicar é o primário do sistema (preto, 44 px)', () => {
+    const marcado = renderToStaticMarkup(<SeletorPeriodo inicial={undefined} aoAplicar={vi.fn()} />);
+    const botao = /<button[^>]*>Aplicar<\/button>/.exec(marcado)?.[0] ?? '';
+    expect(botao).toContain('type="submit"');
+    expect(botao).toContain('bg-preto');
   });
 
   it('tem o grupo com nome, os dois campos obrigatórios e o botão Aplicar', () => {

@@ -102,8 +102,8 @@ export function montarRequisicaoApolice(valores: ValoresApolice): ApoliceRequisi
   };
 }
 
-/** "ABC1D23 · Jeep Renegade", ou só a placa quando a marca e o modelo não vieram (edição). */
+/** "ABC1D23, Jeep Renegade", ou só a placa quando a marca e o modelo não vieram (edição). Sem "·" (regra dos rótulos). */
 export function descricaoVeiculo(veiculo: VeiculoPlaca): string {
   const nome = `${veiculo.marca} ${veiculo.modelo}`.trim();
-  return nome ? `${veiculo.placa} · ${nome}` : veiculo.placa;
+  return nome ? `${veiculo.placa}, ${nome}` : veiculo.placa;
 }

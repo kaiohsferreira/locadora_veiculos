@@ -1,14 +1,13 @@
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Botao, EstadoErro, EstadoVazio, Icone, Paginacao, useAviso } from '@/components/ui';
-import { TrilhaBackOffice } from '@/components/TrilhaBackOffice';
-import { montarFiltroLocadora } from '@/features/consulta-plataforma/montarFiltroLocadora';
+import { Abas, Botao, EstadoErro, EstadoVazio, Paginacao, useAviso } from '@/components/ui';
+import { CabecalhoPaginaBackOffice, ConteudoBackOffice } from '@/components/backoffice';
+import { FiltroLocadoraConsulta } from '@/features/consulta-plataforma/componentes/FiltroLocadoraConsulta';
 import { PARAMETRO_LOCADORA_CONSULTA, useConsultaPlataforma } from '@/features/consulta-plataforma/hooks/useConsultaPlataforma';
-import { CLASSES_ERRO } from '@/components/ui/estilosCampo';
-import { CartoesResumoVendas } from '@/features/vendas/gestao/CartoesResumoVendas';
 import { ConfirmarConclusaoTransferencia } from '@/features/vendas/gestao/ConfirmarConclusaoTransferencia';
 import { JanelaDetalheNegociacao } from '@/features/vendas/gestao/JanelaDetalheNegociacao';
 import { JanelaEfetivarVenda } from '@/features/vendas/gestao/JanelaEfetivarVenda';
+import { ResumoVendas } from '@/features/vendas/gestao/ResumoVendas';
 import {
   ETAPAS,
   escreverFiltroNegociacoes,
@@ -41,12 +40,11 @@ import {
   GESTAO_VENDAS_SUCESSO_EFETIVAR,
   GESTAO_VENDAS_TITULO,
   GESTAO_VENDAS_TITULO_DOCUMENTO,
-  GESTAO_VENDAS_TRILHA,
   GESTAO_VENDAS_VAZIO_FILTRO_TITULO,
   GESTAO_VENDAS_VAZIO_TEXTO,
   GESTAO_VENDAS_VAZIO_TITULO,
   GESTAO_VENDAS_VER_TODAS,
-  ROTULO_ETAPA,
+  ROTULO_ABA_ETAPA,
   rotuloEstoqueComercial,
   textoEstoqueComercial,
   textoSeloOperacional,
@@ -56,18 +54,18 @@ import { useAutenticacao } from '@/routes/autenticacao/useAutenticacao';
 import { usePermissoes } from '@/routes/autenticacao/usePermissoes';
 import type { EfetivacaoVendaRequisicao, EtapaNegociacao, FiltroNegociacoes, Negociacao, StatusDocumentacaoVenda } from '@/types/gestaoVendas';
 
-/** Id do aviso de erro do filtro "Locadora" (o select aponta para ele quando as opções falham). */
-const ID_ERRO_FILTRO_LOCADORA = 'vendas-filtro-locadora-erro';
-
-/** Seletor "Linhas por página" do rodapé. */
+/**
+ * Seletor "Linhas por página" do rodapé. A variante textual da Paginacao não traz seletor de linhas, então ele fica aqui:
+ * 44 px de altura (alvo de toque) e o foco padrão de acento do sistema.
+ */
 function LinhasPorPagina({ valor, aoMudar }: { valor: number; aoMudar: (linhas: number) => void }) {
   return (
-    <label className="flex items-center gap-2 text-corpo-denso text-texto-apoio">
+    <label className="flex items-center gap-2 text-corpo-denso text-texto-secundario">
       {GESTAO_VENDAS_LINHAS_POR_PAGINA}
       <select
         value={valor}
         onChange={(evento) => aoMudar(Number(evento.target.value))}
-        className="h-8 rounded bg-branco px-2 text-corpo-denso text-texto-desenho focus:outline-none focus:ring-2 focus:ring-orange"
+        className="h-11 rounded-controle border border-borda-campo bg-branco px-2 text-corpo-denso text-preto"
       >
         {OPCOES_LINHAS_POR_PAGINA.map((opcao) => (
           <option key={opcao} value={opcao}>
@@ -85,19 +83,20 @@ function LinhasPorPagina({ valor, aoMudar }: { valor: number; aoMudar: (linhas: 
  */
 function PilulaEstoque({ quantidade, nomeLocadora }: { quantidade: number; nomeLocadora: string | undefined }) {
   return (
-    <div className="hidden items-center gap-1 rounded bg-steel-suave px-4 py-1 text-texto-desenho xl:flex">
-      <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-orange-acao" />
-      <span className="text-corpo-denso font-medium">{rotuloEstoqueComercial(nomeLocadora)}</span>
-      <span className="text-corpo-denso tabular-nums text-texto-apoio">{textoEstoqueComercial(quantidade)}</span>
+    <div className="hidden items-center gap-2 rounded-pilula bg-cinza-faixa px-4 py-1.5 xl:flex">
+      {/* Ponto na cor "disponível" do sistema (estoque à venda), sem usar o acento de ação. */}
+      <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full bg-situacao-disponivel-bolinha" />
+      <span className="text-corpo-denso font-medium text-preto">{rotuloEstoqueComercial(nomeLocadora)}</span>
+      <span className="text-corpo-denso tabular-nums text-texto-secundario">{textoEstoqueComercial(quantidade)}</span>
     </div>
   );
 }
 
 /**
- * P6-FE-03 · Gestão de vendas e negociações (RF-29), no back office, desenho 17_back_office_vendas_e_negocia_es. Trilha,
- * título com o selo do trimestre, cartões em linha, filtro de etapa, tabela paginada no servidor com "Linhas por página" e
- * o estoque comercial no rodapé, efetivação da venda a partir da proposta (P6-BE-03) e avanço do estágio da documentação
- * (P6-BE-04). Cada linha tem o menu de três pontos (ver os detalhes, abrir o cadastro do veículo). Quem vê a tela: VENDEDOR,
+ * P6-FE-03 · Gestão de vendas e negociações (RF-29), no back office; redesign de 11/12/2026 com o protótipo BoVendas. Título
+ * com o selo do trimestre, frase de resumo, abas por etapa, tabela paginada no servidor com "Linhas por página" e o estoque
+ * comercial no rodapé, efetivação da venda a partir da proposta (P6-BE-03) e avanço do estágio da documentação (P6-BE-04).
+ * Cada linha tem o menu de três pontos (ver os detalhes, abrir o cadastro do veículo). Quem vê a tela: VENDEDOR,
  * ADMINISTRADOR e FINANCEIRO; quem efetiva, avança e abre o menu: VENDEDOR e ADMINISTRADOR (decisão M1, em
  * `features/vendas/permissoes.ts`).
  *
@@ -115,7 +114,6 @@ export default function GestaoVendasPagina() {
   const podeOperar = podeOperarVendas(cargo, somenteConsulta);
   /** Filtro "Locadora" da equipe da plataforma (`?locadora=ID`). Fora dela, `ativo` é falso e nada muda. */
   const consultaLocadora = useConsultaPlataforma();
-  const filtroLocadora = montarFiltroLocadora(consultaLocadora);
   /** Locadora que vai para a API: só na visão da equipe (nulo = "Todas"); fora dela, `undefined` e a chamada é a de sempre. */
   const idLocadoraConsulta = consultaLocadora.ativo ? consultaLocadora.idLocadora : undefined;
   /**
@@ -150,6 +148,7 @@ export default function GestaoVendasPagina() {
     setParametros(busca);
   }
 
+  /** Abas por etapa: a aba "Todas" manda o valor vazio, que tira o filtro. */
   function mudarEtapa(valor: string) {
     const etapa = valor === '' ? undefined : (valor as EtapaNegociacao);
     irPara({ pagina: 1, tamanhoPagina: filtro.tamanhoPagina, etapa });
@@ -236,7 +235,7 @@ export default function GestaoVendasPagina() {
   // A janela segue a linha da lista atual; se ela saiu (página, filtro, atualização), a janela fecha e o id zera (AJ3).
   const emDetalhe = negociacaoDaLista(dados?.itens ?? [], idEmDetalhe);
   if (idEmDetalhe !== null && emDetalhe === null) setIdEmDetalhe(null);
-  // O estoque do rodapé segue o número do servidor, como os cartões seguem o resumo: sem número, o bloco não existe (AJ7).
+  // O estoque do rodapé segue o número do servidor, como o resumo segue o servidor: sem número, o bloco não existe (AJ7).
   const veiculosAVenda = resumo.data?.veiculosAVenda;
   // Na equipe, o rodapé mostra a locadora escolhida (ou nenhuma, em "Todas"), nunca o nome da operadora da sessão.
   const nomeEstoque = consultaLocadora.ativo
@@ -257,110 +256,80 @@ export default function GestaoVendasPagina() {
       />
     );
 
+  const abasEtapa = [
+    { valor: '', rotulo: GESTAO_VENDAS_FILTRO_TODAS },
+    ...ETAPAS.map((etapa) => ({ valor: etapa, rotulo: ROTULO_ABA_ETAPA[etapa] })),
+  ];
+
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <TrilhaBackOffice itens={GESTAO_VENDAS_TRILHA} tom="acao" />
-        <div className="flex items-baseline gap-2">
-          <h1 className="text-titulo-documentos text-texto-desenho">{GESTAO_VENDAS_TITULO}</h1>
-          <span className="rounded bg-steel-suave px-1 py-0.5 text-rotulo text-venda-selo-operacional">{seloOperacional}</span>
-        </div>
-        <p className="max-w-2xl text-corpo-denso text-texto-apoio">{GESTAO_VENDAS_SUBTITULO}</p>
-      </header>
-
-      <CartoesResumoVendas resumo={resumo.data} carregando={resumo.isPending} erro={resumo.isError && resumo.data === undefined} />
-
-      <section className="flex flex-wrap items-start gap-4 rounded-cartao bg-branco p-4 shadow-cartao">
-        <div className="relative w-full sm:w-72">
-          <select
-            aria-label={GESTAO_VENDAS_FILTRO_ETAPA}
-            value={filtro.etapa ?? ''}
-            onChange={(evento) => mudarEtapa(evento.target.value)}
-            className="h-10 w-full cursor-pointer appearance-none rounded-lg bg-steel-fundo pl-4 pr-9 text-corpo-denso text-texto-desenho focus:outline-none focus:ring-2 focus:ring-orange"
-          >
-            <option value="">{GESTAO_VENDAS_FILTRO_TODAS}</option>
-            {ETAPAS.map((etapa) => (
-              <option key={etapa} value={etapa}>
-                {ROTULO_ETAPA[etapa]}
-              </option>
-            ))}
-          </select>
-          <Icone nome="expand_more" tamanho={20} className="pointer-events-none absolute right-2.5 top-2.5 text-texto-apoio" />
-        </div>
-        {filtroLocadora.visivel && (
-          <div className="relative w-full sm:w-72">
-            <select
-              aria-label={filtroLocadora.rotulo}
-              value={filtroLocadora.valor}
-              onChange={(evento) => filtroLocadora.aoMudar(evento.target.value)}
-              aria-describedby={filtroLocadora.erro ? ID_ERRO_FILTRO_LOCADORA : undefined}
-              className="h-10 w-full cursor-pointer appearance-none rounded-lg bg-steel-fundo pl-4 pr-9 text-corpo-denso text-texto-desenho focus:outline-none focus:ring-2 focus:ring-orange"
-            >
-              <option value="">{filtroLocadora.opcaoTodas}</option>
-              {filtroLocadora.opcoes.map((opcao) => (
-                <option key={opcao.valor} value={opcao.valor}>
-                  {opcao.rotulo}
-                </option>
-              ))}
-            </select>
-            <Icone nome="expand_more" tamanho={20} className="pointer-events-none absolute right-2.5 top-2.5 text-texto-apoio" />
-            {filtroLocadora.erro && (
-              <p id={ID_ERRO_FILTRO_LOCADORA} role="alert" className={CLASSES_ERRO}>
-                <Icone nome="error" tamanho={14} />
-                {filtroLocadora.erro}
-              </p>
-            )}
-          </div>
-        )}
-      </section>
-
-      <section className="overflow-hidden rounded-cartao bg-branco shadow-cartao">
-        {consulta.isError && !dados ? (
-          <EstadoErro
-            titulo={GESTAO_VENDAS_ERRO_LISTA}
-            mensagem={obterMensagemErro(consulta.error)}
-            aoTentarNovamente={() => void consulta.refetch()}
-            tentando={consulta.isFetching}
-          />
-        ) : (
-          <>
-            <div className={consulta.isPlaceholderData ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
-              <TabelaNegociacoes
-                itens={dados?.itens ?? []}
-                carregando={consulta.isPending}
-                vazio={vazio}
-                avancandoVenda={avancandoVenda}
-                podeOperar={podeOperar}
-                podeEditarVeiculo={podeEditarVeiculo}
-                aoEfetivar={abrirEfetivacao}
-                aoAvancarDocumentacao={avancarDocumentacao}
-                aoEscolherItemMenu={escolherItemMenu}
-                somenteConsulta={somenteConsulta}
-                consultaLocadora={consultaLocadora}
-              />
+    <ConteudoBackOffice>
+      <CabecalhoPaginaBackOffice
+        titulo={GESTAO_VENDAS_TITULO}
+        descricao={GESTAO_VENDAS_SUBTITULO}
+        selo={<span className="rounded-pilula bg-cinza-faixa px-2.5 py-0.5 text-rotulo text-texto-apoio-escuro">{seloOperacional}</span>}
+        acoes={
+          consultaLocadora.ativo ? (
+            <div className="w-full sm:w-72">
+              <FiltroLocadoraConsulta consulta={consultaLocadora} variante="padrao" />
             </div>
-            {dados && dados.total > 0 && (
-              <div className="border-t border-borda bg-steel-fundo">
-                <Paginacao
-                  pagina={dados.pagina}
-                  tamanhoPagina={dados.tamanhoPagina}
-                  total={dados.total}
-                  aoMudarPagina={(pagina) => irPara({ ...filtro, pagina })}
-                  desabilitada={consulta.isFetching}
-                  rotuloItens={GESTAO_VENDAS_RODAPE_ITENS}
-                  centro={
-                    veiculosAVenda === undefined ? undefined : (
-                      <PilulaEstoque quantidade={veiculosAVenda} nomeLocadora={nomeEstoque} />
-                    )
-                  }
-                  complemento={
-                    <LinhasPorPagina valor={filtro.tamanhoPagina} aoMudar={(linhas) => irPara({ ...filtro, pagina: 1, tamanhoPagina: linhas })} />
-                  }
+          ) : undefined
+        }
+      />
+
+      <ResumoVendas resumo={resumo.data} carregando={resumo.isPending} erro={resumo.isError && resumo.data === undefined} />
+
+      <section className="flex flex-col gap-5">
+        <Abas abas={abasEtapa} valor={filtro.etapa ?? ''} aoMudar={mudarEtapa} rotuloGrupo={GESTAO_VENDAS_FILTRO_ETAPA} />
+
+        <div className="overflow-hidden rounded-painel border border-linha bg-branco">
+          {consulta.isError && !dados ? (
+            <EstadoErro
+              titulo={GESTAO_VENDAS_ERRO_LISTA}
+              mensagem={obterMensagemErro(consulta.error)}
+              aoTentarNovamente={() => void consulta.refetch()}
+              tentando={consulta.isFetching}
+            />
+          ) : (
+            <>
+              <div className={consulta.isPlaceholderData ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
+                <TabelaNegociacoes
+                  itens={dados?.itens ?? []}
+                  carregando={consulta.isPending}
+                  vazio={vazio}
+                  avancandoVenda={avancandoVenda}
+                  podeOperar={podeOperar}
+                  podeEditarVeiculo={podeEditarVeiculo}
+                  aoEfetivar={abrirEfetivacao}
+                  aoAvancarDocumentacao={avancarDocumentacao}
+                  aoEscolherItemMenu={escolherItemMenu}
+                  somenteConsulta={somenteConsulta}
+                  consultaLocadora={consultaLocadora}
                 />
               </div>
-            )}
-          </>
-        )}
+              {dados && dados.total > 0 && (
+                <div className="border-t border-linha">
+                  <Paginacao
+                    variante="textual"
+                    pagina={dados.pagina}
+                    tamanhoPagina={dados.tamanhoPagina}
+                    total={dados.total}
+                    aoMudarPagina={(pagina) => irPara({ ...filtro, pagina })}
+                    desabilitada={consulta.isFetching}
+                    rotuloItens={GESTAO_VENDAS_RODAPE_ITENS}
+                    centro={
+                      veiculosAVenda === undefined ? undefined : (
+                        <PilulaEstoque quantidade={veiculosAVenda} nomeLocadora={nomeEstoque} />
+                      )
+                    }
+                    complemento={
+                      <LinhasPorPagina valor={filtro.tamanhoPagina} aoMudar={(linhas) => irPara({ ...filtro, pagina: 1, tamanhoPagina: linhas })} />
+                    }
+                  />
+                </div>
+              )}
+            </>
+          )}
+        </div>
       </section>
 
       <JanelaEfetivarVenda
@@ -378,6 +347,6 @@ export default function GestaoVendasPagina() {
         aoConfirmar={confirmarConclusao}
         aoFechar={fecharConclusao}
       />
-    </div>
+    </ConteudoBackOffice>
   );
 }

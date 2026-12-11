@@ -168,3 +168,30 @@ describe('GestaoSegurosPagina na equipe da plataforma (só consulta)', () => {
     expect(Object.keys(ultima ?? {})).not.toContain('idLocadora');
   });
 });
+
+describe('GestaoSegurosPagina: clique no resumo e no filtro de situação', () => {
+  it('o botão "1 vence em até 60 dias" do resumo liga o filtro "Vencendo em breve" (aVencer=1 no endereço)', async () => {
+    definirRotasPadrao([apolice({ diasParaVencer: 30, venceEm60Dias: true })]);
+    renderizar('/back-office/seguros', { equipe: false, cargo: 'GESTOR_FROTA' });
+
+    const botao = await screen.findByRole('button', { name: '1 vence em até 60 dias' });
+    expect(botao.className).toContain('min-h-11');
+    expect(botao.className).toContain('underline');
+    await userEvent.setup().click(botao);
+
+    await waitFor(() => expect(caminhoAtual).toContain('aVencer=1'));
+    expect(screen.getByRole('button', { name: /Vencendo em breve/ }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('o filtro de situação alterna entre "Vencendo em breve" e "Todas" pelo endereço', async () => {
+    definirRotasPadrao([apolice({ diasParaVencer: 30, venceEm60Dias: true })]);
+    renderizar('/back-office/seguros', { equipe: false, cargo: 'GESTOR_FROTA' });
+
+    const usuario = userEvent.setup();
+    await usuario.click(await screen.findByRole('button', { name: /Vencendo em breve \(1\)/ }));
+    await waitFor(() => expect(caminhoAtual).toContain('aVencer=1'));
+
+    await usuario.click(screen.getByRole('button', { name: /^Todas \(1\)/ }));
+    await waitFor(() => expect(caminhoAtual).not.toContain('aVencer=1'));
+  });
+});

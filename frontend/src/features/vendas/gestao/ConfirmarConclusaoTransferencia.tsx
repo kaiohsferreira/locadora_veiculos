@@ -45,17 +45,17 @@ export function ConfirmarConclusaoTransferencia({ negociacao, enviando, erro, ao
     >
       {negociacao !== null && (
         <div className="flex flex-col gap-4">
-          <p className="rounded-cartao bg-steel-fundo p-4 text-corpo-denso text-texto-desenho">
-            <span className="font-semibold text-navy">
+          <p className="rounded-painel bg-cinza-medio p-4 text-corpo-denso text-texto-secundario">
+            <span className="font-semibold text-preto">
               {negociacao.marca} {negociacao.modelo}
             </span>
-            {' · '}
+            {', '}
             {formatarPlaca(negociacao.placaVeiculo)}
-            {' · '}
+            {', '}
             {negociacao.nomeCliente}
           </p>
           {erro !== null && erro !== undefined && (
-            <div role="alert" className="flex items-start gap-2 rounded-lg bg-status-perigo-fundo p-3 text-corpo-denso text-status-perigo">
+            <div role="alert" className="flex items-start gap-2 rounded-controle bg-erro-fundo p-3 text-corpo-denso text-erro-texto">
               <Icone nome="error" tamanho={18} className="mt-0.5" />
               <span>{obterMensagemErro(erro)}</span>
             </div>

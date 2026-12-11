@@ -1,6 +1,6 @@
 /**
- * Textos fixos da gestão de vendas e negociações (P6-FE-03, desenho 17). As mensagens de erro do servidor chegam prontas
- * (ErroApi) e são exibidas por `obterMensagemErro`.
+ * Textos fixos da gestão de vendas e negociações (P6-FE-03; redesign de 11/12/2026, protótipo BoVendas). As mensagens de
+ * erro do servidor chegam prontas (ErroApi) e são exibidas por `obterMensagemErro`.
  */
 import { formatarNumero } from '@/lib/formatters';
 import type { EtapaNegociacao, FormaPagamentoVenda, StatusDocumentacaoVenda } from '@/types/gestaoVendas';
@@ -8,24 +8,48 @@ import type { EtapaNegociacao, FormaPagamentoVenda, StatusDocumentacaoVenda } fr
 export const GESTAO_VENDAS_TITULO_DOCUMENTO = 'Vendas e negociações';
 export const GESTAO_VENDAS_TITULO = 'Vendas';
 export const GESTAO_VENDAS_SUBTITULO = 'Acompanhamento das propostas de compra, das vendas efetivadas e da transferência de propriedade.';
-export const GESTAO_VENDAS_TRILHA: readonly string[] = ['Comercial', 'Desmobilização de ativos', 'Vendas de seminovos'];
 
-export const GESTAO_VENDAS_CARTAO_PROPOSTAS = 'Propostas em aberto';
-export const GESTAO_VENDAS_CARTAO_PROPOSTAS_DETALHE = 'em pipeline';
-export const GESTAO_VENDAS_CARTAO_UNIDADE = 'negociações';
-export const GESTAO_VENDAS_CARTAO_TRANSFERENCIA = 'Em transferência';
-export const GESTAO_VENDAS_CARTAO_TRANSFERENCIA_DETALHE = 'documentação em andamento';
-/** Linha de apoio do cartão "Em transferência" (N4): texto fixo do desenho, com o ponto laranja. */
-export const GESTAO_VENDAS_CARTAO_TRANSFERENCIA_APOIO = 'Vistoria cautelar de saída';
-export const GESTAO_VENDAS_CARTAO_MES = 'Vendas no mês';
-export const GESTAO_VENDAS_CARTAO_MES_DETALHE = 'vendas efetivadas';
+/**
+ * Frase de resumo no topo (protótipo): "7 negociações em aberto, com R$ 718.500,00 em pipeline. 2 estão com documentação
+ * em andamento e 6 vendas foram efetivadas no mês." Os números e os substantivos saem separados, para o negrito do
+ * protótipo cobrir número e substantivo.
+ */
+export const GESTAO_VENDAS_RESUMO_EM_ABERTO = 'em aberto, com';
+export const GESTAO_VENDAS_RESUMO_PIPELINE = 'em pipeline.';
+export const GESTAO_VENDAS_RESUMO_E = 'e';
+export const GESTAO_VENDAS_RESUMO_NO_MES = 'no mês.';
 export const GESTAO_VENDAS_ERRO_RESUMO = 'Não foi possível carregar os totais.';
 
-/** Frase de apoio embaixo do indicador de etapas, fixa por estágio (N1). */
+/** "negociação" ou "negociações", conforme o número. */
+export function textoResumoNegociacoes(quantidade: number): string {
+  return quantidade === 1 ? 'negociação' : 'negociações';
+}
+
+/** "está com documentação em andamento" ou "estão com documentação em andamento". */
+export function textoResumoEmTransferencia(quantidade: number): string {
+  return quantidade === 1 ? 'está com documentação em andamento' : 'estão com documentação em andamento';
+}
+
+/** "venda" ou "vendas", conforme o número. */
+export function textoResumoVendas(quantidade: number): string {
+  return quantidade === 1 ? 'venda' : 'vendas';
+}
+
+/** "foi efetivada" ou "foram efetivadas", conforme o número. */
+export function textoResumoEfetivadas(quantidade: number): string {
+  return quantidade === 1 ? 'foi efetivada' : 'foram efetivadas';
+}
+
+/** Nome acessível da barra de etapas: "Etapa 2 de 4" (lido pelo leitor de tela; a barra é uma imagem). */
+export function textoEtapaDe(posicao: number, total: number): string {
+  return `Etapa ${posicao} de ${total}`;
+}
+
+/** Frase de apoio embaixo do indicador de etapas, fixa por estágio (protótipo). */
 export const APOIO_ETAPA: Readonly<Record<EtapaNegociacao, string>> = {
-  PROPOSTA_ENVIADA: 'Aguardando efetivação da venda',
+  PROPOSTA_ENVIADA: 'Proposta enviada',
   DOCUMENTACAO_PENDENTE: 'Aguardando emissão ATPV-e',
-  EM_TRANSFERENCIA: 'Em cartório / DETRAN',
+  EM_TRANSFERENCIA: 'Em cartório / Detran',
   CONCLUIDA: 'Transferência concluída',
 };
 
@@ -47,19 +71,28 @@ export function textoEstoqueComercial(quantidade: number): string {
   return `${formatarNumero(quantidade)} ${quantidade === 1 ? 'unidade' : 'unidades'} em estoque comercial`;
 }
 
-export const GESTAO_VENDAS_FILTRO_ETAPA = 'Etapa';
-export const GESTAO_VENDAS_FILTRO_TODAS = 'Etapa: Todas';
+/** Grupo de abas por etapa (protótipo): nome acessível do grupo e a aba "Todas". */
+export const GESTAO_VENDAS_FILTRO_ETAPA = 'Filtrar por etapa';
+export const GESTAO_VENDAS_FILTRO_TODAS = 'Todas';
+/** Abas por etapa, na ordem do processo (protótipo). */
+export const ROTULO_ABA_ETAPA: Readonly<Record<EtapaNegociacao, string>> = {
+  PROPOSTA_ENVIADA: 'Aguardando efetivação',
+  DOCUMENTACAO_PENDENTE: 'Aguardando ATPV-e',
+  EM_TRANSFERENCIA: 'Em cartório / Detran',
+  CONCLUIDA: 'Transferência concluída',
+};
 export const GESTAO_VENDAS_LINHAS_POR_PAGINA = 'Linhas por página:';
 export const GESTAO_VENDAS_RODAPE_ITENS = 'negociações';
 
-export const GESTAO_VENDAS_COLUNA_VEICULO = 'Veículo & Detalhes';
+export const GESTAO_VENDAS_COLUNA_VEICULO = 'Veículo e detalhes';
 export const GESTAO_VENDAS_COLUNA_CLIENTE = 'Cliente';
 export const GESTAO_VENDAS_COLUNA_VENDEDOR = 'Vendedor';
-export const GESTAO_VENDAS_COLUNA_VALOR = 'Valor & Condições';
+export const GESTAO_VENDAS_COLUNA_VALOR = 'Valor e condições';
 export const GESTAO_VENDAS_COLUNA_PAGAMENTO = 'Pagamento';
-export const GESTAO_VENDAS_COLUNA_ETAPA = 'Etapa da Documentação';
-export const GESTAO_VENDAS_COLUNA_DATA = 'Data Proposta';
-export const GESTAO_VENDAS_COLUNA_ACOES = 'Ações Operacionais';
+export const GESTAO_VENDAS_COLUNA_ETAPA = 'Etapa da documentação';
+/** Coluna da data da proposta: o protótipo não a desenha, e ela segue na tabela (dado que a tela já mostrava). */
+export const GESTAO_VENDAS_COLUNA_DATA = 'Data da proposta';
+export const GESTAO_VENDAS_COLUNA_ACOES = 'Ações';
 export const GESTAO_VENDAS_LEGENDA_TABELA = 'Negociações de seminovos';
 export const GESTAO_VENDAS_SEM_VENDEDOR = 'Aguardando venda';
 export const GESTAO_VENDAS_ROTULO_CPF = 'CPF:';
@@ -100,7 +133,7 @@ export const ROTULO_FORMA_PAGAMENTO: Readonly<Record<FormaPagamentoVenda, string
   CONSORCIO: 'Consórcio',
 };
 
-/** Texto do botão que avança a documentação para o estágio informado. */
+/** Texto do botão que avança a documentação para o estágio informado (verbo do que acontece, como no DESIGN.md). */
 export const ROTULO_AVANCAR_DOCUMENTACAO: Readonly<Record<Exclude<StatusDocumentacaoVenda, 'PENDENTE'>, string>> = {
   EM_TRANSFERENCIA: 'Iniciar transferência',
   CONCLUIDA: 'Concluir transferência',
@@ -109,6 +142,8 @@ export const ROTULO_AVANCAR_DOCUMENTACAO: Readonly<Record<Exclude<StatusDocument
 /** Menu de três pontos de cada linha (N2): dica do botão, itens e textos acessíveis. */
 export const GESTAO_VENDAS_MENU_DICA = 'Mais ações';
 export const GESTAO_VENDAS_MENU_DETALHES = 'Ver detalhes da negociação';
+/** Botão da equipe da plataforma (só consulta) no lugar das ações: abre a janela de leitura da linha. */
+export const GESTAO_VENDAS_VER_DETALHE = 'Ver detalhe';
 export const GESTAO_VENDAS_MENU_VEICULO = 'Abrir cadastro do veículo';
 /** Quem não edita o veículo: o mesmo item abre o cadastro em modo leitura. */
 export const GESTAO_VENDAS_MENU_VEICULO_LEITURA = 'Ver cadastro do veículo';

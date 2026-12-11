@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   avisoPeriodoVazio,
-  cartoesVisiveis,
   larguraDasBarras,
-  mostrarSeloReceita,
   percentualDaBarra,
   textoDuracaoMedia,
   textoPercentual,
   textoTempoMedioOficina,
-  textoVariacao,
+  valorLiquidoFaturamento,
   valorOuAusente,
 } from '@/features/manutencao/custo-resultado/regrasCustoResultado';
 import {
@@ -17,6 +15,17 @@ import {
 } from '@/lib/mensagensCustoResultadoFrota';
 import { VALOR_AUSENTE } from '@/lib/formatters';
 import { RESULTADO_ADMIN, RESULTADO_GESTOR, RESULTADO_VAZIO_ADMIN } from './fixturasCustoResultado';
+
+describe('valorLiquidoFaturamento (faturamento menos manutenção)', () => {
+  it('é a diferença entre o faturamento e o custo total, em reais com duas casas', () => {
+    expect(valorLiquidoFaturamento(1842650, 142800)).toBe(1699850);
+    expect(valorLiquidoFaturamento(100.1, 0.2)).toBe(99.9);
+  });
+
+  it('pode ser negativo quando a manutenção supera o faturamento', () => {
+    expect(valorLiquidoFaturamento(1000, 1500)).toBe(-500);
+  });
+});
 
 describe('textoDuracaoMedia', () => {
   it('nulo (sem locação faturada) vira o traço, sem a palavra diárias', () => {
@@ -47,24 +56,6 @@ describe('textoDuracaoMedia', () => {
   it('nada disso deixa a palavra "undefined" aparecer', () => {
     expect(textoDuracaoMedia(undefined, undefined)).toBe(VALOR_AUSENTE);
     expect(textoDuracaoMedia(undefined, undefined)).not.toContain('undefined');
-  });
-});
-
-describe('textoVariacao', () => {
-  it('mostra o sinal e uma casa decimal; zero sai sem sinal; nulo vira o traço', () => {
-    expect(textoVariacao(14.2)).toBe('+14,2%');
-    expect(textoVariacao(-3.5)).toBe('-3,5%');
-    expect(textoVariacao(0)).toBe('0%');
-    expect(textoVariacao(null)).toBe(VALOR_AUSENTE);
-  });
-});
-
-describe('selo do percentual sobre a receita', () => {
-  it('aparece com valores visíveis, mesmo sem percentual (o traço vira "— da receita"); some para quem não vê valores', () => {
-    expect(mostrarSeloReceita(RESULTADO_ADMIN)).toBe(true);
-    expect(mostrarSeloReceita({ ...RESULTADO_ADMIN, percentualCustoSobreFaturamento: null })).toBe(true);
-    expect(mostrarSeloReceita({ ...RESULTADO_ADMIN, valoresVisiveis: false, percentualCustoSobreFaturamento: null })).toBe(false);
-    expect(mostrarSeloReceita(RESULTADO_GESTOR)).toBe(false);
   });
 });
 
@@ -111,16 +102,6 @@ describe('valorOuAusente', () => {
     expect(valorOuAusente(null)).toBe(VALOR_AUSENTE);
     expect(valorOuAusente(undefined)).toBe(VALOR_AUSENTE);
     expect(valorOuAusente('   ')).toBe(VALOR_AUSENTE);
-  });
-});
-
-describe('cartoesVisiveis (corte de valores)', () => {
-  it('com valores, os quatro cartões aparecem', () => {
-    expect(cartoesVisiveis(true)).toEqual(['faturamento', 'ticket', 'custo', 'imobilizacao']);
-  });
-
-  it('sem valores, só custo e imobilização: faturamento e ticket somem', () => {
-    expect(cartoesVisiveis(false)).toEqual(['custo', 'imobilizacao']);
   });
 });
 

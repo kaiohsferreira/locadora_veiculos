@@ -4,7 +4,7 @@
  * Estas funções só escolhem quais blocos aparecem e como o número é mostrado.
  */
 import { VALOR_AUSENTE } from '@/lib/formatters';
-import { formatarVariacaoPercentual, formatarPercentual } from '@/lib/formatadoresPainel';
+import { formatarPercentual } from '@/lib/formatadoresPainel';
 import {
   MENSAGEM_CUSTO_VAZIO_COM_VALORES,
   MENSAGEM_CUSTO_VAZIO_SEM_VALORES,
@@ -12,22 +12,6 @@ import {
   mensagemCustoDiasTexto,
 } from '@/lib/mensagensCustoResultadoFrota';
 import type { ReturnCustoResultadoFrotaVO } from '@/types/custoResultadoFrota';
-
-/** Cartões da grade. Faturamento e ticket dependem de valores; custo e imobilização aparecem para todos. */
-export type CartaoCustoResultado = 'faturamento' | 'ticket' | 'custo' | 'imobilizacao';
-
-/**
- * Quais cartões aparecem. Sem valores (cargo sem permissão), faturamento e ticket saem; a grade continua de quatro colunas
- * no desenho, então quem sobra ocupa as primeiras posições sem espaço vazio de texto.
- */
-export function cartoesVisiveis(valoresVisiveis: boolean): CartaoCustoResultado[] {
-  return valoresVisiveis ? ['faturamento', 'ticket', 'custo', 'imobilizacao'] : ['custo', 'imobilizacao'];
-}
-
-/** Variação contra o período anterior: "+14,2%", "-3,5%", "0%". Período anterior zero ou sem valores vira o traço. */
-export function textoVariacao(variacao: number | null): string {
-  return formatarVariacaoPercentual(variacao) ?? VALOR_AUSENTE;
-}
 
 /**
  * Percentual com uma casa: "7,8%", "2,8%". Sem base (nulo), traço. Serve à receita (custo sobre faturamento e a
@@ -38,11 +22,11 @@ export function textoPercentual(percentual: number | null): string {
 }
 
 /**
- * O selo "% da receita" aparece para quem vê valores, mesmo sem percentual: "% da receita" é custo ÷ recebido, e o traço
- * entra quando o recebido é zero (o servidor manda o percentual nulo). Quem não vê valores não tem o selo.
+ * "Faturamento menos manutenção" (protótipo BoCustos.html): a diferença entre as duas parcelas que a API já devolve, em
+ * reais com duas casas. Só existe quando o faturamento veio (cargo que vê valores); sem ele, a linha não aparece.
  */
-export function mostrarSeloReceita(dados: ReturnCustoResultadoFrotaVO): boolean {
-  return dados.valoresVisiveis;
+export function valorLiquidoFaturamento(faturamento: number, custoTotal: number): number {
+  return Math.round((faturamento - custoTotal) * 100) / 100;
 }
 
 /** Largura de uma barra da composição: entre 0 e 100; nulo (sem receita) vira zero. */

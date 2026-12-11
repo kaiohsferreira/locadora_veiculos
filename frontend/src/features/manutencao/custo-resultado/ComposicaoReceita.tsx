@@ -1,7 +1,5 @@
-import { useId } from 'react';
-import { Icone } from '@/components/ui';
+import { useId, type CSSProperties } from 'react';
 import {
-  MENSAGEM_CUSTO_COMPOSICAO_DESCRICAO,
   MENSAGEM_CUSTO_COMPOSICAO_LOCACOES,
   MENSAGEM_CUSTO_COMPOSICAO_SEMINOVOS,
   MENSAGEM_CUSTO_COMPOSICAO_TITULO,
@@ -15,64 +13,46 @@ export interface ComposicaoReceitaProps {
   dados: ReturnCustoResultadoFrotaVO;
 }
 
-/** Composição da receita do desenho 10: a barra de locações e a de seminovos, com o percentual de cada uma. */
+/**
+ * Composição da receita (protótipo BoCustos.html): uma faixa de 14 px dividida entre locações (preto) e seminovos (cinza),
+ * com a legenda em texto e o percentual de cada parte. A faixa é uma figura com nome acessível; a legenda diz o mesmo.
+ */
 export function ComposicaoReceita({ dados }: ComposicaoReceitaProps) {
   const idTitulo = useId();
   const larguras = larguraDasBarras(dados);
-  return (
-    <section aria-labelledby={idTitulo} className="flex flex-col gap-4 rounded-cartao bg-branco p-6 shadow-sm">
-      <div className="flex items-center justify-between">
-        <div className="flex min-w-0 flex-col">
-          <h2 id={idTitulo} className="text-titulo-md font-bold text-texto-desenho">
-            {MENSAGEM_CUSTO_COMPOSICAO_TITULO}
-          </h2>
-          <p className="text-apoio text-texto-apoio">{MENSAGEM_CUSTO_COMPOSICAO_DESCRICAO}</p>
-        </div>
-        <Icone nome="pie_chart" tamanho={24} className="shrink-0 text-contorno" />
-      </div>
+  const percentualLocacoes = textoPercentual(dados.percentualLocacoes);
+  const percentualSeminovos = textoPercentual(dados.percentualSeminovos);
+  const nomeGrafico = [
+    mensagemCustoBarraComposicao(MENSAGEM_CUSTO_COMPOSICAO_LOCACOES, percentualLocacoes),
+    mensagemCustoBarraComposicao(MENSAGEM_CUSTO_COMPOSICAO_SEMINOVOS, percentualSeminovos),
+  ].join(' ');
 
-      {/* Largura inteira; as duas barras dividem a linha a partir de lg e empilham abaixo disso. */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <BarraComposicao
-          rotulo={MENSAGEM_CUSTO_COMPOSICAO_LOCACOES}
-          percentualTexto={textoPercentual(dados.percentualLocacoes)}
-          largura={larguras.locacoes}
-          classeBarra="[&::-webkit-progress-value]:bg-navy-profundo [&::-moz-progress-bar]:bg-navy-profundo"
-          classeTexto="text-texto-desenho"
-        />
-        <BarraComposicao
-          rotulo={MENSAGEM_CUSTO_COMPOSICAO_SEMINOVOS}
-          percentualTexto={textoPercentual(dados.percentualSeminovos)}
-          largura={larguras.seminovos}
-          classeBarra="[&::-webkit-progress-value]:bg-orange-acao [&::-moz-progress-bar]:bg-orange-acao"
-          classeTexto="text-frota-oficina"
-        />
+  return (
+    <section aria-labelledby={idTitulo} className="flex flex-col gap-3">
+      <h3 id={idTitulo} className="text-subtitulo text-preto">
+        {MENSAGEM_CUSTO_COMPOSICAO_TITULO}
+      </h3>
+      <div role="img" aria-label={nomeGrafico} className="flex h-3.5 w-full gap-[3px] overflow-hidden rounded-pilula">
+        <span style={larguraParte(larguras.locacoes)} className="min-w-0 bg-preto" />
+        <span style={larguraParte(larguras.seminovos)} className="min-w-0 bg-borda-campo" />
       </div>
+      <ul className="flex flex-wrap gap-x-6 gap-y-2 text-corpo-denso text-texto-apoio-escuro">
+        <li className="flex items-center gap-2">
+          <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-preto" />
+          <span>{MENSAGEM_CUSTO_COMPOSICAO_LOCACOES}</span>
+          <strong className="font-semibold text-preto">{percentualLocacoes}</strong>
+        </li>
+        <li className="flex items-center gap-2">
+          <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-borda-campo" />
+          <span>{MENSAGEM_CUSTO_COMPOSICAO_SEMINOVOS}</span>
+          <strong className="font-semibold text-preto">{percentualSeminovos}</strong>
+        </li>
+      </ul>
     </section>
   );
 }
 
-interface BarraComposicaoProps {
-  rotulo: string;
-  percentualTexto: string;
-  largura: number;
-  classeBarra: string;
-  classeTexto: string;
-}
-
-function BarraComposicao({ rotulo, percentualTexto, largura, classeBarra, classeTexto }: BarraComposicaoProps) {
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between text-micro">
-        <span className="font-semibold text-texto-desenho">{rotulo}</span>
-        <span className={`text-dado-tabular font-bold ${classeTexto}`}>{percentualTexto}</span>
-      </div>
-      <progress
-        value={largura}
-        max={100}
-        aria-label={mensagemCustoBarraComposicao(rotulo, percentualTexto)}
-        className={`h-2.5 w-full appearance-none overflow-hidden rounded-full border-0 bg-steel-suave [&::-webkit-progress-bar]:rounded-full [&::-webkit-progress-bar]:bg-steel-suave [&::-webkit-progress-value]:rounded-full [&::-moz-progress-bar]:rounded-full ${classeBarra}`}
-      />
-    </div>
-  );
+/** Largura proporcional de uma parte da faixa, pelo percentual do servidor (zero quando não há receita). */
+function larguraParte(percentual: number): CSSProperties {
+  return { flexGrow: percentual, flexBasis: 0 };
 }

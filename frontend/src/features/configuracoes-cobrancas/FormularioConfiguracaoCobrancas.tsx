@@ -15,8 +15,10 @@ export interface FormularioConfiguracaoCobrancasProps {
   aoConcluir: () => void;
   aoCancelar: () => void;
   recarregar?: () => Promise<ConfiguracaoCobrancasExtras>;
+  /** Chamado no clique em Salvar, antes do envio (a página leva o foco ao título do painel). */
+  aoAcionarSalvar?: () => void;
 }
-export function FormularioConfiguracaoCobrancas({ inicial, aoConcluir, aoCancelar, recarregar }: FormularioConfiguracaoCobrancasProps) {
+export function FormularioConfiguracaoCobrancas({ inicial, aoConcluir, aoCancelar, recarregar, aoAcionarSalvar }: FormularioConfiguracaoCobrancasProps) {
   const categorias = useCategorias();
   const salvar = useSalvarConfiguracaoCobrancas();
   const aviso = useAviso();
@@ -45,27 +47,26 @@ export function FormularioConfiguracaoCobrancas({ inicial, aoConcluir, aoCancela
     catch (falha: unknown) { setErro(obterMensagemErro(falha)); }
     finally { setRecarregando(false); }
   }
-  return <form className="min-w-0 w-full space-y-6" aria-label="Política de cobranças extras" aria-busy={ocupado} noValidate onSubmit={event => { void handleSubmit(enviar, () => aviso.erro(M.invalido))(event); }}>
-    {inicial && <p>Política {inicial.idConfiguracao} · Versão carregada {versao}</p>}
-    <p>Tarifas definidas pela locadora por categoria. A franquia diária usa as diárias previstas da locação, de 24 horas arredondadas para cima, sem incluir atraso. O combustível usa o preço de um tanque completo. A tolerância é descontada antes das unidades de atraso.</p>
-    {categorias.isError && <div role="alert"><p>Não foi possível carregar as categorias.</p><Botao variante="contorno" onClick={() => { void categorias.refetch(); }}>Recarregar categorias</Botao></div>}
-    <fieldset disabled={ocupado} className="min-w-0 w-full space-y-6"><legend className="sr-only">Parâmetros da política</legend>
-      <div className="grid min-w-0 grid-cols-1 gap-6 sm:grid-cols-2">
-        <Select rotulo="Categoria" obrigatorio required disabled={categorias.isPending || categorias.isError} opcoes={(categorias.data?.itens ?? []).map(c => ({ valor: String(c.idCategoria), rotulo: c.nome }))} {...register('idCategoria')} erro={errors.idCategoria?.message} />
-        <Select rotulo="Base da franquia" obrigatorio required opcoes={[{ valor: 'TOTAL', rotulo: 'Total da locação' }, { valor: 'POR_DIARIA', rotulo: 'Por diária prevista (24 horas)' }]} {...register('baseFranquia')} erro={errors.baseFranquia?.message} />
-        <Campo rotulo="Franquia de km" obrigatorio required inputMode="numeric" {...register('franquiaKm')} erro={errors.franquiaKm?.message} />
-        <Campo rotulo="Valor por km excedente (R$)" obrigatorio required inputMode="decimal" {...register('valorKmExcedente')} erro={errors.valorKmExcedente?.message} />
-        <Campo rotulo="Preço de um tanque completo (R$)" obrigatorio required inputMode="decimal" {...register('valorTanqueCompleto')} erro={errors.valorTanqueCompleto?.message} />
-        <Campo rotulo="Tolerância de atraso (minutos)" obrigatorio required inputMode="numeric" {...register('toleranciaAtrasoMinutos')} erro={errors.toleranciaAtrasoMinutos?.message} />
-        <Select rotulo="Unidade de atraso" obrigatorio required opcoes={[{ valor: 'HORA', rotulo: 'Hora' }, { valor: 'DIARIA', rotulo: 'Diária de 24 horas' }]} {...register('unidadeAtraso')} erro={errors.unidadeAtraso?.message} />
-        <Select rotulo="Fracionamento de atraso" obrigatorio required opcoes={[{ valor: 'PROPORCIONAL', rotulo: 'Proporcional' }, { valor: 'INICIADA', rotulo: 'Unidade iniciada' }]} {...register('fracionamentoAtraso')} erro={errors.fracionamentoAtraso?.message} />
-        <Campo rotulo="Valor por unidade de atraso (R$)" obrigatorio required inputMode="decimal" dica="Aceita vírgula e até duas casas decimais." {...register('valorUnidadeAtraso')} erro={errors.valorUnidadeAtraso?.message} />
-        <Select rotulo="Base de cálculo das avarias" obrigatorio required opcoes={[{ valor: 'ESTIMATIVA_VISTORIA', rotulo: 'Estimativas das novas avarias da vistoria' }]} {...register('baseAvarias')} erro={errors.baseAvarias?.message} />
+  return <form className="min-w-0 w-full space-y-6" aria-label={M.formAriaLabel} aria-busy={ocupado} noValidate onSubmit={event => { void handleSubmit(enviar, () => aviso.erro(M.invalido))(event); }}>
+    <p className="text-corpo-denso text-texto-secundario">{M.formIntro}</p>
+    {categorias.isError && <div role="alert"><p>{M.formErroCategorias}</p><Botao variante="contorno" onClick={() => { void categorias.refetch(); }}>{M.formRecarregarCategorias}</Botao></div>}
+    <fieldset disabled={ocupado} className="min-w-0 w-full space-y-6"><legend className="sr-only">{M.formLegenda}</legend>
+      <div className="grid min-w-0 grid-cols-1 gap-6">
+        <Select rotulo={M.formCategoria} obrigatorio required disabled={categorias.isPending || categorias.isError} opcoes={(categorias.data?.itens ?? []).map(c => ({ valor: String(c.idCategoria), rotulo: c.nome }))} {...register('idCategoria')} erro={errors.idCategoria?.message} />
+        <Select rotulo={M.formBaseFranquia} obrigatorio required opcoes={[{ valor: 'TOTAL', rotulo: M.formBaseFranquiaTotal }, { valor: 'POR_DIARIA', rotulo: M.formBaseFranquiaDiaria }]} {...register('baseFranquia')} erro={errors.baseFranquia?.message} />
+        <Campo rotulo={M.formFranquiaKm} obrigatorio required inputMode="numeric" {...register('franquiaKm')} erro={errors.franquiaKm?.message} />
+        <Campo rotulo={M.formValorKm} obrigatorio required inputMode="decimal" {...register('valorKmExcedente')} erro={errors.valorKmExcedente?.message} />
+        <Campo rotulo={M.formTanque} obrigatorio required inputMode="decimal" {...register('valorTanqueCompleto')} erro={errors.valorTanqueCompleto?.message} />
+        <Campo rotulo={M.formTolerancia} obrigatorio required inputMode="numeric" {...register('toleranciaAtrasoMinutos')} erro={errors.toleranciaAtrasoMinutos?.message} />
+        <Select rotulo={M.formUnidadeAtraso} obrigatorio required opcoes={[{ valor: 'HORA', rotulo: M.formUnidadeHora }, { valor: 'DIARIA', rotulo: M.formUnidadeDiaria }]} {...register('unidadeAtraso')} erro={errors.unidadeAtraso?.message} />
+        <Select rotulo={M.formFracionamento} obrigatorio required opcoes={[{ valor: 'PROPORCIONAL', rotulo: M.formFracionamentoProporcional }, { valor: 'INICIADA', rotulo: M.formFracionamentoIniciada }]} {...register('fracionamentoAtraso')} erro={errors.fracionamentoAtraso?.message} />
+        <Campo rotulo={M.formValorUnidade} obrigatorio required inputMode="decimal" dica={M.formValorUnidadeDica} {...register('valorUnidadeAtraso')} erro={errors.valorUnidadeAtraso?.message} />
+        <Select rotulo={M.formBaseAvarias} obrigatorio required opcoes={[{ valor: 'ESTIMATIVA_VISTORIA', rotulo: M.formBaseAvariasEstimativa }]} {...register('baseAvarias')} erro={errors.baseAvarias?.message} />
       </div>
-      <p className="text-sm text-texto-suave">Ao selecionar estimativas da vistoria, a locadora autoriza essa base para as novas avarias. Os valores permanecem identificados como estimados.</p>
-      <div className="flex flex-wrap gap-4"><Botao type="submit" disabled={ocupado || conflito || categorias.isPending || categorias.isError} carregando={salvar.isPending}>Salvar política</Botao><Botao variante="contorno" onClick={aoCancelar}>Cancelar edição</Botao></div>
+      <p className="text-corpo-denso text-texto-secundario">{M.formAvariasNota}</p>
+      <div className="flex flex-wrap gap-4"><Botao type="submit" onClick={() => aoAcionarSalvar?.()} disabled={ocupado || conflito || categorias.isPending || categorias.isError} carregando={salvar.isPending}>{inicial ? M.salvarNovaVersao : M.salvarPolitica}</Botao><Botao variante="contorno" onClick={aoCancelar}>{M.cancelarEdicao}</Botao></div>
     </fieldset>
-    {erro && <p role="alert" className="text-status-perigo">{erro}</p>}
-    {conflito && recarregar && <Botao variante="contorno" onClick={() => { void recarregarDados(); }} disabled={ocupado}>Recarregar e descartar alterações</Botao>}
+    {erro && <p role="alert" className="text-erro-texto">{erro}</p>}
+    {conflito && recarregar && <Botao variante="contorno" onClick={() => { void recarregarDados(); }} disabled={ocupado}>{M.formRecarregarDados}</Botao>}
   </form>;
 }

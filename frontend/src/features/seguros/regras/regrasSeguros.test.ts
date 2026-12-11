@@ -12,7 +12,7 @@ import {
   type ValoresApolice,
 } from './formularioApolice';
 import { normalizarTermoPlaca } from '@/features/seguros/hooks/useBuscaVeiculoPlaca';
-import { descreverPrazo, descreverVencimento, iniciaisSeguradora, proporcaoAVencer } from './vencimento';
+import { descreverPrazo, descreverVencimento, proporcaoVigenciaDecorrida } from './vencimento';
 
 // O hook da busca por placa importa o cliente HTTP; nenhum teste chama a API.
 vi.mock('@/api/client', () => ({ api: { get: vi.fn() } }));
@@ -39,9 +39,9 @@ describe('descreverVencimento (status sempre com texto)', () => {
     [-5, false, 'Vencida há 5 dias', 'perigo'],
     [-1, false, 'Vencida há 1 dia', 'perigo'],
     [0, true, 'Vence hoje', 'perigo'],
-    [1, true, 'Vence em breve (1 dia)', 'pendente'],
-    [30, true, 'Vence em breve (30 dias)', 'pendente'],
-    [60, true, 'Vence em breve (60 dias)', 'pendente'],
+    [1, true, 'Vencendo', 'pendente'],
+    [30, true, 'Vencendo', 'pendente'],
+    [60, true, 'Vencendo', 'pendente'],
   ])('%i dias (venceEm60Dias %s) → "%s"', (dias, venceEm60Dias, texto, tom) => {
     const descricao = descreverVencimento({ diasParaVencer: dias, venceEm60Dias });
     expect(descricao.texto).toBe(texto);
@@ -52,48 +52,39 @@ describe('descreverVencimento (status sempre com texto)', () => {
     expect(descreverVencimento({ diasParaVencer: 90, venceEm60Dias: false })).toEqual({
       texto: 'Vigente',
       tom: 'sucesso',
-      icone: 'check_circle',
     });
   });
 });
 
+describe('proporcaoVigenciaDecorrida (barra da tabela)', () => {
+  it('deriva a parte decorrida das datas e de diasParaVencer (protótipo: 93%)', () => {
+    // 01/01/2026 a 30/12/2026 = 363 dias; faltam 26 → decorrido 337 → 93%
+    expect(proporcaoVigenciaDecorrida({ dataInicio: '2026-01-01', dataFim: '2026-12-30', diasParaVencer: 26 })).toBe(93);
+  });
+
+  it('limita a 0 e 100 e devolve 0 sem duração válida', () => {
+    expect(proporcaoVigenciaDecorrida({ dataInicio: '2026-01-01', dataFim: '2026-12-30', diasParaVencer: -400 })).toBe(100);
+    expect(proporcaoVigenciaDecorrida({ dataInicio: '2026-01-01', dataFim: '2026-12-30', diasParaVencer: 900 })).toBe(0);
+    expect(proporcaoVigenciaDecorrida({ dataInicio: '2026-12-30', dataFim: '2026-01-01', diasParaVencer: 10 })).toBe(0);
+  });
+});
+
 describe('descreverPrazo (embaixo da vigência)', () => {
-  it('"Faltam N dias", em destaque só quando vence em até 60 dias', () => {
-    expect(descreverPrazo({ diasParaVencer: 31, venceEm60Dias: true })).toEqual({ texto: 'Faltam 31 dias', destaque: true });
-    expect(descreverPrazo({ diasParaVencer: 1, venceEm60Dias: true })).toEqual({ texto: 'Falta 1 dia', destaque: true });
+  it('"Faltam N dias", com "Requer renovação imediata" e em destaque só quando vence em até 60 dias', () => {
+    expect(descreverPrazo({ diasParaVencer: 31, venceEm60Dias: true })).toEqual({
+      texto: 'Faltam 31 dias. Requer renovação imediata',
+      destaque: true,
+    });
+    expect(descreverPrazo({ diasParaVencer: 1, venceEm60Dias: true })).toEqual({
+      texto: 'Falta 1 dia. Requer renovação imediata',
+      destaque: true,
+    });
     expect(descreverPrazo({ diasParaVencer: 216, venceEm60Dias: false })).toEqual({ texto: 'Faltam 216 dias', destaque: false });
   });
 
   it('no último dia e depois de vencer, diz isso', () => {
     expect(descreverPrazo({ diasParaVencer: 0, venceEm60Dias: true })).toEqual({ texto: 'Vence hoje', destaque: true });
     expect(descreverPrazo({ diasParaVencer: -3, venceEm60Dias: false })).toEqual({ texto: 'Vencida há 3 dias', destaque: true });
-  });
-});
-
-describe('iniciaisSeguradora', () => {
-  it.each([
-    ['Porto Seguro', 'PS'],
-    ['Tokio Marine Seguradora', 'TM'],
-    ['Mapfre', 'MA'],
-    ['  bradesco   auto/re ', 'BA'],
-    ['Companhia de Seguros', 'CS'],
-    ['', '?'],
-  ])('"%s" → %s', (seguradora, iniciais) => {
-    expect(iniciaisSeguradora(seguradora)).toBe(iniciais);
-  });
-});
-
-describe('proporcaoAVencer (barra do cartão dos 60 dias)', () => {
-  it('é a parte das cadastradas que vence em até 60 dias', () => {
-    expect(proporcaoAVencer(42, 1480)).toBe(3);
-    expect(proporcaoAVencer(4, 37)).toBe(11);
-    expect(proporcaoAVencer(10, 10)).toBe(100);
-  });
-
-  it('sem total (carregando, falha ou zero) fica vazia', () => {
-    expect(proporcaoAVencer(undefined, 10)).toBe(0);
-    expect(proporcaoAVencer(3, undefined)).toBe(0);
-    expect(proporcaoAVencer(0, 0)).toBe(0);
   });
 });
 
@@ -154,7 +145,7 @@ describe('formulário da apólice', () => {
     expect(valores.valorPremio).toBe('3.450,50');
     expect(valores.cobertura).toBe('');
     expect(descricaoVeiculo(valores.veiculo!)).toBe('ABC1D23');
-    expect(descricaoVeiculo({ idVeiculo: 1, placa: 'XYZ9A87', marca: 'Fiat', modelo: 'Argo' })).toBe('XYZ9A87 · Fiat Argo');
+    expect(descricaoVeiculo({ idVeiculo: 1, placa: 'XYZ9A87', marca: 'Fiat', modelo: 'Argo' })).toBe('XYZ9A87, Fiat Argo');
   });
 });
 

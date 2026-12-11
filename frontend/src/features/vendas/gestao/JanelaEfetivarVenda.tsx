@@ -58,29 +58,29 @@ function Conteudo({ negociacao, enviando, erro, aoConfirmar, aoFechar }: JanelaE
 
   return (
     <form className="flex flex-col gap-4" onSubmit={confirmar} noValidate>
-      <dl className="grid grid-cols-1 gap-2 rounded-cartao bg-steel-fundo p-4 text-corpo-denso sm:grid-cols-2">
+      <dl className="grid grid-cols-1 gap-2 rounded-painel bg-cinza-medio p-4 text-corpo-denso sm:grid-cols-2">
         <div>
-          <dt className="text-legenda text-texto-apoio">{GESTAO_VENDAS_JANELA_ROTULO_VEICULO}</dt>
-          <dd className="font-semibold text-navy">
-            {negociacao.marca} {negociacao.modelo} · {formatarPlaca(negociacao.placaVeiculo)}
+          <dt className="text-legenda text-texto-secundario">{GESTAO_VENDAS_JANELA_ROTULO_VEICULO}</dt>
+          <dd className="font-semibold text-preto">
+            {negociacao.marca} {negociacao.modelo}, {formatarPlaca(negociacao.placaVeiculo)}
           </dd>
         </div>
         <div>
-          <dt className="text-legenda text-texto-apoio">{GESTAO_VENDAS_JANELA_ROTULO_CLIENTE}</dt>
-          <dd className="font-semibold text-navy">{negociacao.nomeCliente}</dd>
+          <dt className="text-legenda text-texto-secundario">{GESTAO_VENDAS_JANELA_ROTULO_CLIENTE}</dt>
+          <dd className="font-semibold text-preto">{negociacao.nomeCliente}</dd>
         </div>
         <div>
-          <dt className="text-legenda text-texto-apoio">{GESTAO_VENDAS_JANELA_ROTULO_VALOR}</dt>
-          <dd className="font-semibold tabular-nums text-navy">{negociacao.valorVendaStr}</dd>
+          <dt className="text-legenda text-texto-secundario">{GESTAO_VENDAS_JANELA_ROTULO_VALOR}</dt>
+          <dd className="font-semibold tabular-nums text-preto">{negociacao.valorVendaStr}</dd>
         </div>
         <div>
-          <dt className="text-legenda text-texto-apoio">{GESTAO_VENDAS_JANELA_ROTULO_PROPOSTA}</dt>
-          <dd className="font-semibold tabular-nums text-navy">{textoParcelas(negociacao.numeroParcelas, negociacao.valorParcelaStr)}</dd>
+          <dt className="text-legenda text-texto-secundario">{GESTAO_VENDAS_JANELA_ROTULO_PROPOSTA}</dt>
+          <dd className="font-semibold tabular-nums text-preto">{textoParcelas(negociacao.numeroParcelas, negociacao.valorParcelaStr)}</dd>
         </div>
       </dl>
 
       {erro !== null && erro !== undefined && (
-        <div role="alert" className="flex items-start gap-2 rounded-lg bg-status-perigo-fundo p-3 text-corpo-denso text-status-perigo">
+        <div role="alert" className="flex items-start gap-2 rounded-controle bg-erro-fundo p-3 text-corpo-denso text-erro-texto">
           <Icone nome="error" tamanho={18} className="mt-0.5" />
           <span>{obterMensagemErro(erro)}</span>
         </div>

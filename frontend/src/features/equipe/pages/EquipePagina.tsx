@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { CabecalhoPaginaBackOffice, ConteudoBackOffice } from '@/components/backoffice';
 import { Botao, EstadoErro, EstadoVazio, Modal, Paginacao, useAviso } from '@/components/ui';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { obterMensagemErro } from '@/lib/erros';
@@ -6,8 +7,9 @@ import { interpretarErroFuncionario } from '@/features/equipe/erros/mapeamentoEr
 import { useAlterarSituacaoFuncionario } from '@/features/equipe/hooks/useAlterarSituacaoFuncionario';
 import { useEquipe } from '@/features/equipe/hooks/useEquipe';
 import { FiltrosEquipe } from '@/features/equipe/componentes/FiltrosEquipe';
-import { IndicadoresEquipe } from '@/features/equipe/componentes/IndicadoresEquipe';
+import { ListaCargos } from '@/features/equipe/componentes/ListaCargos';
 import { PainelFuncionario, type ModoPainelFuncionario } from '@/features/equipe/componentes/PainelFuncionario';
+import { ResumoEquipe } from '@/features/equipe/componentes/ResumoEquipe';
 import { TabelaEquipe } from '@/features/equipe/componentes/TabelaEquipe';
 import {
   ATRASO_BUSCA_EQUIPE_MS,
@@ -18,7 +20,6 @@ import {
   type EstadoFiltrosEquipe,
 } from '@/features/equipe/listagem/parametrosListagem';
 import {
-  MENSAGEM_EQUIPE_ADMINISTRACAO,
   MENSAGEM_EQUIPE_BOTAO_ADICIONAR,
   MENSAGEM_EQUIPE_CANCELAR,
   MENSAGEM_EQUIPE_CONFIRMAR_DESATIVACAO_TEXTO,
@@ -35,16 +36,15 @@ import {
   mensagemEquipeConfirmarDesativacaoTitulo,
   MENSAGEM_ERRO_API_PADRAO,
 } from '@/lib/mensagens';
-import { useAutenticacao } from '@/routes/autenticacao/useAutenticacao';
 import type { FuncionarioEquipe } from '@/types/equipe';
 
 /**
- * P10-FE-03 · Equipe da locadora (tela 41). Lista paginada com busca, cargo e situação; indicadores com os totais da
- * própria resposta; adicionar e editar pela gaveta; desativar com confirmação e reativar direto.
+ * P10-FE-03 · Equipe da locadora (tela 41, redesenho v2). Lista paginada com busca, cargo e situação; resumo em frase
+ * com os totais da própria resposta; adicionar e editar pela gaveta; desativar com confirmação e reativar direto;
+ * e, no fim da página, o que cada cargo pode fazer.
  */
 export default function EquipePagina() {
   useTituloDocumento(MENSAGEM_EQUIPE_TITULO_PAGINA);
-  const { usuario } = useAutenticacao();
   const aviso = useAviso();
 
   const [pagina, setPagina] = useState(1);
@@ -150,33 +150,23 @@ export default function EquipePagina() {
 
   const idEmAndamento = situacao.isPending ? (situacao.variables?.idFuncionario ?? null) : null;
   const filtrado = temFiltroAplicado(filtros);
-  const nomeLocadora = usuario?.empresaNomeFantasia;
   const modalAberto = paraDesativar !== null;
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div className="flex flex-col">
-          <div className="mb-1 flex flex-wrap items-center gap-2 text-legenda font-semibold uppercase tracking-wide text-texto-suave">
-            {nomeLocadora && (
-              <>
-                <span>{nomeLocadora}</span>
-                <span aria-hidden="true">•</span>
-              </>
-            )}
-            <span className="text-texto">{MENSAGEM_EQUIPE_ADMINISTRACAO}</span>
-          </div>
-          <h1 className="text-titulo text-navy">{MENSAGEM_EQUIPE_TITULO_PAGINA}</h1>
-          <p className="mt-1 text-corpo text-texto-suave">{MENSAGEM_EQUIPE_DESCRICAO}</p>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
+    <ConteudoBackOffice>
+      <CabecalhoPaginaBackOffice
+        titulo={MENSAGEM_EQUIPE_TITULO_PAGINA}
+        descricao={MENSAGEM_EQUIPE_DESCRICAO}
+        acoes={
           <Botao icone="person_add" onClick={(evento) => abrirCadastro(evento.currentTarget)}>
             {MENSAGEM_EQUIPE_BOTAO_ADICIONAR}
           </Botao>
-        </div>
-      </header>
+        }
+      />
 
-      <IndicadoresEquipe totais={dados} carregando={consulta.isPending} />
+      <ListaCargos />
+
+      <ResumoEquipe totais={dados} carregando={consulta.isPending} />
 
       <FiltrosEquipe
         filtros={filtros}
@@ -186,7 +176,7 @@ export default function EquipePagina() {
         refBusca={refBusca}
       />
 
-      <section className="overflow-hidden rounded-cartao bg-branco shadow-cartao">
+      <section className="min-w-0 overflow-hidden rounded-painel border border-linha bg-branco">
         {consulta.isError && !dados ? (
           <EstadoErro
             titulo={MENSAGEM_EQUIPE_ERRO_LISTA}
@@ -218,7 +208,7 @@ export default function EquipePagina() {
               }
             />
             {dados && (
-              <div className="border-t border-borda">
+              <div className="border-t border-linha">
                 <Paginacao
                   pagina={dados.pagina}
                   tamanhoPagina={dados.tamanhoPagina}
@@ -259,7 +249,7 @@ export default function EquipePagina() {
       {painel !== null && (
         <PainelFuncionario modo={painel} refGatilho={refGatilho} aoFechar={() => setPainel(null)} />
       )}
-    </div>
+    </ConteudoBackOffice>
   );
 }
 

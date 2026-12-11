@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { TituloFinanceiro } from '@/types/painelFinanceiro';
 import {
   ajustarPaginaAoTotal,
+  percentuaisRecebimento,
   ehTituloExibivel,
   podeMostrarDarBaixa,
   situacaoExibida,
@@ -99,7 +100,7 @@ describe('ehTituloExibivel (caução nunca aparece)', () => {
   });
 });
 
-describe('podeMostrarDarBaixa (quando o botão Dar baixa aparece)', () => {
+describe('podeMostrarDarBaixa (quando o botão Registrar pagamento aparece)', () => {
   it('aparece em PENDENTE e em ATRASADO quando o servidor libera', () => {
     expect(podeMostrarDarBaixa(titulo({ situacao: 'PENDENTE', diasParaVencer: 4, podeDarBaixa: true }))).toBe(true);
     expect(podeMostrarDarBaixa(titulo({ situacao: 'ATRASADO', diasParaVencer: -6, podeDarBaixa: true }))).toBe(true);
@@ -134,5 +135,31 @@ describe('textos dos cartões (singular e plural)', () => {
   it('em atraso: um título vencido ou vários', () => {
     expect(textoLinhaEmAtraso(1)).toBe('1 título vencido');
     expect(textoLinhaEmAtraso(24)).toBe('24 títulos vencidos');
+  });
+});
+
+describe('percentuaisRecebimento (faixa do resumo do mês)', () => {
+  it('as três partes somam sempre 100 (maior resto): 73,568% + 22,863% + 3,570% viram 73 + 23 + 4', () => {
+    expect(percentuaisRecebimento({ recebido: 3842.65, aReceber: 1194.2, emAtraso: 186.45 })).toEqual({
+      recebido: 73,
+      aReceber: 23,
+      emAtraso: 4,
+    });
+    expect(percentuaisRecebimento({ recebido: 50, aReceber: 50, emAtraso: 0 })).toEqual({ recebido: 50, aReceber: 50, emAtraso: 0 });
+  });
+
+  it('um terço para cada parte: a unidade que sobra vai para a primeira (empate), e a soma segue 100', () => {
+    expect(percentuaisRecebimento({ recebido: 1, aReceber: 1, emAtraso: 1 })).toEqual({ recebido: 34, aReceber: 33, emAtraso: 33 });
+  });
+
+  it('quando os pisos somam 99, a unidade vai para a parte de maior fração', () => {
+    // 0,4% + 0,4% + 99,2%: os pisos somam 99 (0 + 0 + 99); a unidade sobrante vai para recebido (fração 0,4 > 0,2 de emAtraso).
+    const percentuais = percentuaisRecebimento({ recebido: 4, aReceber: 4, emAtraso: 992 });
+    expect(percentuais).toEqual({ recebido: 1, aReceber: 0, emAtraso: 99 });
+    expect(percentuais && percentuais.recebido + percentuais.aReceber + percentuais.emAtraso).toBe(100);
+  });
+
+  it('sem valor no mês (total zero), não há faixa: devolve nulo', () => {
+    expect(percentuaisRecebimento({ recebido: 0, aReceber: 0, emAtraso: 0 })).toBeNull();
   });
 });

@@ -1,10 +1,10 @@
-import { Esqueleto, Icone } from '@/components/ui';
+import { Botao, Esqueleto, Icone } from '@/components/ui';
 import { formatarMoeda, formatarNumero } from '@/lib/formatters';
 import {
+  MENSAGEM_MANUTENCAO_CUSTO_NO_MES,
   MENSAGEM_MANUTENCAO_ERRO_RESUMO,
-  MENSAGEM_MANUTENCAO_METRICA_CUSTO_MES,
-  MENSAGEM_MANUTENCAO_METRICA_OS_ATIVAS,
   MENSAGEM_MANUTENCAO_TENTAR_DE_NOVO,
+  mensagemManutencaoAtivas,
   mensagemManutencaoOrdensAtivas,
 } from '@/lib/mensagens';
 import type { ResumoManutencaoRetorno } from '@/types/manutencao';
@@ -21,8 +21,9 @@ export interface FaixaMetricasManutencaoProps {
 }
 
 /**
- * Faixa de métricas do cabeçalho (desenho 14): "OS Ativas" (ordens abertas, sem período) e "Custo Mês" (custo das ordens
- * encerradas no mês corrente, pela data de saída). Só essas duas: "Aguard. Peças" foi cortado pelo P7.
+ * Resumo à direita do bloco de histórico (protótipo BoManutencao.html): uma frase com os números em negrito, "5 ordens
+ * ativas, R$ 15.097,50 de custo no mês". "Ordens ativas" não depende do período; o custo é o do mês corrente, pela data de
+ * saída (o servidor já manda pronto).
  */
 export function FaixaMetricasManutencao({
   carregando,
@@ -33,48 +34,31 @@ export function FaixaMetricasManutencao({
 }: FaixaMetricasManutencaoProps) {
   if (carregando) {
     return (
-      <div className="flex items-center gap-2 rounded-cartao bg-branco p-1 shadow-sm" aria-busy="true">
-        <Esqueleto className="m-2 h-10 w-40" />
-        <Esqueleto className="m-2 h-10 w-40" />
+      <div aria-busy="true" className="max-w-full">
+        <Esqueleto className="h-5 w-72 max-w-full" />
       </div>
     );
   }
 
   if (erro || resumo === undefined) {
     return (
-      <div className="flex flex-wrap items-center gap-2 rounded-cartao bg-branco px-3 py-2 shadow-sm">
-        <Icone nome="error" tamanho={18} className="text-status-perigo" />
-        <span className="text-apoio text-status-perigo">{MENSAGEM_MANUTENCAO_ERRO_RESUMO}</span>
-        <button
-          type="button"
-          onClick={aoTentarNovamente}
-          disabled={tentando}
-          className="inline-flex h-8 items-center rounded-sm bg-steel-fundo px-3 text-rotulo font-semibold text-texto-desenho transition-colors hover:bg-steel-alto disabled:cursor-not-allowed disabled:opacity-60"
-        >
+      <div className="flex flex-wrap items-center gap-2 text-corpo-denso text-erro-texto">
+        <Icone nome="error" tamanho={18} />
+        <span>{MENSAGEM_MANUTENCAO_ERRO_RESUMO}</span>
+        <Botao variante="secundario" tamanho="pequeno" onClick={aoTentarNovamente} disabled={tentando}>
           {MENSAGEM_MANUTENCAO_TENTAR_DE_NOVO}
-        </button>
+        </Botao>
       </div>
     );
   }
 
   return (
-    <div className="flex items-center gap-4 rounded-cartao bg-branco p-1 shadow-sm">
-      <div className="flex items-center gap-2 border-r border-steel-suave px-3 py-1">
-        <Icone nome="engineering" tamanho={20} className="text-frota-oficina" />
-        <div className="flex flex-col">
-          <span className="text-micro leading-none text-texto-apoio">{MENSAGEM_MANUTENCAO_METRICA_OS_ATIVAS}</span>
-          <span className="text-corpo-denso font-bold text-texto-desenho">
-            {mensagemManutencaoOrdensAtivas(resumo.ordensAbertas, formatarNumero(resumo.ordensAbertas))}
-          </span>
-        </div>
-      </div>
-      <div className="flex items-center gap-2 px-3 py-1">
-        <Icone nome="payments" tamanho={20} className="text-navy-profundo" />
-        <div className="flex flex-col">
-          <span className="text-micro leading-none text-texto-apoio">{MENSAGEM_MANUTENCAO_METRICA_CUSTO_MES}</span>
-          <span className="text-corpo-denso font-bold text-texto-desenho">{formatarMoeda(resumo.custoPeriodo)}</span>
-        </div>
-      </div>
-    </div>
+    <p className="text-corpo-denso text-texto-secundario">
+      <strong className="font-semibold text-preto">
+        {mensagemManutencaoOrdensAtivas(resumo.ordensAbertas, formatarNumero(resumo.ordensAbertas))}
+      </strong>{' '}
+      {mensagemManutencaoAtivas(resumo.ordensAbertas)}, <strong className="font-semibold text-preto">{formatarMoeda(resumo.custoPeriodo)}</strong>{' '}
+      {MENSAGEM_MANUTENCAO_CUSTO_NO_MES}
+    </p>
   );
 }

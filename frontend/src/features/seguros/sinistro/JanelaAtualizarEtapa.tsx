@@ -61,7 +61,7 @@ function Conteudo({ opcoes, enviando, erro, aoConfirmar, aoFechar }: Omit<Janela
   return (
     <form className="flex flex-col gap-4" onSubmit={confirmar} noValidate>
       {erro !== null && erro !== undefined && (
-        <div role="alert" className="flex items-start gap-2 rounded-lg bg-status-perigo-fundo p-3 text-corpo-denso text-status-perigo">
+        <div role="alert" className="flex items-start gap-2 rounded-bloco bg-erro-fundo p-3 text-corpo-denso text-erro-texto">
           <Icone nome="error" tamanho={18} className="mt-0.5" />
           <span>{obterMensagemErro(erro)}</span>
         </div>
@@ -76,7 +76,7 @@ function Conteudo({ opcoes, enviando, erro, aoConfirmar, aoFechar }: Omit<Janela
         disabled={enviando}
         {...register('status')}
       />
-      <label className="flex flex-col gap-1 text-corpo-denso font-medium text-navy" htmlFor="sinistro-observacao">
+      <label className="flex flex-col gap-1 text-corpo-denso font-semibold text-preto" htmlFor="sinistro-observacao">
         {SINISTRO_JANELA_OBSERVACAO}
         <textarea
           id="sinistro-observacao"
@@ -84,11 +84,11 @@ function Conteudo({ opcoes, enviando, erro, aoConfirmar, aoFechar }: Omit<Janela
           placeholder={SINISTRO_JANELA_OBSERVACAO_EXEMPLO}
           disabled={enviando}
           aria-invalid={errors.observacao ? true : undefined}
-          className="rounded-lg border border-borda bg-branco p-3 text-corpo-denso font-normal text-texto focus:outline-none focus:ring-2 focus:ring-orange"
+          className="rounded-controle border-[1.5px] border-borda-campo bg-branco p-3 text-corpo-denso font-normal text-preto placeholder:text-texto-secundario enabled:hover:border-preto"
           {...register('observacao')}
         />
       </label>
-      {errors.observacao && <p className="text-legenda text-status-perigo">{errors.observacao.message}</p>}
+      {errors.observacao && <p className="text-corpo-denso text-erro-texto">{errors.observacao.message}</p>}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Botao type="button" variante="contorno" onClick={aoFechar} disabled={enviando}>
           {SINISTRO_JANELA_CANCELAR}

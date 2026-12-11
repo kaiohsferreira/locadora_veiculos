@@ -41,7 +41,7 @@ describe('CartoesIndicadoresFinanceiros: com dados', () => {
     const marcado = renderizar({});
 
     for (const texto of [
-      'Recebido no Mês',
+      'Recebido no mês',
       'R$ 3.842,65',
       '2 pagamentos recebidos',
       'A receber no mês',
@@ -58,20 +58,34 @@ describe('CartoesIndicadoresFinanceiros: com dados', () => {
     }
   });
 
-  it('canto de 4px (rounded) no ícone e na linha de baixo, como o desenho (não rounded-md)', () => {
+  it('a faixa do mês é uma imagem com a descrição em percentuais, e os quatro números vêm do servidor', () => {
     const marcado = renderizar({});
 
-    expect(marcado).toContain('shrink-0 rounded p-2');
-    expect(marcado).toContain('relative mt-4 rounded p-2.5 pt-3');
-    expect(marcado).not.toContain('rounded-md');
+    expect(marcado).toMatch(/role="img" aria-label="Do total cobrado no mês, \d+% já foi recebido, \d+% ainda vai vencer e \d+% está em atraso\."/);
+    expect(marcado).toContain('aria-label="Resumo do mês"');
   });
 
-  it('a linha de A receber leva o número de títulos em seminegrito navy, e as outras linhas ficam cinza', () => {
+  it('a ordem dos indicadores segue o protótipo: Em atraso, A receber no mês, Recebido no mês e Ticket médio', () => {
+    const marcado = renderizar({});
+    const posicoes = ['Em atraso', 'A receber no mês', 'Recebido no mês', 'Ticket médio'].map((rotulo) => marcado.indexOf(`>${rotulo}</`));
+
+    expect(posicoes.every((posicao) => posicao > -1)).toBe(true);
+    for (let i = 1; i < posicoes.length; i += 1) expect(posicoes[i]).toBeGreaterThan(posicoes[i - 1]);
+  });
+
+  it('a linha de A receber traz o número de títulos e as outras linhas trazem o texto de apoio', () => {
     const marcado = renderizar({});
 
-    expect(marcado).toMatch(/text-micro font-semibold text-navy-profundo">[^<]*títulos<\/p>/);
-    expect(marcado).toContain('text-micro text-texto-apoio">2 pagamentos recebidos</p>');
-    expect(marcado).toContain('text-micro text-texto-apoio">por cobrança paga</p>');
+    expect(marcado).toContain('142 títulos');
+    expect(marcado).toContain('2 pagamentos recebidos');
+    expect(marcado).toContain('por cobrança paga');
+  });
+
+  it('o link "Ver quem cobrar" leva à tabela de títulos (âncora #titulos)', () => {
+    const marcado = renderizar({});
+
+    expect(marcado).toContain('href="#titulos"');
+    expect(marcado).toContain('Ver quem cobrar');
   });
 
   it('usa o singular quando só há um título em atraso', () => {
@@ -81,11 +95,11 @@ describe('CartoesIndicadoresFinanceiros: com dados', () => {
     expect(marcado).not.toContain('1 títulos');
   });
 
-  it('o cartão de atraso leva o tom de alerta do desenho', () => {
+  it('só o número de em atraso leva o vermelho de alerta (erro-texto); os outros ficam em preto', () => {
     const marcado = renderizar({});
 
-    expect(marcado).toContain('text-manutencao-alerta');
-    expect(marcado).toContain('bg-manutencao-alerta-trilho');
+    expect(marcado).toMatch(/text-erro[^>]*>R\$ 186,45</);
+    expect(marcado).toMatch(/text-preto[^>]*>R\$ 3\.842,65</);
   });
 
   it('não mostra o estado de carregamento quando há dados', () => {
@@ -117,6 +131,6 @@ describe('CartoesIndicadoresFinanceiros: erro', () => {
 
     expect(marcado).toContain('role="alert"');
     expect(marcado).toContain('Tentar novamente');
-    expect(marcado).not.toContain('Recebido no Mês');
+    expect(marcado).not.toContain('Recebido no mês');
   });
 });

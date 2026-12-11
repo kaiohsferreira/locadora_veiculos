@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import { Campo, Select } from '@/components/ui';
+import { Campo, FiltroSegmentado, Select } from '@/components/ui';
 import {
   MENSAGEM_EQUIPE_BUSCA_PLACEHOLDER,
   MENSAGEM_EQUIPE_BUSCA_ROTULO,
@@ -31,18 +31,19 @@ export interface FiltrosEquipeProps {
   refBusca: RefObject<HTMLInputElement>;
 }
 
-/** Barra de busca, cargo e situação, acima da tabela. A busca é atrasada pelo pai (espera antes de consultar). */
+/** Busca, cargo e situação, acima da tabela. A busca é atrasada pelo pai (espera antes de consultar). */
 export function FiltrosEquipe({ filtros, aoMudarBusca, aoMudarCargo, aoMudarSituacao, refBusca }: FiltrosEquipeProps) {
   return (
-    <section className="flex flex-col gap-4 rounded-cartao bg-branco p-4 shadow-cartao lg:flex-row lg:items-end lg:justify-between">
-      <div className="flex flex-1 flex-col gap-4 sm:flex-row sm:items-end">
-        <div className="w-full sm:w-80">
+    <section aria-label="Filtros da equipe" className="flex min-w-0 flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+      <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)] xl:flex xl:items-end">
+        <div className="min-w-0 xl:w-80">
           <Campo
             ref={refBusca}
             rotulo={MENSAGEM_EQUIPE_BUSCA_ROTULO}
             ocultarRotulo
             type="search"
             iconeInicial="search"
+            altura="filtro"
             placeholder={MENSAGEM_EQUIPE_BUSCA_PLACEHOLDER}
             maxLength={TAMANHO_MAXIMO_BUSCA_EQUIPE}
             autoComplete="off"
@@ -50,10 +51,11 @@ export function FiltrosEquipe({ filtros, aoMudarBusca, aoMudarCargo, aoMudarSitu
             onChange={(evento) => aoMudarBusca(evento.target.value)}
           />
         </div>
-        <div className="w-full sm:w-56">
+        <div className="min-w-0 xl:w-56">
           <Select
             rotulo={MENSAGEM_EQUIPE_CARGO_ROTULO}
             ocultarRotulo
+            altura="filtro"
             opcaoVazia={MENSAGEM_EQUIPE_CARGO_TODOS}
             opcoes={OPCOES_CARGO}
             value={filtros.cargo}
@@ -62,27 +64,14 @@ export function FiltrosEquipe({ filtros, aoMudarBusca, aoMudarCargo, aoMudarSitu
         </div>
       </div>
 
-      <fieldset className="flex min-w-0 shrink-0 items-center gap-1 self-start rounded-md bg-offwhite p-1 lg:self-auto">
-        <legend className="sr-only">{MENSAGEM_EQUIPE_SITUACAO_GRUPO}</legend>
-        {OPCOES_SITUACAO_EQUIPE.map((opcao) => {
-          const selecionada = filtros.situacao === opcao.valor;
-          return (
-            <button
-              key={opcao.valor}
-              type="button"
-              aria-pressed={selecionada}
-              onClick={() => aoMudarSituacao(opcao.valor)}
-              className={`rounded px-4 py-1.5 text-corpo-denso transition-colors ${
-                selecionada
-                  ? 'bg-branco font-semibold text-navy shadow-cartao'
-                  : 'text-texto-suave hover:text-navy'
-              }`}
-            >
-              {opcao.rotulo}
-            </button>
-          );
-        })}
-      </fieldset>
+      <div className="min-w-0 max-w-full overflow-x-auto">
+        <FiltroSegmentado
+          rotuloGrupo={MENSAGEM_EQUIPE_SITUACAO_GRUPO}
+          valor={filtros.situacao}
+          aoMudar={(valor) => aoMudarSituacao(valor as SituacaoFiltroEquipe)}
+          opcoes={OPCOES_SITUACAO_EQUIPE.map((opcao) => ({ valor: opcao.valor, rotulo: opcao.rotulo }))}
+        />
+      </div>
     </section>
   );
 }

@@ -5,7 +5,6 @@ import {
   FAIXA_ALERTA_VERMELHA_KM,
   faixaDoAlerta,
   larguraBarraCiclo,
-  seloDoAlerta,
   textoCicloDoAlerta,
   textoFaltamDoAlerta,
 } from './faixaAlerta';
@@ -79,8 +78,8 @@ describe('faixaDoAlerta: azul-cinza (neutra)', () => {
 });
 
 describe('textoFaltamDoAlerta', () => {
-  it('vermelha com revisão ainda não vencida: "Faltam apenas X km!"', () => {
-    expect(textoFaltamDoAlerta(alerta({ faltamKm: 180 }))).toBe('Faltam apenas 180 km!');
+  it('vermelha com revisão ainda não vencida: "Faltam apenas X km" (protótipo, sem "!")', () => {
+    expect(textoFaltamDoAlerta(alerta({ faltamKm: 180 }))).toBe('Faltam apenas 180 km');
   });
 
   it('laranja: "Faltam X km" com separador de milhar', () => {
@@ -97,18 +96,18 @@ describe('textoFaltamDoAlerta', () => {
 });
 
 describe('textoCicloDoAlerta', () => {
-  it('vermelha: "% do ciclo limite", arredondado', () => {
-    expect(textoCicloDoAlerta(alerta({ faltamKm: 180, percentualCiclo: 98.2 }))).toBe('98% do ciclo limite');
+  it('vermelha: "% do ciclo", arredondado (protótipo usa a mesma frase nas faixas)', () => {
+    expect(textoCicloDoAlerta(alerta({ faltamKm: 180, percentualCiclo: 98.2 }))).toBe('98% do ciclo');
   });
 
-  it('laranja e neutra: "% do ciclo atingido"', () => {
-    expect(textoCicloDoAlerta(alerta({ faltamKm: 1060, percentualCiclo: 89.4 }))).toBe('89% do ciclo atingido');
-    expect(textoCicloDoAlerta(alerta({ faltamKm: 1500, percentualCiclo: 85 }))).toBe('85% do ciclo atingido');
+  it('laranja e neutra: "% do ciclo", arredondado', () => {
+    expect(textoCicloDoAlerta(alerta({ faltamKm: 1060, percentualCiclo: 89.4 }))).toBe('89% do ciclo');
+    expect(textoCicloDoAlerta(alerta({ faltamKm: 1500, percentualCiclo: 85 }))).toBe('85% do ciclo');
   });
 
   it('percentual acima de 100 aparece como está, arredondado', () => {
     expect(textoCicloDoAlerta(alerta({ situacao: 'VENCIDA', faltamKm: -320, percentualCiclo: 103.2 }))).toBe(
-      '103% do ciclo limite',
+      '103% do ciclo',
     );
   });
 });
@@ -127,17 +126,3 @@ describe('larguraBarraCiclo', () => {
   });
 });
 
-describe('seloDoAlerta', () => {
-  it('vermelha não vencida: "Revisão Iminente"', () => {
-    expect(seloDoAlerta(alerta({ faltamKm: 180 }))).toBe('Revisão Iminente');
-  });
-
-  it('vermelha vencida: "Revisão vencida"', () => {
-    expect(seloDoAlerta(alerta({ situacao: 'VENCIDA', faltamKm: -320 }))).toBe('Revisão vencida');
-  });
-
-  it('laranja e neutra não têm selo', () => {
-    expect(seloDoAlerta(alerta({ faltamKm: 1060 }))).toBeNull();
-    expect(seloDoAlerta(alerta({ faltamKm: 1500 }))).toBeNull();
-  });
-});

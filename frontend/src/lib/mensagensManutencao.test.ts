@@ -15,8 +15,8 @@ import {
 import * as mensagens from './mensagens';
 
 describe('textos da manutenção', () => {
-  it('o título da página é o do desenho', () => {
-    expect(MENSAGEM_MANUTENCAO_TITULO).toBe('Manutenção da Frota');
+  it('o título da página segue o protótipo, em frase', () => {
+    expect(MENSAGEM_MANUTENCAO_TITULO).toBe('Manutenção da frota');
   });
 
   it('são reexportados por @/lib/mensagens', () => {
@@ -26,13 +26,13 @@ describe('textos da manutenção', () => {
 });
 
 describe('selo de alertas: singular e plural', () => {
-  it('um alerta: "1 Requer Atenção"', () => {
-    expect(mensagemManutencaoSeloAlertas(1, '1')).toBe('1 Requer Atenção');
+  it('um alerta: "1 requer atenção"', () => {
+    expect(mensagemManutencaoSeloAlertas(1, '1')).toBe('1 requer atenção');
   });
 
-  it('mais de um: "{n} Requerem Atenção" com o número já formatado', () => {
-    expect(mensagemManutencaoSeloAlertas(4, '4')).toBe('4 Requerem Atenção');
-    expect(mensagemManutencaoSeloAlertas(1200, '1.200')).toBe('1.200 Requerem Atenção');
+  it('mais de um: "{n} requerem atenção" com o número já formatado', () => {
+    expect(mensagemManutencaoSeloAlertas(4, '4')).toBe('4 requerem atenção');
+    expect(mensagemManutencaoSeloAlertas(1200, '1.200')).toBe('1.200 requerem atenção');
   });
 });
 
@@ -46,12 +46,12 @@ describe('métricas: "1 ordem" ou "{n} ordens"', () => {
 
 describe('textos com número', () => {
   it('intervalo, faltam e ciclo', () => {
-    expect(mensagemManutencaoIntervalo('10.000')).toBe('Intervalo Padrão: 10.000 km');
+    expect(mensagemManutencaoIntervalo('10.000')).toBe('Intervalo padrão: 10.000 km');
     expect(mensagemManutencaoFaltam('1.060')).toBe('Faltam 1.060 km');
-    expect(mensagemManutencaoFaltamApenas('180')).toBe('Faltam apenas 180 km!');
+    expect(mensagemManutencaoFaltamApenas('180')).toBe('Faltam apenas 180 km');
     expect(mensagemManutencaoPassouLimite('320')).toBe('Passou 320 km do limite');
-    expect(mensagemManutencaoCicloAtingido('89')).toBe('89% do ciclo atingido');
-    expect(mensagemManutencaoCicloLimite('98')).toBe('98% do ciclo limite');
+    expect(mensagemManutencaoCicloAtingido('89')).toBe('89% do ciclo');
+    expect(mensagemManutencaoCicloLimite('98')).toBe('98% do ciclo');
   });
 
   it('código da OS e título do modal de encerrar', () => {

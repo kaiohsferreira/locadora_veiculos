@@ -1,5 +1,5 @@
 /**
- * Formulário e decisões da baixa de cobrança (diálogo "Dar baixa", tela 09). A validação roda no front antes de chamar a
+ * Formulário e decisões da baixa de cobrança (diálogo "Registrar pagamento", tela 09). A validação roda no front antes de chamar a
  * API (regra F4); o servidor continua sendo a autoridade (409 e 502 chegam com a mensagem dele).
  */
 import { z } from 'zod';

@@ -120,36 +120,55 @@ describe('EquipePagina (tela 41)', () => {
     vi.mocked(useAlterarSituacaoFuncionario).mockReset();
   });
 
-  it('carregando: mostra cabeçalho, indicadores, filtros e a tabela com a legenda', () => {
+  it('carregando: mostra cabeçalho, filtros, a tabela com a legenda e a seção de cargos', () => {
     const html = renderizar(consultaCom({ isPending: true }));
 
     expect(html).toContain('Equipe');
     expect(html).toContain('Adicionar funcionário');
-    expect(html).toContain('Funcionários ativos');
-    expect(html).toContain('Administradores');
     expect(html).toContain('Funcionários da locadora');
     expect(html).toContain('aria-busy="true"');
+    expect(html).toContain('O que cada cargo pode fazer');
   });
 
-  it('com dados: mostra os três indicadores com os totais e a linha "Você"', () => {
+  it('o cabeçalho não tem sobretítulo com a locadora nem "Administração"', () => {
     const html = renderizar(consultaCom({ data: RESPOSTA }));
 
-    expect(html).toContain('de 3 cadastrados');
-    expect(html).toContain('acesso revogado');
-    expect(html).toContain('gestor master');
+    expect(html).not.toContain('Administração');
+    expect(html).not.toContain('Rota Sul Locadora');
+    expect(html).not.toContain('•');
+  });
+
+  it('com dados: mostra o resumo em frase com os totais e a linha "Você"', () => {
+    const html = renderizar(consultaCom({ data: RESPOSTA }));
+
+    expect(html).toContain('funcionários ativos de');
+    expect(html).toContain('cadastrados');
+    expect(html).toContain('inativo com acesso revogado');
+    expect(html).toContain('administrador.');
     expect(html).toContain('Marina Costa');
     expect(html).toContain('>Você<');
     expect(html).toContain('341.***.***-12');
     expect(html).toContain('MAT-0001');
-    expect(html).toContain('Administrador');
-    expect(html).toContain('Reativar acesso');
+    expect(html).toContain('>Administrador<');
+    expect(html).toContain('>Reativar<');
+    expect(html).toContain('aria-label="Reativar Luciano Ramos"');
   });
 
-  it('a linha do próprio usuário não tem Desativar; outro ativo tem exatamente uma vez', () => {
+  it('a linha do próprio usuário mostra "Sua conta" no lugar de Desativar; outro ativo tem Desativar uma vez', () => {
     const html = renderizar(consultaCom({ data: RESPOSTA }));
 
-    expect(html.match(/title="Desativar"/g)?.length).toBe(1);
-    expect(html.match(/title="Editar"/g)?.length).toBe(3);
+    expect(html.match(/>Desativar</g)?.length).toBe(1);
+    expect(html.match(/aria-label="Desativar /g)?.length).toBe(1);
+    expect(html).toContain('>Sua conta<');
+    expect(html.match(/aria-label="Editar /g)?.length).toBe(3);
+  });
+
+  it('a seção de cargos lista o texto fixo de permissões reais (Atendente sem vendas)', () => {
+    const html = renderizar(consultaCom({ data: RESPOSTA }));
+
+    expect(html).toContain('Clientes: verificar cadastros e documentos');
+    expect(html).toContain('Acesso a todos os módulos do painel');
+    expect(html).not.toContain('Cuidar da documentação de transferência');
   });
 
   it('mostra o rodapé de paginação com o resumo dos funcionários', () => {
@@ -196,7 +215,7 @@ describe('EquipePagina (tela 41)', () => {
   it('a busca e os filtros existem com os rótulos do desenho', () => {
     const html = renderizar(consultaCom({ data: RESPOSTA }));
 
-    expect(html).toContain('Buscar por nome, CPF ou matrícula...');
+    expect(html).toContain('placeholder="Buscar por nome, CPF ou matrícula"');
     expect(html).toContain('Todos os cargos');
     expect(html).toContain('Situação dos funcionários');
     expect(html).toContain('>Todos<');

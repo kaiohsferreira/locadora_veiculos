@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
-import { Botao, EstadoErro, EstadoVazio, Esqueleto, Paginacao } from '@/components/ui';
+import { Botao, EstadoErro, EstadoVazio, Esqueleto, LinkAcao, Paginacao } from '@/components/ui';
+import { ConteudoBackOffice, CabecalhoPaginaBackOffice } from '@/components/backoffice';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { AvisoFotoCapaFrota } from '@/features/frota/componentes/AvisoFotoCapaFrota';
@@ -8,6 +9,7 @@ import { useConsultaPlataforma } from '@/features/consulta-plataforma/hooks/useC
 import { obterMensagemErro } from '@/lib/erros';
 import { aoFalharFotoCapa, criarControleNovaConsultaFoto, primeiraMensagemErroFotoCapa } from '@/lib/fotosVeiculo';
 import { formatarNumero } from '@/lib/formatters';
+import { CAMINHOS } from '@/routes/caminhos';
 import {
   MENSAGEM_MANUTENCAO_ERRO_LISTA,
   MENSAGEM_MANUTENCAO_LIMPAR_FILTROS,
@@ -16,12 +18,11 @@ import {
 } from '@/lib/mensagens';
 import {
   MENSAGEM_CUSTO_DESCRICAO,
-  MENSAGEM_CUSTO_ROTULO_MODULO,
+  MENSAGEM_CUSTO_LINK_TELA_14_LISTA,
   MENSAGEM_CUSTO_TABELA_DESCRICAO,
   MENSAGEM_CUSTO_TABELA_TITULO,
   MENSAGEM_CUSTO_TITULO,
   mensagemCustoOrdensNoTotal,
-  mensagemCustoPeriodo,
 } from '@/lib/mensagensCustoResultadoFrota';
 import type { PeriodoCustoResultado } from '@/types/custoResultadoFrota';
 import type { ManutencaoListaRetorno } from '@/types/manutencao';
@@ -39,18 +40,18 @@ import {
   type MudancaFiltrosManutencao,
 } from '@/features/manutencao/listagem/filtrosManutencao';
 import { CartoesCustoResultado } from '@/features/manutencao/custo-resultado/CartoesCustoResultado';
-import { ComposicaoReceita } from '@/features/manutencao/custo-resultado/ComposicaoReceita';
 import { FiltrosOrdensResultado } from '@/features/manutencao/custo-resultado/FiltrosOrdensResultado';
+import { IndicadoresCustoResultado } from '@/features/manutencao/custo-resultado/IndicadoresCustoResultado';
 import { SeletorPeriodo } from '@/features/manutencao/custo-resultado/SeletorPeriodo';
-import { valorOuAusente } from '@/features/manutencao/custo-resultado/regrasCustoResultado';
 import { TabelaOrdensResultado } from '@/features/manutencao/custo-resultado/TabelaOrdensResultado';
 import { podeAcionarManutencao } from '@/features/manutencao/permissoes';
 import { usePermissoes } from '@/routes/autenticacao/usePermissoes';
 
 /**
- * P8-FE-02 · Custo de manutenção e resultado da frota (tela 10, desenho 10_back_office_financeiro_e_manuten_o). O período
- * controla só os cartões e a composição; a tabela de ordens é da frota inteira (a lista não tem filtro de data). Cada
- * bloco tem o seu estado: carregando, erro com nova tentativa, vazio. Uma falha de atualização não apaga os números.
+ * P8-FE-02 · Financeiro e manutenção (tela 10, protótipo BoCustos.html). Cabeçalho com o período à direita; à esquerda o
+ * resultado do período (livro e frases) e a composição da receita; à direita o painel de veículos parados e os números
+ * de ticket e duração. Embaixo, a tabela de ordens, que é da frota inteira. Cada bloco tem o seu estado: carregando, erro
+ * com nova tentativa, vazio. Uma falha de atualização não apaga os números.
  */
 export default function CustoResultadoFrotaPagina() {
   useTituloDocumento(MENSAGEM_CUSTO_TITULO);
@@ -96,68 +97,60 @@ export default function CustoResultadoFrotaPagina() {
   }
 
   return (
-    <div className="flex flex-col gap-8">
-      <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-        <div className="flex min-w-0 flex-col gap-2">
-          {/* O período vem do servidor (deStr e ateStr), no lugar da "Competência" do desenho. */}
-          {/* Abaixo de xl, selo e período empilhados e sem ponto; a partir de xl, na mesma linha, com o ponto. */}
-          <div className="flex flex-col items-start gap-2 xl:flex-row xl:items-center">
-            <span className="text-micro font-bold uppercase tracking-wider text-frota-oficina">{MENSAGEM_CUSTO_ROTULO_MODULO}</span>
-            <span aria-hidden="true" className="hidden h-1.5 w-1.5 rounded-full bg-contorno-suave xl:block" />
-            {dados !== undefined ? (
-              <span className="whitespace-nowrap text-dado-tabular font-medium text-texto-apoio">
-                {mensagemCustoPeriodo(valorOuAusente(dados.deStr), valorOuAusente(dados.ateStr))}
-              </span>
-            ) : resultado.isPending ? (
-              <Esqueleto className="h-4 w-48" />
-            ) : null}
-          </div>
-          <h1 className="text-titulo-hero font-bold tracking-tight text-texto-desenho">{MENSAGEM_CUSTO_TITULO}</h1>
-          <p className="max-w-3xl text-corpo-denso text-texto-apoio">{MENSAGEM_CUSTO_DESCRICAO}</p>
-        </div>
-        {seletorPronto ? (
-          <SeletorPeriodo
-            key={periodoInicial === undefined ? 'sem-periodo-inicial' : 'com-periodo-inicial'}
-            inicial={periodoInicial}
-            aoAplicar={setPeriodo}
-          />
-        ) : (
-          <Esqueleto className="h-12 w-96 max-w-full rounded-sm" />
-        )}
-      </header>
-
-      <CartoesCustoResultado
-        dados={dados}
-        mensagemErro={erroCartoes}
-        atualizacaoFalhou={atualizacaoFalhou}
-        tentando={resultado.isFetching}
-        aoTentarNovamente={() => void resultado.refetch()}
+    <ConteudoBackOffice>
+      <CabecalhoPaginaBackOffice
+        titulo={MENSAGEM_CUSTO_TITULO}
+        descricao={MENSAGEM_CUSTO_DESCRICAO}
+        acoes={
+          seletorPronto ? (
+            <SeletorPeriodo
+              key={periodoInicial === undefined ? 'sem-periodo-inicial' : 'com-periodo-inicial'}
+              inicial={periodoInicial}
+              aoAplicar={setPeriodo}
+            />
+          ) : (
+            <Esqueleto className="h-12 w-96 max-w-full" />
+          )
+        }
       />
 
-      <section aria-labelledby={idTabela} className="flex flex-col gap-4 rounded-cartao bg-branco p-6 shadow-sm">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+      <div className="grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+        <CartoesCustoResultado
+          dados={dados}
+          mensagemErro={erroCartoes}
+          atualizacaoFalhou={atualizacaoFalhou}
+          tentando={resultado.isFetching}
+          aoTentarNovamente={() => void resultado.refetch()}
+        />
+        <IndicadoresCustoResultado dados={dados} />
+      </div>
+
+      <section aria-labelledby={idTabela} className="flex min-w-0 flex-col gap-4">
+        <div className="flex flex-col gap-3 border-b border-preto pb-3 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex min-w-0 flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 id={idTabela} className="text-titulo-md font-bold text-texto-desenho">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <h2 id={idTabela} className="text-titulo-secao text-preto">
                 {MENSAGEM_CUSTO_TABELA_TITULO}
               </h2>
               {dadosTabela !== undefined && (
-                <span className="rounded-full bg-steel-suave px-2 py-0.5 text-dado-tabular font-semibold text-texto-apoio">
+                <span className="text-corpo-denso text-texto-secundario">
                   {mensagemCustoOrdensNoTotal(dadosTabela.total, formatarNumero(dadosTabela.total))}
                 </span>
               )}
             </div>
-            <p className="text-apoio text-texto-apoio">{MENSAGEM_CUSTO_TABELA_DESCRICAO}</p>
+            <p className="text-corpo-denso text-texto-secundario">{MENSAGEM_CUSTO_TABELA_DESCRICAO}</p>
           </div>
-          <FiltrosOrdensResultado
-            busca={estado.busca}
-            aoMudarBusca={(busca) => mudar({ tipo: 'busca', busca })}
-            tipo={estado.tipo}
-            aoMudarTipo={(valor) => mudar({ tipo: 'tipo', valor })}
-            contagens={contagens}
-            filtroLocadora={consulta.ativo ? <FiltroLocadoraConsulta consulta={consulta} variante="frota" /> : undefined}
-          />
+          <LinkAcao to={CAMINHOS.manutencao}>{MENSAGEM_CUSTO_LINK_TELA_14_LISTA}</LinkAcao>
         </div>
+
+        <FiltrosOrdensResultado
+          busca={estado.busca}
+          aoMudarBusca={(busca) => mudar({ tipo: 'busca', busca })}
+          tipo={estado.tipo}
+          aoMudarTipo={(valor) => mudar({ tipo: 'tipo', valor })}
+          contagens={contagens}
+          filtroLocadora={consulta.ativo ? <FiltroLocadoraConsulta consulta={consulta} variante="padrao" /> : undefined}
+        />
 
         {tabelaComErro ? (
           <EstadoErro
@@ -182,7 +175,7 @@ export default function CustoResultadoFrotaPagina() {
                   <EstadoVazio
                     titulo={MENSAGEM_MANUTENCAO_LISTA_VAZIA}
                     acao={
-                      <Botao variante="contorno" onClick={() => mudar({ tipo: 'limpar' })}>
+                      <Botao variante="secundario" onClick={() => mudar({ tipo: 'limpar' })}>
                         {MENSAGEM_MANUTENCAO_LIMPAR_FILTROS}
                       </Botao>
                     }
@@ -194,7 +187,6 @@ export default function CustoResultadoFrotaPagina() {
             />
             {dadosTabela !== undefined && (
               <Paginacao
-                variante="frota"
                 pagina={estado.pagina}
                 tamanhoPagina={estado.tamanhoPagina}
                 total={dadosTabela.total}
@@ -207,9 +199,7 @@ export default function CustoResultadoFrotaPagina() {
         )}
       </section>
 
-      {dados?.valoresVisiveis === true && <ComposicaoReceita dados={dados} />}
-
       {encerrando !== null && <ModalEncerrarOrdem ordem={encerrando} aoFechar={() => setEncerrando(null)} />}
-    </div>
+    </ConteudoBackOffice>
   );
 }

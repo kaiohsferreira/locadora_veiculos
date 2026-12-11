@@ -19,17 +19,17 @@ import type { CargoFuncionario } from '@/types/enums';
 import type { FiltroNegociacoes, Negociacao, ResumoNegociacoes } from '@/types/gestaoVendas';
 import {
   APOIO_ETAPA,
-  GESTAO_VENDAS_CARTAO_TRANSFERENCIA_APOIO,
   GESTAO_VENDAS_CONCLUSAO_DESCRICAO,
   GESTAO_VENDAS_DETALHE_TITULO,
   GESTAO_VENDAS_ERRO_FORMA,
   GESTAO_VENDAS_ERRO_NOTA,
   GESTAO_VENDAS_ERRO_RESUMO,
   GESTAO_VENDAS_SEM_VENDEDOR,
+  ROTULO_ABA_ETAPA,
   ROTULO_ETAPA,
   textoBotaoMenuLinha,
 } from '@/lib/mensagensGestaoVendas';
-import { CartoesResumoVendas } from './CartoesResumoVendas';
+import { ResumoVendas } from './ResumoVendas';
 import { ConfirmarConclusaoTransferencia } from './ConfirmarConclusaoTransferencia';
 import { criarEsquemaEfetivacao, ehFormaPagamento } from './esquemaEfetivarVenda';
 import { IndicadorEtapas } from './IndicadorEtapas';
@@ -41,11 +41,9 @@ import {
   escreverFiltroNegociacoes,
   exigeConfirmacao,
   formaSugerida,
-  indiceEtapa,
   lerFiltroNegociacoes,
   normalizarNotaFiscal,
   proximaDocumentacao,
-  situacaoPasso,
 } from './regrasGestaoVendas';
 
 // Nenhum teste chama a API: o cliente HTTP vira dublê e os hooks devolvem consultas prontas.
@@ -121,6 +119,11 @@ const RESUMO: ResumoNegociacoes = {
   vendasNoMes: 46,
 };
 
+/** Texto puro de um trecho de HTML (sem as tags), para conferir a frase do resumo como o leitor a lê. */
+function textoDe(html: string): string {
+  return html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+}
+
 function consulta<T>(parcial: Record<string, unknown>): T {
   return { data: undefined, error: null, isPending: false, isError: false, isFetching: false, isPlaceholderData: false, refetch: vi.fn(), ...parcial } as unknown as T;
 }
@@ -182,31 +185,26 @@ beforeEach(() => {
   sessao.cargo = 'VENDEDOR';
 });
 
-describe('GestaoVendasPagina (P6-FE-03, desenho 17)', () => {
-  it('cabeçalho com a trilha e o título, e os cartões com os totais do servidor', () => {
+describe('GestaoVendasPagina (P6-FE-03; redesign com o protótipo BoVendas)', () => {
+  it('cabeçalho com o título "Vendas" em h1, sem trilha, e a frase de resumo com os totais do servidor', () => {
     const html = renderizar({ data: pagina([]) });
 
-    expect(html).toContain('Comercial');
-    expect(html).toMatch(/aria-current="page"[^>]*>Vendas de seminovos</);
     expect(html).toMatch(/<h1[^>]*>Vendas<\/h1>/);
-    expect(html).toContain('Propostas em aberto');
-    expect(html).toContain('>28<');
-    expect(html).toContain('R$ 2.450.000,00 em pipeline');
-    expect(html).toContain('Em transferência');
-    expect(html).toContain('>8<');
-    expect(html).toContain('Vendas no mês');
-    expect(html).toContain('>46<');
+    expect(html).not.toContain('aria-current="page"');
+    expect(textoDe(html)).toContain(
+      '28 negociações em aberto, com R$ 2.450.000,00 em pipeline. 8 estão com documentação em andamento e 46 vendas foram efetivadas no mês.',
+    );
   });
 
-  it('a tabela tem as colunas do desenho, inclusive "Data Proposta" e "Ações Operacionais" visível', () => {
+  it('a tabela tem as colunas do protótipo, inclusive "Data da proposta" e "Ações" visível', () => {
     const html = renderizar({ data: pagina([negociacao(1)]) });
 
-    expect(html).toContain('Veículo &amp; Detalhes');
-    expect(html).toContain('Valor &amp; Condições');
-    expect(html).toContain('Etapa da Documentação');
-    expect(html).toContain('Data Proposta');
+    expect(html).toContain('>Veículo e detalhes</span>');
+    expect(html).toContain('>Valor e condições</span>');
+    expect(html).toContain('>Etapa da documentação</span>');
+    expect(html).toContain('>Data da proposta</span>');
     expect(html).toMatch(/<span[^>]*>28\/11\/2026<\/span><span[^>]*>10:00<\/span>/);
-    expect(html).toContain('Ações Operacionais');
+    expect(html).toContain('>Ações</span>');
   });
 
   it('a linha da proposta mostra veículo, cliente com CPF mascarado, valor, parcelas e o botão de efetivar', () => {
@@ -214,13 +212,13 @@ describe('GestaoVendasPagina (P6-FE-03, desenho 17)', () => {
 
     expect(html).toContain('Jeep Renegade Longitude');
     expect(html).toContain('BRA2E11');
-    expect(html).toContain('2023/2024 • Preto');
+    expect(html).toContain('2023/2024, Preto');
     expect(html).toContain('CPF: 234.***.***-89');
     expect(html).toContain('R$ 104.500,00');
     expect(html).toContain('Entrada R$ 31.350,00');
     expect(html).toContain('48x de R$ 1.523,95');
     expect(html).toContain('Aguardando venda');
-    expect(html).toContain('Proposta enviada');
+    expect(html).toContain(APOIO_ETAPA.PROPOSTA_ENVIADA);
     expect(html).toContain('Efetivar venda');
   });
 
@@ -247,10 +245,10 @@ describe('GestaoVendasPagina (P6-FE-03, desenho 17)', () => {
     expect(html).toContain('Financiamento');
     expect(html).toContain('À vista');
     expect(html).toContain('Consórcio');
-    expect(html).toContain('Documentação pendente');
+    expect(html).toContain(APOIO_ETAPA.DOCUMENTACAO_PENDENTE);
     expect(html).toContain('Iniciar transferência');
     expect(html).toContain('Concluir transferência');
-    expect(html).toContain('Concluída');
+    expect(html).toContain(APOIO_ETAPA.CONCLUIDA);
     expect(html).not.toContain('Efetivar venda</button>');
   });
 
@@ -289,12 +287,12 @@ describe('GestaoVendasPagina (P6-FE-03, desenho 17)', () => {
     expect(administrador).toContain('Efetivar venda');
     expect(administrador).toContain('Iniciar transferência');
     expect(financeiro).toContain('Jeep Renegade Longitude');
-    expect(financeiro).toContain('Documentação pendente');
+    expect(financeiro).toContain(APOIO_ETAPA.DOCUMENTACAO_PENDENTE);
     expect(financeiro).not.toContain('Efetivar venda');
     expect(financeiro).not.toContain('Iniciar transferência');
   });
 
-  it('a coluna "Ações Operacionais" some para FINANCEIRO (cabeçalho e células) e fica para VENDEDOR e ADMINISTRADOR (M1)', () => {
+  it('a coluna "Ações" some para FINANCEIRO (cabeçalho e células) e fica para VENDEDOR e ADMINISTRADOR (M1)', () => {
     const linhas = [negociacao(1), negociacao(2, { etapa: 'DOCUMENTACAO_PENDENTE', idVenda: 5, statusDocumentacao: 'PENDENTE' })];
 
     sessao.cargo = 'FINANCEIRO';
@@ -304,49 +302,65 @@ describe('GestaoVendasPagina (P6-FE-03, desenho 17)', () => {
     sessao.cargo = 'ADMINISTRADOR';
     const administrador = renderizar({ data: pagina(linhas) });
 
-    expect(financeiro).not.toContain('Ações Operacionais');
-    expect(financeiro).toContain('Data Proposta');
-    expect(vendedor).toContain('Ações Operacionais');
-    expect(administrador).toContain('Ações Operacionais');
+    expect(financeiro).not.toContain('>Ações</span>');
+    expect(financeiro).toContain('>Data da proposta</span>');
+    expect(vendedor).toContain('>Ações</span>');
+    expect(administrador).toContain('>Ações</span>');
   });
 
-  it('a célula do veículo: miniatura do desenho, nome em uma linha com truncate e placa com ano e cor na mesma linha', () => {
+  it('a célula do veículo: miniatura de 72 por 50 px, nome em uma linha com truncate e placa com ano e cor na mesma linha', () => {
     const html = renderizar({ data: pagina([negociacao(1)]) });
 
     expect(html).toMatch(/class="[^"]*\bmax-w-60\b[^"]*\btruncate\b[^"]*"[^>]*>Jeep Renegade Longitude</);
-    expect(html).toMatch(/class="[^"]*\bwhitespace-nowrap\b[^"]*"[^>]*>(?:(?!<\/span>).)*BRA2E11/s);
-    expect(html).toMatch(/class="(?=[^"]*\bw-16\b)(?=[^"]*\bh-12\b)(?=[^"]*\brounded-lg\b)/);
-    expect(html).not.toMatch(/class="[^"]*\bflex-wrap\b[^"]*"[^>]*>(?:(?!<\/span>).)*BRA2E11/s);
+    const linhaPlaca = html.indexOf('flex flex-wrap items-center gap-2 text-corpo-denso text-texto-secundario');
+    expect(linhaPlaca).toBeGreaterThan(-1);
+    expect(html.indexOf('BRA2E11', linhaPlaca)).toBeGreaterThan(linhaPlaca);
+    expect(html).toMatch(/class="(?=[^"]*\bw-\[72px\])(?=[^"]*\bh-\[50px\])/);
   });
 
-  it('Data Proposta em duas linhas: a data em cima e a hora embaixo, em elementos separados', () => {
+  it('Data da proposta em duas linhas: a data em cima e a hora embaixo, em elementos separados', () => {
     const html = renderizar({ data: pagina([negociacao(1)]) });
 
-    // Na tabela (desktop), a data e a hora são elementos separados. O cartão do celular usa a mesma separação (teste abaixo).
     expect(html).toMatch(/<span[^>]*>28\/11\/2026<\/span><span[^>]*>10:00<\/span>/);
   });
 
-  it('cartão do celular: o rótulo "Data Proposta", a data e a hora aparecem (F4)', () => {
+  it('cartão do celular: o rótulo "Data da proposta", a data e a hora aparecem (F4)', () => {
     const html = renderToStaticMarkup(
       <TabelaNegociacoes itens={[negociacao(1)]} carregando={false} vazio={null} avancandoVenda={null} podeOperar={false} podeEditarVeiculo={false} aoEfetivar={vi.fn()} aoAvancarDocumentacao={vi.fn()} aoEscolherItemMenu={vi.fn()} />,
     );
-    // Os cartões são a lista com o rótulo da tabela; a tabela também tem "Data Proposta", então o trecho vem só da lista.
+    // Os cartões são a lista da tela; a tabela também tem "Data da proposta", então o trecho vem só da lista.
     const inicioCartoes = html.indexOf('<ul ');
     const cartoes = inicioCartoes >= 0 ? html.slice(inicioCartoes) : '';
 
     expect(inicioCartoes).toBeGreaterThanOrEqual(0);
-    expect(cartoes).toContain('Data Proposta');
+    expect(cartoes).toContain('Data da proposta');
     expect(cartoes).toMatch(/<span[^>]*>28\/11\/2026<\/span><span[^>]*>10:00<\/span>/);
   });
 
-  it('lê a etapa, a página e as linhas do endereço e mostra "Linhas por página" com o texto da paginação', () => {
+  it('lê a etapa, a página e as linhas do endereço, marca a aba da etapa e mostra "Linhas por página" com o texto da paginação', () => {
     const html = renderizar({ data: pagina([negociacao(1)], 45, 10) }, '/back-office/vendas?etapa=EM_TRANSFERENCIA&pagina=2&linhas=10');
 
     expect(filtroPedido()).toEqual({ pagina: 2, tamanhoPagina: 10, etapa: 'EM_TRANSFERENCIA' });
-    expect(html).toMatch(/<option value="EM_TRANSFERENCIA" selected="">Em transferência<\/option>/);
-    expect(html).toContain('Etapa: Todas');
+    expect(html).toMatch(new RegExp(`aria-pressed="true"[^>]*>${ROTULO_ABA_ETAPA.EM_TRANSFERENCIA}</button>`));
+    expect(html).toMatch(/aria-pressed="false"[^>]*>Todas<\/button>/);
     expect(html).toContain('Linhas por página:');
-    expect(html).toMatch(/Exibindo <span[^>]*>1–10<\/span> de <span[^>]*>45<\/span> negociações/);
+    expect(textoDe(html)).toContain('Exibindo 1 a 10 de 45 negociações');
+  });
+
+  it('o seletor de linhas por página não remove o foco: sem outline-none, a regra global de foco (3 px) vale', () => {
+    const html = renderizar({ data: pagina([negociacao(1)], 45, 10) }, '/back-office/vendas?pagina=1&linhas=10');
+    const seletor = html.match(/<select[^>]*>/)?.[0] ?? '';
+
+    expect(seletor).toContain('h-11');
+    expect(seletor).not.toContain('outline-none');
+    expect(seletor).not.toContain('outline-2');
+  });
+
+  it('as abas por etapa trazem as quatro etapas do processo, com "Todas" na frente', () => {
+    const html = renderizar({ data: pagina([]) });
+
+    expect(html).toContain('Filtrar por etapa');
+    for (const etapa of ETAPAS) expect(html).toContain(`>${ROTULO_ABA_ETAPA[etapa]}</button>`);
   });
 
   it('vazia sem filtro explica de onde vêm as propostas; vazia com filtro oferece ver todas', () => {
@@ -415,14 +429,15 @@ describe('ajustes da gestão de vendas (T5, A1, A2, A3, D6)', () => {
     expect(proposta).toContain('alt="Jeep Renegade Longitude"');
   });
 
-  it('no erro do resumo só o primeiro cartão anuncia (A3); os três cartões mostram o texto', () => {
-    const html = renderToStaticMarkup(<CartoesResumoVendas resumo={undefined} carregando={false} erro />);
+  it('no erro do resumo, o aviso aparece uma vez com role="alert" e sem os totais (A3)', () => {
+    const html = renderToStaticMarkup(<ResumoVendas resumo={undefined} carregando={false} erro />);
 
     expect(html.match(/role="alert"/g)?.length).toBe(1);
-    expect(html.split(GESTAO_VENDAS_ERRO_RESUMO).length - 1).toBe(3);
+    expect(html).toContain(GESTAO_VENDAS_ERRO_RESUMO);
+    expect(html).not.toContain('em aberto');
   });
 
-  it('o ícone da forma de pagamento segue a cor do desenho por forma (D6): à vista no navy, financiamento no laranja', () => {
+  it('a forma de pagamento aparece como texto na linha, sem ícone (o protótipo não tem ícone ali)', () => {
     const html = renderizar({
       data: pagina([
         negociacao(2, { etapa: 'DOCUMENTACAO_PENDENTE', idVenda: 5, formaPagamento: 'A_VISTA', statusDocumentacao: 'PENDENTE' }),
@@ -430,28 +445,30 @@ describe('ajustes da gestão de vendas (T5, A1, A2, A3, D6)', () => {
       ]),
     });
 
-    expect(html).toMatch(/class="[^"]*text-navy-profundo[^"]*"[^>]*>bolt</);
-    expect(html).toMatch(/class="[^"]*text-orange-acao[^"]*"[^>]*>account_balance</);
+    expect(html).toMatch(/whitespace-nowrap text-apoio-leitura text-preto">À vista</);
+    expect(html).toMatch(/whitespace-nowrap text-apoio-leitura text-preto">Financiamento</);
+    expect(html).not.toContain('>bolt<');
+    expect(html).not.toContain('>account_balance<');
   });
 });
 
-describe('IndicadorEtapas (4 passos do desenho, no lugar da etiqueta)', () => {
-  it.each(ETAPAS.map((etapa) => [etapa]))('%s: o indicador fica numa linha só (sem quebra) e o rótulo não quebra', (etapa) => {
+describe('IndicadorEtapas (barra de quatro segmentos do protótipo)', () => {
+  it.each(ETAPAS.map((etapa) => [etapa]))('%s: a barra é uma imagem com "Etapa N de 4", e a linha não quebra (sem flex-wrap)', (etapa) => {
     const html = renderToStaticMarkup(<IndicadorEtapas etapa={etapa} />);
 
     expect(html).not.toContain('flex-wrap');
-    expect(html).toMatch(new RegExp(`class="[^"]*whitespace-nowrap[^"]*"[^>]*>${ROTULO_ETAPA[etapa]}<`));
+    expect(html).toContain(`aria-label="Etapa ${ETAPAS.indexOf(etapa) + 1} de 4"`);
+    expect(html.match(/<i /g)?.length).toBe(4);
   });
 
-  it.each(ETAPAS.map((etapa) => [etapa]))('%s: quatro passos e só o rótulo desta etapa aparece', (etapa) => {
+  it.each(ETAPAS.map((etapa) => [etapa]))('%s: mostra a frase de apoio desta etapa e nenhuma das outras', (etapa) => {
     const html = renderToStaticMarkup(<IndicadorEtapas etapa={etapa} />);
 
-    expect(html).toContain(ROTULO_ETAPA[etapa]);
-    ETAPAS.filter((outra) => outra !== etapa).forEach((outra) => expect(html).not.toContain(ROTULO_ETAPA[outra]));
-    expect(html.match(/rounded-full/g)?.length).toBe(4);
+    expect(html).toContain(APOIO_ETAPA[etapa]);
+    ETAPAS.filter((outra) => outra !== etapa).forEach((outra) => expect(html).not.toContain(APOIO_ETAPA[outra]));
   });
 
-  it('a linha da tabela usa o indicador: cada etapa aparece com o seu rótulo', () => {
+  it('a linha da tabela usa o indicador: cada etapa aparece com a sua frase de apoio', () => {
     const html = renderizar({
       data: pagina([
         negociacao(1),
@@ -461,26 +478,42 @@ describe('IndicadorEtapas (4 passos do desenho, no lugar da etiqueta)', () => {
       ]),
     });
 
-    expect(html).toContain('Proposta enviada');
-    expect(html).toContain('Documentação pendente');
-    expect(html).toContain('Em transferência');
-    expect(html).toContain('Concluída');
+    expect(html).toContain(APOIO_ETAPA.PROPOSTA_ENVIADA);
+    expect(html).toContain(APOIO_ETAPA.DOCUMENTACAO_PENDENTE);
+    expect(html).toContain(APOIO_ETAPA.EM_TRANSFERENCIA);
+    expect(html).toContain(APOIO_ETAPA.CONCLUIDA);
   });
 });
 
-describe('CartoesResumoVendas', () => {
+describe('ResumoVendas (frase de resumo no topo)', () => {
   it('com erro e sem totais, mostra o aviso de erro e não só um traço', () => {
-    const html = renderToStaticMarkup(<CartoesResumoVendas resumo={undefined} carregando={false} erro />);
+    const html = renderToStaticMarkup(<ResumoVendas resumo={undefined} carregando={false} erro />);
 
     expect(html).toContain(GESTAO_VENDAS_ERRO_RESUMO);
     expect(html).toContain('role="alert"');
   });
 
-  it('sem erro, os totais aparecem', () => {
-    const html = renderToStaticMarkup(<CartoesResumoVendas resumo={RESUMO} carregando={false} erro={false} />);
+  it('sem erro, a frase traz os totais e o singular quando só há um', () => {
+    const html = renderToStaticMarkup(<ResumoVendas resumo={{ ...RESUMO, propostasEmAberto: 1, emTransferencia: 1, vendasNoMes: 1 }} carregando={false} erro={false} />);
 
-    expect(html).toContain('>28<');
+    expect(textoDe(html)).toBe(
+      '1 negociação em aberto, com R$ 2.450.000,00 em pipeline. 1 está com documentação em andamento e 1 venda foi efetivada no mês.',
+    );
     expect(html).not.toContain('role="alert"');
+  });
+
+  it('carregando e sem número, a frase não aparece (só o esqueleto)', () => {
+    const html = renderToStaticMarkup(<ResumoVendas resumo={undefined} carregando erro={false} />);
+
+    expect(html).not.toContain('em aberto');
+    expect(html).not.toContain('role="alert"');
+  });
+
+  it('com erro e sem número, a frase não aparece (só o aviso de erro)', () => {
+    const html = renderToStaticMarkup(<ResumoVendas resumo={undefined} carregando={false} erro />);
+
+    expect(html).not.toContain('em pipeline');
+    expect(html).toContain(GESTAO_VENDAS_ERRO_RESUMO);
   });
 });
 
@@ -524,7 +557,7 @@ describe('JanelaEfetivarVenda', () => {
     return renderToStaticMarkup(<JanelaEfetivarVenda negociacao={n} enviando={enviando} erro={erro} aoConfirmar={vi.fn()} aoFechar={vi.fn()} />);
   }
 
-  it('mostra o resumo da proposta com os rótulos do desenho e as três formas de pagamento', () => {
+  it('mostra o resumo da proposta com os rótulos do protótipo e as três formas de pagamento', () => {
     const html = abrir(negociacao(1));
 
     expect(html).toContain('>Veículo<');
@@ -614,14 +647,6 @@ describe('regras da gestão de vendas', () => {
     expect(exigeConfirmacao('EM_TRANSFERENCIA')).toBe(false);
   });
 
-  it('o indicador: a posição da etapa e a situação de cada passo', () => {
-    expect(indiceEtapa('PROPOSTA_ENVIADA')).toBe(0);
-    expect(indiceEtapa('CONCLUIDA')).toBe(3);
-    expect(ETAPAS.map((_, indice) => situacaoPasso('EM_TRANSFERENCIA', indice))).toEqual(['feito', 'feito', 'atual', 'pendente']);
-    expect(ETAPAS.map((_, indice) => situacaoPasso('CONCLUIDA', indice))).toEqual(['feito', 'feito', 'feito', 'concluido']);
-    expect(ETAPAS.map((_, indice) => situacaoPasso('PROPOSTA_ENVIADA', indice))).toEqual(['atual', 'pendente', 'pendente', 'pendente']);
-  });
-
   it('data da proposta (R1): sai do instante ISO, não do texto do servidor', () => {
     const html = renderToStaticMarkup(
       <TabelaNegociacoes itens={[negociacao(1, { dataPropostaStr: 'texto antigo qualquer' })]} carregando={false} vazio={null} avancandoVenda={null} podeOperar={false} podeEditarVeiculo={false} aoEfetivar={vi.fn()} aoAvancarDocumentacao={vi.fn()} aoEscolherItemMenu={vi.fn()} />,
@@ -677,61 +702,19 @@ describe('selo do trimestre (N3)', () => {
 });
 
 describe('frase de apoio por estágio (N1)', () => {
-  it.each(ETAPAS.map((etapa) => [etapa]))('%s: mostra a sua frase e nenhuma das outras', (etapa) => {
-    const html = renderToStaticMarkup(<IndicadorEtapas etapa={etapa} />);
-
-    expect(html).toContain(APOIO_ETAPA[etapa]);
-    ETAPAS.filter((outra) => outra !== etapa).forEach((outra) => expect(html).not.toContain(APOIO_ETAPA[outra]));
-  });
-
   it('a frase aparece na tabela e no cartão do celular: uma vez em cada lista', () => {
     const html = renderizar({ data: pagina([negociacao(1)]) });
 
     expect(html.split(APOIO_ETAPA.PROPOSTA_ENVIADA).length - 1).toBe(2);
   });
-});
 
-describe('cartão Em transferência: linha de apoio (N4)', () => {
-  it('com o número do servidor, a linha "Vistoria cautelar de saída" tem o ponto laranja de 8 px e o texto apoio (AJ4, AJ6)', () => {
-    const html = renderToStaticMarkup(<CartoesResumoVendas resumo={RESUMO} carregando={false} erro={false} />);
-    // A linha inteira do cartão de transferência, do parágrafo até o fim: o ponto e o texto são dela, não do outro cartão.
-    const linha = html.match(/<p[^>]*>(?:(?!<\/p>)[\s\S])*?Vistoria cautelar de saída<\/p>/)?.[0] ?? '';
-
-    expect(linha).toContain('bg-orange-acao');
-    expect(linha).toContain('h-2 w-2');
-    expect(linha).toMatch(/\btext-apoio\b/);
-  });
-
-  it('a linha de apoio de Propostas em aberto também tem ponto de 8 px e texto apoio, e nada mais muda (AJ6)', () => {
-    const html = renderToStaticMarkup(<CartoesResumoVendas resumo={RESUMO} carregando={false} erro={false} />);
-    const linha = html.match(/<p[^>]*>(?:(?!<\/p>)[\s\S])*?R\$ 2\.450\.000,00 em pipeline<\/p>/)?.[0] ?? '';
-
-    expect(linha).toContain('h-2 w-2');
-    expect(linha).toMatch(/\btext-apoio\b/);
-    expect(linha).not.toMatch(/\btext-legenda\b/);
-  });
-
-  it('frases de apoio e linha do cartão: os textos aprovados, por extenso (AJ4)', () => {
+  it('os textos das frases de apoio são os aprovados pelo protótipo', () => {
     expect(APOIO_ETAPA).toEqual({
-      PROPOSTA_ENVIADA: 'Aguardando efetivação da venda',
+      PROPOSTA_ENVIADA: 'Proposta enviada',
       DOCUMENTACAO_PENDENTE: 'Aguardando emissão ATPV-e',
-      EM_TRANSFERENCIA: 'Em cartório / DETRAN',
+      EM_TRANSFERENCIA: 'Em cartório / Detran',
       CONCLUIDA: 'Transferência concluída',
     });
-    expect(GESTAO_VENDAS_CARTAO_TRANSFERENCIA_APOIO).toBe('Vistoria cautelar de saída');
-  });
-
-  it('carregando e sem número, a linha não aparece', () => {
-    const html = renderToStaticMarkup(<CartoesResumoVendas resumo={undefined} carregando erro={false} />);
-
-    expect(html).not.toContain(GESTAO_VENDAS_CARTAO_TRANSFERENCIA_APOIO);
-  });
-
-  it('com erro e sem número, a linha não aparece (só o aviso de erro)', () => {
-    const html = renderToStaticMarkup(<CartoesResumoVendas resumo={undefined} carregando={false} erro />);
-
-    expect(html).not.toContain(GESTAO_VENDAS_CARTAO_TRANSFERENCIA_APOIO);
-    expect(html).toContain(GESTAO_VENDAS_ERRO_RESUMO);
   });
 });
 
@@ -768,7 +751,7 @@ describe('rodapé: estoque comercial (N5)', () => {
     expect(erroSemDado).not.toContain('em estoque comercial');
   });
 
-  it('erro de atualização com dado antigo: o bloco continua com o número, como os cartões (AJ7)', () => {
+  it('erro de atualização com dado antigo: o bloco continua com o número, como o resumo (AJ7)', () => {
     const html = renderizar(COM_UMA_LINHA, '/back-office/vendas', { resumo: { isError: true, ...RESUMO_COM_ESTOQUE(4) } });
 
     expect(html).toContain('4 unidades em estoque comercial');
@@ -809,14 +792,26 @@ describe('menu de três pontos por linha (N2)', () => {
     }
   });
 
-  it('o botão usa a dica "Mais ações", o ícone de 20 px e a caixa de 28 px do desenho, dentro do próprio botão (AJ1, AJ4)', () => {
+  it('o botão usa a dica "Mais ações", o ícone de 20 px e a caixa de 28 px do protótipo, dentro do próprio botão (AJ1, AJ4)', () => {
     const html = renderizar({ data: pagina([negociacao(1)]) });
     const botao = html.match(new RegExp(`<button[^>]*aria-label="${ROTULO_DO_BOTAO}"[^>]*>[\\s\\S]*?</button>`))?.[0] ?? '';
 
     expect(botao).toContain('title="Mais ações"');
     expect(botao).toContain('more_vert');
     expect(botao).toContain('font-size:20px');
-    expect(botao).toMatch(/class="[^"]*\bh-7 w-7\b/);
+    // Tabela: o gatilho no tamanho padrão do componente da frota (40 px).
+    expect(botao).toMatch(/class="[^"]*\bh-10 w-10\b/);
+    expect(botao).not.toMatch(/h-7 w-7/);
+  });
+
+  it('o botão de três pontos dos cartões do celular tem 44 px (o envoltório força o gatilho a h-11 w-11)', () => {
+    const html = renderizar({ data: pagina([negociacao(1)]) });
+    const cartoes = html.slice(html.indexOf('<ul '));
+    const botaoCartao = cartoes.match(new RegExp(`<button[^>]*aria-label="${ROTULO_DO_BOTAO}"[^>]*>`))?.[0] ?? '';
+
+    expect(botaoCartao).toContain('aria-haspopup="menu"');
+    // React escapa o ">" do seletor como "&gt;" dentro do atributo.
+    expect(cartoes).toMatch(/class="inline-flex \[&(?:amp;)?(?:&gt;|>)button\]:h-11 \[&(?:amp;)?(?:&gt;|>)button\]:w-11"/);
   });
 
   it('FINANCEIRO: nenhum botão de três pontos, nem na tabela nem no cartão', () => {
@@ -825,24 +820,6 @@ describe('menu de três pontos por linha (N2)', () => {
 
     expect(html).not.toContain(ROTULO_DO_BOTAO);
     expect(html).not.toContain('aria-haspopup="menu"');
-  });
-});
-
-describe('ícone da forma de pagamento (N10)', () => {
-  it('o consórcio usa o azul novo (text-venda-consorcio); à vista e financiamento mantêm as cores de antes', () => {
-    const html = renderizar({
-      data: pagina([
-        negociacao(2, { etapa: 'DOCUMENTACAO_PENDENTE', idVenda: 5, statusDocumentacao: 'PENDENTE', formaPagamento: 'A_VISTA' }),
-        negociacao(3, { etapa: 'DOCUMENTACAO_PENDENTE', idVenda: 6, statusDocumentacao: 'PENDENTE', formaPagamento: 'FINANCIAMENTO' }),
-        negociacao(4, { etapa: 'DOCUMENTACAO_PENDENTE', idVenda: 7, statusDocumentacao: 'PENDENTE', formaPagamento: 'CONSORCIO' }),
-      ]),
-    });
-
-    expect(html).toMatch(/class="[^"]*\btext-venda-consorcio\b[^"]*"[^>]*>verified</);
-    expect(html).not.toMatch(/class="[^"]*\btext-orange-acao\b[^"]*"[^>]*>verified</);
-    expect(html).toMatch(/class="[^"]*\btext-navy-profundo\b[^"]*"[^>]*>bolt</);
-    expect(html).toMatch(/class="[^"]*\btext-orange-acao\b[^"]*"[^>]*>account_balance</);
-    expect(html).not.toMatch(/\btext-venda-consorcio\b[^"]*"[^>]*>(bolt|account_balance)</);
   });
 });
 
@@ -866,7 +843,7 @@ describe('janela de detalhes da negociação (N2): só leitura', () => {
     expect(html).toContain('18/11/2026');
     expect(html).toContain('Marina Silveira');
     expect(html).toContain('Financiamento');
-    expect(html).toContain('Documentação pendente');
+    expect(html).toContain(ROTULO_ETAPA.DOCUMENTACAO_PENDENTE);
   });
 
   it('só proposta: os campos da venda mostram o valor ausente (—), e o resto vem da linha', () => {
@@ -877,7 +854,7 @@ describe('janela de detalhes da negociação (N2): só leitura', () => {
     expect(html).toContain(GESTAO_VENDAS_SEM_VENDEDOR);
     expect(html).toContain('R$ 104.500,00');
     expect(html).toContain('234.***.***-89');
-    expect(html).toContain('Proposta enviada');
+    expect(html).toContain(ROTULO_ETAPA.PROPOSTA_ENVIADA);
   });
 
   it('sem negociação, a janela não aparece', () => {

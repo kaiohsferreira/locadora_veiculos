@@ -1,18 +1,47 @@
 import { describe, expect, it } from 'vitest';
 import {
   mensagemCustoBarraComposicao,
-  mensagemCustoDaReceita,
   mensagemCustoDiariasTexto,
   mensagemCustoDiasTexto,
   mensagemCustoErroLimite,
   mensagemCustoOrdensNoTotal,
-  mensagemCustoPeriodo,
-  mensagemCustoUnidades,
+  mensagemCustoPeriodoAnterior,
   mensagemCustoVeiculosDaFrota,
-  mensagemCustoVsAnterior,
-  mensagemCustoNumeroOrdem,
+  mensagemCustoVariacaoFaturamento,
+  mensagemCustoConsumoReceita,
+  mensagemCustoResultadoDeAte,
+  mensagemCustoParadosPorTipo,
+  mensagemCustoRotuloAbertasDoTipo,
   mensagemCustoFiltroComTotal,
 } from '@/lib/mensagensCustoResultadoFrota';
+
+describe('título do resultado e frases do protótipo', () => {
+  it('título com as datas prontas do servidor', () => {
+    expect(mensagemCustoResultadoDeAte('01/11/2026', '30/11/2026')).toBe('Resultado de 01/11/2026 a 30/11/2026');
+  });
+
+  it('variação do faturamento: acima, abaixo e igual ao período anterior', () => {
+    expect(mensagemCustoVariacaoFaturamento(14.2, '14,2%', '02/10/2026', '31/10/2026', 'R$ 1.613.500,00')).toBe(
+      'Faturamento 14,2% acima do período de 02/10/2026 a 31/10/2026 (R$ 1.613.500,00).',
+    );
+    expect(mensagemCustoVariacaoFaturamento(-3.5, '3,5%', '02/10/2026', '31/10/2026', 'R$ 100,00')).toBe(
+      'Faturamento 3,5% abaixo do período de 02/10/2026 a 31/10/2026 (R$ 100,00).',
+    );
+    expect(mensagemCustoVariacaoFaturamento(0, '0%', '02/10/2026', '31/10/2026', 'R$ 0,00')).toBe(
+      'Faturamento igual ao período de 02/10/2026 a 31/10/2026 (R$ 0,00).',
+    );
+  });
+
+  it('consumo da receita pela manutenção', () => {
+    expect(mensagemCustoConsumoReceita('7,8%')).toBe('A manutenção consumiu 7,8% da receita.');
+  });
+
+  it('nome acessível dos veículos parados e singular para uma ordem', () => {
+    expect(mensagemCustoParadosPorTipo('7', '5')).toBe('7 em manutenção preventiva e 5 em corretiva.');
+    expect(mensagemCustoRotuloAbertasDoTipo(1, 'preventiva', 'preventivas')).toBe('preventiva');
+    expect(mensagemCustoRotuloAbertasDoTipo(0, 'corretiva', 'corretivas')).toBe('corretivas');
+  });
+});
 
 describe('rótulo do filtro com o número', () => {
   it('com número, o número entre parênteses depois do rótulo', () => {
@@ -27,9 +56,11 @@ describe('rótulo do filtro com o número', () => {
   });
 });
 
-describe('número da ordem no botão Encerrar OS', () => {
-  it('usa o mesmo formato da tela 14: "#8841"', () => {
-    expect(mensagemCustoNumeroOrdem(8841)).toBe('#8841');
+describe('frase do período anterior (item 6 da revisão)', () => {
+  it('sem variação, o período anterior aparece com as datas e o valor do servidor', () => {
+    expect(mensagemCustoPeriodoAnterior('02/10/2026', '31/10/2026', 'R$ 0,00')).toBe(
+      'Período anterior: 02/10/2026 a 31/10/2026 (R$ 0,00).',
+    );
   });
 });
 
@@ -46,18 +77,12 @@ describe('mensagens com número (singular e plural)', () => {
     expect(mensagemCustoVeiculosDaFrota(2, '2,8%')).toBe('veículos (2,8% da frota total)');
   });
 
-  it('período e comparação usam as datas prontas do servidor, sem transformar', () => {
-    expect(mensagemCustoPeriodo('01/11/2026', '30/11/2026')).toBe('Período: 01/11/2026 a 30/11/2026');
-    expect(mensagemCustoVsAnterior('02/10/2026', '31/10/2026', 'R$ 0,00')).toBe('vs. 02/10/2026 a 31/10/2026 (R$ 0,00)');
+  it('comparação usa as datas prontas do servidor, sem transformar', () => {
+    expect(mensagemCustoVariacaoFaturamento(0, '0%', '02/10/2026', '31/10/2026', 'R$ 0,00')).toContain('02/10/2026 a 31/10/2026');
   });
 
   it('o aria-label da barra da composição sai de uma função de mensagem', () => {
     expect(mensagemCustoBarraComposicao('Locações', '69,5%')).toBe('Locações: 69,5%');
-  });
-
-  it('unidades das ordens abertas e textos com valor já formatado', () => {
-    expect(mensagemCustoUnidades('22')).toBe('22 unid.');
-    expect(mensagemCustoDaReceita('7,8%')).toBe('7,8% da receita');
   });
 
   it('dias do tempo médio: singular só para um dia', () => {

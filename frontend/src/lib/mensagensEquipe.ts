@@ -5,34 +5,35 @@
  * grafia, para o usuário ver o mesmo texto no front e na API. Textos que não estão no contrato estão marcados
  * como "de interface" e foram escritos pelo front.
  */
+import type { CargoFuncionario } from '@/types/enums';
 
 // Página e cabeçalho ---------------------------------------------------------
 
 export const MENSAGEM_EQUIPE_TITULO_PAGINA = 'Equipe';
-export const MENSAGEM_EQUIPE_ADMINISTRACAO = 'Administração';
 export const MENSAGEM_EQUIPE_DESCRICAO = 'Pessoas que acessam o painel da locadora e o que cada uma pode fazer.';
 export const MENSAGEM_EQUIPE_BOTAO_ADICIONAR = 'Adicionar funcionário';
 
-// Indicadores ----------------------------------------------------------------
+// Resumo em frase (no lugar dos cartões de indicador do redesenho) -------------
 
-export const MENSAGEM_EQUIPE_INDICADOR_ATIVOS = 'Funcionários ativos';
-export const MENSAGEM_EQUIPE_INDICADOR_ATIVOS_SELO = 'Em operação';
-export const MENSAGEM_EQUIPE_INDICADOR_INATIVOS = 'Inativos';
-export const MENSAGEM_EQUIPE_INDICADOR_INATIVOS_SELO = 'Desligados';
-export const MENSAGEM_EQUIPE_INDICADOR_INATIVOS_DETALHE = 'acesso revogado';
-export const MENSAGEM_EQUIPE_INDICADOR_ADMINISTRADORES = 'Administradores';
-export const MENSAGEM_EQUIPE_INDICADOR_ADMINISTRADORES_SELO = 'Acesso Total';
-export const MENSAGEM_EQUIPE_INDICADOR_ADMINISTRADORES_DETALHE = 'gestor master';
-
-/** "de 11 cadastrados" (ativos sobre o total de cadastrados). */
-export function mensagemEquipeDeCadastrados(total: number): string {
-  return `de ${total} cadastrados`;
+/** Palavra no singular ou no plural, conforme a quantidade. */
+export function mensagemEquipePlural(quantidade: number, singular: string, plural: string): string {
+  return quantidade === 1 ? singular : plural;
 }
+
+export const MENSAGEM_EQUIPE_RESUMO_ATIVOS_SINGULAR = 'funcionário ativo';
+export const MENSAGEM_EQUIPE_RESUMO_ATIVOS_PLURAL = 'funcionários ativos';
+export const MENSAGEM_EQUIPE_RESUMO_DE = 'de';
+export const MENSAGEM_EQUIPE_RESUMO_CADASTRADOS = 'cadastrados';
+export const MENSAGEM_EQUIPE_RESUMO_INATIVOS_SINGULAR = 'inativo com acesso revogado';
+export const MENSAGEM_EQUIPE_RESUMO_INATIVOS_PLURAL = 'inativos com acesso revogado';
+export const MENSAGEM_EQUIPE_RESUMO_ADMINISTRADOR_SINGULAR = 'administrador';
+export const MENSAGEM_EQUIPE_RESUMO_ADMINISTRADOR_PLURAL = 'administradores';
+export const MENSAGEM_EQUIPE_RESUMO_E = 'e';
 
 // Filtros --------------------------------------------------------------------
 
 export const MENSAGEM_EQUIPE_BUSCA_ROTULO = 'Buscar por nome, CPF ou matrícula';
-export const MENSAGEM_EQUIPE_BUSCA_PLACEHOLDER = 'Buscar por nome, CPF ou matrícula...';
+export const MENSAGEM_EQUIPE_BUSCA_PLACEHOLDER = 'Buscar por nome, CPF ou matrícula';
 export const MENSAGEM_EQUIPE_CARGO_ROTULO = 'Cargo';
 export const MENSAGEM_EQUIPE_CARGO_TODOS = 'Todos os cargos';
 export const MENSAGEM_EQUIPE_SITUACAO_GRUPO = 'Situação dos funcionários';
@@ -56,7 +57,9 @@ export const MENSAGEM_EQUIPE_SITUACAO_ATIVO = 'Ativo';
 export const MENSAGEM_EQUIPE_SITUACAO_INATIVO = 'Inativo';
 export const MENSAGEM_EQUIPE_ACAO_EDITAR = 'Editar';
 export const MENSAGEM_EQUIPE_ACAO_DESATIVAR = 'Desativar';
-export const MENSAGEM_EQUIPE_ACAO_REATIVAR = 'Reativar acesso';
+export const MENSAGEM_EQUIPE_ACAO_REATIVAR = 'Reativar';
+/** Lugar da ação "Desativar" na linha da própria conta (não é possível desativar a si mesmo). */
+export const MENSAGEM_EQUIPE_SUA_CONTA = 'Sua conta';
 
 /** Rótulo de leitor de tela da ação da linha, com o nome do funcionário (ex.: "Editar Marina Costa"). */
 export function mensagemEquipeAcaoDaLinha(acao: string, nome: string): string {
@@ -107,6 +110,63 @@ export const MENSAGEM_EQUIPE_DICA_CPF_SOMENTE_LEITURA = 'O CPF não pode ser alt
 export const MENSAGEM_EQUIPE_DICA_CARGO_PROPRIO = 'Você não pode alterar o próprio cargo.';
 
 export const MENSAGEM_EQUIPE_CAIXA_CARGO = 'O que este cargo pode fazer:';
+
+// Cargos: o que cada um pode fazer (texto fixo, na tela da equipe) ----------
+
+export const MENSAGEM_EQUIPE_SECAO_CARGOS = 'O que cada cargo pode fazer';
+
+/**
+ * Texto fixo por cargo, escrito a partir das permissões REAIS do código (não do protótipo, que divergia).
+ * Cada frase tem a fonte no código. `textosCargo.test.ts` confere a lista de cada cargo contra as constantes
+ * CARGOS_* das features: se um cargo entrar ou sair de uma constante, o teste falha até a frase ser revista.
+ * - Clientes, verificação de cadastro: `routes/rotas.tsx` (ATENDENTE e ADMINISTRADOR); `layouts/menuMundo.ts`;
+ *   servidor PoliticaVerificadorCadastro.
+ * - Locações: retirada com caução `features/locacoes/retirada/regrasCaucaoRetirada.ts` (CARGOS_INICIAM_COM_CAUCAO);
+ *   contrato `features/locacoes/contrato/permissoesContrato.ts` (CARGOS_CONTRATO_LOCACAO); encerramento
+ *   `features/devolucao/regras/regrasDevolucao.ts` (CARGOS_ENCERRAM_LOCACAO); apuração de cobranças extras
+ *   `features/devolucao/cobrancas/permissaoCobrancasExtras.ts` (CARGOS_APURAM_COBRANCAS_EXTRAS).
+ * - Vendas: ver `features/vendas/permissoes.ts` (CARGOS_VER_VENDAS; CARGOS_OPERAR_VENDAS para efetivar a venda).
+ * - Frota: consulta sem restrição (`layouts/menuMundo.ts`); cadastro e edição e troca de status só GESTOR_FROTA e
+ *   ADMINISTRADOR (`features/frota/permissoes.ts`; `features/frota/status/menuOperacional.ts`).
+ * - Manutenção: `features/manutencao/permissoes.ts` (CARGOS_OPERAR_MANUTENCAO).
+ * - Seguros: `features/seguros/permissoes.ts` (CARGOS_VER_SEGUROS para ver; CARGOS_GERIR_APOLICES para criar e editar
+ *   apólice); a atualização da etapa do sinistro usa a política de acesso a seguros (servidor: PATCH de status de
+ *   sinistro), e a tela `features/seguros/pages/DetalheSinistroPagina.tsx` a oferece a quem chega nela.
+ * - Financeiro: painel `features/financeiro/permissoes.ts` (CARGOS_VER_PAINEL_FINANCEIRO).
+ * - Reservas: sem restrição de cargo no menu (`layouts/menuMundo.ts`).
+ * - Equipe e cobranças extras: só ADMINISTRADOR (`layouts/menuMundo.ts`; `routes/rotas.tsx`).
+ */
+export const MENSAGEM_EQUIPE_RESPONSABILIDADES_CARGO: Readonly<Record<CargoFuncionario, readonly string[]>> = {
+  ATENDENTE: [
+    'Clientes: verificar cadastros e documentos',
+    'Locações: retirada com caução, contrato, encerramento e apuração de cobranças extras',
+    'Reservas: acompanhar e consultar',
+    'Frota: consultar os veículos',
+  ],
+  VENDEDOR: [
+    'Vendas: negociar e efetivar a venda de seminovos',
+    'Reservas e locações: acompanhar e consultar',
+    'Frota: consultar os veículos',
+  ],
+  GESTOR_FROTA: [
+    'Frota: cadastrar, editar e trocar o status dos veículos',
+    'Manutenção: abrir e encerrar ordens',
+    'Seguros: criar e editar apólices e acompanhar sinistros, com atualização da etapa',
+    'Reservas e locações: acompanhar e consultar',
+  ],
+  FINANCEIRO: [
+    'Financeiro: painel de cobranças e pagamentos',
+    'Vendas: consultar, sem efetivar a venda',
+    'Reservas e locações: acompanhar e consultar',
+    'Frota: consultar os veículos',
+  ],
+  ADMINISTRATIVO: [
+    'Seguros: apólices em consulta; sinistros com acompanhamento e atualização da etapa',
+    'Reservas e locações: acompanhar e consultar',
+    'Frota: consultar os veículos',
+  ],
+  ADMINISTRADOR: ['Acesso a todos os módulos do painel', 'Gerenciar a equipe e as cobranças extras'],
+};
 
 // Confirmação de desativação e reativação ------------------------------------
 

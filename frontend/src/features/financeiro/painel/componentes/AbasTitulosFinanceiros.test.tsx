@@ -10,11 +10,11 @@ describe('AbasTitulosFinanceiras', () => {
       <AbasTitulosFinanceiras abaAtual="TODOS" contadores={CONTADORES} aoMudarAba={() => undefined} />,
     );
 
-    expect(marcado).toContain('Todos os Títulos (166)');
-    expect(marcado).toContain('Em Atraso (24)');
-    expect(marcado).toContain('A Vencer Hoje (18)');
-    expect(marcado).toContain('Pagos Recentemente');
-    expect(marcado).not.toContain('Pagos Recentemente (');
+    expect(marcado).toContain('Todos os títulos (166)');
+    expect(marcado).toContain('Em atraso (24)');
+    expect(marcado).toContain('A vencer hoje (18)');
+    expect(marcado).toContain('Pagos recentemente');
+    expect(marcado).not.toContain('Pagos recentemente (');
   });
 
   it('marca só a aba atual como pressionada', () => {
@@ -23,16 +23,17 @@ describe('AbasTitulosFinanceiras', () => {
     );
 
     expect(marcado.match(/aria-pressed="true"/g)).toHaveLength(1);
-    expect(marcado).toMatch(/aria-pressed="true"[^>]*>[^<]*<span[^>]*><\/span>Em Atraso \(24\)/);
+    expect(marcado).toMatch(/aria-pressed="true"[^>]*>Em atraso \(24\)<\/button>/);
   });
 
-  it('a faixa das abas usa o canto de 4px (rounded); os botões das abas ficam em rounded-md, como no desenho', () => {
+  it('o grupo das abas tem legenda acessível "Filtrar títulos" e os botões seguem o estilo de aba do sistema', () => {
     const marcado = renderToStaticMarkup(
       <AbasTitulosFinanceiras abaAtual="TODOS" contadores={CONTADORES} aoMudarAba={() => undefined} />,
     );
 
-    expect(marcado).toContain('flex flex-wrap items-center gap-1 rounded bg-steel-fundo p-1');
-    expect(marcado).toContain('inline-flex items-center gap-1 rounded-md px-3 py-1.5');
+    expect(marcado).toContain('Filtrar títulos');
+    expect(marcado).toContain('aria-pressed:border-preto');
+    expect(marcado).toContain('min-h-12');
   });
 
   it('sem contadores (carregando), mostra só os rótulos', () => {
@@ -40,8 +41,8 @@ describe('AbasTitulosFinanceiras', () => {
       <AbasTitulosFinanceiras abaAtual="TODOS" contadores={undefined} aoMudarAba={() => undefined} />,
     );
 
-    expect(marcado).toContain('Todos os Títulos</button>');
-    expect(marcado).toContain('Em Atraso</button>');
+    expect(marcado).toContain('Todos os títulos</button>');
+    expect(marcado).toContain('Em atraso</button>');
     expect(marcado).not.toContain('(166)');
   });
 });

@@ -113,7 +113,7 @@ describe('DetalheSinistroPagina (tela 07) para a equipe da plataforma: leitura',
     definirRotas('EM_ANALISE');
     renderizar({ equipe: true, cargo: 'ADMINISTRATIVO' });
 
-    expect(await screen.findByText(SINISTRO_TITULO_PROGRESSO)).toBeTruthy();
+    expect(await screen.findByRole('list', { name: new RegExp(SINISTRO_TITULO_PROGRESSO) })).toBeTruthy();
     expect(screen.getByText(SINISTRO_TITULO_DADOS)).toBeTruthy();
     expect(screen.getByText(SINISTRO_TITULO_PREJUIZO)).toBeTruthy();
     expect(screen.getByText(SINISTRO_TITULO_HISTORICO)).toBeTruthy();
@@ -128,7 +128,7 @@ describe('DetalheSinistroPagina (tela 07) para a equipe da plataforma: leitura',
     definirRotas('ENCERRADO');
     renderizar({ equipe: true, cargo: 'ADMINISTRATIVO' });
 
-    expect(await screen.findByText(SINISTRO_TITULO_PROGRESSO)).toBeTruthy();
+    expect(await screen.findByRole('list', { name: new RegExp(SINISTRO_TITULO_PROGRESSO) })).toBeTruthy();
     expect(screen.queryByText(SINISTRO_ENCERRADO)).toBeNull();
   });
 
@@ -136,7 +136,7 @@ describe('DetalheSinistroPagina (tela 07) para a equipe da plataforma: leitura',
     definirRotas('EM_ANALISE');
     renderizar({ equipe: true, cargo: 'ADMINISTRATIVO' });
 
-    expect(await screen.findByText(SINISTRO_TITULO_PROGRESSO)).toBeTruthy();
+    expect(await screen.findByRole('list', { name: new RegExp(SINISTRO_TITULO_PROGRESSO) })).toBeTruthy();
     expect(chamadasDe('POST', CAMINHO_SINCRONIZACAO)).toHaveLength(0);
     expect(chamadasDe('PATCH', CAMINHO_STATUS)).toHaveLength(0);
   });

@@ -69,7 +69,7 @@ describe('FormularioFuncionario: cadastro', () => {
     expect(html).toContain('<option value="ATENDENTE">Atendente</option>');
     expect(html).toContain('<option value="ADMINISTRADOR">Administrador</option>');
     expect(html).toContain('O que este cargo pode fazer:');
-    expect(html).toContain('Verificar cadastros de clientes');
+    expect(html).toContain('Clientes: verificar cadastros e documentos');
   });
 
   it('mostra o erro geral do envio no topo, com papel de alerta', () => {

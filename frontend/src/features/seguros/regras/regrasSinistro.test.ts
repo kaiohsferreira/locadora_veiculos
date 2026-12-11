@@ -4,7 +4,6 @@ import {
   codigoSinistro,
   deveAvisarErroForaDaJanela,
   historicoMaisRecentePrimeiro,
-  iniciaisAutor,
   janelaEtapaVisivel,
   lerIdSinistro,
   montarEtapas,
@@ -45,7 +44,7 @@ describe('próximos status e etapas do progresso', () => {
 
     expect(etapas.map((e) => e.situacao)).toEqual(['atual', 'pendente', 'pendente', 'pendente']);
     expect(etapas[0]).toMatchObject({
-      titulo: 'Registro da Ocorrência',
+      titulo: 'Registro da ocorrência',
       dataStr: '16/11/2026 10:00',
       autor: 'Carlos Mendes',
       observacao: 'Boletim registrado',
@@ -67,7 +66,7 @@ describe('próximos status e etapas do progresso', () => {
     const etapas = montarEtapas('APROVADO', [ABERTURA, ANALISE, APROVACAO]);
 
     expect(etapas.map((e) => e.situacao)).toEqual(['concluida', 'concluida', 'atual', 'pendente']);
-    expect(etapas[2]).toMatchObject({ titulo: 'Aprovação & Reparo', autor: 'Ana Souza', dataStr: '18/11/2026 10:00', negado: false });
+    expect(etapas[2]).toMatchObject({ titulo: 'Aprovação e reparo', autor: 'Ana Souza', dataStr: '18/11/2026 10:00', negado: false });
     expect(etapas[3].titulo).toBe('Encerramento');
   });
 
@@ -75,7 +74,7 @@ describe('próximos status e etapas do progresso', () => {
     const etapas = montarEtapas('NEGADO', [ABERTURA, ANALISE, NEGATIVA]);
 
     expect(etapas.map((e) => e.situacao)).toEqual(['concluida', 'concluida', 'atual', 'pendente']);
-    expect(etapas[2]).toMatchObject({ titulo: 'Negativa da Seguradora', autor: 'Ana Souza', observacao: 'Fora da cobertura', negado: true });
+    expect(etapas[2]).toMatchObject({ titulo: 'Negativa da seguradora', autor: 'Ana Souza', observacao: 'Fora da cobertura', negado: true });
   });
 
   it('ENCERRADO pela aprovação: todas concluídas, com o autor do encerramento na última', () => {
@@ -83,13 +82,13 @@ describe('próximos status e etapas do progresso', () => {
 
     expect(etapas.map((e) => e.situacao)).toEqual(['concluida', 'concluida', 'concluida', 'concluida']);
     expect(etapas[3]).toMatchObject({ titulo: 'Encerramento', autor: 'Carlos Mendes', dataStr: '19/11/2026 10:00' });
-    expect(etapas[2].titulo).toBe('Aprovação & Reparo');
+    expect(etapas[2].titulo).toBe('Aprovação e reparo');
   });
 
   it('ENCERRADO depois da negativa: o título da terceira continua sendo o de negativa', () => {
     const etapas = montarEtapas('ENCERRADO', [ABERTURA, ANALISE, NEGATIVA, registro(4, 'NEGADO', 'ENCERRADO')]);
 
-    expect(etapas[2].titulo).toBe('Negativa da Seguradora');
+    expect(etapas[2].titulo).toBe('Negativa da seguradora');
     expect(etapas[2].negado).toBe(true);
   });
 });
@@ -147,17 +146,14 @@ describe('erro de atualização fora da janela (F1: deriva do estado, não da or
   });
 });
 
-describe('código, iniciais, id e ordem', () => {
+describe('código, id e ordem', () => {
   it('código "SIN-{ano da abertura}-{id com 4 dígitos}", id maior que 4 dígitos aparece inteiro', () => {
     expect(codigoSinistro({ idSinistro: 892, dataAbertura: '2026-11-16T14:35:00' })).toBe('SIN-2026-0892');
     expect(codigoSinistro({ idSinistro: 7, dataAbertura: '2025-03-02T08:00:00' })).toBe('SIN-2025-0007');
     expect(codigoSinistro({ idSinistro: 12345, dataAbertura: '2026-11-16T14:35:00' })).toBe('SIN-2026-12345');
   });
 
-  it('iniciais, id da rota e ordem do histórico', () => {
-    expect(iniciaisAutor('Carlos Mendes')).toBe('CM');
-    expect(iniciaisAutor('Ana Maria Souza')).toBe('AS');
-    expect(iniciaisAutor('Seguradora')).toBe('SE');
+  it('id da rota e ordem do histórico', () => {
     expect(lerIdSinistro('892')).toBe(892);
     expect(lerIdSinistro('0')).toBeNull();
     expect(lerIdSinistro('x')).toBeNull();

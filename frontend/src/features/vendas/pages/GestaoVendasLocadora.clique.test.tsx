@@ -11,7 +11,7 @@ import type { CargoFuncionario } from '@/types/enums';
 import type { Pagina } from '@/types/api';
 import type { RespostaOpcoesLocadorasConsulta } from '@/types/consultaPlataforma';
 import type { Negociacao, ResumoNegociacoes } from '@/types/gestaoVendas';
-import { GESTAO_VENDAS_FILTRO_ETAPA } from '@/lib/mensagensGestaoVendas';
+import { ROTULO_ABA_ETAPA } from '@/lib/mensagensGestaoVendas';
 import { SINISTROS_VER_DETALHE } from '@/lib/mensagensSinistro';
 import GestaoVendasPagina from './GestaoVendasPagina';
 
@@ -143,7 +143,7 @@ describe('Vendas: a equipe da plataforma em clique', () => {
       const chamadas = chamadasDe('GET', CAMINHO_NEGOCIACOES);
       expect(chamadas[chamadas.length - 1].parametros).toEqual({ pagina: 1, tamanhoPagina: 20, etapa: 'PROPOSTA_ENVIADA', idLocadora: 2 });
     });
-    expect((screen.getByLabelText(GESTAO_VENDAS_FILTRO_ETAPA) as HTMLSelectElement).value).toBe('PROPOSTA_ENVIADA');
+    expect(screen.getByRole('button', { name: ROTULO_ABA_ETAPA.PROPOSTA_ENVIADA }).getAttribute('aria-pressed')).toBe('true');
   });
 
   it('a equipe ao abrir a tela não faz gravação, e cada linha tem o "Ver detalhe" descrito pela célula do veículo', async () => {

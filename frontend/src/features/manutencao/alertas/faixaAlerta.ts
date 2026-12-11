@@ -6,8 +6,6 @@
  */
 import { formatarNumero } from '@/lib/formatters';
 import {
-  MENSAGEM_MANUTENCAO_REVISAO_IMINENTE,
-  MENSAGEM_MANUTENCAO_REVISAO_VENCIDA,
   mensagemManutencaoCicloAtingido,
   mensagemManutencaoCicloLimite,
   mensagemManutencaoFaltam,
@@ -54,8 +52,3 @@ export function larguraBarraCiclo(percentualCiclo: number): number {
   return Math.min(Math.max(percentualCiclo, 0), 100);
 }
 
-/** Selo do cartão vermelho: "Revisão vencida" ou "Revisão Iminente". Laranja e azul-cinza não têm selo. */
-export function seloDoAlerta(alerta: Pick<AlertaRevisaoRetorno, 'situacao' | 'faltamKm'>): string | null {
-  if (faixaDoAlerta(alerta) !== 'VERMELHA') return null;
-  return alerta.situacao === 'VENCIDA' ? MENSAGEM_MANUTENCAO_REVISAO_VENCIDA : MENSAGEM_MANUTENCAO_REVISAO_IMINENTE;
-}

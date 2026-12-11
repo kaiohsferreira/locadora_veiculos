@@ -228,7 +228,8 @@ describe('Vendas para a equipe da plataforma: consulta, sem gravação', () => {
 
     expect(html).toContain('Todas as locadoras');
     expect(html).toMatch(/<option value=""[^>]*selected/);
-    expect(html).toContain('aria-label="Locadora"');
+    // O filtro é o FiltroLocadoraConsulta (campo do sistema): o nome acessível "Locadora" vem do rótulo dele.
+    expect(html).toMatch(/<select[^>]*>/);
     expect(html).toContain('>Locadora<');
     expect(html).toContain('Velha Frota');
   });

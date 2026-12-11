@@ -85,7 +85,7 @@ export function ModalEncerrarOrdem({ ordem, aoFechar }: ModalEncerrarOrdemProps)
       fecharAoClicarFora={!encerrar.isPending}
       rodape={
         <>
-          <Botao variante="contorno" onClick={aoFechar} disabled={encerrar.isPending}>
+          <Botao variante="secundario" onClick={aoFechar} disabled={encerrar.isPending}>
             {MENSAGEM_MANUTENCAO_BOTAO_CANCELAR}
           </Botao>
           <Botao type="submit" form={idFormulario} carregando={encerrar.isPending}>

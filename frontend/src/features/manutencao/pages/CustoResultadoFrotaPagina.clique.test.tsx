@@ -22,6 +22,7 @@ import {
   MENSAGEM_MANUTENCAO_BOTAO_CANCELAR,
   MENSAGEM_MANUTENCAO_BOTAO_ENCERRAR_ORDEM,
   MENSAGEM_MANUTENCAO_CAMPO_KM_SAIDA,
+  MENSAGEM_MANUTENCAO_ENCERRAR_OS,
   MENSAGEM_MANUTENCAO_ERRO_LISTA,
   MENSAGEM_MANUTENCAO_LIMPAR_FILTROS,
   MENSAGEM_MANUTENCAO_LISTA_VAZIA,
@@ -127,8 +128,8 @@ describe('CustoResultadoFrotaPagina (tela 10) em clique', () => {
 
     expect(await screen.findByRole('heading', { name: MENSAGEM_CUSTO_TITULO, level: 1 })).toBeTruthy();
     expect(await screen.findByText('R$ 1.842.650,00')).toBeTruthy();
-    expect(screen.getByText('+14,2%')).toBeTruthy();
-    expect(screen.getByText('Ticket Médio / Locação')).toBeTruthy();
+    expect(screen.getByText(/Faturamento 14,2% acima do período/)).toBeTruthy();
+    expect(screen.getByText('Ticket médio por locação')).toBeTruthy();
     expect(screen.getByText('R$ 1.146,16')).toBeTruthy();
     expect(screen.getByText('Composição da receita')).toBeTruthy();
     expect(screen.getByText('R$ 142.800,00')).toBeTruthy();
@@ -139,14 +140,12 @@ describe('CustoResultadoFrotaPagina (tela 10) em clique', () => {
     prepararLista();
     renderizarComoFuncionario(<CustoResultadoFrotaPagina />, { cargo: 'ADMINISTRADOR' });
 
-    const periodo = await screen.findByText('Período: 01/11/2026 a 30/11/2026');
-    expect(periodo).toBeTruthy();
-    // O período não quebra no meio, e o selo e o período só dividem a linha a partir de xl.
-    expect(periodo.className).toContain('whitespace-nowrap');
-    expect(periodo.parentElement?.className).toContain('xl:flex-row');
+    const titulo = await screen.findByText('Resultado de 01/11/2026 a 30/11/2026');
+    expect(titulo.className).toContain('text-titulo-secao');
     expect(campoData(/Data inicial/).value).toBe('2026-11-01');
     expect(campoData(/Data final/).value).toBe('2026-11-30');
-    expect(screen.getByText('vs. 02/10/2026 a 31/10/2026 (R$ 1.613.500,00)')).toBeTruthy();
+    // As duas frases de comparação dividem um parágrafo: confere-se a primeira por trecho.
+    expect(screen.getByText(/Faturamento 14,2% acima do período de 02\/10\/2026 a 31\/10\/2026 \(R\$ 1\.613\.500,00\)\./)).toBeTruthy();
     // O subtítulo separa o que segue o período do que é a situação atual.
     expect(textoDaTela()).toContain('Veículos parados e ordens mostram a situação atual.');
     expect(textoDaTela()).not.toContain('veículos parados e ordens da frota no período escolhido');
@@ -161,7 +160,7 @@ describe('CustoResultadoFrotaPagina (tela 10) em clique', () => {
 
     expect(await screen.findByText('R$ 142.800,00')).toBeTruthy();
     expect(screen.queryByText('Faturamento')).toBeNull();
-    expect(screen.queryByText('Ticket Médio / Locação')).toBeNull();
+    expect(screen.queryByText('Ticket médio por locação')).toBeNull();
     expect(screen.queryByText('Composição da receita')).toBeNull();
     expect(screen.queryByText(/da receita/)).toBeNull();
     const texto = textoDaTela();
@@ -170,8 +169,8 @@ describe('CustoResultadoFrotaPagina (tela 10) em clique', () => {
     expect(texto).not.toContain('Seminovos:');
     expect(texto).not.toContain('vs. período anterior');
     // Os cartões de custo e de imobilização continuam: a grade não perde colunas.
-    expect(screen.getByText('Custo Manutenção Frota')).toBeTruthy();
-    expect(screen.getByText('Imobilização em Oficina')).toBeTruthy();
+    expect(screen.getByText('Custo de manutenção da frota')).toBeTruthy();
+    expect(screen.getByText('Veículos parados na oficina agora')).toBeTruthy();
   });
 
   it('período invertido barra no campo, mostra o erro com aria-invalid e não chama a API de novo', async () => {
@@ -291,7 +290,7 @@ describe('CustoResultadoFrotaPagina (tela 10) em clique', () => {
 
     expect(tela.caminhoAtual()).toBe(CAMINHOS.custoResultadoFrota);
     expect(await screen.findByRole('heading', { name: MENSAGEM_CUSTO_TITULO, level: 1 })).toBeTruthy();
-    expect(within(document.body).queryByRole('heading', { name: 'Manutenção da Frota' })).toBeNull();
+    expect(within(document.body).queryByRole('heading', { name: 'Manutenção da frota' })).toBeNull();
   });
 
   it('erro da tabela é independente do erro dos cartões, e Tentar novamente da tabela recarrega só a tabela', async () => {
@@ -381,9 +380,10 @@ describe('CustoResultadoFrotaPagina (tela 10) em clique', () => {
     prepararLista();
     renderizarComoFuncionario(<CustoResultadoFrotaPagina />, { cargo: 'ADMINISTRADOR' });
 
-    expect(await screen.findByText('Ticket Médio / Locação')).toBeTruthy();
+    expect(await screen.findByText('Ticket médio por locação')).toBeTruthy();
     expect(screen.getAllByText('—').length).toBeGreaterThan(0);
-    expect(screen.getByText('— da receita')).toBeTruthy();
+    // Sem percentual sobre a receita, a frase do consumo não aparece (não há traço de frase).
+    expect(screen.queryByText(/A manutenção consumiu/)).toBeNull();
     expect(screen.getByText('Composição da receita')).toBeTruthy();
   });
 
@@ -452,7 +452,7 @@ describe('CustoResultadoFrotaPagina (tela 10) em clique', () => {
     prepararLista();
     renderizarComoFuncionario(<CustoResultadoFrotaPagina />, { cargo: 'ADMINISTRADOR' });
 
-    expect(await screen.findByText('Período: — a 30/11/2026')).toBeTruthy();
+    expect(await screen.findByText('Resultado de — a 30/11/2026')).toBeTruthy();
     expect(textoDaTela()).not.toContain('null');
   });
 
@@ -465,7 +465,7 @@ describe('CustoResultadoFrotaPagina (tela 10) em clique', () => {
     expect(screen.getByText('Seu cargo não pode ver o resultado da frota.')).toBeTruthy();
     expect(screen.getByRole('button', { name: MENSAGEM_CUSTO_TENTAR_NOVAMENTE })).toBeTruthy();
     expect(screen.queryByText('Faturamento')).toBeNull();
-    expect(screen.queryByText('Custo Manutenção Frota')).toBeNull();
+    expect(screen.queryByText('Custo de manutenção da frota')).toBeNull();
     expect(screen.queryByText('R$ 142.800,00')).toBeNull();
     expect(screen.queryByText('R$ 1.842.650,00')).toBeNull();
     // A tabela de ordens segue na tela: o erro dos cartões não derruba a lista.
@@ -512,9 +512,9 @@ describe('CustoResultadoFrotaPagina (tela 10): Encerrar OS na coluna de ações'
     prepararLista();
     renderizarComoFuncionario(<CustoResultadoFrotaPagina />, { cargo: 'ADMINISTRADOR' });
 
-    expect(await screen.findByRole('button', { name: 'Encerrar OS #8841' })).toBeTruthy();
-    expect(screen.getByText('Encerrar OS')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Encerrar OS #8842' })).toBeNull();
+    expect(await screen.findByRole('button', { name: mensagemManutencaoEncerrarTitulo(8841) })).toBeTruthy();
+    expect(screen.getByText(MENSAGEM_MANUTENCAO_ENCERRAR_OS)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: mensagemManutencaoEncerrarTitulo(8842) })).toBeNull();
   });
 
   it('clicar em "Encerrar OS" abre o modal da ordem certa', async () => {
@@ -523,7 +523,7 @@ describe('CustoResultadoFrotaPagina (tela 10): Encerrar OS na coluna de ações'
     renderizarComoFuncionario(<CustoResultadoFrotaPagina />, { cargo: 'ADMINISTRADOR' });
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Encerrar OS #8841' }));
+    await user.click(await screen.findByRole('button', { name: mensagemManutencaoEncerrarTitulo(8841) }));
 
     expect(await screen.findByRole('dialog', { name: mensagemManutencaoEncerrarTitulo(8841) })).toBeTruthy();
     expect(chamadasDe('PATCH', CAMINHO_ENCERRAR_ABERTA)).toHaveLength(0);
@@ -535,7 +535,7 @@ describe('CustoResultadoFrotaPagina (tela 10): Encerrar OS na coluna de ações'
     renderizarComoFuncionario(<CustoResultadoFrotaPagina />, { cargo: 'ADMINISTRADOR' });
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Encerrar OS #8841' }));
+    await user.click(await screen.findByRole('button', { name: mensagemManutencaoEncerrarTitulo(8841) }));
     await screen.findByRole('dialog', { name: mensagemManutencaoEncerrarTitulo(8841) });
     await user.click(screen.getByRole('button', { name: MENSAGEM_MANUTENCAO_BOTAO_CANCELAR }));
 
@@ -550,7 +550,7 @@ describe('CustoResultadoFrotaPagina (tela 10): Encerrar OS na coluna de ações'
     renderizarComoFuncionario(<CustoResultadoFrotaPagina />, { cargo: 'ADMINISTRADOR' });
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Encerrar OS #8841' }));
+    await user.click(await screen.findByRole('button', { name: mensagemManutencaoEncerrarTitulo(8841) }));
     await user.type(campoKm(), '5200');
     await user.click(screen.getByRole('button', { name: MENSAGEM_MANUTENCAO_BOTAO_ENCERRAR_ORDEM }));
 
@@ -565,7 +565,7 @@ describe('CustoResultadoFrotaPagina (tela 10): Encerrar OS na coluna de ações'
     renderizarComoFuncionario(<CustoResultadoFrotaPagina />, { cargo: 'ADMINISTRADOR' });
     const user = userEvent.setup();
     await screen.findByText('R$ 1.842.650,00');
-    await user.click(await screen.findByRole('button', { name: 'Encerrar OS #8841' }));
+    await user.click(await screen.findByRole('button', { name: mensagemManutencaoEncerrarTitulo(8841) }));
     await user.type(campoKm(), '5200');
     const listasAntes = chamadasDe('GET', CAMINHO_LISTA).length;
     const custoAntes = chamadasDe('GET', CAMINHO_CUSTO).length;
@@ -585,7 +585,7 @@ describe('CustoResultadoFrotaPagina (tela 10): Encerrar OS na coluna de ações'
     renderizarComoFuncionario(<CustoResultadoFrotaPagina />, { cargo: 'ADMINISTRADOR' });
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Encerrar OS #8841' }));
+    await user.click(await screen.findByRole('button', { name: mensagemManutencaoEncerrarTitulo(8841) }));
     await user.type(campoKm(), '5200');
     await user.click(screen.getByRole('button', { name: MENSAGEM_MANUTENCAO_BOTAO_ENCERRAR_ORDEM }));
 
@@ -601,7 +601,7 @@ describe('CustoResultadoFrotaPagina (tela 10): Encerrar OS na coluna de ações'
     renderizarComoFuncionario(<CustoResultadoFrotaPagina />, { cargo: 'ADMINISTRADOR' });
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Encerrar OS #8841' }));
+    await user.click(await screen.findByRole('button', { name: mensagemManutencaoEncerrarTitulo(8841) }));
     await user.type(campoKm(), '5200');
     await user.click(screen.getByRole('button', { name: MENSAGEM_MANUTENCAO_BOTAO_ENCERRAR_ORDEM }));
 
@@ -715,7 +715,7 @@ describe('CustoResultadoFrotaPagina (tela 10): números nos filtros da tabela', 
     definirRota('PATCH', `${CAMINHO_LISTA}/8841/encerrar`, respondeCom({}));
     renderizarComoFuncionario(<CustoResultadoFrotaPagina />, { cargo: 'ADMINISTRADOR' });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Encerrar OS #8841' }));
+    await user.click(await screen.findByRole('button', { name: mensagemManutencaoEncerrarTitulo(8841) }));
     await user.type(screen.getByRole('spinbutton', { name: MENSAGEM_MANUTENCAO_CAMPO_KM_SAIDA }), '5200');
     const antes = contagensPedidas().length;
 
@@ -804,7 +804,7 @@ describe('CustoResultadoFrotaPagina (tela 10): números nos filtros da tabela', 
     // Antes de encerrar, a próxima resposta de Corretivas falha e a de Preventivas muda: o encerramento refaz as contagens.
     corretivaFalha = true;
     preventivas = 4;
-    await user.click(await screen.findByRole('button', { name: 'Encerrar OS #8841' }));
+    await user.click(await screen.findByRole('button', { name: mensagemManutencaoEncerrarTitulo(8841) }));
     await user.type(screen.getByRole('spinbutton', { name: MENSAGEM_MANUTENCAO_CAMPO_KM_SAIDA }), '5200');
     await user.click(screen.getByRole('button', { name: MENSAGEM_MANUTENCAO_BOTAO_ENCERRAR_ORDEM }));
 

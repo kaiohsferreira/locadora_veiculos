@@ -18,7 +18,7 @@ const CAMINHO_INDICADORES = '/api/painel/financeiro';
 const CAMINHO_TITULOS = '/api/painel/financeiro/titulos';
 const CAMINHO_OPCOES = '/api/plataforma/locadoras/opcoes';
 const ROTULO_LOCADORA = 'Locadora';
-const ROTULO_DAR_BAIXA = 'Dar baixa';
+const ROTULO_DAR_BAIXA = 'Registrar pagamento';
 
 const INDICADORES: RespostaIndicadoresFinanceiros = {
   de: '2026-11-01',
@@ -136,7 +136,7 @@ function prepararRotas(): void {
 }
 
 describe('PainelFinanceiroPagina fora da equipe: a tela de sempre', () => {
-  it('sem filtro, sem coluna Locadora, com "Dar baixa", e sem nenhuma chamada às opções', async () => {
+  it('sem filtro, sem coluna Locadora, com "Registrar pagamento", e sem nenhuma chamada às opções', async () => {
     prepararRotas();
     const cliente = renderizarPagina(LOCADORA_COMUM);
 
@@ -167,10 +167,10 @@ describe('PainelFinanceiroPagina na equipe da plataforma', () => {
     expect(filtro.value).toBe('');
     expect(screen.getByRole('option', { name: 'Todas as locadoras' })).toBeTruthy();
     expect(screen.getByRole('columnheader', { name: ROTULO_LOCADORA })).toBeTruthy();
-    expect(screen.queryByRole('columnheader', { name: 'Ação Direta' })).toBeNull();
+    expect(screen.queryByRole('columnheader', { name: 'Ação direta' })).toBeNull();
     expect(screen.queryAllByRole('button', { name: ROTULO_DAR_BAIXA })).toHaveLength(0);
     // Os cartões continuam: só a ação some.
-    expect(screen.getByText('Recebido no Mês')).toBeTruthy();
+    expect(screen.getByText('Recebido no mês')).toBeTruthy();
     // "Rota Sul" também é opção do filtro: a conferência das células fica dentro da tabela.
     const tabela = screen.getByRole('table');
     expect(within(tabela).getByText('Rota Sul')).toBeTruthy();
@@ -220,7 +220,7 @@ describe('PainelFinanceiroPagina na equipe da plataforma', () => {
     expect(await screen.findByText('Locação nº 12')).toBeTruthy();
     expect(await screen.findByText('Falha de teste')).toBeTruthy();
     expect(ultimaChamadaTitulos()).toEqual({ aba: 'TODOS', pagina: 1, tamanhoPagina: 20 });
-    expect(screen.getByText('Recebido no Mês')).toBeTruthy();
+    expect(screen.getByText('Recebido no mês')).toBeTruthy();
     expect(screen.getByText('Locação nº 12')).toBeTruthy();
   });
 

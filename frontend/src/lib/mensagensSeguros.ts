@@ -5,24 +5,21 @@ export const SEGUROS_SUBTITULO = 'Apólices por veículo, com os vencimentos dos
 export const SEGUROS_BOTAO_NOVA = 'Cadastrar apólice';
 export const SEGUROS_RODAPE_ITENS = 'apólices';
 
-/** Trilha do desenho 13: Operações > Gestão de risco e sinistros > Apólices de seguro. */
-export const SEGUROS_TRILHA: readonly string[] = ['Operações', 'Gestão de risco e sinistros', 'Apólices de seguro'];
-export const SEGUROS_TRILHA_ROTULO = 'Trilha de navegação';
-
-export const SEGUROS_TITULO_LISTA = 'Apólices da Frota em Vigência';
+export const SEGUROS_TITULO_LISTA = 'Apólices da frota em vigência';
 export const SEGUROS_ITENS_POR_PAGINA = 'Itens por página:';
 export const SEGUROS_SELO_RENOVACAO = 'Requer renovação imediata';
 export const SEGUROS_FILTRO_VENCENDO = 'Vencendo em breve';
 export const SEGUROS_STATUS_VIGENTE = 'Vigente';
-export const SEGUROS_COLUNA_APOLICE = 'Apólice / Cobertura';
-export const SEGUROS_COLUNA_VIGENCIA_PRAZOS = 'Vigência & Prazos';
+/** Status das apólices que vencem em até 60 dias (protótipo BoSeguros: "Vencendo"). */
+export const SEGUROS_STATUS_VENCENDO = 'Vencendo';
+export const SEGUROS_COLUNA_APOLICE = 'Apólice / cobertura';
+export const SEGUROS_COLUNA_VIGENCIA_PRAZOS = 'Vigência e prazos';
 export const SEGUROS_COLUNA_STATUS = 'Status';
 
-export const SEGUROS_INDICADOR_CADASTRADAS = 'Apólices cadastradas';
-export const SEGUROS_INDICADOR_CADASTRADAS_DETALHE = 'inclui as vencidas';
-export const SEGUROS_INDICADOR_A_VENCER = 'Apólices a vencer (≤ 60 dias)';
-export const SEGUROS_INDICADOR_A_VENCER_DETALHE = 'apólices';
+/** Título do botão que liga o filtro das apólices que vencem em até 60 dias (o trecho da frase de resumo). */
 export const SEGUROS_INDICADOR_A_VENCER_ACAO = 'Ver só as que vencem em até 60 dias';
+export const SEGUROS_NENHUMA_A_VENCER = 'Nenhuma apólice vence em até 60 dias.';
+export const SEGUROS_RESUMO_INDISPONIVEL = 'Não foi possível carregar o resumo das apólices.';
 
 export const SEGUROS_FILTRO_PLACA = 'Veículo';
 export const SEGUROS_FILTRO_PLACA_EXEMPLO = 'Buscar por placa';
@@ -40,7 +37,7 @@ export const SEGUROS_COLUNA_NUMERO = 'Nº da apólice';
 export const SEGUROS_COLUNA_VIGENCIA = 'Vigência';
 export const SEGUROS_COLUNA_PREMIO = 'Prêmio';
 export const SEGUROS_COLUNA_VENCIMENTO = 'Vencimento';
-export const SEGUROS_COLUNA_ACOES = 'Ações';
+export const SEGUROS_COLUNA_ACOES = 'Ação';
 export const SEGUROS_BOTAO_EDITAR = 'Editar';
 export const SEGUROS_LEGENDA_TABELA = 'Apólices de seguro';
 export const SEGUROS_FILTRAR_POR_VEICULO = 'Ver só as apólices deste veículo';
@@ -101,13 +98,29 @@ export function textoFaltam(dias: number): string {
   return dias === 1 ? 'Falta 1 dia' : `Faltam ${dias} dias`;
 }
 
-/** "Vence em breve (N dias)" (status das que vencem em até 60 dias). */
-export function textoVenceEmBreve(dias: number): string {
-  return dias === 1 ? 'Vence em breve (1 dia)' : `Vence em breve (${dias} dias)`;
-}
-
 /** "Vencida há 1 dia" / "Vencida há N dias". */
 export function textoVencidaHa(dias: number): string {
   return dias === 1 ? 'Vencida há 1 dia' : `Vencida há ${dias} dias`;
+}
+
+/** Texto depois da quantidade em negrito da frase de resumo: " cadastradas, incluindo as vencidas. " (com espaço no fim). */
+export function textoResumoCadastradas(total: number): string {
+  return total === 1 ? ' cadastrada, incluindo as vencidas. ' : ' cadastradas, incluindo as vencidas. ';
+}
+
+/** Trecho da frase das que vencem em até 60 dias: o destacado (botão do filtro) e o restante da frase. */
+export function textoResumoAVencer(total: number): { destaque: string; restante: string } {
+  if (total === 1) return { destaque: '1 vence em até 60 dias', restante: ' e requer renovação imediata.' };
+  return { destaque: `${total.toLocaleString('pt-BR')} vencem em até 60 dias`, restante: ' e requerem renovação imediata.' };
+}
+
+/** Período da vigência na tabela: "04/01/2026 a 04/01/2027" (datas já formatadas pelo servidor). */
+export function textoPeriodoVigencia(inicio: string, fim: string): string {
+  return `${inicio} a ${fim}`;
+}
+
+/** Texto que a barra da vigência leva para leitores de tela: "Vigência 93% decorrida". */
+export function textoVigenciaDecorrida(percentual: number): string {
+  return `Vigência ${percentual}% decorrida`;
 }
 

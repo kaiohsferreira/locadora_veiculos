@@ -228,7 +228,7 @@ describe('ModalDarBaixa (tela 09) em clique', () => {
 
     await waitFor(() => expect(caixa.getAttribute('aria-invalid')).toBeNull());
     expect(caixa.getAttribute('aria-describedby')).toBeNull();
-    expect(caixa.className).not.toContain('ring-status-perigo');
+    expect(caixa.className).not.toContain('ring-erro');
   });
 
   it('depois do bloqueio, trocar a forma para PIX tira o inválido da caixa (e a baixa segue sem a caixa)', async () => {

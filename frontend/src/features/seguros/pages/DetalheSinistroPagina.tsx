@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Botao, BotaoLink, EstadoErro, Esqueleto, Etiqueta, Icone, useAviso } from '@/components/ui';
+import { ConteudoBackOffice } from '@/components/backoffice';
 import { TrilhaBackOffice } from '@/components/TrilhaBackOffice';
+import { Botao, EstadoErro, Esqueleto, Etiqueta, FaixaDestaque, Icone, LinkAcao, useAviso } from '@/components/ui';
 import { useAlterarStatusSinistro, useHistoricoSinistro, useSincronizarSinistro, useSinistro } from '@/features/seguros/hooks/useSinistro';
+import { TOM_STATUS_SINISTRO } from '@/features/seguros/regras/tomSinistro';
 import {
   codigoSinistro,
   deveAvisarErroForaDaJanela,
@@ -30,12 +32,13 @@ import {
   SINISTRO_ENCERRADO,
   SINISTRO_NAO_ENCONTRADO_TEXTO,
   SINISTRO_NAO_ENCONTRADO_TITULO,
+  SINISTRO_ROTULO_TRILHA,
   SINISTRO_SUBTITULO,
   SINISTRO_SUCESSO_ETAPA,
   SINISTRO_SUCESSO_SINCRONIZAR,
   SINISTRO_TITULO_DOCUMENTO,
   SINISTRO_TRILHA_BASE,
-  SINISTRO_VOLTAR_SEGUROS,
+  SINISTRO_VOLTAR_PARA_SEGUROS,
   textoTituloSinistro,
 } from '@/lib/mensagensSinistro';
 import { CAMINHOS } from '@/routes/caminhos';
@@ -45,27 +48,33 @@ import { ROTULO_STATUS_SINISTRO } from '@/types/enums';
 const STATUS_NAO_ENCONTRADO = 404;
 const ID_AVISO_ENCERRADO = 'sinistro-encerrado-aviso';
 
+/** Classe do bloco de largura da página dentro da faixa preta (mesmo recuo da faixa; o conteúdo centraliza até 1440 px). */
+const CLASSE_FAIXA_ESCURA = 'bg-preto px-margem-pagina pb-7 text-branco';
+
+/** Carregamento: esqueletos no formato da página (faixa de títulos, dados e colunas). */
 function Carregando() {
   return (
-    <div className="flex flex-col gap-6" aria-busy="true">
-      <Esqueleto className="h-10 w-72" />
-      <Esqueleto className="h-20 w-full rounded-cartao" />
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
-        <Esqueleto className="h-72 w-full rounded-cartao xl:col-span-4" />
-        <Esqueleto className="h-72 w-full rounded-cartao xl:col-span-8" />
+    <ConteudoBackOffice>
+      <div className="flex flex-col gap-6" aria-busy="true">
+        <Esqueleto className="h-10 w-72" />
+        <Esqueleto className="h-20 w-full rounded-painel" />
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+          <Esqueleto className="h-72 w-full rounded-painel xl:col-span-4" />
+          <Esqueleto className="h-72 w-full rounded-painel xl:col-span-8" />
+        </div>
       </div>
-    </div>
+    </ConteudoBackOffice>
   );
 }
 
 /**
- * P9-FE-02 · Detalhe do sinistro (RF-43), no back office, desenho 07_back_office_detalhe_do_sinistro. Trilha, título com o
- * status ao lado, faixa com veículo, seguradora, protocolo e locação, "Progresso da Regulação" com as quatro etapas (autor,
- * observação e data; a etapa que ainda não aconteceu traz a frase dela), cartão da cobertura contratada (só cobertura e
- * vigência), dados da ocorrência (com a pílula "Sinistro: {tipo}"), valor total do prejuízo (com a nota de valor estimado) e
- * o histórico de atualizações. "Atualizar Etapa do Sinistro" muda o status pelos caminhos permitidos, com observação;
- * "Atualizar com a seguradora" grava as mudanças informadas por ela. Para a equipe da plataforma (só consulta), a tela fica em
- * leitura: somem Sincronizar, Atualizar etapa, o texto de encerrado e a janela de atualização; o resto fica.
+ * P9-FE-02 · Detalhe do sinistro (RF-43), protótipo BoSinistro. Faixa preta com a trilha, o título e a situação na mesma
+ * linha, a frase de apoio e as ações ("Atualizar com a seguradora" e "Atualizar etapa do sinistro"); logo abaixo, a barra de
+ * progresso da regulação com as quatro etapas e a faixa de dados (veículo, seguradora, protocolo e locação). No corpo, em duas
+ * colunas: a ocorrência e o histórico de atualizações; o demonstrativo do prejuízo e a cobertura contratada. "Atualizar etapa"
+ * muda o status pelos caminhos permitidos, com observação; "Atualizar com a seguradora" grava as mudanças informadas por ela.
+ * Para a equipe da plataforma (só consulta), a tela fica em leitura: somem as ações da faixa, a janela de atualização e o texto
+ * de encerrado; o resto fica.
  *
  * Fora do desenho por não existirem no sistema: busca rápida e pátio do topo, "Exportar Laudo Técnico", "Contatar
  * Seguradora", dados do condutor e da CNH, chassi, boletim de ocorrência, fotos da perícia, franquia, cobertura de terceiros,
@@ -114,28 +123,34 @@ export default function DetalheSinistroPagina() {
 
   if (naoEncontrado) {
     return (
-      <div className="flex flex-col items-center gap-4 rounded-cartao bg-branco p-8 text-center shadow-cartao">
-        <Icone nome="search_off" tamanho={48} className="text-texto-suave" />
-        <h1 className="text-secao text-navy">{SINISTRO_NAO_ENCONTRADO_TITULO}</h1>
-        <p className="text-corpo text-texto-suave">{SINISTRO_NAO_ENCONTRADO_TEXTO}</p>
-        <BotaoLink to={CAMINHOS.seguros} variante="contorno">
-          {SINISTRO_VOLTAR_SEGUROS}
-        </BotaoLink>
-      </div>
+      <ConteudoBackOffice>
+        <div className="flex flex-col items-center gap-4 rounded-painel border border-linha bg-branco p-8 text-center">
+          <Icone nome="search_off" tamanho={48} className="text-texto-secundario" />
+          <h1 className="text-titulo-secao text-preto">{SINISTRO_NAO_ENCONTRADO_TITULO}</h1>
+          <p className="text-corpo text-texto-secundario">{SINISTRO_NAO_ENCONTRADO_TEXTO}</p>
+          <LinkAcao to={CAMINHOS.seguros}>{SINISTRO_VOLTAR_PARA_SEGUROS}</LinkAcao>
+        </div>
+      </ConteudoBackOffice>
     );
   }
 
   // Falha de atualização em segundo plano não troca a tela por erro quando já há dados em tela.
   if (consulta.isError && sinistro === undefined) {
-    return <EstadoErro mensagem={obterMensagemErro(consulta.error)} aoTentarNovamente={() => void consulta.refetch()} tentando={consulta.isFetching} />;
+    return (
+      <ConteudoBackOffice>
+        <EstadoErro mensagem={obterMensagemErro(consulta.error)} aoTentarNovamente={() => void consulta.refetch()} tentando={consulta.isFetching} />
+      </ConteudoBackOffice>
+    );
   }
 
   if (sinistro === undefined) return <Carregando />;
 
   const registros = historico.data ?? [];
   const opcoes = proximosStatus(sinistro.status);
+  const encerrado = opcoes.length === 0;
   const codigo = codigoSinistro(sinistro);
   const titulo = textoTituloSinistro(codigo);
+  const etapas = montarEtapas(sinistro.status, registros);
 
   function sincronizar() {
     sincronizacao.mutate(undefined, {
@@ -144,91 +159,103 @@ export default function DetalheSinistroPagina() {
     });
   }
 
-  return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <div className="flex flex-col gap-2">
-          <TrilhaBackOffice itens={[...SINISTRO_TRILHA_BASE, titulo]} tom="oficina" />
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-titulo-documentos font-bold text-texto-desenho">{titulo}</h1>
-            <Etiqueta status={sinistro.status} rotulo={ROTULO_STATUS_SINISTRO[sinistro.status]} />
-          </div>
-          <p className="max-w-3xl text-corpo-denso text-texto-apoio">{SINISTRO_SUBTITULO}</p>
-        </div>
-        {/* Coluna da direita: não encolhe (o texto do encerrado fica numa linha quando couber), e o texto vai abaixo dos botões. */}
-        {!somenteConsulta && (
-        <div className="flex shrink-0 flex-col gap-2 sm:items-end">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            {sinistro.idSeguro !== null && (
-              <Botao variante="contorno" icone="cloud_sync" carregando={sincronizacao.isPending} onClick={sincronizar}>
-                {SINISTRO_BOTAO_SINCRONIZAR}
-              </Botao>
-            )}
-            <Botao
-              icone="cached"
-              disabled={opcoes.length === 0}
-              aria-describedby={opcoes.length === 0 ? ID_AVISO_ENCERRADO : undefined}
-              onClick={() => {
-                alteracao.reset();
-                setJanelaAberta(true);
-              }}
-            >
-              {SINISTRO_BOTAO_ATUALIZAR_ETAPA}
-            </Botao>
-          </div>
-          {opcoes.length === 0 && (
-            <p id={ID_AVISO_ENCERRADO} className="text-corpo-denso text-texto-suave">
-              {SINISTRO_ENCERRADO}
-            </p>
-          )}
-        </div>
+  /** Ações da faixa preta: sincronizar (se houver apólice), atualizar etapa e o texto de encerrado embaixo. */
+  const acoes = somenteConsulta ? undefined : (
+    <div className="flex flex-col items-start gap-2 sm:items-end">
+      <div className="flex flex-wrap items-center gap-2">
+        {sinistro.idSeguro !== null && (
+          <Botao variante="sobrePretoContornado" icone="sync" carregando={sincronizacao.isPending} onClick={sincronizar}>
+            {SINISTRO_BOTAO_SINCRONIZAR}
+          </Botao>
         )}
-      </header>
-
-      {sinistro.avisoSeguradora && (
-        <output className="flex items-center gap-2 rounded-lg bg-status-pendente-fundo p-3 text-corpo-denso text-status-pendente">
-          <Icone nome="warning" tamanho={18} />
-          {sinistro.avisoSeguradora}
-        </output>
+        <Botao
+          variante="sobrePretoCheio"
+          disabled={encerrado}
+          aria-describedby={encerrado ? ID_AVISO_ENCERRADO : undefined}
+          onClick={() => {
+            alteracao.reset();
+            setJanelaAberta(true);
+          }}
+        >
+          {SINISTRO_BOTAO_ATUALIZAR_ETAPA}
+        </Botao>
+      </div>
+      {encerrado && (
+        <p id={ID_AVISO_ENCERRADO} className="text-corpo-denso text-sobre-preto-secundario">
+          {SINISTRO_ENCERRADO}
+        </p>
       )}
+    </div>
+  );
 
-      <FaixaSinistro sinistro={sinistro} />
+  return (
+    <>
+      <FaixaDestaque
+        titulo={titulo}
+        situacaoAoLado
+        situacao={<Etiqueta rotulo={ROTULO_STATUS_SINISTRO[sinistro.status]} tom={TOM_STATUS_SINISTRO[sinistro.status]} />}
+        trilha={<TrilhaBackOffice itens={[...SINISTRO_TRILHA_BASE, titulo]} tom="sobrePreto" rotulo={SINISTRO_ROTULO_TRILHA} />}
+        descricao={SINISTRO_SUBTITULO}
+        classeDescricao="max-w-[640px] text-corpo text-sobre-preto-secundario"
+        acoes={acoes}
+        className="pb-[22px]"
+      />
 
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
-        <div className="flex min-w-0 flex-col gap-6 xl:col-span-4">
-          <ProgressoRegulacao etapas={montarEtapas(sinistro.status, registros)} />
-          <CoberturaContratada idSeguro={sinistro.idSeguro} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-6 xl:col-span-8">
-          <DadosOcorrencia sinistro={sinistro} />
-          <ValorPrejuizo sinistro={sinistro} />
-          {historico.isError && historico.data === undefined ? (
-            <EstadoErro mensagem={obterMensagemErro(historico.error)} aoTentarNovamente={() => void historico.refetch()} tentando={historico.isFetching} />
-          ) : historico.data === undefined ? (
-            <Esqueleto className="h-40 w-full rounded-cartao" />
-          ) : (
-            <HistoricoAtualizacoes registros={historicoMaisRecentePrimeiro(registros)} />
-          )}
+      <div className={CLASSE_FAIXA_ESCURA}>
+        <div className="mx-auto flex max-w-[1440px] flex-col gap-[22px]">
+          <ProgressoRegulacao etapas={etapas} />
+          <FaixaSinistro sinistro={sinistro} />
         </div>
       </div>
 
+      <ConteudoBackOffice>
+        {sinistro.avisoSeguradora && (
+          <output className="flex items-center gap-2 rounded-bloco bg-situacao-pendente-fundo p-3 text-corpo-denso text-situacao-pendente-texto">
+            <Icone nome="warning" tamanho={18} />
+            {sinistro.avisoSeguradora}
+          </output>
+        )}
+
+        <div className="flex flex-wrap items-start gap-x-16 gap-y-9">
+          <div className="flex min-w-0 flex-[1.4_1_520px] flex-col gap-8">
+            <DadosOcorrencia sinistro={sinistro} />
+            {historico.isError && historico.data === undefined ? (
+              <EstadoErro mensagem={obterMensagemErro(historico.error)} aoTentarNovamente={() => void historico.refetch()} tentando={historico.isFetching} />
+            ) : historico.data === undefined ? (
+              <Esqueleto className="h-40 w-full rounded-painel" />
+            ) : (
+              <HistoricoAtualizacoes registros={historicoMaisRecentePrimeiro(registros)} />
+            )}
+          </div>
+
+          <aside className="flex min-w-0 flex-[1_1_340px] max-w-[460px] flex-col gap-6">
+            <ValorPrejuizo sinistro={sinistro} />
+            <CoberturaContratada idSeguro={sinistro.idSeguro} />
+            <LinkAcao to={CAMINHOS.seguros} className="self-start">
+              <Icone nome="chevron_left" tamanho={16} />
+              {SINISTRO_VOLTAR_PARA_SEGUROS}
+            </LinkAcao>
+          </aside>
+        </div>
+      </ConteudoBackOffice>
+
       {!somenteConsulta && (
-      <JanelaAtualizarEtapa
-        aberta={janelaAberta}
-        opcoes={opcoes}
-        enviando={alteracao.isPending}
-        erro={alteracao.error}
-        aoFechar={fecharJanela}
-        aoConfirmar={(requisicao) =>
-          alteracao.mutate(requisicao, {
-            onSuccess: () => {
-              setJanelaAberta(false);
-              aviso.sucesso(SINISTRO_SUCESSO_ETAPA);
-            },
-          })
-        }
-      />
+        <JanelaAtualizarEtapa
+          aberta={janelaAberta}
+          opcoes={opcoes}
+          enviando={alteracao.isPending}
+          erro={alteracao.error}
+          aoFechar={fecharJanela}
+          aoConfirmar={(requisicao) =>
+            alteracao.mutate(requisicao, {
+              onSuccess: () => {
+                setJanelaAberta(false);
+                aviso.sucesso(SINISTRO_SUCESSO_ETAPA);
+              },
+            })
+          }
+        />
       )}
-    </div>
+    </>
   );
 }

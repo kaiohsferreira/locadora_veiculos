@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Etiqueta, Icone, Tabela, type ColunaTabela } from '@/components/ui';
+import { Botao, Etiqueta, Icone, Tabela, type ColunaTabela } from '@/components/ui';
 import { formatarData, VALOR_AUSENTE } from '@/lib/formatters';
 import {
   mensagemEquipeAcaoDaLinha,
@@ -16,6 +16,7 @@ import {
   MENSAGEM_EQUIPE_SELO_VOCE,
   MENSAGEM_EQUIPE_SITUACAO_ATIVO,
   MENSAGEM_EQUIPE_SITUACAO_INATIVO,
+  MENSAGEM_EQUIPE_SUA_CONTA,
   MENSAGEM_EQUIPE_TABELA_LEGENDA,
 } from '@/lib/mensagens';
 import { ROTULO_CARGO_FUNCIONARIO, type CargoFuncionario } from '@/types/enums';
@@ -39,13 +40,13 @@ export interface TabelaEquipeProps extends AcoesTabelaEquipe {
   vazio?: ReactNode;
 }
 
-/** Cargo como etiqueta com ícone (o ADMINISTRADOR tem fundo escuro, como no desenho). */
+/** Cargo como etiqueta com ícone. O Administrador tem fundo escuro, como no desenho. */
 function EtiquetaCargo({ cargo }: { cargo: CargoFuncionario }) {
   const administrador = cargo === 'ADMINISTRADOR';
   return (
     <span
-      className={`inline-flex items-center gap-1 whitespace-nowrap rounded px-2 py-1 text-legenda font-semibold ${
-        administrador ? 'bg-navy text-steel-claro' : 'bg-steel-suave text-navy'
+      className={`inline-flex items-center gap-1 whitespace-nowrap rounded-controle px-2 py-1 text-corpo-denso font-semibold ${
+        administrador ? 'bg-preto text-branco' : 'bg-cinza-medio text-preto'
       }`}
     >
       <Icone nome={ICONE_CARGO[cargo]} tamanho={14} />
@@ -54,13 +55,13 @@ function EtiquetaCargo({ cargo }: { cargo: CargoFuncionario }) {
   );
 }
 
-/** Avatar com as iniciais: navy para o próprio usuário, cinza-azulado para inativos, azul-claro para os demais. */
+/** Avatar com as iniciais: preto para o próprio usuário, cinza para os demais e mais claro para inativos. */
 function Avatar({ funcionario }: { funcionario: FuncionarioEquipe }) {
   const classe = funcionario.ehVoce
-    ? 'bg-navy text-branco'
+    ? 'bg-preto text-branco'
     : funcionario.ativo
-      ? 'bg-steel-linha text-navy'
-      : 'bg-steel-alto text-texto-suave';
+      ? 'bg-cinza-medio text-preto'
+      : 'bg-cinza-claro text-texto-secundario';
   return (
     <span
       aria-hidden="true"
@@ -71,40 +72,7 @@ function Avatar({ funcionario }: { funcionario: FuncionarioEquipe }) {
   );
 }
 
-/** Botão de ação da linha. Ícone com rótulo de leitor de tela (nome do funcionário) e dica ao passar o mouse. */
-function BotaoAcaoLinha({
-  titulo,
-  nomeFuncionario,
-  icone,
-  desabilitado,
-  destrutiva,
-  aoClicar,
-}: {
-  titulo: string;
-  nomeFuncionario: string;
-  icone: string;
-  desabilitado: boolean;
-  destrutiva?: boolean;
-  aoClicar: (gatilho: HTMLElement) => void;
-}) {
-  const cores = destrutiva
-    ? 'hover:bg-status-perigo-fundo hover:text-status-perigo'
-    : 'hover:bg-steel-alto hover:text-navy';
-  return (
-    <button
-      type="button"
-      title={titulo}
-      aria-label={mensagemEquipeAcaoDaLinha(titulo, nomeFuncionario)}
-      disabled={desabilitado}
-      onClick={(evento) => aoClicar(evento.currentTarget)}
-      className={`rounded p-1.5 text-texto-suave transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${cores}`}
-    >
-      <Icone nome={icone} tamanho={18} />
-    </button>
-  );
-}
-
-/** Tabela da equipe, com as colunas do desenho 41. Paginação e estados ficam com a página. */
+/** Tabela da equipe, com as colunas do desenho. Paginação e estados ficam com a página. */
 export function TabelaEquipe({ itens, carregando, vazio, idEmAndamento, aoEditar, aoDesativar, aoReativar }: TabelaEquipeProps) {
   const colunas: ColunaTabela<FuncionarioEquipe>[] = [
     {
@@ -115,16 +83,16 @@ export function TabelaEquipe({ itens, carregando, vazio, idEmAndamento, aoEditar
           <Avatar funcionario={funcionario} />
           <div className="flex min-w-0 flex-col">
             <div className="flex flex-wrap items-center gap-2">
-              <span className={`font-semibold ${funcionario.ativo ? 'text-navy' : 'text-texto-suave'}`}>
+              <span className={`break-words font-semibold ${funcionario.ativo ? 'text-preto' : 'text-texto-secundario'}`}>
                 {funcionario.nome}
               </span>
               {funcionario.ehVoce && (
-                <span className="rounded bg-navy px-1.5 py-0.5 text-legenda font-semibold uppercase tracking-wide text-branco">
+                <span className="rounded-controle bg-cinza-medio px-2 py-0.5 text-corpo-denso font-semibold text-preto">
                   {MENSAGEM_EQUIPE_SELO_VOCE}
                 </span>
               )}
             </div>
-            <span className="truncate text-legenda text-texto-suave">{funcionario.email ?? VALOR_AUSENTE}</span>
+            <span className="break-all text-corpo-denso text-texto-secundario">{funcionario.email ?? VALOR_AUSENTE}</span>
           </div>
         </div>
       ),
@@ -132,28 +100,24 @@ export function TabelaEquipe({ itens, carregando, vazio, idEmAndamento, aoEditar
     {
       chave: 'cpf',
       titulo: MENSAGEM_EQUIPE_COLUNA_CPF,
-      renderizar: (funcionario) => <span className="tabular-nums text-texto-suave">{funcionario.cpfMascarado}</span>,
-      classe: 'whitespace-nowrap',
+      renderizar: (funcionario) => <span className="tabular-nums text-texto-secundario">{funcionario.cpfMascarado}</span>,
     },
     {
       chave: 'matricula',
       titulo: MENSAGEM_EQUIPE_COLUNA_MATRICULA,
-      renderizar: (funcionario) => <span className="tabular-nums text-texto-suave">{funcionario.matricula}</span>,
-      classe: 'whitespace-nowrap',
+      renderizar: (funcionario) => <span className="tabular-nums text-texto-secundario">{funcionario.matricula}</span>,
     },
     {
       chave: 'cargo',
       titulo: MENSAGEM_EQUIPE_COLUNA_CARGO,
       renderizar: (funcionario) => <EtiquetaCargo cargo={funcionario.cargo} />,
-      classe: 'whitespace-nowrap',
     },
     {
       chave: 'admissao',
       titulo: MENSAGEM_EQUIPE_COLUNA_ADMISSAO,
       renderizar: (funcionario) => (
-        <span className="tabular-nums text-texto-suave">{formatarData(funcionario.dataAdmissao)}</span>
+        <span className="tabular-nums text-texto-secundario">{formatarData(funcionario.dataAdmissao)}</span>
       ),
-      classe: 'whitespace-nowrap',
     },
     {
       chave: 'situacao',
@@ -164,7 +128,6 @@ export function TabelaEquipe({ itens, carregando, vazio, idEmAndamento, aoEditar
         ) : (
           <Etiqueta rotulo={MENSAGEM_EQUIPE_SITUACAO_INATIVO} tom="neutro" />
         ),
-      classe: 'whitespace-nowrap',
     },
     {
       chave: 'acoes',
@@ -173,32 +136,40 @@ export function TabelaEquipe({ itens, carregando, vazio, idEmAndamento, aoEditar
       renderizar: (funcionario) => {
         const emAndamento = idEmAndamento === funcionario.idFuncionario;
         return (
-          <div className="inline-flex items-center justify-end gap-1">
-            <BotaoAcaoLinha
-              titulo={MENSAGEM_EQUIPE_ACAO_EDITAR}
-              nomeFuncionario={funcionario.nome}
-              icone="edit"
-              desabilitado={emAndamento}
-              aoClicar={(gatilho) => aoEditar(funcionario, gatilho)}
-            />
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <Botao
+              variante="contorno"
+              tamanho="pequeno"
+              disabled={emAndamento}
+              aria-label={mensagemEquipeAcaoDaLinha(MENSAGEM_EQUIPE_ACAO_EDITAR, funcionario.nome)}
+              onClick={(evento) => aoEditar(funcionario, evento.currentTarget)}
+            >
+              {MENSAGEM_EQUIPE_ACAO_EDITAR}
+            </Botao>
             {podeDesativar(funcionario) && (
-              <BotaoAcaoLinha
-                titulo={MENSAGEM_EQUIPE_ACAO_DESATIVAR}
-                nomeFuncionario={funcionario.nome}
-                icone="person_off"
-                desabilitado={emAndamento}
-                destrutiva
-                aoClicar={(gatilho) => aoDesativar(funcionario, gatilho)}
-              />
+              <Botao
+                variante="perigo"
+                tamanho="pequeno"
+                disabled={emAndamento}
+                aria-label={mensagemEquipeAcaoDaLinha(MENSAGEM_EQUIPE_ACAO_DESATIVAR, funcionario.nome)}
+                onClick={(evento) => aoDesativar(funcionario, evento.currentTarget)}
+              >
+                {MENSAGEM_EQUIPE_ACAO_DESATIVAR}
+              </Botao>
             )}
             {podeReativar(funcionario) && (
-              <BotaoAcaoLinha
-                titulo={MENSAGEM_EQUIPE_ACAO_REATIVAR}
-                nomeFuncionario={funcionario.nome}
-                icone="person"
-                desabilitado={emAndamento}
-                aoClicar={(gatilho) => aoReativar(funcionario, gatilho)}
-              />
+              <Botao
+                variante="secundario"
+                tamanho="pequeno"
+                disabled={emAndamento}
+                aria-label={mensagemEquipeAcaoDaLinha(MENSAGEM_EQUIPE_ACAO_REATIVAR, funcionario.nome)}
+                onClick={(evento) => aoReativar(funcionario, evento.currentTarget)}
+              >
+                {MENSAGEM_EQUIPE_ACAO_REATIVAR}
+              </Botao>
+            )}
+            {funcionario.ehVoce && (
+              <span className="text-corpo-denso text-texto-secundario">{MENSAGEM_EQUIPE_SUA_CONTA}</span>
             )}
           </div>
         );

@@ -135,10 +135,12 @@ describe('DetalheSinistroPagina (P9-FE-02, desenho 07)', () => {
 
     expect(html).toContain('Seguros e sinistros');
     expect(html).toMatch(/aria-current="page"[^>]*>Sinistro #SIN-2026-0892</);
+    expect(html).toMatch(/<span aria-current="page" class="font-semibold text-branco">Sinistro #SIN-2026-0892<\/span>/);
+    expect(html).toContain('<span aria-hidden="true">/</span>');
     expect(html).toMatch(/<h1[^>]*>Sinistro #SIN-2026-0892<\/h1>/);
     expect(html).toContain('Em análise');
-    expect(html).toContain('Atualizar Etapa do Sinistro');
-    expect(html).toContain('>cached<');
+    expect(html).toContain('Atualizar etapa do sinistro');
+    expect(html).toContain('>sync<');
     expect(html).toContain('Atualizar com a seguradora');
   });
 
@@ -146,7 +148,7 @@ describe('DetalheSinistroPagina (P9-FE-02, desenho 07)', () => {
     const html = renderizar({ data: SINISTRO });
 
     expect(html).toContain('Jeep Renegade Longitude');
-    expect(html).toMatch(/Placa: <strong[^>]*>BRA2E19<\/strong>/);
+    expect(html).toContain('Placa BRA2E19');
     expect(html).toContain('Porto Seguro Auto');
     expect(html).toContain('Apólice #0531.02.894120');
     expect(html).toContain('PROT-SIN-892');
@@ -160,52 +162,52 @@ describe('DetalheSinistroPagina (P9-FE-02, desenho 07)', () => {
   it('a placa sai formatada por formatarPlaca (placa antiga ganha o hífen)', () => {
     const html = renderizar({ data: { ...SINISTRO, placaVeiculo: 'abc1234' } });
 
-    expect(html).toMatch(/Placa: <strong[^>]*>ABC-1234<\/strong>/);
+    expect(html).toContain('Placa ABC-1234');
     expect(html).not.toContain('abc1234');
   });
 
   it('o progresso mostra autor, observação e data da etapa cumprida, e "Em andamento desde" na etapa atual', () => {
     const html = renderizar({ data: SINISTRO });
 
-    expect(html).toContain('Progresso da Regulação');
-    expect(html).toContain('Etapa 2 de 4');
-    expect(html).toMatch(/aria-current="step"(?:(?!<\/li>).)*Análise da Seguradora/s);
+    expect(html).toContain('Progresso da regulação, Etapa 2 de 4');
+    expect(html).toMatch(/aria-current="step"(?:(?!<\/li>).)*Análise da seguradora/s);
     expect(html).toContain('Em andamento desde 17/11/2026 10:00');
     expect(html).toContain('Por Carlos Mendes');
     expect(html).toContain('Boletim registrado na abertura');
     expect(html).toContain('16/11/2026 10:00');
-    expect(html).toContain('3. Aprovação &amp; Reparo');
+    expect(html).toContain('3. Aprovação e reparo');
     expect(html).toContain('4. Encerramento');
   });
 
   it('os dados da ocorrência, o valor total do prejuízo e o histórico com autor, origem, data, mudança e observação', () => {
     const html = renderizar({ data: SINISTRO });
 
-    expect(html).toContain('Dados Detalhados da Ocorrência');
+    expect(html).toContain('Dados detalhados da ocorrência');
     expect(html).toContain('Colisão dianteira na Marginal Pinheiros.');
-    expect(html).toContain('Valor Total do Prejuízo');
+    expect(html).toContain('Valor total do prejuízo');
     expect(html).toContain('R$ 14.850,00');
-    expect(html).toContain('Aberto → Em análise');
+    expect(html).toContain('De Aberto para Em análise');
     expect(html).toContain('“Vistoria pericial agendada”');
-    expect(html).toContain('Sinistro aberto: Aberto');
-    expect(html.indexOf('Aberto → Em análise')).toBeLessThan(html.indexOf('Sinistro aberto: Aberto'));
+    expect(html).toContain('Sinistro aberto');
+    expect(html.indexOf('De Aberto para Em análise')).toBeLessThan(html.indexOf('Sinistro aberto'));
     expect(html).toContain('Carlos Mendes');
-    expect(html).toContain('Funcionário');
-    // O chip de origem da linha da seguradora (não o texto "Análise da Seguradora" nem o autor "Seguradora").
-    expect(html).toMatch(/<span class="rounded bg-steel-suave[^"]*">Seguradora<\/span>/);
+    expect(html).toContain('funcionário');
+    // O autor da linha da seguradora aparece em negrito (não o texto "Análise da seguradora" da etapa).
+    expect(html).toMatch(/<span class="font-bold text-preto">Seguradora<\/span>/);
   });
 
   it('a data e o tipo da ocorrência ficam lado a lado na mesma grade (D4)', () => {
     const html = renderizar({ data: SINISTRO });
 
     expect(html).toContain('16/11/2026');
-    expect(html).toMatch(/Tipo<\/p><p[^>]*>Colisão<\/p>/);
+    expect(html).toContain('Tipo');
+    expect(html).toContain('Colisão');
   });
 
   it('a pílula do cabeçalho da ocorrência mostra "Sinistro: Colisão"; "Sinistro Parcial com Remoção" nunca aparece (o servidor não tem esse dado)', () => {
     const html = renderizar({ data: SINISTRO });
 
-    expect(html).toMatch(/<span class="[^"]*rounded-full[^"]*">Sinistro: Colisão<\/span>/);
+    expect(html).toMatch(/<span class="[^"]*rounded-pilula[^"]*">Sinistro: Colisão<\/span>/);
     expect(html).not.toContain('Sinistro Parcial com Remoção');
   });
 
@@ -219,7 +221,7 @@ describe('DetalheSinistroPagina (P9-FE-02, desenho 07)', () => {
   ])('a pílula mostra o tipo %s como "Sinistro: %s"', (tipo, rotulo) => {
     const html = renderizar({ data: { ...SINISTRO, tipo } });
 
-    expect(html).toMatch(new RegExp(`<span class="[^"]*rounded-full[^"]*">Sinistro: ${rotulo}</span>`));
+    expect(html).toMatch(new RegExp(`<span class="[^"]*rounded-pilula[^"]*">Sinistro: ${rotulo}</span>`));
   });
 
   it('o texto "Valor estimado informado na abertura do sinistro" fica embaixo do valor quando há valor', () => {
@@ -236,24 +238,24 @@ describe('DetalheSinistroPagina (P9-FE-02, desenho 07)', () => {
     expect(html).toContain('Não informado');
   });
 
-  it('título com o token de título de documentos e subtítulo no tom do desenho (D1)', () => {
+  it('título da faixa preta e subtítulo do desenho (D1)', () => {
     const html = renderizar({ data: SINISTRO });
 
-    expect(html).toMatch(/<h1 class="text-titulo-documentos[^"]*text-texto-desenho[^"]*">Sinistro #SIN-2026-0892<\/h1>/);
-    expect(html).toMatch(/<p class="max-w-3xl[^"]*text-texto-apoio[^"]*">Acompanhamento da regulação/);
+    expect(html).toMatch(/<h1[^>]*>Sinistro #SIN-2026-0892<\/h1>/);
+    expect(html).toContain('Acompanhamento da regulação do sinistro junto à seguradora');
   });
 
   it('sem valor do prejuízo mostra "Não informado" no bloco do total', () => {
     const html = renderizar({ data: { ...SINISTRO, valorPrejuizo: null, valorPrejuizoStr: '' } });
 
-    expect(html).toContain('Valor Total do Prejuízo');
+    expect(html).toContain('Valor total do prejuízo');
     expect(html).toContain('Não informado');
   });
 
   it('o cartão de cobertura mostra a cobertura e a vigência da apólice', () => {
     const html = renderizar({ data: SINISTRO });
 
-    expect(html).toContain('Dados da Cobertura Contratada');
+    expect(html).toContain('Dados da cobertura contratada');
     expect(html).toContain('Compreensiva Total');
     expect(html).toContain('Início da vigência');
     expect(html).toContain('01/01/2026');
@@ -270,7 +272,7 @@ describe('DetalheSinistroPagina (P9-FE-02, desenho 07)', () => {
 
     expect(html).toContain('Não foi possível carregar a cobertura da apólice agora.');
     expect(html).toMatch(/<h1[^>]*>Sinistro #SIN-2026-0892<\/h1>/);
-    expect(html).toContain('Progresso da Regulação');
+    expect(html).toContain('Progresso da regulação');
   });
 
   it('sem apólice não mostra "Atualizar com a seguradora" nem a cobertura; encerrado desliga "Atualizar Etapa"', () => {
@@ -318,22 +320,26 @@ describe('DetalheSinistroPagina (P9-FE-02, desenho 07)', () => {
   });
 });
 
+/** O item <li> da barra de progresso que contém o texto (a etapa), para olhar só ele. */
+function liDaEtapa(html: string, texto: string): string {
+  return html.match(new RegExp(`<li[^>]*>(?:(?!</li>).)*${texto}(?:(?!</li>).)*</li>`, 's'))?.[0] ?? '';
+}
+
 describe('ProgressoRegulacao: etapa atual negada (L4) e pendentes (D5)', () => {
   it('a negativa atual mostra o ícone cancel na cor de perigo, sem girar', () => {
     const negado = [...HISTORICO, registro(3, 'EM_ANALISE', 'NEGADO', { autor: 'Ana Souza', observacao: 'Fora da cobertura' })];
     const html = renderToStaticMarkup(<ProgressoRegulacao etapas={montarEtapas('NEGADO', negado)} />);
 
-    expect(html).toMatch(/aria-current="step"(?:(?!<\/li>).)*>cancel</s);
-    expect(html).toMatch(/aria-current="step"(?:(?!<\/li>).)*bg-status-perigo-fundo/s);
+    expect(html).toMatch(/aria-current="step"(?:(?!<\/li>).)*border-erro/s);
     expect(html).not.toMatch(/aria-current="step"(?:(?!<\/li>).)*animate-spin/s);
-    expect(html).toContain('3. Negativa da Seguradora');
+    expect(html).toContain('3. Negativa da seguradora');
   });
 
-  it('a etapa pendente usa o texto do desenho (não o cinza suave) e a opacidade do desenho', () => {
+  it('a etapa pendente usa o texto apagado do desenho, sem o cinza suave', () => {
     const html = renderToStaticMarkup(<ProgressoRegulacao etapas={montarEtapas('EM_ANALISE', HISTORICO)} />);
-    const pendente = html.match(/<li[^>]*opacity-70[^>]*>(?:(?!<\/li>).)*<\/li>/s)?.[0] ?? '';
+    const pendente = liDaEtapa(html, 'Aprovação e reparo');
 
-    expect(pendente).toMatch(/text-texto-desenho[^"]*">3\. Aprovação/);
+    expect(pendente).toMatch(/text-sobre-preto-apagado/);
     expect(pendente).not.toContain('text-texto-suave');
   });
 });
@@ -343,8 +349,8 @@ describe('ProgressoRegulacao: a etapa atual também mostra autor e observação 
     const html = renderToStaticMarkup(<ProgressoRegulacao etapas={montarEtapas('EM_ANALISE', HISTORICO)} />);
 
     expect(html).toMatch(/aria-current="step"(?:(?!<\/li>).)*Em andamento desde 17\/11\/2026 10:00(?:(?!<\/li>).)*Por Seguradora(?:(?!<\/li>).)*Vistoria pericial agendada/s);
-    const pendente = html.match(/<li[^>]*opacity-70[^>]*>(?:(?!<\/li>).)*<\/li>/s)?.[0] ?? '';
-    expect(pendente).toContain('Aprovação &amp; Reparo');
+    const pendente = liDaEtapa(html, 'Aprovação e reparo');
+    expect(pendente).toContain('Aprovação e reparo');
     expect(pendente).toContain('Aguardando autorização de reparo e liberação de ordem de fornecimento de peças originais.');
     expect(pendente).not.toContain('Por ');
     expect(pendente).not.toContain('Em andamento desde');

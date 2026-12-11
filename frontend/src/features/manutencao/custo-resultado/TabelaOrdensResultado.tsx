@@ -1,20 +1,15 @@
 import type { ReactNode } from 'react';
-import { Esqueleto, Icone, ImagemVeiculo } from '@/components/ui';
+import { Botao, Esqueleto, Etiqueta, ImagemVeiculo } from '@/components/ui';
 import { CelulaLocadoraConsulta } from '@/features/consulta-plataforma/componentes/CelulaLocadoraConsulta';
 import { montarLocadoraDaLinha } from '@/features/consulta-plataforma/montarLocadoraDaLinha';
 import { urlDaImagem } from '@/lib/fotosVeiculo';
-import { VALOR_AUSENTE, formatarPlaca, formatarQuilometragem } from '@/lib/formatters';
-import {
-  MENSAGEM_CUSTO_COLUNA_ACOES,
-  MENSAGEM_CUSTO_COLUNA_CUSTO,
-  MENSAGEM_CUSTO_TABELA_LEGENDA,
-  mensagemCustoNumeroOrdem,
-} from '@/lib/mensagensCustoResultadoFrota';
+import { VALOR_AUSENTE, formatarPlaca } from '@/lib/formatters';
 import {
   MENSAGEM_CONSULTA_ROTULO_LOCADORA,
+  MENSAGEM_MANUTENCAO_COLUNA_ACOES,
+  MENSAGEM_MANUTENCAO_COLUNA_CUSTO,
   MENSAGEM_MANUTENCAO_COLUNA_ENTRADA,
   MENSAGEM_MANUTENCAO_COLUNA_OFICINA,
-  MENSAGEM_MANUTENCAO_COLUNA_SAIDA,
   MENSAGEM_MANUTENCAO_COLUNA_STATUS,
   MENSAGEM_MANUTENCAO_COLUNA_TIPO,
   MENSAGEM_MANUTENCAO_COLUNA_VEICULO,
@@ -23,10 +18,12 @@ import {
   MENSAGEM_MANUTENCAO_STATUS_CONCLUIDA,
   MENSAGEM_MANUTENCAO_STATUS_EXECUCAO,
   mensagemFotoAlt,
+  mensagemManutencaoEncerrarTitulo,
   mensagemManutencaoOs,
 } from '@/lib/mensagens';
+import { MENSAGEM_CUSTO_TABELA_LEGENDA } from '@/lib/mensagensCustoResultadoFrota';
+import { ROTULO_TIPO_MANUTENCAO } from '@/types/enums';
 import type { OpcaoLocadoraConsulta } from '@/types/consultaPlataforma';
-import { ROTULO_TIPO_MANUTENCAO, type TipoManutencao } from '@/types/enums';
 import type { ManutencaoListaRetorno } from '@/types/manutencao';
 import { valorOuAusente } from '@/features/manutencao/custo-resultado/regrasCustoResultado';
 
@@ -39,22 +36,21 @@ interface ColunaResultado {
 }
 
 /**
- * Ordem das colunas do desenho 10 e do contrato: Veículo, Tipo, Oficina, Entrada, Saída, Custo, Status, Ações Operacionais.
- * A equipe da plataforma ganha "Locadora" logo depois de "Veículo" e não tem a coluna de ações (só consulta).
+ * Colunas do protótipo (BoCustos.html, "Ordens de manutenção"): Veículo e placa, Tipo, Entrada, Oficina, Custo, Status e
+ * Ações. Sem a coluna Saída. A equipe da plataforma ganha "Locadora" depois de "Veículo"; só consulta, sem Ações.
  */
 function montarColunas(mostrarLocadora: boolean, mostrarAcoes: boolean): readonly ColunaResultado[] {
   const veiculo: ColunaResultado = { chave: 'veiculo', titulo: MENSAGEM_MANUTENCAO_COLUNA_VEICULO };
   const locadora: ColunaResultado = { chave: 'locadora', titulo: MENSAGEM_CONSULTA_ROTULO_LOCADORA };
   const miolo: readonly ColunaResultado[] = [
     { chave: 'tipo', titulo: MENSAGEM_MANUTENCAO_COLUNA_TIPO },
-    { chave: 'oficina', titulo: MENSAGEM_MANUTENCAO_COLUNA_OFICINA },
     { chave: 'entrada', titulo: MENSAGEM_MANUTENCAO_COLUNA_ENTRADA },
-    { chave: 'saida', titulo: MENSAGEM_MANUTENCAO_COLUNA_SAIDA },
-    { chave: 'custo', titulo: MENSAGEM_CUSTO_COLUNA_CUSTO, direita: true },
+    { chave: 'oficina', titulo: MENSAGEM_MANUTENCAO_COLUNA_OFICINA },
+    { chave: 'custo', titulo: MENSAGEM_MANUTENCAO_COLUNA_CUSTO, direita: true },
     { chave: 'status', titulo: MENSAGEM_MANUTENCAO_COLUNA_STATUS },
   ];
   const acoes: readonly ColunaResultado[] = mostrarAcoes
-    ? [{ chave: 'acoes', titulo: MENSAGEM_CUSTO_COLUNA_ACOES, direita: true }]
+    ? [{ chave: 'acoes', titulo: MENSAGEM_MANUTENCAO_COLUNA_ACOES, direita: true }]
     : [];
   return [veiculo, ...(mostrarLocadora ? [locadora] : []), ...miolo, ...acoes];
 }
@@ -69,18 +65,18 @@ export interface TabelaOrdensResultadoProps {
   aoFalharFotoCapa: () => void;
   /** Abre o modal de encerrar da ordem (só o botão de ordem aberta chama). */
   aoEncerrar: (ordem: ManutencaoListaRetorno) => void;
-  /** Equipe da plataforma (só consulta): some a coluna de ações e o Encerrar OS. Padrão falso. */
+  /** Equipe da plataforma (só consulta): some a coluna de ações. Padrão falso. */
   somenteConsulta?: boolean;
   /** Equipe da plataforma: a coluna "Locadora" depois de "Veículo". Padrão falso. */
   mostrarLocadora?: boolean;
-  /** Opções carregadas do filtro (cidade, UF e desativada). Ausentes enquanto carregam ou com erro. */
+  /** Opções carregadas do filtro de locadora. Ausentes enquanto carregam ou com erro. */
   opcoesLocadoras?: readonly OpcaoLocadoraConsulta[];
 }
 
 /**
- * Tabela de ordens do desenho 10. Não é filtrada pelo período: a lista de ordens não tem filtro de data. A última coluna
- * traz "Encerrar OS" nas ordens abertas; nas encerradas fica vazia (o desenho tinha Laudo, Liberar e Aprovar Orçamento,
- * que não existem no sistema).
+ * Tabela de ordens do protótipo BoCustos.html. Não é filtrada pelo período: a lista de ordens não tem filtro de data. Ordem
+ * aberta mostra "Em aberto" no custo e o botão Encerrar ordem; encerrada mostra o custo e a etiqueta Concluída. Rolagem
+ * horizontal dentro do próprio bloco, nunca na página.
  */
 export function TabelaOrdensResultado({
   itens,
@@ -95,29 +91,29 @@ export function TabelaOrdensResultado({
   const colunas = montarColunas(mostrarLocadora, !somenteConsulta);
   return (
     <div className="w-full overflow-x-auto">
-      <table className="w-full border-collapse text-left" aria-busy={carregando || undefined}>
+      <table className="w-full min-w-[960px] border-collapse text-left text-corpo-denso" aria-busy={carregando || undefined}>
         <caption className="sr-only">{MENSAGEM_CUSTO_TABELA_LEGENDA}</caption>
-        <thead className="bg-steel-fundo">
-          <tr>
-            {colunas.map((coluna, indice) => (
+        <thead>
+          <tr className="border-b border-preto">
+            {colunas.map((coluna) => (
               <th
                 key={coluna.chave}
                 scope="col"
-                className={`whitespace-nowrap px-4 py-3 text-micro uppercase tracking-wider text-texto-apoio ${
-                  indice === 0 ? 'rounded-l-sm' : ''
-                } ${indice === colunas.length - 1 ? 'rounded-r-sm' : ''} ${coluna.direita ? 'text-right' : 'text-left'}`}
+                className={`whitespace-nowrap px-3 pb-3 pt-0 font-semibold text-texto-secundario ${
+                  coluna.direita ? 'text-right' : 'text-left'
+                }`}
               >
                 {coluna.titulo}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-steel-suave text-apoio text-texto-desenho">
+        <tbody>
           {carregando &&
             Array.from({ length: LINHAS_ESQUELETO }, (_, indice) => (
-              <tr key={`esqueleto-${indice}`}>
+              <tr key={`esqueleto-${indice}`} className="border-b border-linha-clara">
                 {colunas.map((coluna) => (
-                  <td key={coluna.chave} className="px-4 py-3.5">
+                  <td key={coluna.chave} className="px-3 py-4">
                     <Esqueleto className="h-4 w-full" />
                   </td>
                 ))}
@@ -148,36 +144,6 @@ export function TabelaOrdensResultado({
   );
 }
 
-/** Etiqueta de situação com o desenho: laranja para "Em Execução"; cinza-azulado com check para "Concluída". */
-function EtiquetaSituacao({ aberta }: { aberta: boolean }) {
-  return aberta ? (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm bg-frota-oficina-fundo px-2.5 py-1 text-rotulo font-semibold text-pagamento-texto-pendente">
-      <span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-orange-acao" />
-      {MENSAGEM_MANUTENCAO_STATUS_EXECUCAO}
-    </span>
-  ) : (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm bg-steel-linha px-2.5 py-1 text-rotulo font-semibold text-navy-profundo">
-      <Icone nome="check_circle" tamanho={14} className="text-frota-oficina" />
-      {MENSAGEM_MANUTENCAO_STATUS_CONCLUIDA}
-    </span>
-  );
-}
-
-/** Tipo com a descrição embaixo (o contrato pede a descrição na coluna do tipo). */
-function CelulaTipo({ tipo, descricao }: { tipo: TipoManutencao; descricao: string | null }) {
-  return (
-    <div className="flex min-w-0 flex-col">
-      <span className="font-semibold text-texto-desenho">{ROTULO_TIPO_MANUTENCAO[tipo]}</span>
-      {descricao && <span className="text-micro text-texto-apoio">{descricao}</span>}
-    </div>
-  );
-}
-
-/** Quilometragem da ordem só quando é um número finito. Sem ela, o trecho ao lado da placa não aparece. */
-function quilometragemValida(valor: number | null | undefined): valor is number {
-  return typeof valor === 'number' && Number.isFinite(valor);
-}
-
 function LinhaOrdemResultado({
   ordem,
   aoFalharFotoCapa,
@@ -196,80 +162,68 @@ function LinhaOrdemResultado({
   const nome = `${ordem.marca} ${ordem.modelo}`;
   const locadora = mostrarLocadora ? montarLocadoraDaLinha(ordem, opcoesLocadoras) : null;
   return (
-    <tr className="transition-colors hover:bg-steel-fundo/60">
-      <td className="px-4 py-3.5 align-middle">
-        <div className="flex items-center gap-2">
+    <tr className="border-b border-linha-clara transition-colors last:border-b-0 hover:bg-cinza-claro">
+      <th scope="row" className="px-3 py-3 text-left align-middle font-normal">
+        <div className="flex items-center gap-3">
           <ImagemVeiculo
             url={ordem.fotoCapa ? urlDaImagem(ordem.fotoCapa) : null}
             alt={mensagemFotoAlt(nome)}
-            className="h-10 w-10 shrink-0 rounded-sm"
-            classeFundo="bg-steel-suave"
-            tamanhoIcone={20}
+            className="h-10 w-14 shrink-0 rounded-controle"
+            classeFundo="bg-cinza-medio"
+            tamanhoIcone={18}
             aoFalhar={aoFalharFotoCapa}
           />
           <div className="flex min-w-0 flex-col">
-            <span className="text-corpo-denso font-semibold text-texto-desenho">{nome}</span>
-            <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-              <span className="inline-flex items-center rounded-sm bg-steel-suave px-1.5 py-0.5 text-micro font-bold tracking-widest text-texto-desenho shadow-sm">
-                {formatarPlaca(ordem.placa)}
-              </span>
-              {quilometragemValida(ordem.kmRegistrado) && (
-                <span className="whitespace-nowrap text-micro text-texto-apoio">{formatarQuilometragem(ordem.kmRegistrado)}</span>
-              )}
-              <span className="text-micro text-contorno">{mensagemManutencaoOs(ordem.idManutencao)}</span>
-            </div>
+            <span className="font-semibold text-preto">{nome}</span>
+            <span className="text-corpo-denso text-texto-secundario">
+              {formatarPlaca(ordem.placa)}, {mensagemManutencaoOs(ordem.idManutencao)}
+            </span>
           </div>
         </div>
-      </td>
+      </th>
 
       {mostrarLocadora && (
-        <td className="px-4 py-3.5 align-middle">{locadora !== null && <CelulaLocadoraConsulta {...locadora} />}</td>
+        <td className="px-3 py-3 align-middle">{locadora !== null && <CelulaLocadoraConsulta {...locadora} />}</td>
       )}
 
-      <td className="px-4 py-3.5 align-middle">
-        <CelulaTipo tipo={ordem.tipo} descricao={ordem.descricao} />
+      <td className="px-3 py-3 align-middle text-preto">
+        <span className="block">{ROTULO_TIPO_MANUTENCAO[ordem.tipo]}</span>
+        {ordem.descricao && <span className="block text-corpo-denso text-texto-secundario">{ordem.descricao}</span>}
       </td>
 
-      <td className="px-4 py-3.5 align-middle">
-        <div className="flex items-center gap-1.5">
-          <Icone nome="store" tamanho={16} className="text-contorno" />
-          <span className="font-medium">{ordem.oficina ?? VALOR_AUSENTE}</span>
-        </div>
+      <td className="whitespace-nowrap px-3 py-3 align-middle text-dado-tabular text-preto">
+        {valorOuAusente(ordem.dataEntradaStr)}
       </td>
 
-      <td className="whitespace-nowrap px-4 py-3.5 align-middle text-dado-tabular font-medium">
-        <span className="font-semibold text-texto-desenho">{ordem.dataEntradaStr}</span>
-      </td>
+      <td className="px-3 py-3 align-middle text-preto">{ordem.oficina ?? VALOR_AUSENTE}</td>
 
-      <td className="whitespace-nowrap px-4 py-3.5 align-middle text-dado-tabular font-medium">
+      <td className="whitespace-nowrap px-3 py-3 text-right align-middle text-dado-tabular font-semibold text-preto">
         {ordem.aberta ? (
-          <span className="text-micro text-contorno">{MENSAGEM_MANUTENCAO_EM_ABERTO}</span>
+          <span className="font-semibold text-texto-secundario">{MENSAGEM_MANUTENCAO_EM_ABERTO}</span>
         ) : (
-          <span className="font-semibold text-texto-desenho">{ordem.dataSaidaStr}</span>
+          valorOuAusente(ordem.custoStr)
         )}
       </td>
 
-      <td className="whitespace-nowrap px-4 py-3.5 text-right align-middle text-dado-tabular font-bold text-texto-desenho">
-        {ordem.custo === null ? VALOR_AUSENTE : valorOuAusente(ordem.custoStr)}
-      </td>
-
-      <td className="whitespace-nowrap px-4 py-3.5 align-middle">
-        <EtiquetaSituacao aberta={ordem.aberta} />
+      <td className="whitespace-nowrap px-3 py-3 align-middle">
+        {ordem.aberta ? (
+          <Etiqueta rotulo={MENSAGEM_MANUTENCAO_STATUS_EXECUCAO} tom="pendente" />
+        ) : (
+          <Etiqueta rotulo={MENSAGEM_MANUTENCAO_STATUS_CONCLUIDA} tom="sucesso" />
+        )}
       </td>
 
       {mostrarAcoes && (
-        <td className="whitespace-nowrap px-4 py-3.5 text-right align-middle">
-          {/* relative: o número só para leitor de tela (sr-only) fica preso ao botão; sem isso ele escapa da rolagem da tabela. */}
+        <td className="whitespace-nowrap px-3 py-3 text-right align-middle">
           {ordem.aberta && (
-            <button
-              type="button"
+            <Botao
+              variante="secundario"
+              tamanho="pequeno"
+              aria-label={mensagemManutencaoEncerrarTitulo(ordem.idManutencao)}
               onClick={() => aoEncerrar(ordem)}
-              className="relative inline-flex h-8 items-center rounded-sm bg-steel-suave px-2.5 text-rotulo font-semibold text-texto-desenho transition-colors hover:bg-steel-alto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-acao"
             >
               {MENSAGEM_MANUTENCAO_ENCERRAR_OS}
-              {' '}
-              <span className="sr-only">{mensagemCustoNumeroOrdem(ordem.idManutencao)}</span>
-            </button>
+            </Botao>
           )}
         </td>
       )}

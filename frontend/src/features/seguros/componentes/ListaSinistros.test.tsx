@@ -91,12 +91,12 @@ describe('ListaSinistros (tela 13, seção de sinistros)', () => {
     expect(html).toContain('Aberto');
   });
 
-  it('o link "Ver detalhe" leva à tela 07 do sinistro e tem o código no texto de acessibilidade', () => {
+  it('o código é o link para a tela 07 do sinistro; o nome acessível do link leva o código inteiro', () => {
     const html = renderizar(consulta({ data: pagina([sinistro(892)], 1) }));
 
     expect(html).toContain('href="/back-office/seguros/sinistros/892"');
-    expect(html).toContain('Ver detalhe');
-    expect(html).toContain('aria-label="Ver detalhe do sinistro SIN-2026-0892"');
+    expect(html).toMatch(/aria-label="Ver detalhe do sinistro SIN-2026-0892"[^>]*>SIN-2026-0892<\/a>/);
+    expect(html).not.toContain('>Ver detalhe<');
   });
 
   it('o rodapé traz "Itens por página" com 10, 20 e 50', () => {

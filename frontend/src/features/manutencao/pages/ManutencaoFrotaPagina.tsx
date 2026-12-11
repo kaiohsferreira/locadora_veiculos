@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { Botao, EstadoErro, EstadoVazio } from '@/components/ui';
+import { ConteudoBackOffice } from '@/components/backoffice';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { AvisoFotoCapaFrota } from '@/features/frota/componentes/AvisoFotoCapaFrota';
@@ -44,9 +45,10 @@ import { podeAcionarManutencao } from '@/features/manutencao/permissoes';
 import { usePermissoes } from '@/routes/autenticacao/usePermissoes';
 
 /**
- * P8-FE-01 · Manutenção da frota (tela 14, desenho 14_back_office_manuten_o_da_frota). Cabeçalho com Abrir ordem, alertas
- * de revisão em cartões, métricas (OS Ativas e Custo Mês), filtros, tabela paginada e os modais de abrir e de encerrar.
- * Cada bloco tem o seu próprio estado de carregando, vazio e erro; um erro num bloco não derruba os outros.
+ * P8-FE-01 · Manutenção da frota (tela 14, protótipo BoManutencao.html). Cabeçalho com Abrir ordem, o bloco de veículos
+ * próximos da revisão (tabela com a barra do ciclo), o histórico com o resumo, os filtros, a tabela paginada e os modais
+ * de abrir e de encerrar. Cada bloco tem o seu próprio estado de carregando, vazio e erro; um erro num bloco não derruba
+ * os outros.
  */
 export default function ManutencaoFrotaPagina() {
   useTituloDocumento(MENSAGEM_MANUTENCAO_TITULO);
@@ -90,7 +92,7 @@ export default function ManutencaoFrotaPagina() {
   }
 
   return (
-    <div className="flex flex-col gap-8">
+    <ConteudoBackOffice>
       <CabecalhoManutencao aoAbrirOrdem={() => setAbrindoPara({ idVeiculo: null })} somenteConsulta={somenteConsulta} />
 
       <ListaAlertasRevisao
@@ -108,12 +110,12 @@ export default function ManutencaoFrotaPagina() {
       />
 
       <section aria-labelledby={idHistorico} className="flex flex-col gap-4">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-2 border-b border-preto pb-3 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex flex-col gap-1">
-            <h2 id={idHistorico} className="text-nome-veiculo font-semibold text-texto-desenho">
+            <h2 id={idHistorico} className="text-titulo-secao text-preto">
               {MENSAGEM_MANUTENCAO_HISTORICO_TITULO}
             </h2>
-            <p className="text-apoio text-texto-apoio">{MENSAGEM_MANUTENCAO_HISTORICO_DESCRICAO}</p>
+            <p className="text-corpo-denso text-texto-secundario">{MENSAGEM_MANUTENCAO_HISTORICO_DESCRICAO}</p>
           </div>
           <FaixaMetricasManutencao
             carregando={resumo.isPending}
@@ -135,10 +137,10 @@ export default function ManutencaoFrotaPagina() {
           aoLimpar={() => mudar({ tipo: 'limpar' })}
           aoAtualizar={atualizar}
           atualizando={lista.isFetching || alertas.isFetching || resumo.isFetching}
-          filtroLocadora={consulta.ativo ? <FiltroLocadoraConsulta consulta={consulta} variante="frota" /> : undefined}
+          filtroLocadora={consulta.ativo ? <FiltroLocadoraConsulta consulta={consulta} variante="padrao" /> : undefined}
         />
 
-        <div className="flex flex-col overflow-hidden rounded-cartao bg-branco shadow-sm">
+        <div className="flex flex-col">
           {listaComErro ? (
             <EstadoErro
               titulo={MENSAGEM_MANUTENCAO_ERRO_LISTA}
@@ -163,7 +165,7 @@ export default function ManutencaoFrotaPagina() {
                     <EstadoVazio
                       titulo={MENSAGEM_MANUTENCAO_LISTA_VAZIA}
                       acao={
-                        <Botao variante="contorno" onClick={() => mudar({ tipo: 'limpar' })}>
+                        <Botao variante="secundario" onClick={() => mudar({ tipo: 'limpar' })}>
                           {MENSAGEM_MANUTENCAO_LIMPAR_FILTROS}
                         </Botao>
                       }
@@ -196,6 +198,6 @@ export default function ManutencaoFrotaPagina() {
         />
       )}
       {encerrando !== null && <ModalEncerrarOrdem ordem={encerrando} aoFechar={() => setEncerrando(null)} />}
-    </div>
+    </ConteudoBackOffice>
   );
 }

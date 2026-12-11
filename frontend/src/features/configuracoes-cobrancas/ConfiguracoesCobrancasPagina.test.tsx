@@ -105,7 +105,23 @@ describe('tela de cobranças extras: a equipe da plataforma só consulta', () =>
 
     expect(html).toContain('>Nova política<');
     expect(html).toContain('aria-label="Editar política de Econômico"');
-    expect(html).toContain('aria-label="Desativar política de Econômico"');
     expect(html).toContain('Defina as regras da locadora');
+  });
+
+  it('o administrador começa sem política escolhida: o painel pede a seleção e não tem Desativar na linha', () => {
+    const html = renderizar(ADMINISTRADOR_DA_LOCADORA);
+
+    expect(html).toContain('Selecione uma política na lista para editá-la');
+    expect(html).not.toContain('aria-label="Desativar política');
+    expect(html).not.toContain('Confirmar desativação');
+  });
+
+  it('a lista mostra a franquia, o tanque, a tolerância, o atraso e a versão com a data', () => {
+    const html = renderizar(ADMINISTRADOR_DA_LOCADORA);
+
+    expect(html).toContain('100 km no total');
+    expect(html).toContain('30 min');
+    expect(html).toContain('v2');
+    expect(html).toContain('desde 01/12/2026');
   });
 });

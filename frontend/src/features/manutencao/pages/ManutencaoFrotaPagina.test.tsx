@@ -171,15 +171,15 @@ describe('ManutencaoFrotaPagina: com dados', () => {
     prepararConsultas({ data: LISTA, isSuccess: true });
     const marcado = renderizar();
 
-    expect(marcado).toContain('Manutenção da Frota');
+    expect(marcado).toContain('Manutenção da frota');
     expect(marcado).toContain('>Abrir ordem<');
-    expect(marcado).toContain('Alertas de Veículos Próximos da Revisão');
-    expect(marcado).toContain('1 Requer Atenção');
-    expect(marcado).toContain('Intervalo Padrão: 10.000 km');
-    expect(marcado).toContain('OS Ativas');
+    expect(marcado).toContain('Veículos próximos da revisão');
+    expect(marcado).toContain('1 requer atenção');
+    expect(marcado).toContain('Intervalo padrão: 10.000 km');
     expect(marcado).toContain('18 ordens');
-    expect(marcado).toContain('Custo Mês');
-    expect(marcado).toContain('Histórico e Ordens de Manutenção');
+    expect(marcado).toContain('ativas,');
+    expect(marcado).toContain('de custo no mês');
+    expect(marcado).toContain('Histórico e ordens de manutenção');
     expect(marcado).toContain('Fiat Pulse Drive 1.3');
     expect(marcado).toContain('OS #8841');
     expect(marcado).toContain('Linhas por página:');
@@ -226,8 +226,8 @@ describe('ManutencaoFrotaPagina: estados da tabela', () => {
 
     expect(marcado).toContain('Não foi possível carregar as ordens de manutenção.');
     expect(marcado).toContain('Tentar de novo');
-    expect(marcado).toContain('Alertas de Veículos Próximos da Revisão');
-    expect(marcado).toContain('OS Ativas');
+    expect(marcado).toContain('Veículos próximos da revisão');
+    expect(marcado).toContain('de custo no mês');
   });
 });
 
@@ -246,7 +246,7 @@ describe('ManutencaoFrotaPagina: erro dos blocos de cima', () => {
     const marcado = renderizar();
 
     expect(marcado).toContain('Não foi possível carregar o resumo da manutenção.');
-    expect(marcado).not.toContain('OS Ativas');
+    expect(marcado).not.toContain('de custo no mês');
     expect(marcado).toContain('OS #8841');
   });
 });

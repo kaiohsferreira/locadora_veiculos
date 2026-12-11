@@ -14,17 +14,18 @@ function renderizar(): string {
 describe('CabecalhoManutencao', () => {
   const marcado = renderizar();
 
-  it('a trilha usa a cor de contorno do desenho (html:8), não o texto de apoio', () => {
-    expect(marcado).toMatch(/<p class="flex flex-wrap[^"]*text-contorno/);
-  });
-
-  it('tem o título, a descrição sem os termos cortados e o botão Abrir ordem', () => {
-    expect(marcado).toContain('Manutenção da Frota');
+  it('tem o título em frase (h1), a descrição sem os termos cortados e o botão Abrir ordem', () => {
+    expect(marcado).toMatch(/<h1[^>]*>Manutenção da frota<\/h1>/);
     expect(marcado).toContain('Alertas de revisão por quilometragem e controle das ordens de manutenção da frota.');
     expect(marcado).toContain('Abrir ordem');
     expect(marcado).not.toContain('preditivos');
     expect(marcado).not.toContain('Exportar Relatório');
     expect(marcado).not.toContain('Agendar manutenção');
+  });
+
+  it('não tem trilha nem sobretítulo (o protótipo não tem)', () => {
+    expect(marcado).not.toContain('Trilha de navegação');
+    expect(marcado).not.toContain('Operação');
   });
 
   it('o link "Custos e resultado" leva à tela 10 (L12), ao lado de Abrir ordem', () => {

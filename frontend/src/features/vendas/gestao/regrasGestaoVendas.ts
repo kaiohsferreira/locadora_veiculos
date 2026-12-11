@@ -33,32 +33,6 @@ export const LINHAS_POR_PAGINA_PADRAO = 20;
 /** Formas de pagamento da venda, na ordem do campo da janela. */
 export const FORMAS_PAGAMENTO_VENDA: readonly FormaPagamentoVenda[] = ['A_VISTA', 'FINANCIAMENTO', 'CONSORCIO'];
 
-/** Ícone de cada passo do indicador quando ele é o atual (o desenho 17 usa um ícone por passo). */
-export const ICONE_PASSO: Readonly<Record<EtapaNegociacao, string>> = {
-  PROPOSTA_ENVIADA: 'edit_note',
-  DOCUMENTACAO_PENDENTE: 'hourglass_top',
-  EM_TRANSFERENCIA: 'sync',
-  CONCLUIDA: 'task_alt',
-};
-
-/** Ícone da forma de pagamento na linha (o desenho 17 mostra um ícone ao lado da forma). */
-export const ICONE_FORMA_PAGAMENTO: Readonly<Record<FormaPagamentoVenda, string>> = {
-  A_VISTA: 'bolt',
-  FINANCIAMENTO: 'account_balance',
-  CONSORCIO: 'verified',
-};
-
-/**
- * Cor do ícone da forma de pagamento, como no desenho 17 (que varia por forma). À vista é o navy profundo do desenho
- * (`text-navy-profundo`); financiamento é o laranja de ação; consórcio é o azul do desenho (`#22496e`, token
- * `venda.consorcio`, aprovado pelo Kaio em 30/11/2026, N10).
- */
-export const CLASSE_ICONE_FORMA_PAGAMENTO: Readonly<Record<FormaPagamentoVenda, string>> = {
-  A_VISTA: 'text-navy-profundo',
-  FINANCIAMENTO: 'text-orange-acao',
-  CONSORCIO: 'text-venda-consorcio',
-};
-
 /** Itens do menu de três pontos de uma linha (N2). "detalhes" abre a janela de leitura; "veiculo" vai ao cadastro da frota. */
 export type ChaveItemMenuNegociacao = 'detalhes' | 'veiculo';
 
@@ -129,25 +103,6 @@ export function trimestreDoAno(data: Date): 1 | 2 | 3 | 4 {
   if (mes < 6) return 2;
   if (mes < 9) return 3;
   return 4;
-}
-
-/** Situação de um passo do indicador de etapas. */
-export type SituacaoPasso = 'feito' | 'atual' | 'concluido' | 'pendente';
-
-/** Posição da etapa no processo (0 a 3). */
-export function indiceEtapa(etapa: EtapaNegociacao): number {
-  return ETAPAS.indexOf(etapa);
-}
-
-/**
- * Situação do passo `indice` quando a etapa atual é `etapa`. Antes da atual: feito. A atual: "atual", ou "concluido" quando
- * a etapa é CONCLUIDA (último passo, em destaque de conclusão). Depois: pendente.
- */
-export function situacaoPasso(etapa: EtapaNegociacao, indice: number): SituacaoPasso {
-  const atual = indiceEtapa(etapa);
-  if (indice < atual) return 'feito';
-  if (indice === atual) return etapa === 'CONCLUIDA' ? 'concluido' : 'atual';
-  return 'pendente';
 }
 
 /** Próximo estágio da documentação (um passo), ou nulo quando já está concluída. */

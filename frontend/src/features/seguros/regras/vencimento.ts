@@ -1,8 +1,9 @@
 import {
+  SEGUROS_SELO_RENOVACAO,
+  SEGUROS_STATUS_VENCENDO,
   SEGUROS_STATUS_VIGENTE,
   SEGUROS_VENCE_HOJE,
   textoFaltam,
-  textoVenceEmBreve,
   textoVencidaHa,
 } from '@/lib/mensagensSeguros';
 import type { Apolice } from '@/types/seguros';
@@ -14,8 +15,6 @@ export type TomVencimento = 'perigo' | 'pendente' | 'sucesso';
 export interface DescricaoVencimento {
   texto: string;
   tom: TomVencimento;
-  /** Ícone Material Symbols do status. */
-  icone: string;
 }
 
 /** Prazo embaixo da vigência ("Faltam N dias"), com destaque quando vence em até 60 dias. */
@@ -27,51 +26,48 @@ export interface DescricaoPrazo {
 type DadosVencimento = Pick<Apolice, 'diasParaVencer' | 'venceEm60Dias'>;
 
 /**
- * Status da coluna "Status" (desenho 13), a partir do que o servidor calculou (`diasParaVencer` e `venceEm60Dias`), sem
- * refazer a conta com a data do navegador:
+ * Status da coluna "Status" (protótipo BoSeguros), a partir do que o servidor calculou (`diasParaVencer` e `venceEm60Dias`),
+ * sem refazer a conta com a data do navegador:
  * - negativo: "Vencida há N dias" (perigo);
  * - zero: "Vence hoje" (perigo);
- * - de 1 a 60 (`venceEm60Dias`): "Vence em breve (N dias)" (pendente);
+ * - de 1 a 60 (`venceEm60Dias`): "Vencendo" (pendente);
  * - mais de 60: "Vigente" (sucesso).
  */
 export function descreverVencimento(apolice: DadosVencimento): DescricaoVencimento {
   const dias = apolice.diasParaVencer;
-  if (dias < 0) return { texto: textoVencidaHa(Math.abs(dias)), tom: 'perigo', icone: 'error' };
-  if (dias === 0) return { texto: SEGUROS_VENCE_HOJE, tom: 'perigo', icone: 'warning' };
-  if (apolice.venceEm60Dias) return { texto: textoVenceEmBreve(dias), tom: 'pendente', icone: 'schedule' };
-  return { texto: SEGUROS_STATUS_VIGENTE, tom: 'sucesso', icone: 'check_circle' };
+  if (dias < 0) return { texto: textoVencidaHa(Math.abs(dias)), tom: 'perigo' };
+  if (dias === 0) return { texto: SEGUROS_VENCE_HOJE, tom: 'perigo' };
+  if (apolice.venceEm60Dias) return { texto: SEGUROS_STATUS_VENCENDO, tom: 'pendente' };
+  return { texto: SEGUROS_STATUS_VIGENTE, tom: 'sucesso' };
 }
 
 /**
- * Linha embaixo da vigência: "Faltam N dias" enquanto a apólice vale (em destaque quando vence em até 60 dias), "Vence
- * hoje" no último dia e "Vencida há N dias" depois.
+ * Linha embaixo da vigência: "Faltam N dias" enquanto a apólice vale (com "Requer renovação imediata" e em destaque quando
+ * vence em até 60 dias), "Vence hoje" no último dia e "Vencida há N dias" depois.
  */
 export function descreverPrazo(apolice: DadosVencimento): DescricaoPrazo {
   const dias = apolice.diasParaVencer;
   if (dias < 0) return { texto: textoVencidaHa(Math.abs(dias)), destaque: true };
   if (dias === 0) return { texto: SEGUROS_VENCE_HOJE, destaque: true };
-  return { texto: textoFaltam(dias), destaque: apolice.venceEm60Dias };
+  if (apolice.venceEm60Dias) return { texto: `${textoFaltam(dias)}. ${SEGUROS_SELO_RENOVACAO}`, destaque: true };
+  return { texto: textoFaltam(dias), destaque: false };
 }
 
-/** Palavras que não entram nas iniciais da seguradora. */
-const PALAVRAS_IGNORADAS = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 's.a.', 'sa', 's/a']);
+const MILISSEGUNDOS_POR_DIA = 86_400_000;
+
+/** Data "yyyy-MM-dd" em milissegundos (UTC, para a conta de dias não depender do fuso). NaN se a data for inválida. */
+function milissegundosDaData(data: string): number {
+  const [ano, mes, dia] = data.split('-').map(Number);
+  return Date.UTC(ano, mes - 1, dia);
+}
 
 /**
- * Iniciais da seguradora para o círculo da tabela: a primeira letra das duas primeiras palavras ("Porto Seguro" → "PS",
- * "Tokio Marine Seguradora" → "TM"); com uma palavra só, as duas primeiras letras ("Mapfre" → "MA").
+ * Parte da vigência já decorrida, de 0 a 100 (%), para a barra da tabela. A duração vem das datas da apólice e o que falta
+ * vem do servidor (`diasParaVencer`), assim a barra usa o mesmo "hoje" que o status. Sem duração válida, a barra fica vazia.
  */
-export function iniciaisSeguradora(seguradora: string): string {
-  const palavras = seguradora
-    .trim()
-    .split(/\s+/)
-    .filter((palavra) => palavra.length > 0 && !PALAVRAS_IGNORADAS.has(palavra.toLowerCase()));
-  if (palavras.length === 0) return '?';
-  if (palavras.length === 1) return palavras[0].slice(0, 2).toUpperCase();
-  return `${palavras[0][0]}${palavras[1][0]}`.toUpperCase();
-}
-
-/** Largura da barra do cartão dos 60 dias: a parte das apólices que vencem em até 60 dias, de 0 a 100 (%). */
-export function proporcaoAVencer(totalAVencer: number | undefined, totalCadastradas: number | undefined): number {
-  if (totalAVencer === undefined || totalCadastradas === undefined || totalCadastradas <= 0) return 0;
-  return Math.min(100, Math.max(0, Math.round((totalAVencer / totalCadastradas) * 100)));
+export function proporcaoVigenciaDecorrida(apolice: Pick<Apolice, 'dataInicio' | 'dataFim' | 'diasParaVencer'>): number {
+  const duracao = Math.round((milissegundosDaData(apolice.dataFim) - milissegundosDaData(apolice.dataInicio)) / MILISSEGUNDOS_POR_DIA);
+  if (!Number.isFinite(duracao) || duracao <= 0) return 0;
+  const decorrido = duracao - apolice.diasParaVencer;
+  return Math.min(100, Math.max(0, Math.round((decorrido / duracao) * 100)));
 }

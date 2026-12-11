@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Campo, Icone, Select, type OpcaoSelect } from '@/components/ui';
+import { Botao, Campo, FiltroSegmentado, Select, type OpcaoSelect } from '@/components/ui';
 import {
   MENSAGEM_CONSULTA_ROTULO_LOCADORA,
   MENSAGEM_MANUTENCAO_ATUALIZAR,
@@ -11,19 +11,21 @@ import {
   MENSAGEM_MANUTENCAO_STATUS_EXECUCAO,
   MENSAGEM_MANUTENCAO_STATUS_TODOS,
   MENSAGEM_MANUTENCAO_TIPO_TODAS,
-  MENSAGEM_MANUTENCAO_COLUNA_TIPO,
 } from '@/lib/mensagens';
 import { TAMANHO_MAXIMO_BUSCA_MANUTENCAO } from '@/features/manutencao/listagem/filtrosManutencao';
 import { ROTULO_TIPO_MANUTENCAO, type TipoManutencao } from '@/types/enums';
 import type { SituacaoOrdemManutencao } from '@/types/manutencao';
 
-const OPCOES_TIPO: readonly { valor: TipoManutencao | ''; rotulo: string }[] = [
-  { valor: '', rotulo: MENSAGEM_MANUTENCAO_TIPO_TODAS },
+/** Valor do grupo "Todas": a string vazia do estado não serve como valor de botão. */
+const VALOR_TODAS = 'TODAS';
+
+const OPCOES_TIPO = [
+  { valor: VALOR_TODAS, rotulo: MENSAGEM_MANUTENCAO_TIPO_TODAS },
   { valor: 'PREVENTIVA', rotulo: ROTULO_TIPO_MANUTENCAO.PREVENTIVA },
   { valor: 'CORRETIVA', rotulo: ROTULO_TIPO_MANUTENCAO.CORRETIVA },
-];
+] as const;
 
-/** Status do desenho: "Em Execução" é a ordem aberta; "Concluída", a encerrada. */
+/** Status do protótipo: "Em execução" é a ordem aberta; "Concluída", a encerrada. */
 const OPCOES_SITUACAO: readonly OpcaoSelect[] = [
   { valor: 'ABERTA', rotulo: MENSAGEM_MANUTENCAO_STATUS_EXECUCAO },
   { valor: 'ENCERRADA', rotulo: MENSAGEM_MANUTENCAO_STATUS_CONCLUIDA },
@@ -50,8 +52,9 @@ export interface BarraFiltrosManutencaoProps {
 }
 
 /**
- * Barra de filtros da tabela (desenho 14, seção 2): busca por placa, modelo ou código OS, Tipo (Todas, Preventiva,
- * Corretiva) e Status. Colunas foi cortado pelo P7; Atualizar fica só com o ícone, como no desenho.
+ * Barra de filtros da tabela da tela 14 (protótipo BoManutencao.html): busca por placa, modelo ou código OS, o grupo
+ * Todas, Preventiva e Corretiva, o status e, à direita, Limpar filtros (só com filtro aplicado) e Atualizar (ícone).
+ * Os rótulos dos campos ficam só para leitor de tela, como no protótipo.
  */
 export function BarraFiltrosManutencao({
   busca,
@@ -67,15 +70,15 @@ export function BarraFiltrosManutencao({
   filtroLocadora,
 }: BarraFiltrosManutencaoProps) {
   return (
-    <div className="flex flex-col gap-4 rounded-cartao bg-branco p-4 shadow-sm md:flex-row md:items-center md:justify-between">
-      <div className="flex w-full flex-1 flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center md:w-auto">
-        <div className="w-full sm:w-80">
+    <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center md:justify-between">
+      <div className="flex w-full flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+        <div className="w-full sm:min-w-64 sm:flex-[2_1_280px]">
           <Campo
-            variante="frota"
             type="search"
             rotulo={MENSAGEM_MANUTENCAO_BUSCA}
             ocultarRotulo
-            prefixo={<Icone nome="search" tamanho={18} className="text-contorno" />}
+            iconeInicial="search"
+            altura="filtro"
             placeholder={MENSAGEM_MANUTENCAO_BUSCA}
             maxLength={TAMANHO_MAXIMO_BUSCA_MANUTENCAO}
             autoComplete="off"
@@ -84,75 +87,51 @@ export function BarraFiltrosManutencao({
           />
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="text-micro font-semibold text-texto-apoio">{MENSAGEM_MANUTENCAO_FILTRO_TIPO}</span>
-          <fieldset aria-label={MENSAGEM_MANUTENCAO_COLUNA_TIPO} className="flex rounded bg-steel-fundo p-1">
-            {OPCOES_TIPO.map((opcao) => {
-              const ativo = opcao.valor === tipo;
-              return (
-                <button
-                  key={opcao.rotulo}
-                  type="button"
-                  aria-pressed={ativo}
-                  onClick={() => aoMudarTipo(opcao.valor)}
-                  className={`rounded-sm px-2 py-1 text-rotulo font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-acao ${
-                    ativo ? 'bg-branco text-texto-desenho shadow-sm' : 'text-texto-apoio hover:text-texto-desenho'
-                  }`}
-                >
-                  {opcao.rotulo}
-                </button>
-              );
-            })}
-          </fieldset>
-        </div>
+        <FiltroSegmentado
+          rotuloGrupo={MENSAGEM_MANUTENCAO_FILTRO_TIPO}
+          opcoes={OPCOES_TIPO.map((opcao) => ({ valor: opcao.valor, rotulo: opcao.rotulo }))}
+          valor={tipo === '' ? VALOR_TODAS : tipo}
+          aoMudar={(valor) => aoMudarTipo(valor === 'PREVENTIVA' || valor === 'CORRETIVA' ? valor : '')}
+        />
 
-        <div className="flex items-center gap-2">
-          <span className="text-micro font-semibold text-texto-apoio">{MENSAGEM_MANUTENCAO_FILTRO_STATUS}</span>
-          <div className="w-full sm:w-52">
-            <Select
-              variante="frota"
-              rotulo={MENSAGEM_MANUTENCAO_FILTRO_STATUS}
-              ocultarRotulo
-              opcaoVazia={MENSAGEM_MANUTENCAO_STATUS_TODOS}
-              opcoes={OPCOES_SITUACAO}
-              value={situacao}
-              onChange={(evento) => {
-                const valor = evento.target.value;
-                aoMudarSituacao(valor === 'ABERTA' || valor === 'ENCERRADA' ? valor : '');
-              }}
-            />
-          </div>
+        <div className="w-full sm:w-56">
+          <Select
+            rotulo={MENSAGEM_MANUTENCAO_FILTRO_STATUS}
+            ocultarRotulo
+            altura="filtro"
+            opcaoVazia={MENSAGEM_MANUTENCAO_STATUS_TODOS}
+            opcoes={OPCOES_SITUACAO}
+            value={situacao}
+            onChange={(evento) => {
+              const valor = evento.target.value;
+              aoMudarSituacao(valor === 'ABERTA' || valor === 'ENCERRADA' ? valor : '');
+            }}
+          />
         </div>
 
         {filtroLocadora !== undefined && (
-          <div className="flex items-center gap-2">
-            <span className="text-micro font-semibold text-texto-apoio">{MENSAGEM_CONSULTA_ROTULO_LOCADORA}</span>
-            <div className="w-full sm:w-52">{filtroLocadora}</div>
+          <div className="flex w-full flex-col gap-1 sm:w-56">
+            <span className="text-rotulo text-preto">{MENSAGEM_CONSULTA_ROTULO_LOCADORA}</span>
+            {filtroLocadora}
           </div>
         )}
       </div>
 
-      <div className="flex w-full items-center justify-end gap-2 md:w-auto">
+      <div className="flex w-full flex-wrap items-center justify-end gap-2 md:w-auto">
         {podeLimpar && (
-          <button
-            type="button"
-            onClick={aoLimpar}
-            className="inline-flex h-10 items-center gap-1 rounded-sm px-2 text-corpo-denso font-semibold text-contorno transition-colors hover:bg-steel-fundo hover:text-texto-desenho focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-acao"
-          >
-            <Icone nome="restart_alt" tamanho={18} />
+          <Botao variante="fantasma" tamanho="medio" icone="restart_alt" onClick={aoLimpar}>
             {MENSAGEM_MANUTENCAO_LIMPAR_FILTROS}
-          </button>
+          </Botao>
         )}
-        <button
-          type="button"
+        <Botao
+          variante="secundario"
+          tamanho="medio"
+          icone="refresh"
           onClick={aoAtualizar}
           disabled={atualizando}
           title={MENSAGEM_MANUTENCAO_ATUALIZAR}
           aria-label={MENSAGEM_MANUTENCAO_ATUALIZAR}
-          className="inline-flex h-10 items-center justify-center rounded bg-steel-fundo px-2 text-texto-desenho transition-colors hover:bg-steel-alto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-acao disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <Icone nome="refresh" tamanho={18} />
-        </button>
+        />
       </div>
     </div>
   );

@@ -10,13 +10,10 @@ import {
   respostasEmSequencia,
 } from '@/test/apiDeMentira';
 import { renderizarComoFuncionario } from '@/test/clique';
-import { formatarNumero } from '@/lib/formatters';
 import {
   GESTAO_VENDAS_BOTAO_CONFIRMAR,
-  GESTAO_VENDAS_CARTAO_MES,
   GESTAO_VENDAS_DETALHE_TITULO,
   GESTAO_VENDAS_ERRO_NOTA,
-  GESTAO_VENDAS_FILTRO_ETAPA,
   GESTAO_VENDAS_JANELA_TITULO,
   GESTAO_VENDAS_LEGENDA_TABELA,
   GESTAO_VENDAS_MENU_DETALHES,
@@ -26,6 +23,7 @@ import {
   GESTAO_VENDAS_SUCESSO_DOCUMENTACAO,
   GESTAO_VENDAS_SUCESSO_EFETIVAR,
   GESTAO_VENDAS_VAZIO_FILTRO_TITULO,
+  ROTULO_ABA_ETAPA,
   ROTULO_AVANCAR_DOCUMENTACAO,
   textoBotaoAvancarLinha,
   textoBotaoEfetivarLinha,
@@ -158,7 +156,7 @@ describe('GestaoVendasPagina (tela 17) em clique', () => {
     expect(within(janelaDetalhe).getByText(proposta.nomeCliente)).toBeTruthy();
     expect(within(janelaDetalhe).getByText(proposta.valorVendaStr)).toBeTruthy();
 
-    await user.selectOptions(screen.getByRole('combobox', { name: GESTAO_VENDAS_FILTRO_ETAPA }), 'CONCLUIDA');
+    await user.click(screen.getByRole('button', { name: ROTULO_ABA_ETAPA.CONCLUIDA }));
 
     // O estado vazio aparece na tabela e na lista dos cartões (celular): basta existir.
     expect(await screen.findAllByText(GESTAO_VENDAS_VAZIO_FILTRO_TITULO)).not.toHaveLength(0);
@@ -303,9 +301,6 @@ describe('GestaoVendasPagina (tela 17) em clique', () => {
       ),
     ).toBeTruthy();
     expect(chamadasDe('POST', CAMINHO_VENDAS)[0].corpo).toMatchObject({ idPropostaCompra: 501 });
-    const cartaoMes = screen.getByRole('heading', { name: GESTAO_VENDAS_CARTAO_MES }).closest('section');
-    expect(cartaoMes).not.toBeNull();
-    expect(within(cartaoMes ?? document.body).getByText(formatarNumero(1))).toBeTruthy();
   });
 
   it('Concluir transferência pede confirmação antes de gravar', async () => {

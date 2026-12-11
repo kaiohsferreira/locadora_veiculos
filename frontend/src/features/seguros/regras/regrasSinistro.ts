@@ -112,14 +112,6 @@ export function montarEtapas(status: StatusSinistro, historico: readonly Registr
   });
 }
 
-/** Iniciais do autor para o círculo da linha do tempo ("Carlos Mendes" → "CM"; "Seguradora" → "SE"). */
-export function iniciaisAutor(autor: string): string {
-  const palavras = autor.trim().split(/\s+/).filter((palavra) => palavra.length > 0);
-  if (palavras.length === 0) return '?';
-  if (palavras.length === 1) return palavras[0].slice(0, 2).toUpperCase();
-  return `${palavras[0][0]}${palavras[palavras.length - 1][0]}`.toUpperCase();
-}
-
 /**
  * Código do sinistro, só para exibir: "SIN-{ano da abertura}-{id com 4 dígitos}" (id maior que 4 dígitos aparece inteiro).
  * Não é o número da seguradora: o protocolo é outro campo.

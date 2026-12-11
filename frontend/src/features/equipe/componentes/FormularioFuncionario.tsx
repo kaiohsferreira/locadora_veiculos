@@ -122,7 +122,7 @@ export function FormularioFuncionario({
     <form onSubmit={handleSubmit(aoEnviar)} noValidate className="flex min-h-0 flex-1 flex-col" aria-busy={enviando || undefined}>
       <fieldset disabled={enviando} className="min-w-0 flex-1 space-y-4 overflow-y-auto border-0 px-6 py-4">
         {erroGeral !== null && (
-          <div role="alert" className="flex items-start gap-2 rounded-lg bg-status-perigo-fundo p-3 text-corpo-denso text-status-perigo">
+          <div role="alert" className="flex items-start gap-2 rounded-bloco bg-erro-fundo p-3 text-corpo-denso text-erro-texto">
             <Icone nome="error" tamanho={18} className="mt-0.5" />
             <span>{erroGeral}</span>
           </div>
@@ -236,7 +236,7 @@ export function FormularioFuncionario({
               erro={errors.confirmarSenha?.message}
               {...register('confirmarSenha')}
             />
-            <p className="flex items-start gap-2 rounded-lg bg-orange-claro p-3 text-corpo-denso text-status-pendente">
+            <p className="flex items-start gap-2 rounded-bloco bg-cinza-medio p-3 text-corpo-denso text-texto-apoio-escuro">
               <Icone nome="info" tamanho={18} className="mt-0.5" />
               <span>{MENSAGEM_EQUIPE_AVISO_SENHA}</span>
             </p>
@@ -244,7 +244,7 @@ export function FormularioFuncionario({
         )}
       </fieldset>
 
-      <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-borda bg-steel-fundo px-6 py-4">
+      <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-linha bg-cinza-claro px-6 py-4">
         <Botao variante="contorno" onClick={aoCancelar} disabled={enviando}>
           {MENSAGEM_EQUIPE_CANCELAR}
         </Botao>

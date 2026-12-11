@@ -136,51 +136,45 @@ describe('GestaoSegurosPagina (P9-FE-01)', () => {
     vi.mocked(useTotalApolices).mockReset();
   });
 
-  it('cabeçalho do desenho: título, trilha e "+ Cadastrar apólice" com ícone de mais', () => {
+  it('cabeçalho do desenho: título, subtítulo e "Cadastrar apólice" com ícone de mais', () => {
     const html = renderizar(consulta({ data: pagina([], 0) }));
 
     expect(html).toMatch(/<h1[^>]*>Seguros<\/h1>/);
-    expect(html).toContain('Operações');
-    expect(html).toContain('Gestão de risco e sinistros');
-    expect(html).toMatch(/aria-current="page"[^>]*>Apólices de seguro</);
+    expect(html).toContain('Apólices por veículo, com os vencimentos dos próximos 60 dias em destaque.');
     expect(html).toMatch(/>add<\/span>Cadastrar apólice/);
   });
 
-  it('cartões em linha: cadastradas e a vencer, com o selo e a barra proporcional', () => {
+  it('resumo em frase: as apólices cadastradas (com as vencidas) e o trecho que vence em até 60 dias', () => {
     const html = renderizar(consulta({ data: pagina([], 0) }));
 
-    expect(html).toContain('Apólices cadastradas');
-    expect(html).toContain('inclui as vencidas');
-    expect(html).toContain('>37<');
-    expect(html).toContain('Apólices a vencer (≤ 60 dias)');
-    expect(html).toContain('>4<');
-    expect(html).toContain('Requer renovação imediata');
-    expect(html).toMatch(/style="width:11%"[^>]*data-testid="barra-a-vencer"/);
+    expect(html).toMatch(/<strong[^>]*>37 apólices<\/strong> cadastradas, incluindo as vencidas\./);
+    expect(html).toContain('4 vencem em até 60 dias');
+    expect(html).toContain('e requerem renovação imediata.');
   });
 
-  it('título "Apólices da Frota em Vigência" com o selo de quantidade e as pílulas com contagem', () => {
+  it('seção "Apólices da frota em vigência" com o selo de quantidade e o filtro com contagem', () => {
     const html = renderizar(consulta({ data: pagina([apolice(1, 30)], 37) }));
 
-    expect(html).toContain('Apólices da Frota em Vigência');
+    expect(html).toContain('Apólices da frota em vigência');
     expect(html).toMatch(/data-testid="selo-quantidade"[^>]*>37 apólices</);
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Todas \(37\)/);
+    expect(html).toMatch(/aria-pressed="true"(?:(?!<\/button>).)*Todas \(37\)/s);
     expect(html).toMatch(/aria-pressed="false"[^>]*>(?:(?!<\/button>).)*Vencendo em breve \(4\)/s);
   });
 
-  it('cada linha mostra cobertura sob o número, vigência "→" com o prazo, iniciais, prêmio do servidor e status', () => {
+  it('cada linha mostra cobertura sob o número, vigência "início a fim" com o prazo, seguradora, prêmio do servidor e status', () => {
     const html = renderizar(
       consulta({ data: pagina([apolice(1, -5), apolice(2, 0), apolice(3, 31), apolice(4, 216, { venceEm60Dias: false })], 4) }),
     );
 
     expect(html).toMatch(/AP-1<\/span><span[^>]*>Compreensiva, terceiros R\$ 100 mil</);
-    expect(html).toContain('01/01/2026 → 30/12/2026');
-    expect(html).toContain('Faltam 31 dias');
+    expect(html).toContain('01/01/2026 a 30/12/2026');
+    expect(html).toContain('Faltam 31 dias. Requer renovação imediata');
     expect(html).toContain('Faltam 216 dias');
-    expect(html).toMatch(/data-testid="iniciais-seguradora"[^>]*>PS</);
+    expect(html).toContain('Porto Seguro');
     expect(html).toContain('R$ 3.001,00');
     expect(html).toContain('Vencida há 5 dias');
     expect(html).toContain('Vence hoje');
-    expect(html).toContain('Vence em breve (31 dias)');
+    expect(html).toContain('Vencendo');
     expect(html).toContain('Vigente');
     expect(html).toContain('Editar');
   });

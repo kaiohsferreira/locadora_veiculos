@@ -1,6 +1,6 @@
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Campo, Icone } from '@/components/ui';
+import { Botao, Campo } from '@/components/ui';
 import {
   MENSAGEM_CUSTO_PERIODO_APLICAR,
   MENSAGEM_CUSTO_PERIODO_ATE,
@@ -20,8 +20,8 @@ export interface SeletorPeriodoProps {
 }
 
 /**
- * Pílula de período do desenho (14 e 10): duas datas e o botão de aplicar. Os campos nascem com o período do servidor
- * (sem o relógio do navegador). O erro de cada campo aparece nele, com `aria-invalid`.
+ * Período do resultado (protótipo BoCustos.html): duas datas com rótulo visível e o botão Aplicar. Os campos nascem com o
+ * período do servidor (sem o relógio do navegador). O erro de cada campo aparece nele, com `aria-invalid`.
  */
 export function SeletorPeriodo({ inicial, aoAplicar }: SeletorPeriodoProps) {
   const {
@@ -38,40 +38,31 @@ export function SeletorPeriodo({ inicial, aoAplicar }: SeletorPeriodoProps) {
       aria-label={MENSAGEM_CUSTO_PERIODO_GRUPO}
       noValidate
       onSubmit={handleSubmit((valores) => aoAplicar({ de: valores.de, ate: valores.ate }))}
-      className="flex shrink-0 flex-wrap items-start gap-2 self-start rounded-sm bg-steel-fundo p-1.5 shadow-sm lg:flex-nowrap"
+      className="flex flex-wrap items-end gap-2.5"
     >
-      <div className="flex shrink-0 flex-wrap items-start gap-2 rounded-sm bg-branco px-3 py-1.5 shadow-sm lg:flex-nowrap">
-        <div className="w-40">
-          <Campo
-            variante="frota"
-            type="date"
-            rotulo={MENSAGEM_CUSTO_PERIODO_DE}
-            ocultarRotulo
-            obrigatorio
-            prefixo={<Icone nome="calendar_today" tamanho={16} className="text-frota-oficina" />}
-            erro={errors.de?.message}
-            {...register('de')}
-          />
-        </div>
-        <div className="w-40">
-          <Campo
-            variante="frota"
-            type="date"
-            rotulo={MENSAGEM_CUSTO_PERIODO_ATE}
-            ocultarRotulo
-            obrigatorio
-            prefixo={<Icone nome="calendar_today" tamanho={16} className="text-frota-oficina" />}
-            erro={errors.ate?.message}
-            {...register('ate')}
-          />
-        </div>
+      <div className="w-full sm:w-48">
+        <Campo
+          type="date"
+          rotulo={MENSAGEM_CUSTO_PERIODO_DE}
+          obrigatorio
+          altura="filtro"
+          erro={errors.de?.message}
+          {...register('de')}
+        />
       </div>
-      <button
-        type="submit"
-        className="h-8 shrink-0 rounded-sm bg-navy-profundo px-3 text-rotulo font-semibold text-branco transition-colors hover:bg-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-acao"
-      >
+      <div className="w-full sm:w-48">
+        <Campo
+          type="date"
+          rotulo={MENSAGEM_CUSTO_PERIODO_ATE}
+          obrigatorio
+          altura="filtro"
+          erro={errors.ate?.message}
+          {...register('ate')}
+        />
+      </div>
+      <Botao type="submit" variante="primario" tamanho="medio">
         {MENSAGEM_CUSTO_PERIODO_APLICAR}
-      </button>
+      </Botao>
     </form>
   );
 }

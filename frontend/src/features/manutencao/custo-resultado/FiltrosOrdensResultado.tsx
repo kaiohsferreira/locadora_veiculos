@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
-import { Campo, Icone } from '@/components/ui';
-import { formatarNumero } from '@/lib/formatters';
+import { Campo, FiltroSegmentado } from '@/components/ui';
 import {
   MENSAGEM_CUSTO_BUSCA,
   MENSAGEM_CUSTO_BUSCA_ROTULO,
@@ -9,16 +8,14 @@ import {
   MENSAGEM_CUSTO_TIPO_PREVENTIVAS,
   mensagemCustoFiltroComTotal,
 } from '@/lib/mensagensCustoResultadoFrota';
+import { formatarNumero } from '@/lib/formatters';
 import { MENSAGEM_MANUTENCAO_TIPO_TODAS } from '@/lib/mensagens';
 import { TAMANHO_MAXIMO_BUSCA_MANUTENCAO } from '@/features/manutencao/listagem/filtrosManutencao';
 import type { ContagemOrdensPorTipo } from '@/features/manutencao/hooks/useContagemOrdensPorTipo';
 import type { TipoManutencao } from '@/types/enums';
 
-interface OpcaoTipo {
-  valor: TipoManutencao | '';
-  rotulo: string;
-  total: number | null;
-}
+/** Valor do grupo "Todas" (o estado usa string vazia para "sem filtro de tipo"). */
+const VALOR_TODAS = 'TODAS';
 
 export interface FiltrosOrdensResultadoProps {
   busca: string;
@@ -32,8 +29,9 @@ export interface FiltrosOrdensResultadoProps {
 }
 
 /**
- * Busca e chips de tipo da tabela de ordens (desenho 10): busca por placa, OS ou modelo; chips Todas, Preventivas e
- * Corretivas, cada um com o número de ordens entre parênteses. Sem os chips de Sinistros e Garantia, que não existem no sistema.
+ * Busca e grupo de tipo da tabela de ordens (protótipo BoCustos.html): busca por placa, OS ou modelo e o grupo Todas,
+ * Preventivas e Corretivas, cada um com o número de ordens entre parênteses. Sem Sinistros e Garantia, que não existem no
+ * sistema.
  */
 export function FiltrosOrdensResultado({
   busca,
@@ -43,21 +41,27 @@ export function FiltrosOrdensResultado({
   contagens,
   filtroLocadora,
 }: FiltrosOrdensResultadoProps) {
-  const opcoes: readonly OpcaoTipo[] = [
-    { valor: '', rotulo: MENSAGEM_MANUTENCAO_TIPO_TODAS, total: contagens.todas },
-    { valor: 'PREVENTIVA', rotulo: MENSAGEM_CUSTO_TIPO_PREVENTIVAS, total: contagens.preventivas },
-    { valor: 'CORRETIVA', rotulo: MENSAGEM_CUSTO_TIPO_CORRETIVAS, total: contagens.corretivas },
+  const opcoes = [
+    { valor: VALOR_TODAS, rotulo: mensagemCustoFiltroComTotal(MENSAGEM_MANUTENCAO_TIPO_TODAS, rotuloTotal(contagens.todas)) },
+    {
+      valor: 'PREVENTIVA',
+      rotulo: mensagemCustoFiltroComTotal(MENSAGEM_CUSTO_TIPO_PREVENTIVAS, rotuloTotal(contagens.preventivas)),
+    },
+    {
+      valor: 'CORRETIVA',
+      rotulo: mensagemCustoFiltroComTotal(MENSAGEM_CUSTO_TIPO_CORRETIVAS, rotuloTotal(contagens.corretivas)),
+    },
   ];
 
   return (
-    <div className="flex flex-col gap-4 md:flex-row md:flex-wrap md:items-center">
+    <div className="flex flex-col gap-3 md:flex-row md:flex-wrap md:items-center">
       <div className="w-full md:w-80">
         <Campo
-          variante="frota"
           type="search"
           rotulo={MENSAGEM_CUSTO_BUSCA_ROTULO}
           ocultarRotulo
-          prefixo={<Icone nome="filter_list" tamanho={16} className="text-contorno" />}
+          iconeInicial="search"
+          altura="filtro"
           placeholder={MENSAGEM_CUSTO_BUSCA}
           maxLength={TAMANHO_MAXIMO_BUSCA_MANUTENCAO}
           autoComplete="off"
@@ -66,27 +70,19 @@ export function FiltrosOrdensResultado({
         />
       </div>
 
-      {filtroLocadora !== undefined && <div className="w-full md:w-52">{filtroLocadora}</div>}
+      {filtroLocadora !== undefined && <div className="w-full md:w-56">{filtroLocadora}</div>}
 
-      <fieldset aria-label={MENSAGEM_CUSTO_TIPO_GRUPO} className="flex flex-wrap items-center gap-1">
-        {opcoes.map((opcao) => {
-          const ativo = opcao.valor === tipo;
-          const totalTexto = opcao.total === null ? null : formatarNumero(opcao.total);
-          return (
-            <button
-              key={opcao.rotulo}
-              type="button"
-              aria-pressed={ativo}
-              onClick={() => aoMudarTipo(opcao.valor)}
-              className={`h-9 whitespace-nowrap rounded px-3 text-rotulo transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-acao ${
-                ativo ? 'bg-steel-suave font-semibold text-texto-desenho' : 'font-medium text-texto-apoio hover:bg-steel-fundo'
-              }`}
-            >
-              {mensagemCustoFiltroComTotal(opcao.rotulo, totalTexto)}
-            </button>
-          );
-        })}
-      </fieldset>
+      <FiltroSegmentado
+        rotuloGrupo={MENSAGEM_CUSTO_TIPO_GRUPO}
+        opcoes={opcoes}
+        valor={tipo === '' ? VALOR_TODAS : tipo}
+        aoMudar={(valor) => aoMudarTipo(valor === 'PREVENTIVA' || valor === 'CORRETIVA' ? valor : '')}
+      />
     </div>
   );
+}
+
+/** Número do filtro em texto, ou nulo quando a contagem ainda não chegou (o filtro fica sem número). */
+function rotuloTotal(total: number | null): string | null {
+  return total === null ? null : formatarNumero(total);
 }

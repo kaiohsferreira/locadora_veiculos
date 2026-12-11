@@ -36,9 +36,9 @@ export function CampoVeiculoPlaca({ rotulo, valor, aoEscolher, erro, desabilitad
   if (valor !== null) {
     return (
       <div className="flex flex-col gap-1">
-        <span className="text-corpo-denso font-medium text-navy">{rotulo}</span>
-        <div className="flex items-center justify-between gap-2 rounded-md border border-borda-forte bg-offwhite px-3 py-2">
-          <span className="flex min-w-0 items-center gap-2 text-corpo-denso text-navy">
+        <span className="text-corpo-denso font-semibold text-preto">{rotulo}</span>
+        <div className="flex items-center justify-between gap-2 rounded-controle border-[1.5px] border-borda-campo bg-cinza-claro px-3 py-2">
+          <span className="flex min-w-0 items-center gap-2 text-corpo-denso text-preto">
             <Icone nome="directions_car" tamanho={18} />
             <span className="truncate font-semibold">{descricaoVeiculo(valor)}</span>
           </span>
@@ -49,13 +49,13 @@ export function CampoVeiculoPlaca({ rotulo, valor, aoEscolher, erro, desabilitad
               aoEscolher(null);
             }}
             disabled={desabilitado}
-            className="shrink-0 text-corpo-denso font-semibold text-navy underline-offset-2 hover:underline disabled:opacity-60"
+            className="shrink-0 text-corpo-denso font-semibold text-preto underline underline-offset-4 disabled:opacity-60"
           >
             {SEGUROS_TROCAR_VEICULO}
           </button>
         </div>
         {erro && (
-          <p className="flex items-center gap-1 text-legenda text-status-perigo" role="alert">
+          <p className="flex items-center gap-1 text-corpo-denso text-erro-texto" role="alert">
             <Icone nome="error" tamanho={14} />
             {erro}
           </p>
@@ -66,10 +66,10 @@ export function CampoVeiculoPlaca({ rotulo, valor, aoEscolher, erro, desabilitad
 
   const veiculos = busca.data ?? [];
   let conteudoLista;
-  if (termoNormalizado.length < MINIMO_CARACTERES_PLACA) conteudoLista = <li className="px-3 py-2 text-texto-suave">{SEGUROS_BUSCA_DIGITE}</li>;
-  else if (busca.isError) conteudoLista = <li className="px-3 py-2 text-status-perigo">{obterMensagemErro(busca.error)}</li>;
-  else if (busca.data === undefined) conteudoLista = <li className="px-3 py-2 text-texto-suave">{SEGUROS_BUSCA_BUSCANDO}</li>;
-  else if (veiculos.length === 0) conteudoLista = <li className="px-3 py-2 text-texto-suave">{SEGUROS_BUSCA_SEM_RESULTADO}</li>;
+  if (termoNormalizado.length < MINIMO_CARACTERES_PLACA) conteudoLista = <li className="px-3 py-2 text-texto-secundario">{SEGUROS_BUSCA_DIGITE}</li>;
+  else if (busca.isError) conteudoLista = <li className="px-3 py-2 text-erro-texto">{obterMensagemErro(busca.error)}</li>;
+  else if (busca.data === undefined) conteudoLista = <li className="px-3 py-2 text-texto-secundario">{SEGUROS_BUSCA_BUSCANDO}</li>;
+  else if (veiculos.length === 0) conteudoLista = <li className="px-3 py-2 text-texto-secundario">{SEGUROS_BUSCA_SEM_RESULTADO}</li>;
   else {
     conteudoLista = veiculos.map((veiculo) => (
       <li key={veiculo.idVeiculo}>
@@ -79,10 +79,10 @@ export function CampoVeiculoPlaca({ rotulo, valor, aoEscolher, erro, desabilitad
             setTermo('');
             aoEscolher(veiculo);
           }}
-          className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-steel-claro focus-visible:bg-steel-claro focus-visible:outline-none"
+          className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-cinza-claro focus-visible:bg-cinza-claro focus-visible:outline-none"
         >
-          <span className="font-semibold text-navy">{veiculo.placa}</span>
-          <span className="truncate text-texto-suave">
+          <span className="font-bold text-preto">{veiculo.placa}</span>
+          <span className="truncate text-texto-secundario">
             {veiculo.marca} {veiculo.modelo}
           </span>
         </button>
@@ -110,7 +110,7 @@ export function CampoVeiculoPlaca({ rotulo, valor, aoEscolher, erro, desabilitad
       {mostrarLista && (
         <ul
           id={`${id}-lista`}
-          className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-md border border-borda bg-branco py-1 text-corpo-denso shadow-elevado"
+          className="absolute inset-x-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-controle border border-linha bg-branco py-1 text-corpo-denso"
         >
           {conteudoLista}
         </ul>
