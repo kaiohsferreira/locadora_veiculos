@@ -1,5 +1,18 @@
+import plugin from 'tailwindcss/plugin';
+
+/** Utilitário `largura-125`: Archivo na largura expandida (font-stretch 125%), para títulos, nomes de modelo, preços e números grandes. */
+const larguraExpandida = plugin(({ addUtilities }) => {
+  addUtilities({
+    '.largura-125': { fontStretch: '125%' },
+  });
+});
+
 /**
  * Design system da AutoVia.
+ *
+ * Redesign (DESIGN.md, dez/2026): os tokens com nomes em português (preto, sobre-preto, cinza-*, linha, borda-campo,
+ * texto-secundario, acento, erro, placa-azul, etapa-borda, situacao-*) são ACRESCENTADOS. Os tokens antigos (navy, steel,
+ * orange, status, frota...) continuam iguais até a limpeza final. Componentes em `src/components/ui`: ver o JSDoc de cada um.
  *
  * A paleta padrão do Tailwind foi SUBSTITUÍDA (theme.colors, não theme.extend.colors):
  * só existem as cores abaixo. Use sempre o token (bg-navy, text-texto-suave,
@@ -225,10 +238,99 @@ export default {
         /** Ícone da forma de pagamento Consórcio (azul on-tertiary-fixed-variant do desenho). Autorizado pelo Kaio em 30/11/2026 (N10). */
         consorcio: '#22496e',
       },
+
+      // ---- Redesign (DESIGN.md): tokens novos, aditivos ----
+
+      /** Preto da marca: cabeçalhos, botão principal e texto principal. Uso: bg-preto, text-preto, border-preto. */
+      preto: {
+        DEFAULT: '#0C0D0F',
+        /** Superfície sobre preto (cabeçalho em camadas, painel escuro). Uso: bg-preto-superficie. */
+        superficie: '#1B1D21',
+        /** Hover do botão principal e superfície sobre preto mais clara. Uso: hover:bg-preto-superficie-alta. */
+        'superficie-alta': '#2B2E35',
+        /** Linha e borda sobre preto. Uso: border-preto-borda. */
+        borda: '#3F444D',
+        /** Campo de texto sobre preto (fundo e borda do formulário do painel escuro). Uso: bg-preto-campo-fundo, border-preto-campo-borda. */
+        'campo-fundo': '#16181C',
+        'campo-borda': '#7A808B',
+      },
+      /** Texto sobre preto. Uso: text-sobre-preto (principal), text-sobre-preto-secundario, text-sobre-preto-apagado. */
+      'sobre-preto': {
+        DEFAULT: '#FFFFFF',
+        /** Texto secundário sobre preto. */
+        secundario: '#C4C8CF',
+        /** Texto mais apagado sobre preto (apoio e legendas). */
+        apagado: '#A9AFB9',
+        /** Rótulo de campo sobre preto (um degrau acima do secundário). Uso: text-sobre-preto-rotulo. */
+        rotulo: '#D7DAE0',
+      },
+      /** Cinza claro de fundo: hover de linha, bloco de apoio e campo desabilitado. Uso: bg-cinza-claro. */
+      'cinza-claro': '#F6F7F8',
+      /** Cinza médio de fundo: aviso (nota), linha selecionada, ícone de estado vazio. Uso: bg-cinza-medio. */
+      'cinza-medio': '#F1F2F4',
+      /** Cinza de faixa: área de apoio entre blocos. Uso: bg-cinza-faixa. */
+      'cinza-faixa': '#F3F4F6',
+      /** Linhas e bordas. Uso: border-linha (divisor fino 1px), border-linha-clara (separador de tabela), border-linha-cinza (chip e controle secundário). */
+      linha: {
+        DEFAULT: '#DCDFE4',
+        clara: '#E6E8EC',
+        cinza: '#C9CDD3',
+      },
+      /** Borda de campo de formulário (1,5 px). Uso: border-borda-campo. */
+      'borda-campo': '#8A9099',
+      /** Texto secundário: legendas, textos de apoio e cabeçalho de tabela. Uso: text-texto-secundario. */
+      'texto-secundario': '#5A606B',
+      /** Texto de apoio escuro, entre o corpo e o secundário. Uso: text-texto-apoio-escuro. */
+      'texto-apoio-escuro': '#3F444D',
+      /**
+       * Acento único (cor laranja-avermelhada do DESIGN.md): barras do logo, sublinhado do menu ativo, anel de foco. NÃO é cor de
+       * botão nem de alerta. Uso: text-acento, outline-acento. Nome próprio: `destaque` é o nome do boxShadow antigo do cadastro.
+       */
+      acento: {
+        DEFAULT: '#E1401A',
+        /** Anel de foco sobre preto. Uso: outline-acento-foco-sobre-preto. */
+        'foco-sobre-preto': '#FF7A4D',
+      },
+      /** Erro e ação destrutiva. Uso: text-erro-texto (mensagem), border-erro e hover:bg-erro (botão destrutivo), bg-erro-fundo (ícone de erro). */
+      erro: {
+        DEFAULT: '#B3261E',
+        /** Texto de mensagem de erro e de ação destrutiva. */
+        texto: '#8E1B15',
+        /** Fundo suave atrás do ícone de erro. */
+        fundo: '#FBE4E2',
+      },
+      /** Botão desabilitado do protótipo (`.bp[disabled]`): fundo cinza e texto cinza-escuro. Uso: disabled:bg-desabilitado-fundo, disabled:text-desabilitado-texto. */
+      desabilitado: {
+        fundo: '#C9CDD3',
+        texto: '#4A4F58',
+      },
+      /** Fundo suave de bloco confirmado (opção marcada e campo com dado válido do protótipo). Uso: bg-sucesso-suave. */
+      'sucesso-suave': '#F3FAF6',
+      /** Faixa azul no topo da placa do veículo. Uso: border-t-placa-azul. */
+      'placa-azul': '#1D4FB8',
+      /** Borda do círculo de etapa ainda não feita. Uso: border-etapa-borda. */
+      'etapa-borda': '#B9BEC6',
+      /**
+       * As cinco situações do DESIGN.md. Cada uma tem bolinha, fundo do selo e texto do selo. Cor nunca é o único sinal:
+       * o selo sempre tem texto. `barra` (só reservada) é a cor da faixa proporcional. Uso: bg-situacao-disponivel-bolinha,
+       * bg-situacao-disponivel-fundo, text-situacao-disponivel-texto.
+       */
+      situacao: {
+        /** Disponível, ativo, aprovado, pago. */
+        disponivel: { bolinha: '#1F9D63', fundo: '#E3F4EB', texto: '#0F5D39' },
+        /** Locado, neutro, inativo. */
+        neutra: { bolinha: '#0C0D0F', fundo: '#E9EAEE', texto: '#0C0D0F' },
+        /** Reservado. */
+        reservada: { bolinha: '#5E76A6', barra: '#8FA0BD', fundo: '#E6EBF5', texto: '#2F4470' },
+        /** Manutenção, pendente, atenção. */
+        pendente: { bolinha: '#D9541E', fundo: '#FCE9E0', texto: '#8A3208' },
+        /** Atraso, recusado, bloqueado. */
+        atraso: { bolinha: '#B3261E', fundo: '#FBE4E2', texto: '#8E1B15' },
+      },
     },
     extend: {
       fontFamily: {
-        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['Archivo', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       fontSize: {
         /** Título de página: semibold grande. */
@@ -269,9 +371,39 @@ export default {
         'titulo-documentos': ['1.875rem', { lineHeight: '2.375rem', fontWeight: '600', letterSpacing: '-0.015em' }],
         /** Pagamentos do cliente (tela 30): valor da cobrança e do cartão (18/24, bold). Valor novo da tela 30, listado para o Kaio. */
         'valor-destaque': ['1.125rem', { lineHeight: '1.5rem', fontWeight: '700', letterSpacing: '-0.005em' }],
+        /** Redesign: título de página (DESIGN.md), 26 a 34 px, peso 600, entrelinha 1,15. Uso: text-titulo-pagina. */
+        'titulo-pagina': ['clamp(26px, 2.5vw, 34px)', { lineHeight: '1.15', fontWeight: '600', letterSpacing: '-0.015em' }],
+        /** Redesign: título de seção, 20 px, peso 700. Uso: text-titulo-secao. */
+        'titulo-secao': ['1.25rem', { lineHeight: '1.3', fontWeight: '700' }],
+        /** Redesign: subtítulo de bloco, 16 px, peso 700. Uso: text-subtitulo. */
+        subtitulo: ['1rem', { lineHeight: '1.4', fontWeight: '700' }],
+        /** Redesign: texto de apoio de 15 px, entrelinha 1,5. Uso: text-apoio-leitura. (Texto corrido: text-corpo; apoio curto e tabela: text-corpo-denso, 14 px.) */
+        'apoio-leitura': ['0.9375rem', { lineHeight: '1.5' }],
+        /** Redesign: número grande (indicador, preço), 34 px, peso 600. Use com a classe largura-125. */
+        'numero-grande': ['2.125rem', { lineHeight: '1.1', fontWeight: '600' }],
+        /** Redesign: valor do total da lista chave e valor, 26 px, peso 600. Use com a classe largura-125. */
+        'valor-total': ['1.625rem', { lineHeight: '1.1', fontWeight: '600' }],
+        /** Marca AutoVia no portal do cliente: 19 px, peso 700, espaçamento de 0,06 em (protótipo). Uso: text-marca-portal. */
+        'marca-portal': ['1.1875rem', { lineHeight: '1.2', fontWeight: '700', letterSpacing: '0.06em' }],
+        /** Marca AutoVia no back office: 17 px, peso 700, espaçamento de 0,06 em (protótipo). Uso: text-marca-backoffice. */
+        'marca-backoffice': ['1.0625rem', { lineHeight: '1.2', fontWeight: '700', letterSpacing: '0.06em' }],
+        /** Título do evento da linha do tempo (`.rt b`): 19 px, peso 700. Uso: text-titulo-evento. */
+        'titulo-evento': ['1.1875rem', { lineHeight: '1.3', fontWeight: '700' }],
+        /** Contador do filtro em cartões (`.fl b`): 18 px, peso 700. Uso: text-contagem-filtro. */
+        'contagem-filtro': ['1.125rem', { lineHeight: '1.2', fontWeight: '700' }],
       },
       borderRadius: {
         cartao: '8px',
+        /** Redesign: controles (botões e campos), 6 px. Uso: rounded-controle. */
+        controle: '6px',
+        /** Redesign: cartões e painéis, 12 px. Uso: rounded-painel. */
+        painel: '12px',
+        /** Redesign: selos e pílulas, 999 px. Uso: rounded-pilula. */
+        pilula: '999px',
+        /** Redesign: notas e blocos de filtro do protótipo, 8 px (`.note`, `.sgm`, `.fl`). Uso: rounded-bloco. */
+        bloco: '8px',
+        /** Redesign: placa do veículo (`.pl`), 4 px. Uso: rounded-miudo. */
+        miudo: '4px',
       },
       boxShadow: {
         cartao: '0 1px 2px 0 rgb(16 36 62 / 0.06), 0 1px 3px 0 rgb(16 36 62 / 0.10)',
@@ -285,5 +417,5 @@ export default {
       },
     },
   },
-  plugins: [],
+  plugins: [larguraExpandida],
 }

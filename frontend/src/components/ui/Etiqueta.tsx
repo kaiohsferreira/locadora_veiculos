@@ -1,7 +1,16 @@
 import { ROTULO_STATUS, type StatusDominio } from '@/types/enums';
+import {
+  CLASSES_BOLINHA_SITUACAO,
+  CLASSES_FUNDO_SITUACAO,
+  CLASSES_TEXTO_SITUACAO,
+  type SituacaoVisual,
+} from './situacoes';
 
-/** sucesso = verde, pendente = laranja, perigo = vermelho, neutro = cinza. */
-export type TomEtiqueta = 'sucesso' | 'pendente' | 'perigo' | 'neutro';
+/**
+ * Tom da etiqueta. sucesso = disponível, aprovado, pago; pendente = manutenção, pendente, atenção; perigo = atraso,
+ * recusado, bloqueado; neutro = locado, inativo, vendido; reservada = reservado.
+ */
+export type TomEtiqueta = 'sucesso' | 'pendente' | 'perigo' | 'neutro' | 'reservada';
 
 interface EtiquetaBaseProps {
   className?: string;
@@ -25,9 +34,19 @@ interface EtiquetaLivreProps extends EtiquetaBaseProps {
 
 export type EtiquetaProps = EtiquetaDeStatusProps | EtiquetaLivreProps;
 
+/** Situação visual de cada tom (as cinco do DESIGN.md). */
+const SITUACAO_POR_TOM: Readonly<Record<TomEtiqueta, SituacaoVisual>> = {
+  sucesso: 'disponivel',
+  pendente: 'pendente',
+  perigo: 'atraso',
+  neutro: 'neutra',
+  reservada: 'reservada',
+};
+
 /**
- * Tom de cada status. Verde = concluído ou disponível; laranja = pendente ou
- * em andamento; vermelho = atrasado ou bloqueado; cinza = cancelado ou fora da frota.
+ * Tom de cada status, pelo desenho: Disponível, ativo, aprovado, pago = verde; Reservado = azul; Locado, neutro, inativo =
+ * preto; Manutenção, pendente, atenção = laranja; Atraso, recusado, bloqueado = vermelho.
+ * Os demais status (ex.: ATIVA, EM_ANDAMENTO, ABERTO) mantêm o tom de antes do redesign, a confirmar.
  */
 const TOM_POR_STATUS: Readonly<Record<StatusDominio, TomEtiqueta>> = {
   // Cadastro do cliente
@@ -36,9 +55,9 @@ const TOM_POR_STATUS: Readonly<Record<StatusDominio, TomEtiqueta>> = {
   RECUSADO: 'perigo',
   // Veículo
   DISPONIVEL: 'sucesso',
-  RESERVADO: 'pendente',
-  LOCADO: 'pendente',
-  MANUTENCAO: 'perigo',
+  RESERVADO: 'reservada',
+  LOCADO: 'neutro',
+  MANUTENCAO: 'pendente',
   VENDIDO: 'neutro',
   BAIXADO: 'neutro',
   // Reserva
@@ -63,26 +82,21 @@ const TOM_POR_STATUS: Readonly<Record<StatusDominio, TomEtiqueta>> = {
   ENCERRADO: 'sucesso',
 };
 
-const CLASSES_TOM: Readonly<Record<TomEtiqueta, string>> = {
-  sucesso: 'bg-status-sucesso-fundo text-status-sucesso',
-  pendente: 'bg-status-pendente-fundo text-status-pendente',
-  perigo: 'bg-status-perigo-fundo text-status-perigo',
-  neutro: 'bg-status-neutro-fundo text-status-neutro',
-};
-
 /**
- * Etiqueta de status: sempre exibe TEXTO; a cor apenas reforça a informação.
+ * Selo de situação (`.ch` do protótipo): pílula com bolinha e TEXTO, nas cinco situações. Para que serve: mostrar o estado
+ * de um registro (veículo, reserva, pagamento...). O texto é obrigatório; a cor só reforça.
  * Uso: `<Etiqueta status={veiculo.status} />` ou `<Etiqueta rotulo="Vence em 30 dias" tom="pendente" />`.
  */
 export function Etiqueta(props: EtiquetaProps) {
   const tom: TomEtiqueta = props.tom ?? (props.status ? TOM_POR_STATUS[props.status] : 'neutro');
+  const situacao = SITUACAO_POR_TOM[tom];
   const rotulo = props.rotulo ?? (props.status ? ROTULO_STATUS[props.status] : '');
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-legenda font-semibold ${CLASSES_TOM[tom]} ${props.className ?? ''}`}
+      className={`inline-flex items-center gap-2 whitespace-nowrap rounded-pilula px-3 py-1 text-corpo-denso font-semibold ${CLASSES_FUNDO_SITUACAO[situacao]} ${CLASSES_TEXTO_SITUACAO[situacao]} ${props.className ?? ''}`}
     >
-      <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
+      <span className={`h-2 w-2 shrink-0 rounded-full ${CLASSES_BOLINHA_SITUACAO[situacao]}`} aria-hidden="true" />
       {rotulo}
     </span>
   );

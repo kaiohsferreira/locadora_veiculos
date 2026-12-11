@@ -25,14 +25,18 @@ export interface CampoSenhaProps
   acaoRotulo?: ReactNode;
 }
 
+/** Botão de mostrar/ocultar senha (área de 44 px). O foco usa o contorno global. */
 const CLASSES_BOTAO_PADRAO =
-  'absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-md text-texto-suave transition-colors hover:text-texto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steel/30 disabled:cursor-not-allowed disabled:opacity-50';
+  'absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-controle text-texto-secundario transition-colors motion-reduce:transition-none hover:text-preto disabled:cursor-not-allowed disabled:opacity-50';
 
 const CLASSES_BOTAO_PORTAL =
   'absolute right-2.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded text-texto-suave transition-colors hover:text-texto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steel disabled:cursor-not-allowed disabled:opacity-50';
 
 /**
- * Campo de senha com botão para mostrar ou ocultar o texto. Mesmo visual e API do Campo.
+ * Campo de senha com botão para mostrar ou ocultar o texto. Para que serve: senha de login e de cadastro.
+ * Classe do protótipo: `.f` com o botão do olho (mesmo visual do Campo).
+ * Exemplo: `<CampoSenha rotulo="Senha" autoComplete="current-password" {...register('senha')} />`.
+ * Mesmo visual e API do Campo.
  * Compatível com React Hook Form: `<CampoSenha rotulo="Senha" {...register('senha')} erro={errors.senha?.message} />`.
  * Use `autoComplete="current-password"` no login e `"new-password"` no cadastro.
  * O valor digitado nunca é registrado em log.

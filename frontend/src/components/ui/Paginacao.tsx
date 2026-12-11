@@ -46,8 +46,9 @@ function calcularItens(paginaAtual: number, totalPaginas: number): ItemPaginacao
   return itens;
 }
 
+/** Botão de página do redesign: quadrado de 44 px (alvo de clique), canto de 6 px. */
 const CLASSES_BOTAO_PADRAO =
-  'inline-flex h-8 min-w-8 items-center justify-center rounded-md px-2 text-corpo-denso font-medium transition-colors ' +
+  'inline-flex h-11 w-11 items-center justify-center rounded-controle text-apoio-leitura font-medium transition-colors motion-reduce:transition-none ' +
   'disabled:cursor-not-allowed disabled:opacity-50';
 
 /** Botões do rodapé da tela 11: quadrados de 32px e canto de 2px, em seminegrito, como no desenho. */
@@ -63,12 +64,14 @@ function classesBotao(frota: boolean, ativo: boolean): string {
       : `${CLASSES_BOTAO_FROTA} bg-branco text-texto-desenho enabled:hover:bg-steel-suave`;
   }
   return ativo
-    ? `${CLASSES_BOTAO_PADRAO} bg-navy text-branco`
-    : `${CLASSES_BOTAO_PADRAO} text-navy enabled:hover:bg-steel-claro`;
+    ? `${CLASSES_BOTAO_PADRAO} bg-preto font-semibold text-branco`
+    : `${CLASSES_BOTAO_PADRAO} text-preto enabled:hover:bg-cinza-medio`;
 }
 
 /**
- * Paginação do backend no formato `Pagina<T>`.
+ * Paginação do backend no formato `Pagina<T>`. Para que serve: trocar de página em uma lista. Classe do protótipo: os botões
+ * de página e o resumo "Exibindo 1–10 de 57" (a variante `frota` é o rodapé da tela 11, ainda no visual antigo).
+ *
  * Uso: `<Paginacao pagina={dados.pagina} tamanhoPagina={dados.tamanhoPagina} total={dados.total} aoMudarPagina={setPagina} />`.
  */
 export function Paginacao({
@@ -88,7 +91,7 @@ export function Paginacao({
   const inicio = total === 0 ? 0 : (paginaAtual - 1) * tamanhoPagina + 1;
   const fim = Math.min(paginaAtual * tamanhoPagina, total);
   const separadorIntervalo = frota ? ' – ' : '–';
-  const classesDestaque = frota ? 'font-bold text-texto-desenho' : 'font-semibold text-texto';
+  const classesDestaque = frota ? 'font-bold text-texto-desenho' : 'font-semibold text-preto';
   const tamanhoIcone = frota ? 18 : undefined;
 
   function irPara(destino: number) {
@@ -100,7 +103,7 @@ export function Paginacao({
   // Na variante da frota, com total zero, a tabela já mostra o estado vazio: o rodapé não repete a mensagem.
   const mostrarResumo = !(frota && total === 0);
   const resumo = (
-    <p className={frota ? 'text-rotulo text-texto-apoio' : 'text-corpo-denso text-texto-suave'}>
+    <p className={frota ? 'text-rotulo text-texto-apoio' : 'text-apoio-leitura text-texto-secundario'}>
       {total === 0 ? (
         MENSAGEM_LISTA_VAZIA
       ) : (
@@ -130,7 +133,7 @@ export function Paginacao({
         <div className={frota ? 'flex flex-wrap items-center gap-1' : 'flex flex-wrap items-center gap-2'}>
           {mostrarResumo && resumo}
           {mostrarResumo && (
-            <span className={frota ? 'text-contorno-suave' : 'text-texto-suave'} aria-hidden="true">
+            <span className={frota ? 'text-contorno-suave' : 'text-texto-secundario'} aria-hidden="true">
               •
             </span>
           )}
@@ -159,7 +162,7 @@ export function Paginacao({
           item === 'reticencias' ? (
             <li
               key={`reticencias-${indice}`}
-              className={frota ? 'px-1 text-apoio font-semibold text-texto-apoio' : 'px-1 text-texto-suave'}
+              className={frota ? 'px-1 text-apoio font-semibold text-texto-apoio' : 'px-1 text-texto-secundario'}
               aria-hidden="true"
             >
               …

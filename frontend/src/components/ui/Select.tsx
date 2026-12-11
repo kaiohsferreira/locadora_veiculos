@@ -10,6 +10,7 @@ import {
   classesSelectDesenho,
   classesSelectFrota,
   idsDescricao,
+  type AlturaCampo,
   type VarianteCampo,
 } from './estilosCampo';
 
@@ -45,10 +46,14 @@ export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   destaque?: boolean;
   /** Nome do ícone Material Symbols mostrado dentro da lista, à esquerda (variante `padrao`). Opcional. */
   iconeInicial?: string;
+  /** Altura do controle da variante padrão: `padrao` (48 px) ou `filtro` (44 px, para barras de filtro). Padrão: padrao. */
+  altura?: AlturaCampo;
 }
 
 /**
- * Lista de seleção nativa, estilizada, com rótulo, obrigatório (*) e erro.
+ * Lista de seleção nativa, estilizada, com rótulo, obrigatório (*) e erro. Para que serve: escolher uma opção de lista fechada.
+ * Classe do protótipo: `.f` com `<select>` (mesmo controle do Campo, com a seta à direita).
+ * Exemplo: `<Select rotulo="Categoria" opcoes={opcoes} {...register('categoria')} />`.
  * Compatível com React Hook Form: `<Select rotulo="Status" opcoes={...} {...register('status')} />`.
  */
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(
@@ -64,6 +69,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
     variante = 'padrao',
     destaque = false,
     iconeInicial,
+    altura = 'padrao',
     id,
     className = '',
     ...props
@@ -101,7 +107,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
               ? `${classesSelectDesenho(Boolean(erro), destaque)} ${className}`
               : frota
                 ? `${classesSelectFrota(Boolean(erro))} ${className}`
-                : `${variante === 'cartao' ? classesControleCartao(Boolean(erro)) : classesControle(Boolean(erro))} appearance-none pr-10${comIconeInicial ? ' pl-10' : ''} ${className}`
+                : `${variante === 'cartao' ? classesControleCartao(Boolean(erro)) : classesControle(Boolean(erro), altura)} appearance-none pr-10${comIconeInicial ? ' pl-10' : ''} ${className}`
           }
         >
           {opcaoVazia !== false && <option value="">{opcaoVazia}</option>}
@@ -124,7 +130,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
           className={
             frota
               ? 'pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-contorno'
-              : `pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 ${desenho ? 'text-contorno' : 'text-steel'}`
+              : `pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 ${desenho ? 'text-contorno' : 'text-texto-secundario'}`
           }
         />
       </div>

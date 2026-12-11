@@ -388,7 +388,7 @@ describe('DecisaoVerificacao', () => {
     const marcado = decisao();
 
     expect(marcado).toContain('rows="2"');
-    expect(marcado.split('h-11').length - 1).toBe(2);
+    expect(marcado.match(/<button[^>]*class="[^"]*h-11[^"]*"/g)).toHaveLength(2);
   });
 
   it('aprovado: sem botões e sem campo, só o aviso', () => {

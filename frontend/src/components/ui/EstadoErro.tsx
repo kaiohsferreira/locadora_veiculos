@@ -15,7 +15,11 @@ export interface EstadoErroProps {
   rotuloTentarNovamente?: string;
 }
 
-/** Estado de erro ao carregar dados, com opção de tentar de novo. */
+/**
+ * Estado de erro ao carregar dados, com opção de tentar de novo. Para que serve: mostrar a falha em texto (com ícone, nunca
+ * só cor) e oferecer nova tentativa. Não tem classe equivalente no protótipo. Exemplo:
+ * `<EstadoErro mensagem={obterMensagemErro(erro)} aoTentarNovamente={refetch} />`.
+ */
 export function EstadoErro({
   titulo = MENSAGEM_ERRO_CARREGAMENTO,
   mensagem,
@@ -25,13 +29,13 @@ export function EstadoErro({
 }: EstadoErroProps) {
   return (
     <div role="alert" className="flex flex-col items-center justify-center gap-2 px-4 py-12 text-center">
-      <span className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-status-perigo-fundo text-status-perigo">
+      <span className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-erro-fundo text-erro-texto">
         <Icone nome="error" tamanho={24} />
       </span>
-      <p className="text-corpo font-semibold text-navy">{titulo}</p>
-      {mensagem && <p className="max-w-md text-corpo-denso text-texto-suave">{mensagem}</p>}
+      <p className="text-corpo font-semibold text-preto">{titulo}</p>
+      {mensagem && <p className="max-w-md text-corpo-denso text-texto-secundario">{mensagem}</p>}
       {aoTentarNovamente && (
-        <Botao variante="contorno" icone="refresh" className="mt-4" carregando={tentando} onClick={aoTentarNovamente}>
+        <Botao variante="secundario" icone="refresh" className="mt-4" carregando={tentando} onClick={aoTentarNovamente}>
           {rotuloTentarNovamente}
         </Botao>
       )}

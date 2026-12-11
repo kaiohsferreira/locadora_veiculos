@@ -69,7 +69,7 @@ describe('MiniaturaFotoVeiculo: foto com erro', () => {
   it('o botão "Tentar de novo" é o do componente de base, pequeno, ocupa a largura da célula e quebra o texto dentro dela', () => {
     const html = renderizar({});
 
-    expect(html).toMatch(/<button[^>]*class="[^"]*h-8 px-3[^"]*w-full !h-auto py-1\.5 !whitespace-normal[^"]*"[^>]*>(?:(?!<\/button>)[\s\S])*Tentar de novo<\/button>/);
+    expect(html).toMatch(/<button[^>]*class="[^"]*h-10 px-3[^"]*w-full !h-auto py-1\.5 !whitespace-normal[^"]*"[^>]*>(?:(?!<\/button>)[\s\S])*Tentar de novo<\/button>/);
   });
 
   it('a caixa continua 4:3 e a faixa de ícone de erro fica dentro dela (o estado não depende só de cor)', () => {

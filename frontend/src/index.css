@@ -7,14 +7,22 @@
     -webkit-text-size-adjust: 100%;
   }
 
+  /* Redesign: fundo branco, texto preto e números alinhados em colunas (tabular-nums). */
   body {
-    @apply bg-offwhite font-sans text-corpo text-texto antialiased;
+    @apply bg-branco font-sans text-corpo text-preto antialiased;
+    font-variant-numeric: tabular-nums;
   }
 
-  /* Foco visível e consistente para navegação por teclado. */
+  /* Foco visível e consistente para navegação por teclado (DESIGN.md: 3 px, recuo de 2 px). */
   :focus-visible {
-    outline: 2px solid theme('colors.orange.DEFAULT');
+    outline: 3px solid theme('colors.acento.DEFAULT');
     outline-offset: 2px;
+  }
+
+  /* Seleção de texto no padrão do protótipo: fundo preto, texto branco. */
+  ::selection {
+    background-color: theme('colors.preto.DEFAULT');
+    color: theme('colors.branco');
   }
 
   /* Fonte de ícones (Material Symbols, carregada no index.html). */

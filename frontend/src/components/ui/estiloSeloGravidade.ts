@@ -9,13 +9,14 @@ export interface EstiloSeloGravidade {
 }
 
 /**
- * Selo único de gravidade das telas 06 (devolução) e 19 (vistoria). Leve e Média usam os tokens avaria.* (desenho 19);
- * Grave usa os tokens manutencao.alerta-* que já existem no tema. Valores aprovados pelo Kaio em 26/11/2026 (N10 e N14).
+ * Selo único de gravidade das telas 06 (devolução) e 19 (vistoria). No redesign, a gravidade usa as três situações de
+ * atenção do DESIGN.md: Leve = neutra, Média = pendente (atenção), Grave = atraso. Mudança de cor: a confirmar com o Kaio
+ * (antes eram os tokens avaria.* e manutencao.alerta-*). O ícone não muda.
  */
 const ESTILO_POR_GRAVIDADE: Readonly<Record<GravidadeAvaria, EstiloSeloGravidade>> = {
-  LEVE: { cores: 'bg-avaria-leve-fundo text-avaria-leve-texto', icone: 'info' },
-  MEDIA: { cores: 'bg-avaria-media-fundo text-avaria-media-texto', icone: 'report_problem' },
-  GRAVE: { cores: 'bg-manutencao-alerta-trilho text-manutencao-alerta-escuro', icone: 'error' },
+  LEVE: { cores: 'bg-situacao-neutra-fundo text-situacao-neutra-texto', icone: 'info' },
+  MEDIA: { cores: 'bg-situacao-pendente-fundo text-situacao-pendente-texto', icone: 'report_problem' },
+  GRAVE: { cores: 'bg-situacao-atraso-fundo text-situacao-atraso-texto', icone: 'error' },
 };
 
 /** Devolve as classes e o ícone do selo para a gravidade informada. */

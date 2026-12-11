@@ -15,6 +15,7 @@ import {
   classesEnvoltorioCampo,
   classesRotulo,
   idsDescricao,
+  type AlturaCampo,
   type TipografiaCampo,
   type VarianteCampo,
 } from './estilosCampo';
@@ -71,6 +72,8 @@ export interface CampoProps extends InputHTMLAttributes<HTMLInputElement> {
   prefixoLargo?: boolean;
   /** Só na variante `desenho`: fonte do texto digitado (corpo, dado, placa ou valor). Padrão: corpo. */
   tipografia?: TipografiaCampo;
+  /** Altura do controle da variante padrão: `padrao` (48 px) ou `filtro` (44 px, para barras de filtro). Padrão: padrao. */
+  altura?: AlturaCampo;
 }
 
 /** Classes do input conforme a variante (a padrão só ganha `pl-10` quando há ícone inicial). */
@@ -79,17 +82,21 @@ function classesDoControle(
   temErro: boolean,
   comIcone: boolean,
   desenho: { recuoEsquerdo: 'nenhum' | 'prefixo' | 'prefixoLargo'; sufixo: boolean; tipografia: TipografiaCampo },
+  altura: AlturaCampo,
 ): string {
   if (variante === 'portal') return classesControlePortal(temErro, comIcone);
   if (variante === 'cadastro') return classesControleCadastro(temErro, comIcone);
   if (variante === 'cartao') return classesControleCartao(temErro);
   if (variante === 'desenho') return classesControleDesenho(temErro, desenho);
   if (variante === 'frota') return classesControleFrota(temErro, desenho.recuoEsquerdo !== 'nenhum');
-  return `${classesControle(temErro)}${comIcone ? ' pl-10' : ''}`;
+  return `${classesControle(temErro, altura)}${comIcone ? ' pl-10' : ''}`;
 }
 
 /**
- * Campo de texto com rótulo, obrigatório (*) e mensagem de erro.
+ * Campo de texto com rótulo, obrigatório (*) e mensagem de erro. Para que serve: qualquer entrada de texto de formulário.
+ * Classe do protótipo: `.f` dentro de `.fg` (altura 48 px, borda de 1,5 px, rótulo sempre visível acima, ajuda abaixo).
+ * Variante padrão = redesign; as variantes `portal`, `cadastro`, `cartao`, `desenho` e `frota` são de telas antigas.
+ * Exemplo: `<Campo rotulo="E-mail" obrigatorio {...register('email')} erro={errors.email?.message} />`.
  * Compatível com React Hook Form: `<Campo rotulo="CPF" {...register('cpf')} erro={errors.cpf?.message} />`.
  */
 export const Campo = forwardRef<HTMLInputElement, CampoProps>(function Campo(
@@ -116,6 +123,7 @@ export const Campo = forwardRef<HTMLInputElement, CampoProps>(function Campo(
     sufixoSemRecuo = false,
     prefixoLargo = false,
     tipografia = 'corpo',
+    altura = 'padrao',
     id,
     className = '',
     onChange,
@@ -144,7 +152,7 @@ export const Campo = forwardRef<HTMLInputElement, CampoProps>(function Campo(
     recuoEsquerdo,
     sufixo: sufixo !== undefined && !sufixoSemRecuo,
     tipografia,
-  });
+  }, altura);
   const comEnvoltorio =
     iconeInicial !== undefined || valido === true || ((desenho || frota) && (prefixo !== undefined || sufixo !== undefined));
 

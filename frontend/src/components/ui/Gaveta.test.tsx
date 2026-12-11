@@ -56,10 +56,10 @@ describe('Gaveta (casco compartilhado)', () => {
     expect(renderizar(false)).toContain('<p>conteúdo</p>');
   });
 
-  it('a variante padrão mantém a largura de 440 px e o ícone laranja', () => {
+  it('a variante padrão mantém a largura de 440 px e o ícone preto', () => {
     const html = renderizar(false);
     expect(html).toMatch(/<dialog[^>]*class="[^"]*max-w-\[440px\][^"]*"/);
-    expect(html).toContain('bg-orange-claro text-orange-escuro');
+    expect(html).toContain('bg-preto text-branco');
     expect(html).not.toContain('max-w-md');
   });
 

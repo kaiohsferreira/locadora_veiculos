@@ -62,17 +62,17 @@ describe('GavetaFuncionario (marcação fixada antes da extração)', () => {
     expect(renderizar(false)).toContain('<p>conteúdo da gaveta</p>');
   });
 
-  it('a marcação inteira (diálogo, cabeçalho, botão de fechar e corpo) é a mesma de antes da extração (commit 428a832)', () => {
+  it('a marcação inteira (diálogo, cabeçalho, botão de fechar e corpo) segue a do casco compartilhado do redesign', () => {
     const esperado =
-      '<dialog aria-labelledby="ID" class="fixed inset-y-0 right-0 left-auto m-0 h-full max-h-none w-full max-w-[440px] flex-col bg-branco p-0 text-texto shadow-elevado backdrop:bg-navy/40 open:flex">' +
-      '<header class="flex items-center justify-between gap-4 bg-steel-fundo px-6 py-4">' +
+      '<dialog aria-labelledby="ID" class="fixed inset-y-0 right-0 left-auto m-0 h-full max-h-none w-full max-w-[440px] flex-col bg-branco p-0 text-preto backdrop:bg-preto/40 open:flex">' +
+      '<header class="flex items-center justify-between gap-4 px-6 border-b border-linha bg-branco py-4">' +
       '<div class="flex items-center gap-2">' +
-      '<span class="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-claro text-orange-escuro">' +
+      '<span class="flex h-8 w-8 items-center justify-center rounded-lg bg-preto text-branco">' +
       renderToStaticMarkup(<Icone nome="person_add" tamanho={20} />) +
       '</span>' +
-      '<h2 id="ID" class="text-secao text-navy">Novo funcionário</h2>' +
+      '<h2 id="ID" class="text-titulo-secao text-preto">Novo funcionário</h2>' +
       '</div>' +
-      `<button type="button" aria-label="${MENSAGEM_EQUIPE_FECHAR}" class="-mr-2 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-texto-suave transition-colors hover:bg-offwhite hover:text-navy disabled:cursor-not-allowed disabled:opacity-60">` +
+      `<button type="button" aria-label="${MENSAGEM_EQUIPE_FECHAR}" class="-mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-controle text-texto-secundario transition-colors motion-reduce:transition-none hover:bg-cinza-medio hover:text-preto disabled:cursor-not-allowed disabled:opacity-60">` +
       renderToStaticMarkup(<Icone nome="close" />) +
       '</button>' +
       '</header>' +

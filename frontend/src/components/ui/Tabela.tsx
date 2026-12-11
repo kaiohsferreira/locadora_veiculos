@@ -41,7 +41,12 @@ const CLASSES_ALINHAMENTO: Readonly<Record<AlinhamentoColuna, string>> = {
   direita: 'text-right',
 };
 
-/** Tabela densa para listagens do back office, com estados de carregando e vazio. */
+/**
+ * Tabela densa para listagens. Para que serve: listar registros do back office, com estados de carregando e vazio.
+ * Classe do protótipo: `.t` (sem bordas verticais; cabeçalho de 14 px cinza com linha preta embaixo; linhas separadas por
+ * `linha-clara`; linha de 40 px). Títulos das colunas não vão em caixa alta.
+ * Exemplo: `<Tabela legenda="Veículos da frota" colunas={colunas} dados={pagina.itens} obterChave={(v) => v.id} />`.
+ */
 export function Tabela<T>({
   colunas,
   dados,
@@ -55,27 +60,27 @@ export function Tabela<T>({
 
   return (
     <div className="w-full overflow-x-auto">
-      <table className="min-w-full border-collapse text-corpo-denso" aria-busy={carregando || undefined}>
+      <table className="min-w-full border-collapse text-apoio-leitura" aria-busy={carregando || undefined}>
         <caption className="sr-only">{legenda}</caption>
-        <thead className="bg-offwhite">
+        <thead>
           <tr>
             {colunas.map((coluna) => (
               <th
                 key={coluna.chave}
                 scope="col"
-                className={`whitespace-nowrap px-4 py-3 text-legenda font-semibold uppercase tracking-wide text-texto-suave ${CLASSES_ALINHAMENTO[coluna.alinhamento ?? 'esquerda']} ${coluna.classe ?? ''}`}
+                className={`whitespace-nowrap border-b border-preto px-3 pb-3 text-corpo-denso font-semibold text-texto-secundario ${CLASSES_ALINHAMENTO[coluna.alinhamento ?? 'esquerda']} ${coluna.classe ?? ''}`}
               >
                 <span className={coluna.ocultarTitulo ? 'sr-only' : undefined}>{coluna.titulo}</span>
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-borda">
+        <tbody>
           {carregando &&
             Array.from({ length: linhasEsqueleto }, (_, indiceLinha) => (
-              <tr key={`esqueleto-${indiceLinha}`}>
+              <tr key={`esqueleto-${indiceLinha}`} className="[&>td]:border-b-linha-clara [&:last-child>td]:border-b-0">
                 {colunas.map((coluna) => (
-                  <td key={coluna.chave} className={`px-4 py-3 ${coluna.classe ?? ''}`}>
+                  <td key={coluna.chave} className={`border-b p-3 ${coluna.classe ?? ''}`}>
                     <Esqueleto className="h-4 w-full" />
                   </td>
                 ))}
@@ -90,11 +95,14 @@ export function Tabela<T>({
 
           {!carregando &&
             dados.map((item) => (
-              <tr key={obterChave(item)} className="transition-colors hover:bg-offwhite">
+              <tr
+                key={obterChave(item)}
+                className="transition-colors hover:bg-cinza-claro motion-reduce:transition-none [&:last-child>td]:border-b-0"
+              >
                 {colunas.map((coluna) => (
                   <td
                     key={coluna.chave}
-                    className={`px-4 py-3 align-middle text-texto ${CLASSES_ALINHAMENTO[coluna.alinhamento ?? 'esquerda']} ${coluna.classe ?? ''}`}
+                    className={`border-b border-linha-clara p-3 align-middle text-preto ${CLASSES_ALINHAMENTO[coluna.alinhamento ?? 'esquerda']} ${coluna.classe ?? ''}`}
                   >
                     {coluna.renderizar(item)}
                   </td>

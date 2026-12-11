@@ -4,10 +4,10 @@ import { SeloGravidade } from './SeloGravidade';
 import { estiloSeloGravidade } from './estiloSeloGravidade';
 
 describe('estiloSeloGravidade', () => {
-  it('Leve e Média usam os tokens avaria.* e o Grave usa manutencao.alerta-*', () => {
-    expect(estiloSeloGravidade('LEVE').cores).toBe('bg-avaria-leve-fundo text-avaria-leve-texto');
-    expect(estiloSeloGravidade('MEDIA').cores).toBe('bg-avaria-media-fundo text-avaria-media-texto');
-    expect(estiloSeloGravidade('GRAVE').cores).toBe('bg-manutencao-alerta-trilho text-manutencao-alerta-escuro');
+  it('Leve usa a situação neutra, Média a pendente e Grave a de atraso (redesign)', () => {
+    expect(estiloSeloGravidade('LEVE').cores).toBe('bg-situacao-neutra-fundo text-situacao-neutra-texto');
+    expect(estiloSeloGravidade('MEDIA').cores).toBe('bg-situacao-pendente-fundo text-situacao-pendente-texto');
+    expect(estiloSeloGravidade('GRAVE').cores).toBe('bg-situacao-atraso-fundo text-situacao-atraso-texto');
   });
 
   it('ícones: info para Leve, report_problem para Média e error para Grave', () => {
@@ -24,12 +24,12 @@ describe('SeloGravidade', () => {
     expect(renderToStaticMarkup(<SeloGravidade gravidade="GRAVE" />)).toContain('Grave');
   });
 
-  it('aplica as cores do token da gravidade e o texto em negrito', () => {
+  it('aplica as cores da situação da gravidade e o texto em negrito', () => {
     const html = renderToStaticMarkup(<SeloGravidade gravidade="MEDIA" />);
 
-    expect(html).toContain('bg-avaria-media-fundo');
-    expect(html).toContain('text-avaria-media-texto');
-    expect(html).toContain('font-bold');
-    expect(html).not.toContain('bg-avaria-leve-fundo');
+    expect(html).toContain('bg-situacao-pendente-fundo');
+    expect(html).toContain('text-situacao-pendente-texto');
+    expect(html).toContain('font-semibold');
+    expect(html).not.toContain('bg-situacao-neutra-fundo');
   });
 });

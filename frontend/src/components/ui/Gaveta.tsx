@@ -12,9 +12,9 @@ const SELETOR_FOCAVEIS = [
 ].join(',');
 
 /**
- * Variante visual da gaveta. `padrao` é a gaveta de funcionário (440 px, ícone laranja). `pagamento` é a gaveta de PIX da
- * tela 30 do desenho (`#pix-drawer`): largura `max-w-md`, ícone na cor de destaque da tela, cabeçalho mais alto e fundo
- * mais escuro. Só usa tokens que já existem no tailwind.config.js.
+ * Variante visual da gaveta. `padrao` é a gaveta do redesign (440 px, ícone preto, cabeçalho com linha embaixo).
+ * `pagamento` é a gaveta de PIX da tela 30 do desenho antigo (`#pix-drawer`): largura `max-w-md`, ícone na cor de destaque
+ * da tela, cabeçalho mais alto e fundo mais escuro. Só usa tokens que já existem no tailwind.config.js.
  */
 export type VarianteGaveta = 'padrao' | 'pagamento';
 
@@ -23,14 +23,14 @@ const CLASSES_VARIANTE: Readonly<
 > = {
   padrao: {
     largura: 'max-w-[440px]',
-    fundo: 'backdrop:bg-navy/40',
-    cabecalho: 'py-4',
-    icone: 'bg-orange-claro text-orange-escuro',
+    fundo: 'backdrop:bg-preto/40',
+    cabecalho: 'border-b border-linha bg-branco py-4',
+    icone: 'bg-preto text-branco',
   },
   pagamento: {
     largura: 'max-w-md',
     fundo: 'backdrop:bg-navy/60 backdrop:backdrop-blur-sm',
-    cabecalho: 'py-6',
+    cabecalho: 'bg-steel-fundo py-6',
     icone: 'bg-frota-oficina text-branco',
   },
 };
@@ -55,7 +55,11 @@ export interface GavetaProps {
 }
 
 /**
- * Gaveta lateral sobre um `<dialog>` nativo aberto com `showModal()`: o navegador prende o foco e torna a página inerte, e
+ * Gaveta lateral. Para que serve: formulário ou detalhe lateral que não sai da página (ex.: cadastrar um funcionário).
+ * Visual do redesign: painel à direita, sem sombra, cabeçalho com linha embaixo. Não tem classe equivalente no protótipo.
+ * Exemplo: `<Gaveta titulo="Novo funcionário" icone="person_add" bloqueada={enviando} aoFechar={fechar} refGatilho={ref} rotuloFechar="Fechar">...</Gaveta>`.
+ *
+ * Sobre um `<dialog>` nativo aberto com `showModal()`: o navegador prende o foco e torna a página inerte, e
  * o Esc chega como evento "cancel". O conteúdo só existe enquanto a gaveta está aberta (quem a renderiza decide), então o
  * formulário é esquecido ao fechar. Foco inicial: o campo marcado com `data-foco-inicial`.
  */
@@ -135,7 +139,7 @@ export function Gaveta({
   }
 
   const cabecalhoTitulo = (
-    <h2 id={idTitulo} className="text-secao text-navy">
+    <h2 id={idTitulo} className="text-titulo-secao text-preto">
       {titulo}
     </h2>
   );
@@ -149,9 +153,9 @@ export function Gaveta({
       aria-labelledby={idTitulo}
       onCancel={aoCancelar}
       onClose={aoFecharNativo}
-      className={`fixed inset-y-0 right-0 left-auto m-0 h-full max-h-none w-full ${visual.largura} flex-col bg-branco p-0 text-texto shadow-elevado ${visual.fundo} open:flex`}
+      className={`fixed inset-y-0 right-0 left-auto m-0 h-full max-h-none w-full ${visual.largura} flex-col bg-branco p-0 text-preto ${visual.fundo} open:flex`}
     >
-      <header className={`flex items-center justify-between gap-4 bg-steel-fundo px-6 ${visual.cabecalho}`}>
+      <header className={`flex items-center justify-between gap-4 px-6 ${visual.cabecalho}`}>
         <div className="flex items-center gap-2">
           <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${visual.icone}`}>
             <Icone nome={icone} tamanho={20} />
@@ -170,7 +174,7 @@ export function Gaveta({
           onClick={aoFechar}
           disabled={bloqueada}
           aria-label={rotuloFechar}
-          className="-mr-2 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-texto-suave transition-colors hover:bg-offwhite hover:text-navy disabled:cursor-not-allowed disabled:opacity-60"
+          className="-mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-controle text-texto-secundario transition-colors motion-reduce:transition-none hover:bg-cinza-medio hover:text-preto disabled:cursor-not-allowed disabled:opacity-60"
         >
           <Icone nome="close" />
         </button>

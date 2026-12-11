@@ -1,28 +1,40 @@
 /** Classes compartilhadas pelos controles de formulário (Campo e Select). */
 
-export const CLASSES_ROTULO = 'text-corpo-denso font-medium text-texto';
+/** Rótulo do campo padrão: visível sempre, acima do controle (DESIGN.md: 14 px, peso 600). */
+export const CLASSES_ROTULO = 'text-corpo-denso font-semibold text-preto';
 
-export const CLASSES_DICA = 'text-legenda text-texto-suave';
+/** Texto de ajuda do campo padrão (14 px: texto de leitura nunca abaixo disso). */
+export const CLASSES_DICA = 'text-corpo-denso text-texto-secundario';
 
-export const CLASSES_ERRO = 'flex items-center gap-1 text-legenda font-medium text-status-perigo';
+/** Mensagem de erro: texto com ícone, nunca só a cor da borda. */
+export const CLASSES_ERRO = 'flex items-center gap-1 text-corpo-denso font-semibold text-erro-texto';
 
 /**
  * Alinha o botão ao lado de um campo com rótulo visível, só a partir de `sm` (abaixo dele o campo e o botão empilham):
- * 24px = linha do rótulo (`text-corpo-denso`, 20px) + `gap-1` do envoltório do campo (4px). Assim o botão médio (`h-10`)
- * fica na altura do controle. Se o rótulo ou o `gap` mudarem neste arquivo, esta constante muda junto.
+ * 24px = linha do rótulo (`text-corpo-denso`, 20px) + `gap-1` do envoltório do campo (4px): o topo do botão cai na linha do
+ * controle. Com o campo de filtro (`altura="filtro"`, 44 px), o botão médio (44 px) fica do mesmo tamanho. Se o rótulo ou o
+ * `gap` mudarem neste arquivo, esta constante muda junto.
  */
 export const CLASSE_ALINHAR_BOTAO_AO_CAMPO_SM = 'sm:mt-6';
 
+/**
+ * Controle padrão (redesign): 48 px, canto de 6 px, borda de 1,5 px `borda-campo` que vira preta ao passar o mouse.
+ * Sem `outline-none`: o foco visível é o contorno global laranja (3 px), que vale para teclado.
+ */
 const CLASSES_CONTROLE_BASE =
-  'h-10 w-full rounded-md border bg-branco px-3 text-corpo-denso text-texto transition-colors ' +
-  'placeholder:text-texto-suave focus:outline-none focus:ring-2 ' +
-  'disabled:cursor-not-allowed disabled:bg-offwhite disabled:text-texto-suave';
+  'w-full rounded-controle border-[1.5px] bg-branco px-3 text-corpo text-preto transition-colors motion-reduce:transition-none ' +
+  'placeholder:text-texto-secundario ' +
+  'disabled:cursor-not-allowed disabled:bg-cinza-claro disabled:text-texto-secundario';
 
-/** Classes do input/select conforme o estado de erro. */
-export function classesControle(temErro: boolean): string {
-  return temErro
-    ? `${CLASSES_CONTROLE_BASE} border-status-perigo focus:border-status-perigo focus:ring-status-perigo/20`
-    : `${CLASSES_CONTROLE_BASE} border-borda-forte focus:border-steel focus:ring-steel/30`;
+/**
+ * Altura do controle padrão: 48 px. `filtro` = 44 px, a altura dos filtros do protótipo (`.flt .f`) e do botão médio.
+ */
+export type AlturaCampo = 'padrao' | 'filtro';
+
+/** Classes do input/select conforme o estado de erro (a borda fica vermelha e a mensagem aparece junto, em texto). */
+export function classesControle(temErro: boolean, altura: AlturaCampo = 'padrao'): string {
+  const base = `${CLASSES_CONTROLE_BASE} ${altura === 'filtro' ? 'h-11' : 'h-12'}`;
+  return temErro ? `${base} border-erro` : `${base} border-borda-campo hover:border-preto focus:border-preto`;
 }
 
 /**

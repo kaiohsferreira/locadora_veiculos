@@ -43,7 +43,11 @@ const SELETOR_FOCAVEIS = [
 ].join(',');
 
 /**
- * Diálogo modal acessível, sobre o `<dialog>` nativo aberto com `showModal()`:
+ * Diálogo modal acessível. Para que serve: confirmar uma ação ou mostrar um formulário curto sem trocar de página.
+ * Visual do redesign: canto de 12 px, sem sombra, fundo do fundo em preto transparente. Não tem classe equivalente no
+ * protótipo. Exemplo: `<Modal aberto={aberto} aoFechar={fechar} titulo="Cancelar reserva" rodape={<Botao>...</Botao>}>...</Modal>`.
+ *
+ * Sobre o `<dialog>` nativo aberto com `showModal()`:
  * o navegador prende o foco no diálogo e torna o resto da página inerte.
  * Esc fecha, a rolagem da página fica travada e o foco volta ao elemento que
  * abriu o modal. O estado continua controlado pelo React (`aberto`/`aoFechar`).
@@ -134,16 +138,16 @@ export function Modal({
       aria-describedby={descricao ? idDescricao : undefined}
       onCancel={aoCancelar}
       onClose={aoFecharNativo}
-      className={`w-[calc(100%-2rem)] rounded-cartao bg-branco p-0 text-texto shadow-elevado backdrop:bg-navy/60 ${LARGURA_MODAL[tamanho]}`}
+      className={`w-[calc(100%-2rem)] rounded-painel bg-branco p-0 text-preto backdrop:bg-preto/60 ${LARGURA_MODAL[tamanho]}`}
     >
       <div className="flex max-h-[85vh] flex-col">
-        <header className="flex items-start justify-between gap-4 border-b border-borda px-6 py-4">
+        <header className="flex items-start justify-between gap-4 border-b border-linha px-6 py-4">
           <div>
-            <h2 id={idTitulo} className="text-secao text-navy">
+            <h2 id={idTitulo} className="text-titulo-secao text-preto">
               {titulo}
             </h2>
             {descricao && (
-              <p id={idDescricao} className="mt-1 text-corpo-denso text-texto-suave">
+              <p id={idDescricao} className="mt-1 text-corpo-denso text-texto-secundario">
                 {descricao}
               </p>
             )}
@@ -153,16 +157,16 @@ export function Modal({
             onClick={aoFechar}
             disabled={fechamentoBloqueado}
             aria-label="Fechar"
-            className="-mr-2 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-texto-suave transition-colors hover:bg-offwhite hover:text-navy disabled:cursor-not-allowed disabled:opacity-40"
+            className="-mr-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-controle text-texto-secundario transition-colors motion-reduce:transition-none hover:bg-cinza-medio hover:text-preto disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Icone nome="close" />
           </button>
         </header>
-        <div ref={refConteudo} className="overflow-y-auto px-6 py-4 text-corpo-denso">
+        <div ref={refConteudo} className="overflow-y-auto px-6 py-4 text-apoio-leitura">
           {children}
         </div>
         {rodape && (
-          <footer className="flex flex-wrap justify-end gap-2 border-t border-borda px-6 py-4">{rodape}</footer>
+          <footer className="flex flex-wrap justify-end gap-2 border-t border-linha px-6 py-4">{rodape}</footer>
         )}
       </div>
     </dialog>

@@ -9,36 +9,36 @@ import { Select } from './Select';
  * existiam: se alguém mudar uma classe do padrão, a tela de outra funcionalidade muda junto, e o teste avisa.
  */
 
-describe('Campo padrão: marcação de sempre (inalterada)', () => {
-  it('o controle e o rótulo continuam com as classes antigas, sem prefixo nem sufixo', () => {
+describe('Campo padrão: marcação do redesign (sem prefixo nem sufixo)', () => {
+  it('o controle tem 48 px, canto de 6 px e borda de campo, e o rótulo é semibold em preto', () => {
     const html = renderToStaticMarkup(<Campo rotulo="Nome" />);
 
     expect(html).toContain(
-      'h-10 w-full rounded-md border bg-branco px-3 text-corpo-denso text-texto transition-colors placeholder:text-texto-suave focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-offwhite disabled:text-texto-suave border-borda-forte focus:border-steel focus:ring-steel/30',
+      'w-full rounded-controle border-[1.5px] bg-branco px-3 text-corpo text-preto transition-colors motion-reduce:transition-none placeholder:text-texto-secundario disabled:cursor-not-allowed disabled:bg-cinza-claro disabled:text-texto-secundario h-12 border-borda-campo hover:border-preto focus:border-preto',
     );
-    expect(html).toContain('class="text-corpo-denso font-medium text-texto"');
+    expect(html).toContain('class="text-corpo-denso font-semibold text-preto"');
     expect(html).not.toContain('R$');
     expect(html).not.toContain('bg-steel-fundo');
   });
 });
 
-describe('Select padrão: marcação de sempre (inalterada)', () => {
-  it('a lista continua com a seta à direita em espaço de 40px e a cor steel da seta', () => {
+describe('Select padrão: marcação do redesign', () => {
+  it('a lista continua com a seta à direita em espaço de 40px, em cinza secundário', () => {
     const html = renderToStaticMarkup(<Select rotulo="Status" opcoes={[{ valor: 'a', rotulo: 'A' }]} />);
 
     expect(html).toContain('appearance-none pr-10');
-    expect(html).toContain('border-borda-forte focus:border-steel focus:ring-steel/30');
-    expect(html).toContain('text-steel');
+    expect(html).toContain('border-borda-campo hover:border-preto focus:border-preto');
+    expect(html).toContain('text-texto-secundario');
     expect(html).not.toContain('bg-steel-fundo');
   });
 });
 
-describe('Botao padrão: marcação de sempre (inalterada)', () => {
-  it('a variante primária e o tamanho médio continuam com as classes antigas', () => {
+describe('Botao padrão: marcação do redesign', () => {
+  it('a variante primária é preta, com 48 px de altura mínima e canto de 6 px; desabilitada usa o cinza do .bp', () => {
     const html = renderToStaticMarkup(<Botao>Salvar</Botao>);
 
     expect(html).toContain(
-      'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 bg-orange text-branco enabled:hover:bg-orange-escuro h-10 px-4 text-corpo-denso',
+      'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-controle font-semibold transition-colors motion-reduce:transition-none disabled:cursor-not-allowed bg-preto text-branco enabled:hover:bg-preto-superficie-alta disabled:border-desabilitado-fundo disabled:bg-desabilitado-fundo disabled:text-desabilitado-texto min-h-12 px-6 text-corpo',
     );
   });
 });

@@ -23,12 +23,12 @@ const APARENCIA: Readonly<Record<TipoAviso, { titulo: string; icone: string; cla
   sucesso: {
     titulo: 'Sucesso',
     icone: 'check_circle',
-    classes: 'border-status-sucesso text-status-sucesso',
+    classes: 'border-situacao-disponivel-bolinha text-situacao-disponivel-texto',
   },
   erro: {
     titulo: 'Erro',
     icone: 'error',
-    classes: 'border-status-perigo text-status-perigo',
+    classes: 'border-erro text-erro-texto',
   },
 };
 
@@ -37,7 +37,10 @@ export interface AvisoProviderProps {
 }
 
 /**
- * Provedor das notificações. Envolve a aplicação no `main.tsx`. Uma tela pode pedir que os avisos subam acima da sua
+ * Provedor das notificações (avisos de sucesso e de erro, no canto, sem sombra: borda de 1 px e faixa lateral na cor da
+ * situação, sempre com título em texto). Para que serve: confirmar uma ação ou avisar uma falha sem bloquear a tela.
+ * Não tem classe no protótipo. Uso: `const aviso = useAviso(); aviso.sucesso('Veículo salvo.')`.
+ * Envolve a aplicação no `main.tsx`. Uma tela pode pedir que os avisos subam acima da sua
  * barra de ações fixa (`useAvisosAcimaDaBarra`); sem pedido, a área fica no canto de sempre.
  */
 export function AvisoProvider({ children }: AvisoProviderProps) {
@@ -105,18 +108,18 @@ export function AvisoProvider({ children }: AvisoProviderProps) {
               <div
                 key={aviso.id}
                 role={aviso.tipo === 'erro' ? 'alert' : 'status'}
-                className={`pointer-events-auto flex items-start gap-3 rounded-cartao border-l-4 bg-branco p-4 shadow-elevado ${aparencia.classes}`}
+                className={`pointer-events-auto flex items-start gap-3 rounded-painel border border-l-4 bg-branco p-4 ${aparencia.classes}`}
               >
                 <Icone nome={aparencia.icone} preenchido />
                 <div className="min-w-0 flex-1">
                   <p className="text-corpo-denso font-semibold">{aparencia.titulo}</p>
-                  <p className="break-words text-corpo-denso text-texto">{aviso.mensagem}</p>
+                  <p className="break-words text-corpo-denso text-preto">{aviso.mensagem}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => remover(aviso.id)}
                   aria-label="Fechar notificação"
-                  className="-m-1 inline-flex h-7 w-7 items-center justify-center rounded-md text-texto-suave transition-colors hover:bg-offwhite hover:text-navy"
+                  className="-m-2 inline-flex h-11 w-11 items-center justify-center rounded-controle text-texto-secundario transition-colors motion-reduce:transition-none hover:bg-cinza-medio hover:text-preto"
                 >
                   <Icone nome="close" tamanho={18} />
                 </button>
