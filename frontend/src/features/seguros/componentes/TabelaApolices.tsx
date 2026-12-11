@@ -14,6 +14,7 @@ import {
   SEGUROS_COLUNA_VIGENCIA_PRAZOS,
   SEGUROS_FILTRAR_POR_VEICULO,
   SEGUROS_LEGENDA_TABELA,
+  textoMarcaModelo,
   textoPeriodoVigencia,
   textoVigenciaDecorrida,
 } from '@/lib/mensagensSeguros';
@@ -54,15 +55,20 @@ function BotaoPlaca({
   aoFiltrarVeiculo: (apolice: Apolice) => void;
   alvo?: 'tabela' | 'cartao';
 }) {
+  // Marca e modelo vêm numa linha pequena sob a placa (desenho BoSeguros); sem os dados, a linha não existe.
+  const linhaModelo = textoMarcaModelo(apolice.marcaVeiculo, apolice.modeloVeiculo);
   return (
-    <button
-      type="button"
-      onClick={() => aoFiltrarVeiculo(apolice)}
-      title={SEGUROS_FILTRAR_POR_VEICULO}
-      className={`inline-flex items-center rounded-miudo text-left ${alvo === 'cartao' ? 'min-h-11' : 'min-h-10'}`}
-    >
-      <Placa placa={apolice.placaVeiculo} />
-    </button>
+    <span className="flex flex-col items-start">
+      <button
+        type="button"
+        onClick={() => aoFiltrarVeiculo(apolice)}
+        title={SEGUROS_FILTRAR_POR_VEICULO}
+        className={`inline-flex items-center rounded-miudo text-left ${alvo === 'cartao' ? 'min-h-11' : 'min-h-10'}`}
+      >
+        <Placa placa={apolice.placaVeiculo} />
+      </button>
+      {linhaModelo !== null && <span className="text-corpo-denso text-texto-secundario">{linhaModelo}</span>}
+    </span>
   );
 }
 

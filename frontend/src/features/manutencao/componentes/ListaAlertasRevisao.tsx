@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useRef, useState } from 'react';
 import { EstadoErro, EstadoVazio, Esqueleto } from '@/components/ui';
 import { AvisoFotoCapaFrota } from '@/features/frota/componentes/AvisoFotoCapaFrota';
 import { primeiraMensagemErroFotoCapa } from '@/lib/fotosVeiculo';
@@ -12,14 +12,20 @@ import {
   MENSAGEM_MANUTENCAO_NENHUM_ALERTA,
   MENSAGEM_MANUTENCAO_COLUNA_VEICULO_ALERTA,
   MENSAGEM_MANUTENCAO_TENTAR_DE_NOVO,
+  MENSAGEM_MANUTENCAO_VER_MENOS_ALERTAS,
+  mensagemManutencaoAlertasParciais,
   mensagemManutencaoAlertasVencidos,
   mensagemManutencaoIntervalo,
   mensagemManutencaoSeloAlertas,
+  mensagemManutencaoVerTodosAlertas,
 } from '@/lib/mensagens';
 import { LinhaAlertaRevisao } from '@/features/manutencao/componentes/LinhaAlertaRevisao';
 import type { OpcaoLocadoraConsulta } from '@/types/consultaPlataforma';
 import type { TipoManutencao } from '@/types/enums';
 import type { AlertasRevisaoRetorno } from '@/types/manutencao';
+
+/** Linhas mostradas antes de "Ver os N veículos" (desenho BoManutencao.html: seis). */
+export const LIMITE_ALERTAS_INICIAL = 6;
 
 export interface ListaAlertasRevisaoProps {
   /** Primeira carga: aparecem os esqueletos. */
@@ -61,12 +67,29 @@ export function ListaAlertasRevisao({
   opcoesLocadoras,
 }: ListaAlertasRevisaoProps) {
   const idTitulo = useId();
+  const idTabela = useId();
+  const botaoExpandirRef = useRef<HTMLButtonElement>(null);
+  const [expandido, setExpandido] = useState(false);
   const itens = alertas?.itens ?? [];
   const erroCapa = primeiraMensagemErroFotoCapa(itens);
   const total = alertas?.total ?? 0;
+  // Sem o campo `total` (API antiga), a lista não tem como ser cortada: mostra tudo, como antes, e não há controle.
+  const temTotal = typeof alertas?.total === 'number';
+  const mostrados = temTotal ? Math.min(LIMITE_ALERTAS_INICIAL, itens.length) : itens.length;
+  // O controle só existe quando o total passa do que a tela mostra sem expandir (nunca "Ver os 1 veículos").
+  const mostrarControle = temTotal && total > mostrados;
+  const visiveis = expandido ? itens : itens.slice(0, mostrados);
   // A lista pode vir cortada: o número de vencidos só vale quando ela traz todos os alertas.
   const listaCompleta = alertas !== undefined && itens.length === total;
   const vencidos = listaCompleta ? itens.filter((alerta) => alerta.situacao === 'VENCIDA').length : 0;
+  const parcial = temTotal && itens.length < total;
+
+  function alternarExpansao() {
+    const abrir = !expandido;
+    setExpandido(abrir);
+    // Ao recolher, o foco volta ao próprio controle (a tabela some embaixo dele).
+    if (!abrir) botaoExpandirRef.current?.focus();
+  }
 
   return (
     <section aria-labelledby={idTitulo} aria-busy={carregando || undefined} className="flex flex-col gap-4">
@@ -115,7 +138,7 @@ export function ListaAlertasRevisao({
       {!carregando && mensagemErro === null && itens.length > 0 && (
         <>
           {erroCapa !== null && <AvisoFotoCapaFrota mensagem={erroCapa} />}
-          <div className="w-full overflow-x-auto">
+          <div id={idTabela} className="w-full overflow-x-auto">
             <table aria-label={MENSAGEM_MANUTENCAO_ALERTAS_TITULO} className="w-full min-w-[860px] border-collapse text-left text-corpo-denso">
               <thead>
                 <tr className="border-b border-preto">
@@ -134,7 +157,7 @@ export function ListaAlertasRevisao({
                 </tr>
               </thead>
               <tbody>
-                {itens.map((alerta) => (
+                {visiveis.map((alerta) => (
                   <LinhaAlertaRevisao
                     key={alerta.idVeiculo}
                     alerta={alerta}
@@ -149,6 +172,27 @@ export function ListaAlertasRevisao({
               </tbody>
             </table>
           </div>
+          {(mostrarControle || (expandido && parcial)) && (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              {mostrarControle && (
+                <button
+                  ref={botaoExpandirRef}
+                  type="button"
+                  aria-expanded={expandido}
+                  aria-controls={idTabela}
+                  onClick={alternarExpansao}
+                  className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-apoio-leitura text-preto underline underline-offset-[3px] transition-colors motion-reduce:transition-none"
+                >
+                  {expandido ? MENSAGEM_MANUTENCAO_VER_MENOS_ALERTAS : mensagemManutencaoVerTodosAlertas(formatarNumero(total))}
+                </button>
+              )}
+              {expandido && parcial && (
+                <p className="text-corpo-denso text-texto-secundario">
+                  {mensagemManutencaoAlertasParciais(formatarNumero(itens.length), formatarNumero(total))}
+                </p>
+              )}
+            </div>
+          )}
         </>
       )}
     </section>

@@ -6,6 +6,7 @@ import { FiltroLocadoraConsulta } from '@/features/consulta-plataforma/component
 import { useConsultaPlataforma } from '@/features/consulta-plataforma/hooks/useConsultaPlataforma';
 import { FiltroPlaca, FiltroSituacao } from '@/features/seguros/componentes/FiltrosSeguros';
 import { ListaSinistros } from '@/features/seguros/componentes/ListaSinistros';
+import { useSinistrosEmAberto } from '@/features/seguros/hooks/useSinistros';
 import { PainelApolice, type ModoPainelApolice } from '@/features/seguros/componentes/PainelApolice';
 import { ResumoSeguros } from '@/features/seguros/componentes/ResumoSeguros';
 import { TabelaApolices } from '@/features/seguros/componentes/TabelaApolices';
@@ -95,6 +96,8 @@ export default function GestaoSegurosPagina() {
   const consulta = useApolices(montarFiltroApolices(estado));
   const totalCadastradas = useTotalApolices(false, idLocadora);
   const totalAVencer = useTotalApolices(true, idLocadora);
+  // Mesma locadora da lista de sinistros abaixo, para o número da frase bater com a lista.
+  const sinistrosAbertos = useSinistrosEmAberto(idLocadora);
 
   const [painel, setPainel] = useState<ModoPainelApolice | null>(null);
   const refGatilho = useRef<HTMLElement | null>(null);
@@ -184,6 +187,7 @@ export default function GestaoSegurosPagina() {
       <ResumoSeguros
         totalCadastradas={totalCadastradas.data?.total}
         totalAVencer={totalAVencer.data?.total}
+        sinistrosEmAberto={sinistrosAbertos.data?.total}
         carregando={totalCadastradas.isPending || totalAVencer.isPending}
         aoVerAVencer={() => mudarSituacao(true)}
       />

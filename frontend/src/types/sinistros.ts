@@ -50,10 +50,12 @@ export interface AlteracaoStatusSinistroRequisicao {
   observacao: string | null;
 }
 
-/** Filtros da lista (query de GET /api/sinistros). Sem filtro de status ou veículo na tela, por enquanto. */
+/** Filtros da lista (query de GET /api/sinistros). Sem filtro de veículo na tela, por enquanto. */
 export interface FiltroSinistros {
   pagina: number;
   tamanhoPagina: number;
+  /** Status pedido na query (`status`, nome do enum). Ausente = todos os status. */
+  status?: StatusSinistro;
   /**
    * Locadora escolhida pela equipe da plataforma. `null` = "Todas" dentro da equipe (marcador da chave do cache, não vai
    * à query). Ausente fora da equipe: a chave e a URL são as de sempre.

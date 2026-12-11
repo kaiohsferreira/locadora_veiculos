@@ -9,6 +9,7 @@ import type { ClientePlataforma, RespostaBuscaClientes } from '@/types/plataform
 import {
   MENSAGEM_CLIENTES_CONFIRMAR_TITULO,
   MENSAGEM_CLIENTES_DICA_BUSCA,
+  MENSAGEM_CLIENTES_ERRO_BUSCA,
   MENSAGEM_CLIENTES_NENHUMA_LOCADORA,
   MENSAGEM_CLIENTES_ORIENTACAO,
   MENSAGEM_CLIENTES_SUCESSO_BLOQUEADO,
@@ -475,5 +476,79 @@ describe('clientes da plataforma em clique: bloquear e desbloquear', () => {
 
     expect(await screen.findByText('Muitas tentativas. Aguarde alguns instantes e tente novamente.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Bloquear cliente Ana Lima' })).toBeTruthy();
+  });
+});
+
+/** Linha do total: "N clientes" ou "1 cliente". Qualquer outro texto com número não casa com esta expressão. */
+const LINHA_DO_TOTAL = /^\d+ clientes?$/;
+
+describe('clientes da plataforma em clique: total acima da tabela (PlClientes, linha do total)', () => {
+  it('1 cliente: a linha diz "1 cliente", no singular, com aria-live polite', async () => {
+    definirRota('POST', CAMINHO_BUSCA, respondeCom(RESPOSTA_EMAIL));
+    renderizarComoFuncionario(<TelaClientes />, { rota: CAMINHOS.plataformaUsuariosClientes });
+    const user = userEvent.setup();
+
+    await user.type(campoBusca(), `${EMAIL_ANA}{Enter}`);
+
+    const linha = await screen.findByText('1 cliente');
+    expect(linha.getAttribute('aria-live')).toBe('polite');
+    expect(screen.queryByText('1 clientes')).toBeNull();
+  });
+
+  it('vários clientes: a linha diz "2 clientes" com o número recebido, sem paginação', async () => {
+    definirRota('POST', CAMINHO_BUSCA, respondeCom({ itens: [ANA, BRUNO], tipoBusca: 'EMAIL' }));
+    renderizarComoFuncionario(<TelaClientes />, { rota: CAMINHOS.plataformaUsuariosClientes });
+    const user = userEvent.setup();
+
+    await user.type(campoBusca(), `${EMAIL_ANA}{Enter}`);
+
+    const linha = await screen.findByText('2 clientes');
+    expect(linha.getAttribute('aria-live')).toBe('polite');
+    expect(screen.queryByRole('button', { name: 'Anterior' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Próxima' })).toBeNull();
+  });
+
+  it('zero resultados: sem a linha do total (o estado vazio continua igual)', async () => {
+    definirRota('POST', CAMINHO_BUSCA, respondeCom({ itens: [], tipoBusca: 'EMAIL' }));
+    renderizarComoFuncionario(<TelaClientes />, { rota: CAMINHOS.plataformaUsuariosClientes });
+    const user = userEvent.setup();
+
+    await user.type(campoBusca(), `${EMAIL_ANA}{Enter}`);
+
+    expect(await screen.findByText(MENSAGEM_CLIENTES_VAZIO)).toBeTruthy();
+    expect(screen.queryByText(LINHA_DO_TOTAL)).toBeNull();
+    expect(screen.queryByText('0 clientes')).toBeNull();
+  });
+
+  it('antes de buscar: só a orientação, sem a linha do total', async () => {
+    renderizarComoFuncionario(<TelaClientes />, { rota: CAMINHOS.plataformaUsuariosClientes });
+
+    expect(await screen.findByText(MENSAGEM_CLIENTES_ORIENTACAO)).toBeTruthy();
+    expect(screen.queryByText(LINHA_DO_TOTAL)).toBeNull();
+  });
+
+  it('carregando: sem a linha enquanto a busca não chegou; a linha aparece depois da resposta', async () => {
+    const adiada = respostaAdiada();
+    definirRota('POST', CAMINHO_BUSCA, adiada.resposta);
+    renderizarComoFuncionario(<TelaClientes />, { rota: CAMINHOS.plataformaUsuariosClientes });
+    const user = userEvent.setup();
+
+    await user.type(campoBusca(), `${EMAIL_ANA}{Enter}`);
+    await esperar(50);
+    expect(screen.queryByText(LINHA_DO_TOTAL)).toBeNull();
+
+    adiada.liberar({ itens: [ANA], tipoBusca: 'EMAIL' });
+    expect(await screen.findByText('1 cliente')).toBeTruthy();
+  });
+
+  it('com erro da busca: sem a linha do total, e o estado de erro aparece', async () => {
+    definirRota('POST', CAMINHO_BUSCA, falhaCom(500, MENSAGEM_FALHA_CONEXAO));
+    renderizarComoFuncionario(<TelaClientes />, { rota: CAMINHOS.plataformaUsuariosClientes });
+    const user = userEvent.setup();
+
+    await user.type(campoBusca(), `${EMAIL_ANA}{Enter}`);
+
+    expect(await screen.findByText(MENSAGEM_CLIENTES_ERRO_BUSCA)).toBeTruthy();
+    expect(screen.queryByText(LINHA_DO_TOTAL)).toBeNull();
   });
 });

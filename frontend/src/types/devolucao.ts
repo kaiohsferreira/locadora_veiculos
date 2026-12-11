@@ -50,6 +50,8 @@ export interface ContextoDevolucao {
   placa: string;
   marca: string;
   modelo: string;
+  /** Nome do cliente da locação, como veio do servidor (campo aditivo de vistoria-saida.contract.json, redesign v2). Ausente em API antiga; vazio quando o cliente não veio carregado. */
+  nomeCliente?: string;
   diariasPrevistas: number;
   valorDiaria: number;
   valorDiariaStr: string;

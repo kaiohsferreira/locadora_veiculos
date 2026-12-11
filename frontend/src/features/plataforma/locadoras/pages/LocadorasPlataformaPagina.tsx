@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
-import { ConteudoBackOffice } from '@/components/backoffice';
+import { CabecalhoPaginaBackOffice, ConteudoBackOffice } from '@/components/backoffice';
 import { Botao, Esqueleto, EstadoErro, EstadoVazio, Modal, Paginacao, useAviso } from '@/components/ui';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { obterMensagemErro } from '@/lib/erros';
+import { formatarNumero } from '@/lib/formatters';
 import {
   mensagemLocadoraConfirmarTexto,
+  mensagemLocadorasCabecalhoTexto,
   MENSAGEM_LOCADORAS_CONFIRMAR_TITULO,
   MENSAGEM_LOCADORAS_ERRO_DETALHE,
   MENSAGEM_LOCADORAS_ERRO_LISTA,
@@ -22,6 +24,7 @@ import {
 import { ehNumeroDoEndereco } from '@/features/plataforma/compartilhado/parametrosListagem';
 import { useFocoAposAcaoDeLinha } from '@/features/plataforma/compartilhado/useFocoAposAcaoDeLinha';
 import type { LocadoraPlataforma, LocadoraPlataformaDetalhe, SituacaoFiltroLocadora } from '@/types/plataformaLocadoras';
+import { useVisaoGeralPlataforma } from '@/features/plataforma/visao-geral/useVisaoGeralPlataforma';
 import { FiltrosLocadoras } from '../componentes/FiltrosLocadoras';
 import { GavetaDetalheLocadora } from '../componentes/GavetaDetalheLocadora';
 import { TabelaLocadoras } from '../componentes/TabelaLocadoras';
@@ -288,14 +291,30 @@ export default function LocadorasPlataformaPagina() {
   const confirmacaoPronta =
     detalheConfirmacao.data !== undefined && !detalheConfirmacao.isFetching && !detalheConfirmacao.isError;
 
+  /**
+   * Total e ativas do cabeçalho: o bloco "Agora" da visão geral (uma chamada, sem busca nem situação). O total é a soma das
+   * duas contagens (toda locadora é ativa ou desativada). Sem o dado, ou com erro na leitura, o bloco não aparece.
+   */
+  const visaoAgora = useVisaoGeralPlataforma({});
+  const agoraPlataforma = visaoAgora.isError ? undefined : visaoAgora.data?.agora;
+  const totalPlataforma =
+    agoraPlataforma !== undefined ? agoraPlataforma.locadorasAtivas + agoraPlataforma.locadorasDesativadas : undefined;
+  const selo =
+    agoraPlataforma !== undefined && totalPlataforma !== undefined ? (
+      <p className="flex items-baseline gap-2 text-corpo text-texto-secundario">
+        <span className="text-titulo-secao tabular-nums text-preto">{formatarNumero(totalPlataforma)}</span>
+        <span>{mensagemLocadorasCabecalhoTexto(totalPlataforma, agoraPlataforma.locadorasAtivas)}</span>
+      </p>
+    ) : undefined;
+
   return (
     <ConteudoBackOffice>
-      <header className="flex flex-col gap-1">
-        <h1 ref={refTitulo} tabIndex={-1} className="text-titulo-pagina largura-125 text-preto focus:outline-none">
-          {MENSAGEM_PLATAFORMA_TITULO_LOCADORAS}
-        </h1>
-        <p className="text-corpo text-texto-secundario">{MENSAGEM_PLATAFORMA_DESCRICAO_LOCADORAS}</p>
-      </header>
+      <CabecalhoPaginaBackOffice
+        titulo={MENSAGEM_PLATAFORMA_TITULO_LOCADORAS}
+        refTitulo={refTitulo}
+        descricao={MENSAGEM_PLATAFORMA_DESCRICAO_LOCADORAS}
+        selo={selo}
+      />
 
       <div className={`grid gap-7 ${idDetalhe !== null ? 'xl:grid-cols-[minmax(0,1fr)_theme(spacing.coluna-painel-locadora)]' : ''}`}>
         <div className="flex min-w-0 flex-col gap-5">

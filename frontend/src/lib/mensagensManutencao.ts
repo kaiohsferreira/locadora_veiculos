@@ -39,6 +39,20 @@ export const MENSAGEM_MANUTENCAO_CICLO_LIMITE = '{0}% do ciclo';
 export const MENSAGEM_MANUTENCAO_BLOQUEAR_OFICINA = 'Bloquear para oficina';
 export const MENSAGEM_MANUTENCAO_VER_HISTORICO = 'Ver histórico';
 export const MENSAGEM_MANUTENCAO_NENHUM_ALERTA = 'Nenhum veículo próximo da revisão.';
+/** Link que expande a tabela de alertas para todos os veículos recebidos ({0} = total da API). */
+export const MENSAGEM_MANUTENCAO_VER_TODOS_ALERTAS = 'Ver os {0} veículos';
+/** Mesmo link, depois de aberto: recolhe a tabela. */
+export const MENSAGEM_MANUTENCAO_VER_MENOS_ALERTAS = 'Ver menos';
+/** Nota com a expansão aberta quando a API mandou menos itens que o total (lista cortada no teto). */
+export const MENSAGEM_MANUTENCAO_ALERTAS_PARCIAIS = 'Mostrando os {0} primeiros de {1} veículos.';
+
+export function mensagemManutencaoVerTodosAlertas(total: string): string {
+  return preencher(MENSAGEM_MANUTENCAO_VER_TODOS_ALERTAS, total);
+}
+
+export function mensagemManutencaoAlertasParciais(recebidos: string, total: string): string {
+  return preencher(MENSAGEM_MANUTENCAO_ALERTAS_PARCIAIS, recebidos, total);
+}
 export const MENSAGEM_MANUTENCAO_ERRO_ALERTAS = 'Não foi possível carregar os alertas de revisão.';
 export const MENSAGEM_MANUTENCAO_TENTAR_DE_NOVO = 'Tentar de novo';
 /** Cabeçalho da coluna do veículo na tabela de alertas (protótipo: "Veículo"). */

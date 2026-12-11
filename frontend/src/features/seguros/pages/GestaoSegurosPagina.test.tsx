@@ -33,6 +33,8 @@ vi.mock('@/features/seguros/hooks/useSinistros', () => ({
     isPlaceholderData: false,
     refetch: vi.fn(),
   })),
+  // A contagem de sinistros em aberto (frase do resumo): sem número por padrão, então a frase não aparece.
+  useSinistrosEmAberto: vi.fn(() => ({ data: undefined, error: null, isError: false, isPending: true, refetch: vi.fn() })),
 }));
 vi.mock('@/features/seguros/hooks/useBuscaVeiculoPlaca', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/seguros/hooks/useBuscaVeiculoPlaca')>()),

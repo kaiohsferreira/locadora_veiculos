@@ -23,6 +23,23 @@ describe('listarSinistros (tela 13, lista de sinistros)', () => {
     expect(getMock).toHaveBeenCalledWith('/api/sinistros', { params: { pagina: 2, tamanhoPagina: 20 } });
   });
 
+  it('contagem de em aberto: manda status=ABERTO, tamanhoPagina=1 e a locadora escolhida, e só o total importa', async () => {
+    getMock.mockResolvedValueOnce({ data: { itens: [], total: 2, pagina: 1, tamanhoPagina: 1 } });
+
+    const pagina = await listarSinistros({ pagina: 1, tamanhoPagina: 1, status: 'ABERTO', idLocadora: 2 });
+
+    expect(getMock).toHaveBeenCalledWith('/api/sinistros', {
+      params: { pagina: 1, tamanhoPagina: 1, status: 'ABERTO', idLocadora: 2 },
+    });
+    expect(pagina.total).toBe(2);
+  });
+
+  it('sem status, a query não leva o parâmetro status (a lista de sempre)', async () => {
+    await listarSinistros({ pagina: 1, tamanhoPagina: 10 });
+
+    expect(getMock).toHaveBeenCalledWith('/api/sinistros', { params: { pagina: 1, tamanhoPagina: 10 } });
+  });
+
   it('devolve a página do servidor sem alterar os campos', async () => {
     const pagina = await listarSinistros({ pagina: 2, tamanhoPagina: 20 });
 

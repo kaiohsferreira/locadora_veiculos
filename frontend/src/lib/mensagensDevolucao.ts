@@ -92,7 +92,13 @@ export const MENSAGENS_DEVOLUCAO = {
     semCobranca: 'Sem cobrança',
     cobrancaAvarias: (valor: string) => `Cobrança das avarias: ${valor}`,
     saidaPendente: 'Aguardando vistoria de saída',
-    subtituloLocacao: (numero: number, veiculo: string, placa: string) => `Locação nº ${numero}, ${veiculo}, placa ${placa}.`,
+    /** Descrição sob o título: a frase da locação e, quando o servidor manda o nome, o nome como segunda frase. Sem nome (ausente ou só espaços), fica só a primeira. */
+    subtituloLocacao: (numero: number, veiculo: string, placa: string, nomeCliente?: string) => {
+      const base = `Locação nº ${numero}, ${veiculo}, placa ${placa}.`;
+      const nome = (nomeCliente ?? '').trim();
+      if (nome === '') return base;
+      return nome.endsWith('.') ? `${base} ${nome}` : `${base} ${nome}.`;
+    },
   },
   /** Mantido do desenho (sinal e unidade do delta). */
   delta: (quantidade: string) => `Delta: +${quantidade} km`,

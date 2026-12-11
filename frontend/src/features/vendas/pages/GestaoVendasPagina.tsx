@@ -9,6 +9,7 @@ import { JanelaDetalheNegociacao } from '@/features/vendas/gestao/JanelaDetalheN
 import { JanelaEfetivarVenda } from '@/features/vendas/gestao/JanelaEfetivarVenda';
 import { ResumoVendas } from '@/features/vendas/gestao/ResumoVendas';
 import {
+  contagemDaAba,
   ETAPAS,
   escreverFiltroNegociacoes,
   exigeConfirmacao,
@@ -46,6 +47,7 @@ import {
   GESTAO_VENDAS_VER_TODAS,
   ROTULO_ABA_ETAPA,
   rotuloEstoqueComercial,
+  textoAbaComContagem,
   textoEstoqueComercial,
   textoSeloOperacional,
 } from '@/lib/mensagensGestaoVendas';
@@ -256,9 +258,10 @@ export default function GestaoVendasPagina() {
       />
     );
 
+  // Cada aba mostra a contagem do resumo (a mesma consulta da tela); sem o campo, só o nome, como antes.
   const abasEtapa = [
-    { valor: '', rotulo: GESTAO_VENDAS_FILTRO_TODAS },
-    ...ETAPAS.map((etapa) => ({ valor: etapa, rotulo: ROTULO_ABA_ETAPA[etapa] })),
+    { valor: '', rotulo: textoAbaComContagem(GESTAO_VENDAS_FILTRO_TODAS, contagemDaAba(resumo.data, '')) },
+    ...ETAPAS.map((etapa) => ({ valor: etapa, rotulo: textoAbaComContagem(ROTULO_ABA_ETAPA[etapa], contagemDaAba(resumo.data, etapa)) })),
   ];
 
   return (

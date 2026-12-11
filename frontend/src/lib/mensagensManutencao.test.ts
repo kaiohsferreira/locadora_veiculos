@@ -25,6 +25,17 @@ describe('textos da manutenção', () => {
   });
 });
 
+describe('link "Ver os N veículos" e nota da lista cortada', () => {
+  it('o link leva o total da API e o recolhe com "Ver menos"', () => {
+    expect(mensagens.mensagemManutencaoVerTodosAlertas('11')).toBe('Ver os 11 veículos');
+    expect(mensagens.MENSAGEM_MANUTENCAO_VER_MENOS_ALERTAS).toBe('Ver menos');
+  });
+
+  it('a nota diz quantos vieram e o total: "Mostrando os 6 primeiros de 11 veículos."', () => {
+    expect(mensagens.mensagemManutencaoAlertasParciais('6', '11')).toBe('Mostrando os 6 primeiros de 11 veículos.');
+  });
+});
+
 describe('selo de alertas: singular e plural', () => {
   it('um alerta: "1 requer atenção"', () => {
     expect(mensagemManutencaoSeloAlertas(1, '1')).toBe('1 requer atenção');

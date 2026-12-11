@@ -68,6 +68,17 @@ describe('locadora na visão da equipe da plataforma (consulta)', () => {
 
     expect(getMock).toHaveBeenCalledWith('/api/vendas/negociacoes/resumo', { params: { idLocadora: 5 } });
   });
+
+  it('buscarResumoNegociacoes devolve as contagens das abas como vieram, com e sem o campo', async () => {
+    const comContagens = { propostasEmAberto: 4, quantidadeTodas: 9, quantidadePropostaEnviada: 4, quantidadeConcluida: 0 };
+    getMock.mockResolvedValueOnce({ data: comContagens });
+    await expect(buscarResumoNegociacoes()).resolves.toEqual(comContagens);
+
+    getMock.mockResolvedValueOnce({ data: { propostasEmAberto: 4 } });
+    const antigo = await buscarResumoNegociacoes();
+    expect(antigo).toEqual({ propostasEmAberto: 4 });
+    expect(antigo).not.toHaveProperty('quantidadeTodas');
+  });
 });
 
 describe('listarNegociacoes (T1 do normalizador da gestão de vendas)', () => {

@@ -10,8 +10,29 @@ import type {
   FiltroNegociacoes,
   FormaPagamentoVenda,
   Negociacao,
+  ResumoNegociacoes,
   StatusDocumentacaoVenda,
 } from '@/types/gestaoVendas';
+
+/**
+ * Contagem de uma aba do filtro de etapa: "" (Todas) lê `quantidadeTodas`; cada etapa lê o campo do mesmo nome do contrato.
+ * Devolve `undefined` quando o resumo não traz o campo (API antiga, carregando ou erro): a aba fica só com o nome.
+ */
+export function contagemDaAba(resumo: ResumoNegociacoes | undefined, etapa: EtapaNegociacao | ''): number | undefined {
+  if (resumo === undefined) return undefined;
+  switch (etapa) {
+    case '':
+      return resumo.quantidadeTodas;
+    case 'PROPOSTA_ENVIADA':
+      return resumo.quantidadePropostaEnviada;
+    case 'DOCUMENTACAO_PENDENTE':
+      return resumo.quantidadeDocumentacaoPendente;
+    case 'EM_TRANSFERENCIA':
+      return resumo.quantidadeEmTransferencia;
+    case 'CONCLUIDA':
+      return resumo.quantidadeConcluida;
+  }
+}
 
 /**
  * Id e nome da locadora que a linha traz do servidor (só na visão da equipe da plataforma). Fica aqui para a tabela e a

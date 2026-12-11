@@ -37,6 +37,11 @@ export interface FormularioCategoriaProps {
    * controles filhos enquanto o formulário grava, e os botões da foto têm vida própria (envio na hora).
    */
   blocoFoto?: ReactNode;
+  /**
+   * Nota de uso da categoria (ex.: "604 veículos de 11 locadoras usam esta categoria."), depois da diária e antes da foto.
+   * Dentro do fieldset: fica desabilitada com o formulário enquanto grava, como o resto dos campos.
+   */
+  nota?: ReactNode;
 }
 
 /**
@@ -51,6 +56,7 @@ export function FormularioCategoria({
   aoEnviar,
   aoCancelar,
   blocoFoto,
+  nota,
 }: FormularioCategoriaProps) {
   const {
     register,
@@ -136,6 +142,7 @@ export function FormularioCategoria({
             erro={errors.valorDiariaBase?.message}
             {...register('valorDiariaBase')}
           />
+          {nota}
         </fieldset>
         {blocoFoto}
       </div>

@@ -169,6 +169,64 @@ describe('GestaoSegurosPagina na equipe da plataforma (só consulta)', () => {
   });
 });
 
+/** Resposta da consulta de sinistros com o total dado (a lista e a contagem leem a mesma rota). */
+function sinistrosComTotal(total: number): RespostaRota {
+  return respondeCom({ itens: [], total, pagina: 1, tamanhoPagina: 1 });
+}
+
+describe('GestaoSegurosPagina: sinistros em aberto na frase do resumo', () => {
+  it('a contagem sai com status=ABERTO e tamanhoPagina=1, e a frase mostra o número (plural)', async () => {
+    definirRotasPadrao([apolice()]);
+    definirRota('GET', CAMINHO_SINISTROS, sinistrosComTotal(2));
+    renderizar('/back-office/seguros', { equipe: false, cargo: 'GESTOR_FROTA' });
+
+    expect(await screen.findByText('2 sinistros')).toBeTruthy();
+    expect(screen.getByText(/seguem em aberto\./)).toBeTruthy();
+    expect(parametrosDe(chamadasDe('GET', CAMINHO_SINISTROS))).toContainEqual(
+      expect.objectContaining({ status: 'ABERTO', tamanhoPagina: 1 }),
+    );
+  });
+
+  it('um sinistro: singular, "segue em aberto."', async () => {
+    definirRotasPadrao([apolice()]);
+    definirRota('GET', CAMINHO_SINISTROS, sinistrosComTotal(1));
+    renderizar('/back-office/seguros', { equipe: false, cargo: 'GESTOR_FROTA' });
+
+    expect(await screen.findByText('1 sinistro')).toBeTruthy();
+    expect(screen.getByText(/segue em aberto\./)).toBeTruthy();
+  });
+
+  it('zero sinistros em aberto: a frase não aparece e o resumo das apólices segue', async () => {
+    definirRotasPadrao([apolice()]);
+    definirRota('GET', CAMINHO_SINISTROS, sinistrosComTotal(0));
+    renderizar('/back-office/seguros', { equipe: false, cargo: 'GESTOR_FROTA' });
+
+    expect((await screen.findAllByText(PLACA)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/em aberto/)).toBeNull();
+    expect(screen.getByText(/cadastrada/)).toBeTruthy();
+  });
+
+  it('erro na contagem: a frase não aparece, e as apólices continuam na tela', async () => {
+    definirRotasPadrao([apolice()]);
+    definirRota('GET', CAMINHO_SINISTROS, falhaCom(500, 'Erro interno'));
+    renderizar('/back-office/seguros', { equipe: false, cargo: 'GESTOR_FROTA' });
+
+    expect((await screen.findAllByText(PLACA)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/em aberto/)).toBeNull();
+  });
+
+  it('na equipe com locadora escolhida, a contagem leva a mesma locadora da lista', async () => {
+    definirRotasPadrao([apolice({ idLocadora: 2, nomeLocadora: 'Rota Sul Locadora' })]);
+    definirRota('GET', CAMINHO_SINISTROS, sinistrosComTotal(3));
+    renderizar('/back-office/seguros?locadora=2', { equipe: true, cargo: 'ADMINISTRATIVO' });
+
+    expect(await screen.findByText('3 sinistros')).toBeTruthy();
+    expect(parametrosDe(chamadasDe('GET', CAMINHO_SINISTROS))).toContainEqual(
+      expect.objectContaining({ status: 'ABERTO', tamanhoPagina: 1, idLocadora: 2 }),
+    );
+  });
+});
+
 describe('GestaoSegurosPagina: clique no resumo e no filtro de situação', () => {
   it('o botão "1 vence em até 60 dias" do resumo liga o filtro "Vencendo em breve" (aVencer=1 no endereço)', async () => {
     definirRotasPadrao([apolice({ diasParaVencer: 30, venceEm60Dias: true })]);

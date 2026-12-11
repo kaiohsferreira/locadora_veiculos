@@ -270,6 +270,44 @@ describe('ListaAlertasRevisao: estados', () => {
   });
 });
 
+describe('ListaAlertasRevisao: controle "Ver os N veículos"', () => {
+  const acoes = { aoTentarNovamente: vi.fn(), aoAbrirOrdem: vi.fn(), aoVerHistorico: vi.fn(), aoFalharFotoCapa: vi.fn() };
+  function lista(alertas: AlertasRevisaoRetorno | undefined) {
+    return renderToStaticMarkup(
+      <ListaAlertasRevisao {...acoes} mensagemErro={null} tentando={false} carregando={false} alertas={alertas} />,
+    );
+  }
+  function itens(quantidade: number): AlertaRevisaoRetorno[] {
+    return Array.from({ length: quantidade }, (_, indice) => alerta({ idVeiculo: indice + 1, faltamKm: 1100 + indice }));
+  }
+
+  it('total igual ao que a tela mostra (seis): sem controle', () => {
+    const marcado = lista({ total: 6, intervaloRevisaoKm: 10000, itens: itens(6) });
+    expect(marcado).not.toContain('Ver os');
+    expect(marcado).not.toContain('aria-expanded');
+  });
+
+  it('total maior que o mostrado: controle com N = total e aria-expanded falso, recolhido', () => {
+    const marcado = lista({ total: 11, intervaloRevisaoKm: 10000, itens: itens(11) });
+    expect(marcado).toContain('Ver os 11 veículos');
+    expect(marcado).toContain('aria-expanded="false"');
+    expect(marcado).not.toContain('Mostrando os');
+  });
+
+  it('um só veículo nunca vira "Ver os 1 veículos": sem controle com um ou dois alertas', () => {
+    expect(lista({ total: 1, intervaloRevisaoKm: 10000, itens: itens(1) })).not.toContain('Ver os');
+    expect(lista({ total: 2, intervaloRevisaoKm: 10000, itens: itens(2) })).not.toContain('Ver os');
+  });
+
+  it('sem o campo total (API antiga): sem controle e com todos os itens recebidos, como antes', () => {
+    const semTotal = { intervaloRevisaoKm: 10000, itens: itens(8) } as unknown as AlertasRevisaoRetorno;
+    const marcado = lista(semTotal);
+    expect(marcado).not.toContain('Ver os');
+    expect(marcado).not.toContain('undefined');
+    expect(marcado.match(/<tr class="border-b border-linha-clara/g)?.length).toBe(8);
+  });
+});
+
 /** Texto visível de um nó do React (sem os elementos de ícone). */
 function textoDoNo(no: ReactNode): string {
   if (typeof no === 'string' || typeof no === 'number') return String(no);

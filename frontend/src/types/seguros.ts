@@ -24,6 +24,10 @@ export interface Apolice {
   diasParaVencer: number;
   /** Vence em até 60 dias (0 a 60), para a tela destacar. Calculado pelo servidor. */
   venceEm60Dias: boolean;
+  /** Marca do veículo da apólice ("Jeep"). Ausente ou vazia quando o servidor não manda (API publicada antiga). */
+  marcaVeiculo?: string | null;
+  /** Modelo do veículo da apólice ("Renegade Longitude"). Ausente ou vazio quando o servidor não manda. */
+  modeloVeiculo?: string | null;
   /** Locadora da apólice. Vem só no modo consulta da equipe da plataforma (ausente para as locadoras). */
   idLocadora?: number | null;
   /** Nome fantasia da locadora. Vem só no modo consulta da equipe da plataforma. */

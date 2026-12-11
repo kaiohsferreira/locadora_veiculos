@@ -6,6 +6,8 @@
  * vieram na proposta aprovada estão marcados como "de interface".
  */
 
+import { formatarNumero } from '@/lib/formatters';
+
 // Menu e títulos ---------------------------------------------------------------
 
 export const MENSAGEM_PLATAFORMA_CATEGORIAS = 'Categorias';
@@ -118,3 +120,18 @@ export function mensagemCategoriaDescricaoTamanho(maximo: number): string {
 
 /** Apoio da linha "Propostas aguardando resposta" (de interface). */
 export const MENSAGEM_PLATAFORMA_VISAO_APOIO_PROPOSTAS = 'Propostas de compra de seminovos sem retorno da locadora';
+
+// Nota de uso da categoria (painel de editar e de ver) --------------------------
+
+/**
+ * Nota do painel: quantos veículos ativos usam a categoria e em quantas locadoras. Zero veículo: "Nenhum veículo usa esta
+ * categoria.". Singular só para 1 (veículo e locadora); o verbo acompanha os veículos. Exemplos: "1 veículo de 1 locadora
+ * usa esta categoria.", "604 veículos de 11 locadoras usam esta categoria.". Os números vêm do servidor; só a frase é montada.
+ */
+export function mensagemPlataformaNotaUsoCategoria(veiculos: number, locadoras: number): string {
+  if (veiculos === 0) return 'Nenhum veículo usa esta categoria.';
+  const palavraVeiculo = veiculos === 1 ? 'veículo' : 'veículos';
+  const palavraLocadora = locadoras === 1 ? 'locadora' : 'locadoras';
+  const verbo = veiculos === 1 ? 'usa' : 'usam';
+  return `${formatarNumero(veiculos)} ${palavraVeiculo} de ${formatarNumero(locadoras)} ${palavraLocadora} ${verbo} esta categoria.`;
+}

@@ -76,4 +76,10 @@ export interface ResumoMeusPagamentos {
   quantidadePendentes: number;
   quantidadeAbaPendentes: number;
   quantidadeAbaPagos: number;
+  /** Vencimento AAAA-MM-DD da cobrança pendente mais antiga, ou nulo sem pendente. Aditivo (contrato pagamento v12): a API antiga não manda. Não usado na tela. */
+  proximoVencimento?: string | null;
+  /** Vencimento dd/MM/yyyy pronto do servidor, ou nulo sem pendente. Aditivo: a tela mostra este texto como veio, sem new Date. */
+  proximoVencimentoStr?: string | null;
+  /** Dias até o vencimento: 0 vence hoje, 1 amanhã, negativo vencida; nulo sem pendente. Aditivo: o front não calcula. */
+  diasParaProximoVencimento?: number | null;
 }

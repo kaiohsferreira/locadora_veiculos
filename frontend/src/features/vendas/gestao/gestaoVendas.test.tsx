@@ -27,6 +27,7 @@ import {
   GESTAO_VENDAS_SEM_VENDEDOR,
   ROTULO_ABA_ETAPA,
   ROTULO_ETAPA,
+  textoAbaComContagem,
   textoBotaoMenuLinha,
 } from '@/lib/mensagensGestaoVendas';
 import { ResumoVendas } from './ResumoVendas';
@@ -37,6 +38,7 @@ import { JanelaDetalheNegociacao } from './JanelaDetalheNegociacao';
 import { JanelaEfetivarVenda } from './JanelaEfetivarVenda';
 import { TabelaNegociacoes } from './TabelaNegociacoes';
 import {
+  contagemDaAba,
   ETAPAS,
   escreverFiltroNegociacoes,
   exigeConfirmacao,
@@ -385,6 +387,92 @@ describe('GestaoVendasPagina (P6-FE-03; redesign com o protótipo BoVendas)', ()
     const html = renderizar({ data: pagina([]) });
 
     expect(html).not.toContain('data-testid');
+  });
+});
+
+/** Resumo com as cinco contagens das abas (o contrato venda.contract.json, bloco redesign_v2_2026_12_11). */
+const COM_CONTAGENS: ResumoNegociacoes = {
+  ...RESUMO,
+  quantidadeTodas: 9,
+  quantidadePropostaEnviada: 4,
+  quantidadeDocumentacaoPendente: 1,
+  quantidadeEmTransferencia: 2,
+  quantidadeConcluida: 2,
+};
+
+/** Só o grupo de abas da página (o primeiro fieldset da tela). */
+function abasDe(html: string): string {
+  return html.match(/<fieldset[^>]*>[\s\S]*?<\/fieldset>/)?.[0] ?? '';
+}
+
+describe('contagens nas abas (ligação ao resumo)', () => {
+  it('cada aba mostra a contagem do resumo entre parênteses', () => {
+    const abas = abasDe(renderizar({ data: pagina([]) }, '/back-office/vendas', { resumo: { data: COM_CONTAGENS } }));
+
+    expect(abas).toContain('>Todas (9)</button>');
+    expect(abas).toContain(`>${ROTULO_ABA_ETAPA.PROPOSTA_ENVIADA} (4)</button>`);
+    expect(abas).toContain(`>${ROTULO_ABA_ETAPA.DOCUMENTACAO_PENDENTE} (1)</button>`);
+    expect(abas).toContain(`>${ROTULO_ABA_ETAPA.EM_TRANSFERENCIA} (2)</button>`);
+    expect(abas).toContain(`>${ROTULO_ABA_ETAPA.CONCLUIDA} (2)</button>`);
+  });
+
+  it('zero aparece como (0) quando o campo veio com 0', () => {
+    const resumo = { ...COM_CONTAGENS, quantidadeDocumentacaoPendente: 0 };
+    const abas = abasDe(renderizar({ data: pagina([]) }, '/back-office/vendas', { resumo: { data: resumo } }));
+
+    expect(abas).toContain(`>${ROTULO_ABA_ETAPA.DOCUMENTACAO_PENDENTE} (0)</button>`);
+  });
+
+  it('campo ausente (API antiga): a aba mostra só o nome, sem parênteses', () => {
+    const abas = abasDe(renderizar({ data: pagina([]) }));
+
+    expect(abas).toContain('>Todas</button>');
+    expect(abas).toContain(`>${ROTULO_ABA_ETAPA.CONCLUIDA}</button>`);
+    expect(abas).not.toMatch(/\(\d+\)/);
+  });
+
+  it('carregando e erro do resumo: a aba mostra só o nome', () => {
+    const carregando = renderizar({ data: pagina([]) }, '/back-office/vendas', { resumo: { isPending: true } });
+    const erro = renderizar({ data: pagina([]) }, '/back-office/vendas', {
+      resumo: { isError: true, error: new ErroApi({ status: 0, mensagem: 'Sem conexão.' }) },
+    });
+
+    for (const html of [carregando, erro]) {
+      expect(abasDe(html)).toContain('>Todas</button>');
+      expect(abasDe(html)).not.toMatch(/\(\d+\)/);
+    }
+  });
+
+  it('trocar de aba não muda as contagens, e a aba ativa segue marcada', () => {
+    const todas = renderizar({ data: pagina([]) }, '/back-office/vendas', { resumo: { data: COM_CONTAGENS } });
+    const concluida = renderizar({ data: pagina([]) }, '/back-office/vendas?etapa=CONCLUIDA', { resumo: { data: COM_CONTAGENS } });
+
+    expect(abasDe(todas)).toContain('>Todas (9)</button>');
+    expect(abasDe(concluida)).toContain('>Todas (9)</button>');
+    expect(abasDe(concluida)).toContain(`>${ROTULO_ABA_ETAPA.CONCLUIDA} (2)</button>`);
+    expect(abasDe(concluida)).toMatch(new RegExp(`aria-pressed="true"[^>]*>${ROTULO_ABA_ETAPA.CONCLUIDA} \\(2\\)</button>`));
+  });
+});
+
+describe('contagemDaAba e textoAbaComContagem', () => {
+  it('cada aba lê o campo do seu filtro; Todas lê quantidadeTodas', () => {
+    expect(contagemDaAba(COM_CONTAGENS, '')).toBe(9);
+    expect(contagemDaAba(COM_CONTAGENS, 'PROPOSTA_ENVIADA')).toBe(4);
+    expect(contagemDaAba(COM_CONTAGENS, 'DOCUMENTACAO_PENDENTE')).toBe(1);
+    expect(contagemDaAba(COM_CONTAGENS, 'EM_TRANSFERENCIA')).toBe(2);
+    expect(contagemDaAba(COM_CONTAGENS, 'CONCLUIDA')).toBe(2);
+  });
+
+  it('sem resumo ou sem o campo devolve undefined; zero devolve 0', () => {
+    expect(contagemDaAba(undefined, '')).toBeUndefined();
+    expect(contagemDaAba(RESUMO, 'CONCLUIDA')).toBeUndefined();
+    expect(contagemDaAba({ ...RESUMO, quantidadeConcluida: 0 }, 'CONCLUIDA')).toBe(0);
+  });
+
+  it('textoAbaComContagem põe (N) só quando há número', () => {
+    expect(textoAbaComContagem('Todas', 7)).toBe('Todas (7)');
+    expect(textoAbaComContagem('Todas', 0)).toBe('Todas (0)');
+    expect(textoAbaComContagem('Todas', undefined)).toBe('Todas');
   });
 });
 

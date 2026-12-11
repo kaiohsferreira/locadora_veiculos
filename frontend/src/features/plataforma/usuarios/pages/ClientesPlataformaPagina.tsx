@@ -18,6 +18,7 @@ import {
   MENSAGEM_CLIENTES_TITULO,
   MENSAGEM_CLIENTES_VAZIO,
   MENSAGEM_PLATAFORMA_BOTAO_CANCELAR,
+  mensagemClientesTotal,
 } from '@/lib/mensagens';
 import { useFocoAposAcaoDeLinha } from '@/features/plataforma/compartilhado/useFocoAposAcaoDeLinha';
 import type { ClientePlataforma } from '@/types/plataformaUsuarios';
@@ -113,6 +114,8 @@ export default function ClientesPlataformaPagina() {
 
   const idEmAndamento = alterarSituacao.isPending ? (alterarSituacao.variables?.idCliente ?? null) : null;
   const buscaFeita = busca.termo !== undefined;
+  // O total só existe com a lista carregada e não vazia: antes da busca, carregando, com erro ou com zero, não há linha.
+  const totalDaBusca = dados !== undefined && !consulta.isFetching && dados.itens.length > 0 ? dados.itens.length : undefined;
 
   return (
     <div className="flex flex-col gap-6">
@@ -129,6 +132,10 @@ export default function ClientesPlataformaPagina() {
       />
 
       <section className="flex flex-col gap-4">
+        {/* Região viva sempre montada (para o leitor de tela ouvir o resultado); vazia, ela some pelo `empty:hidden`. */}
+        <p aria-live="polite" className="text-corpo-denso text-texto-secundario empty:hidden">
+          {totalDaBusca === undefined ? undefined : mensagemClientesTotal(totalDaBusca)}
+        </p>
         {!buscaFeita ? (
           <p className="py-10 text-center text-corpo text-texto-secundario">{MENSAGEM_CLIENTES_ORIENTACAO}</p>
         ) : consulta.isError && !dados ? (

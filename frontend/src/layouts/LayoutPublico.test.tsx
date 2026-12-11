@@ -75,6 +75,12 @@ describe('cabeçalho com sessão (navegador simulado)', () => {
     expect(screen.queryByText('Entrar')).toBeNull();
   });
 
+  it('funcionário: o link Back office do cabeçalho (desktop, o primeiro na ordem) tem alvo de 44 px', () => {
+    montarNoNavegador(sessaoCom({ nome: 'Teste', perfil: 'funcionario', cargo: 'ADMINISTRADOR' }));
+    const [linkCabecalho] = screen.getAllByRole('link', { name: 'Back office' });
+    expect(linkCabecalho.className.split(' ')).toContain('!min-h-11');
+  });
+
   it('abre e fecha o menu de celular pelo botão Abrir menu, e um item do menu o fecha', () => {
     montarNoNavegador(sessaoCom({ nome: 'Ana', perfil: 'cliente' }));
     const botao = screen.getByRole('button', { name: 'Abrir menu' });

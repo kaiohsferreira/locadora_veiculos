@@ -53,6 +53,25 @@ function celulasDoCorpo(tabela: string): number[] {
     .map((trecho) => (trecho.match(/<td[\s>]/g) ?? []).length);
 }
 
+describe('TabelaApolices: marca e modelo sob a placa', () => {
+  it('com marca e modelo do servidor, a linha pequena "marca modelo" aparece sob a placa, como no desenho', () => {
+    const html = renderizar({ itens: [{ ...APOLICE, marcaVeiculo: 'Jeep', modeloVeiculo: 'Renegade Longitude' }] });
+
+    expect(html).toMatch(/<button[^>]*>(?:(?!<\/button>).)*BRA2E19(?:(?!<\/button>).)*<\/button><span class="text-corpo-denso text-texto-secundario">Jeep Renegade Longitude<\/span>/s);
+  });
+
+  it('sem os campos (API publicada antiga) ou vazios, a linha pequena não aparece e a placa segue igual', () => {
+    const semCampos = renderizar();
+    const vazios = renderizar({ itens: [{ ...APOLICE, marcaVeiculo: '', modeloVeiculo: null }] });
+
+    expect(semCampos).toContain('BRA2E19');
+    expect(semCampos).not.toContain('text-texto-secundario">Jeep');
+    expect(vazios).not.toContain('Jeep');
+    expect(vazios).not.toContain('undefined');
+    expect(vazios).not.toContain('null');
+  });
+});
+
 describe('TabelaApolices: coluna de ações sem edição (some inteira)', () => {
   it('sem aoEditar, não existe o cabeçalho Ações e cada linha tem o mesmo número de células que o cabeçalho', () => {
     const tabela = tabelaDo(renderizar());

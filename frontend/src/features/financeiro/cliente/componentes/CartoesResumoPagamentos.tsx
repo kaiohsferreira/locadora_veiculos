@@ -5,7 +5,7 @@ import {
   MENSAGEM_PAGAMENTOS_RESUMO_ROTULO,
   MENSAGEM_PAGAMENTOS_SEM_COBRANCAS_PENDENTES,
   mensagemBotaoPagarFatura,
-  mensagemFaturasAguardandoRegularizacao,
+  mensagemFaturasComVencimento,
   mensagemLiquidadoNoExercicio,
 } from '@/lib/mensagens';
 import type { ResumoMeusPagamentos } from '@/types/pagamentos';
@@ -24,8 +24,8 @@ export interface CartoesResumoPagamentosProps {
  * Resumo do topo (protótipo): um bloco preto com as pendências e o botão "Pagar fatura", e ao lado um bloco branco com o
  * total liquidado no ano. Sem pendência, o bloco preto diz que não há nada a pagar e o botão não aparece.
  *
- * Fora do protótipo por não haver dado no resumo: o vencimento da fatura ("Vence amanhã, 12/12/2026"). Só o total e a
- * quantidade pendente vêm do servidor nesse resumo.
+ * Abaixo do valor, a linha das faturas traz o vencimento ("Vence amanhã, 12/12/2026.") quando há pendência e o servidor
+ * manda os dois campos (dias e data pronta). Sem eles, a linha fica só com a quantidade.
  */
 export function CartoesResumoPagamentos({ resumo, aoPagarPendencias, buscando = false }: CartoesResumoPagamentosProps) {
   const carregando = resumo === null;
@@ -57,7 +57,11 @@ export function CartoesResumoPagamentos({ resumo, aoPagarPendencias, buscando = 
           )}
           {!carregando && resumo.quantidadePendentes > 0 && (
             <p className="text-apoio-leitura text-sobre-preto-secundario">
-              {mensagemFaturasAguardandoRegularizacao(resumo.quantidadePendentes)}
+              {mensagemFaturasComVencimento(
+                resumo.quantidadePendentes,
+                resumo.diasParaProximoVencimento,
+                resumo.proximoVencimentoStr,
+              )}
             </p>
           )}
         </div>

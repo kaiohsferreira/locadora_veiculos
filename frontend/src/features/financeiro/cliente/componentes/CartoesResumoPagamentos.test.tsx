@@ -100,3 +100,76 @@ describe('CartoesResumoPagamentos (tela 30)', () => {
     expect(html).not.toContain('R$');
   });
 });
+
+describe('CartoesResumoPagamentos: vencimento na linha das faturas (redesign, contrato pagamento v12)', () => {
+  /** Resumo com pendência e o vencimento que o servidor manda; o teste troca só os dois campos. */
+  function comVencimento(dias: number | null | undefined, data: string | null | undefined): ResumoMeusPagamentos {
+    return { ...RESUMO, proximoVencimento: '2026-12-12', proximoVencimentoStr: data, diasParaProximoVencimento: dias };
+  }
+
+  function linhaDasFaturas(resumo: ResumoMeusPagamentos): string {
+    const html = renderToStaticMarkup(<CartoesResumoPagamentos resumo={resumo} aoPagarPendencias={vi.fn()} />);
+    return html.match(/<p class="text-apoio-leitura text-sobre-preto-secundario">([^<]*)<\/p>/)?.[1] ?? '';
+  }
+
+  it('0 dias: "Vence hoje, <data>." depois da primeira frase, na mesma linha', () => {
+    expect(linhaDasFaturas(comVencimento(0, '12/12/2026'))).toBe('1 fatura aguardando regularização. Vence hoje, 12/12/2026.');
+  });
+
+  it('1 dia: "Vence amanhã, <data>."', () => {
+    expect(linhaDasFaturas(comVencimento(1, '12/12/2026'))).toBe('1 fatura aguardando regularização. Vence amanhã, 12/12/2026.');
+  });
+
+  it('N dias (maior que 1): "Vence em N dias, <data>."', () => {
+    expect(linhaDasFaturas(comVencimento(5, '17/12/2026'))).toBe(
+      '1 fatura aguardando regularização. Vence em 5 dias, 17/12/2026.',
+    );
+  });
+
+  it('-1 (vencida ontem): "Venceu ontem, <data>."', () => {
+    expect(linhaDasFaturas(comVencimento(-1, '10/12/2026'))).toBe(
+      '1 fatura aguardando regularização. Venceu ontem, 10/12/2026.',
+    );
+  });
+
+  it('N menor que -1: "Venceu há N dias, <data>." com N positivo', () => {
+    expect(linhaDasFaturas(comVencimento(-3, '08/12/2026'))).toBe(
+      '1 fatura aguardando regularização. Venceu há 3 dias, 08/12/2026.',
+    );
+  });
+
+  it('sem os campos novos (API antiga): a linha fica só com a primeira frase', () => {
+    expect(linhaDasFaturas(RESUMO)).toBe('1 fatura aguardando regularização.');
+  });
+
+  it('com os campos nulos: a linha fica só com a primeira frase', () => {
+    expect(linhaDasFaturas(comVencimento(null, null))).toBe('1 fatura aguardando regularização.');
+  });
+
+  it('falta um dos dois campos: nada de vencimento (nem frase pela metade)', () => {
+    expect(linhaDasFaturas(comVencimento(1, null))).toBe('1 fatura aguardando regularização.');
+    expect(linhaDasFaturas(comVencimento(undefined, '12/12/2026'))).toBe('1 fatura aguardando regularização.');
+    expect(linhaDasFaturas(comVencimento(null, '12/12/2026'))).toBe('1 fatura aguardando regularização.');
+  });
+
+  it('plural com vencimento: "3 faturas aguardando regularização. Vence amanhã, 12/12/2026."', () => {
+    const html = renderToStaticMarkup(
+      <CartoesResumoPagamentos
+        resumo={{ ...comVencimento(1, '12/12/2026'), quantidadePendentes: 3 }}
+        aoPagarPendencias={vi.fn()}
+      />,
+    );
+    expect(html).toContain('3 faturas aguardando regularização. Vence amanhã, 12/12/2026.');
+  });
+
+  it('sem cobrança pendente, o vencimento não aparece mesmo com os campos preenchidos', () => {
+    const html = renderToStaticMarkup(
+      <CartoesResumoPagamentos
+        resumo={{ ...comVencimento(1, '12/12/2026'), quantidadePendentes: 0, totalPendenteStr: 'R$ 0,00', totalPendente: 0 }}
+        aoPagarPendencias={vi.fn()}
+      />,
+    );
+    expect(html).not.toMatch(/Vence/);
+    expect(html).toContain('Nenhuma cobrança pendente.');
+  });
+});

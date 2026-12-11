@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Botao, Etiqueta, useAviso } from '@/components/ui';
+import { Botao, Etiqueta, Nota, useAviso } from '@/components/ui';
 import { formatarMoeda, VALOR_AUSENTE } from '@/lib/formatters';
 import { escFechaPainelLateral, focarPainelLateral } from '@/lib/painelLateral';
 import {
@@ -11,6 +11,7 @@ import {
   MENSAGEM_PLATAFORMA_FOTO_ORIENTACAO_NOVA,
   MENSAGEM_PLATAFORMA_ROTULO_DESCRICAO,
   MENSAGEM_PLATAFORMA_SUCESSO_SALVA,
+  mensagemPlataformaNotaUsoCategoria,
 } from '@/lib/mensagens';
 import type { CategoriaPlataforma } from '@/types/plataforma';
 import { useCriarCategoria, useEditarCategoria } from '../hooks/useCategoriasPlataforma';
@@ -28,6 +29,15 @@ export type ModoPainelCategoria =
   | { tipo: 'nova' }
   | { tipo: 'edicao'; categoria: CategoriaPlataforma }
   | { tipo: 'leitura'; categoria: CategoriaPlataforma };
+
+/**
+ * Nota de uso da categoria. Só aparece quando o servidor manda `totalLocadoras` (campo novo, opcional): sem ele, nada é
+ * desenhado, nem a frase pela metade. A categoria nova não chega aqui com dado, então a nota não aparece nela.
+ */
+function notaUsoCategoria(categoria: CategoriaPlataforma) {
+  if (typeof categoria.totalLocadoras !== 'number') return undefined;
+  return <Nota>{mensagemPlataformaNotaUsoCategoria(categoria.totalVeiculosAtivos, categoria.totalLocadoras)}</Nota>;
+}
 
 export interface PainelCategoriaProps {
   modo: ModoPainelCategoria;
@@ -128,6 +138,7 @@ export function PainelCategoria({ modo, aoFechar, aoFalharFoto }: PainelCategori
               </dd>
             </div>
           </dl>
+          {notaUsoCategoria(categoria)}
         </div>
         <footer className="flex justify-end border-t border-linha bg-cinza-claro px-6 py-4">
           <Botao variante="contorno" onClick={fechar}>
@@ -154,6 +165,7 @@ export function PainelCategoria({ modo, aoFechar, aoFalharFoto }: PainelCategori
         errosCampos={errosCampos}
         aoEnviar={enviar}
         aoCancelar={fechar}
+        nota={modo.tipo === 'edicao' ? notaUsoCategoria(modo.categoria) : undefined}
         blocoFoto={
           modo.tipo === 'edicao' ? (
             <BlocoFotoCategoria categoria={modo.categoria} aoFalharImagem={aoFalharFoto} />

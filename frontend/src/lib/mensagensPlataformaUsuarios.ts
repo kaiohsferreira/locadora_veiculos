@@ -105,6 +105,14 @@ export const MENSAGEM_CLIENTES_SUCESSO_BLOQUEADO = 'Cliente bloqueado.';
 export const MENSAGEM_CLIENTES_SUCESSO_DESBLOQUEADO = 'Cliente desbloqueado.';
 
 export const MENSAGEM_CLIENTES_VAZIO = 'Nenhum cliente encontrado para esta busca.';
+
+/**
+ * Total acima da tabela de clientes: "1 cliente", "4 clientes". A busca devolve a lista inteira (sem paginação), então o total
+ * é a quantidade recebida. Novo em 11/12/2026 (protótipo PlClientes.html, linha do total).
+ */
+export function mensagemClientesTotal(total: number): string {
+  return total === 1 ? '1 cliente' : `${formatarNumero(total)} clientes`;
+}
 export const MENSAGEM_CLIENTES_ERRO_BUSCA = 'Não foi possível buscar os clientes.';
 
 /** Concordância das contagens de vínculos: singular para 1, plural nos demais (inclusive zero). */

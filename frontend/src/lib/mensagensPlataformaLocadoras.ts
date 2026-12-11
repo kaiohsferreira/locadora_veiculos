@@ -33,6 +33,16 @@ export function mensagemLocadorasRodapeItens(total: number): string {
   return total === 1 ? 'locadora' : 'locadoras';
 }
 
+/**
+ * Texto ao lado do número do total no cabeçalho, ex.: "locadoras, 12 ativas". Com 1 locadora: "locadora, 1 ativa". O número
+ * do total fica na tela, em destaque; aqui vai só a palavra e a contagem de ativas (ambas do total da plataforma).
+ */
+export function mensagemLocadorasCabecalhoTexto(total: number, ativas: number): string {
+  const palavraLocadora = total === 1 ? 'locadora' : 'locadoras';
+  const contagemAtivas = ativas === 1 ? '1 ativa' : `${formatarNumero(ativas)} ativas`;
+  return `${palavraLocadora}, ${contagemAtivas}`;
+}
+
 // Ações da linha -------------------------------------------------------------------
 
 

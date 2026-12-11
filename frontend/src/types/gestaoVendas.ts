@@ -67,6 +67,15 @@ export interface ResumoNegociacoes {
    * não o manda. Sem ele, o rodapé da tela não aparece.
    */
   veiculosAVenda?: number;
+  /**
+   * Contagens das abas (campos novos do servidor, opcionais: um servidor anterior não os manda, e a aba fica só com o nome).
+   * Cada uma é o total que a lista devolve com a etapa correspondente; `quantidadeTodas` é a lista sem etapa.
+   */
+  quantidadeTodas?: number;
+  quantidadePropostaEnviada?: number;
+  quantidadeDocumentacaoPendente?: number;
+  quantidadeEmTransferencia?: number;
+  quantidadeConcluida?: number;
 }
 
 /** Venda efetivada (retorno do POST e do PATCH de /api/vendas). */

@@ -88,10 +88,38 @@ export function mensagemCobrancasQuitadas(quantidade: number): string {
   return `${formatarNumero(quantidade)} cobranças quitadas`;
 }
 
-/** Linha de baixo do bloco preto, ajustada ao número (protótipo, sem o vencimento: o resumo não traz a data). */
+/** Linha de baixo do bloco preto, ajustada ao número (protótipo): "1 fatura aguardando regularização." */
 export function mensagemFaturasAguardandoRegularizacao(quantidade: number): string {
   if (quantidade === 1) return '1 fatura aguardando regularização.';
   return `${formatarNumero(quantidade)} faturas aguardando regularização.`;
+}
+
+/**
+ * Segunda frase do bloco preto: o vencimento da cobrança pendente mais antiga. Os dias e a data vêm prontos do servidor
+ * (dias: 0 hoje, 1 amanhã, negativo vencida; data: dd/MM/yyyy como veio). Nulo quando falta um dos dois.
+ */
+export function mensagemVencimentoFatura(
+  diasParaVencimento: number | null | undefined,
+  vencimentoStr: string | null | undefined,
+): string | null {
+  if (typeof diasParaVencimento !== 'number' || !Number.isInteger(diasParaVencimento)) return null;
+  if (!vencimentoStr) return null;
+  if (diasParaVencimento === 0) return `Vence hoje, ${vencimentoStr}.`;
+  if (diasParaVencimento === 1) return `Vence amanhã, ${vencimentoStr}.`;
+  if (diasParaVencimento > 1) return `Vence em ${formatarNumero(diasParaVencimento)} dias, ${vencimentoStr}.`;
+  if (diasParaVencimento === -1) return `Venceu ontem, ${vencimentoStr}.`;
+  return `Venceu há ${formatarNumero(-diasParaVencimento)} dias, ${vencimentoStr}.`;
+}
+
+/** Bloco preto com a quantidade pendente e, quando o servidor manda, o vencimento na mesma linha: sem vencimento, só a primeira frase. */
+export function mensagemFaturasComVencimento(
+  quantidade: number,
+  diasParaVencimento: number | null | undefined,
+  vencimentoStr: string | null | undefined,
+): string {
+  const vencimento = mensagemVencimentoFatura(diasParaVencimento, vencimentoStr);
+  const primeira = mensagemFaturasAguardandoRegularizacao(quantidade);
+  return vencimento === null ? primeira : `${primeira} ${vencimento}`;
 }
 
 // Abas e filtros ----------------------------------------------------------------

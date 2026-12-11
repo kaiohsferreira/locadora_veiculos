@@ -105,6 +105,24 @@ export function textoResumoCadastradas(total: number): string {
   return total === 1 ? ' cadastrada, incluindo as vencidas. ' : ' cadastradas, incluindo as vencidas. ';
 }
 
+/**
+ * Trecho da frase dos sinistros em aberto: "1 sinistro segue em aberto." ou "2 sinistros seguem em aberto.". O destacado
+ * é o número com o nome, em negrito. Sem sinistros em aberto, a frase não existe (quem chama não a monta).
+ */
+export function textoSinistrosEmAberto(total: number): { destaque: string; restante: string } {
+  if (total === 1) return { destaque: '1 sinistro', restante: ' segue em aberto.' };
+  return { destaque: `${total.toLocaleString('pt-BR')} sinistros`, restante: ' seguem em aberto.' };
+}
+
+/**
+ * Linha pequena sob a placa da apólice: "Jeep Renegade Longitude" (marca e modelo, como no desenho). Sem os dois campos
+ * (API antiga) devolve nulo e a linha não aparece. Com só um deles, mostra o que veio.
+ */
+export function textoMarcaModelo(marca: string | null | undefined, modelo: string | null | undefined): string | null {
+  const partes = [marca, modelo].map((parte) => (parte ?? '').trim()).filter((parte) => parte !== '');
+  return partes.length > 0 ? partes.join(' ') : null;
+}
+
 /** Trecho da frase das que vencem em até 60 dias: o destacado (botão do filtro) e o restante da frase. */
 export function textoResumoAVencer(total: number): { destaque: string; restante: string } {
   if (total === 1) return { destaque: '1 vence em até 60 dias', restante: ' e requer renovação imediata.' };

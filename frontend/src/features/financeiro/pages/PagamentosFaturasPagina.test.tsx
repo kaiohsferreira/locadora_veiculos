@@ -218,4 +218,40 @@ describe('PagamentosFaturasPagina (tela 30)', () => {
     expect(html).toContain('role="tablist"');
     expect(html).toContain('aria-selected="true"');
   });
+
+  it('com cobrança pendente e vencimento do servidor, a segunda frase aparece no bloco preto', () => {
+    vi.mocked(useResumoMeusPagamentos).mockReturnValue(
+      consultaResumo({
+        data: { ...RESUMO, proximoVencimento: '2026-12-12', proximoVencimentoStr: '12/12/2026', diasParaProximoVencimento: 1 },
+      }),
+    );
+    vi.mocked(useMeusPagamentos).mockReturnValue(
+      consultaLista({ data: { itens: [PENDENTE], total: 1, pagina: 1, tamanhoPagina: 10 } }),
+    );
+
+    expect(renderizar()).toContain('1 fatura aguardando regularização. Vence amanhã, 12/12/2026.');
+  });
+
+  it('sem cobrança pendente, a tela não mostra vencimento, mesmo com os campos preenchidos', () => {
+    vi.mocked(useResumoMeusPagamentos).mockReturnValue(
+      consultaResumo({
+        data: {
+          ...RESUMO,
+          quantidadePendentes: 0,
+          quantidadeAbaPendentes: 0,
+          totalPendenteStr: 'R$ 0,00',
+          proximoVencimento: '2026-12-12',
+          proximoVencimentoStr: '12/12/2026',
+          diasParaProximoVencimento: 1,
+        },
+      }),
+    );
+    vi.mocked(useMeusPagamentos).mockReturnValue(
+      consultaLista({ data: { itens: [PAGO], total: 1, pagina: 1, tamanhoPagina: 10 } }),
+    );
+
+    const html = renderizar();
+    expect(html).not.toMatch(/Vence/);
+    expect(html).not.toContain('12/12/2026');
+  });
 });

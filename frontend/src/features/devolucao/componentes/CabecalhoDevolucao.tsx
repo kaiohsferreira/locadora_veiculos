@@ -12,8 +12,8 @@ export interface CabecalhoDevolucaoProps {
 
 /**
  * Cabeçalho da tela de devolução (protótipo BoDevolucao.html): trilha "Locações / Despacho / Devolução do veículo", título
- * com o selo de estado ("Aguardando encerramento") na mesma linha, a frase da locação e a descrição à direita. A frase da
- * locação não traz o nome do cliente: o contexto da devolução não devolve esse dado (fica de fora, ver o relato).
+ * com o selo de estado ("Aguardando encerramento") na mesma linha, a descrição (frase da locação e nome do cliente, quando
+ * o servidor manda) e a descrição à direita.
  */
 export function CabecalhoDevolucao({ contexto }: CabecalhoDevolucaoProps) {
   const estado = contexto ? textoEstadoDevolucao(faseDevolucao(contexto)) : null;
@@ -29,7 +29,7 @@ export function CabecalhoDevolucao({ contexto }: CabecalhoDevolucaoProps) {
       titulo={M.titulo}
       trilha={[MENSAGENS_RETIRADA.trilhaLocacoes, MENSAGENS_RETIRADA.trilhaDespacho, M.titulo]}
       rotuloTrilha={MENSAGENS_RETIRADA.trilhaRotulo}
-      descricao={contexto ? M.tabela.subtituloLocacao(contexto.locacao.idLocacao, `${contexto.marca} ${contexto.modelo}`, contexto.placa) : undefined}
+      descricao={contexto ? M.tabela.subtituloLocacao(contexto.locacao.idLocacao, `${contexto.marca} ${contexto.modelo}`, contexto.placa, contexto.nomeCliente) : undefined}
       selo={selo}
       acoes={<p className="max-w-[420px] text-corpo-denso text-texto-secundario">{M.descricao}</p>}
     />

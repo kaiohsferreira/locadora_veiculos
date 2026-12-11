@@ -11,6 +11,11 @@ export type SituacaoFiltroCategoria = 'TODAS' | 'ATIVAS' | 'DESATIVADAS';
 export interface CategoriaPlataforma extends CategoriaVeiculo {
   ativa: boolean;
   totalVeiculosAtivos: number;
+  /**
+   * Quantas locadoras distintas têm veículo ativo nesta categoria (campo aditivo de 11/12/2026). Opcional: sem ele (servidor
+   * antigo), a nota de uso não aparece.
+   */
+  totalLocadoras?: number;
 }
 
 /** Filtro da lista da plataforma: página base 1, tamanho até 100 e situação. */
