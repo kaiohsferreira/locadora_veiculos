@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '@/api/client';
-import { listarSinistros } from '@/api/sinistros';
+import { contarSinistrosEmAberto, listarSinistros } from '@/api/sinistros';
 import type { RespostaSinistros } from '@/types/sinistros';
 
 vi.mock('@/api/client', () => ({
@@ -21,23 +21,6 @@ describe('listarSinistros (tela 13, lista de sinistros)', () => {
     await listarSinistros({ pagina: 2, tamanhoPagina: 20 });
 
     expect(getMock).toHaveBeenCalledWith('/api/sinistros', { params: { pagina: 2, tamanhoPagina: 20 } });
-  });
-
-  it('contagem de em aberto: manda status=ABERTO, tamanhoPagina=1 e a locadora escolhida, e só o total importa', async () => {
-    getMock.mockResolvedValueOnce({ data: { itens: [], total: 2, pagina: 1, tamanhoPagina: 1 } });
-
-    const pagina = await listarSinistros({ pagina: 1, tamanhoPagina: 1, status: 'ABERTO', idLocadora: 2 });
-
-    expect(getMock).toHaveBeenCalledWith('/api/sinistros', {
-      params: { pagina: 1, tamanhoPagina: 1, status: 'ABERTO', idLocadora: 2 },
-    });
-    expect(pagina.total).toBe(2);
-  });
-
-  it('sem status, a query não leva o parâmetro status (a lista de sempre)', async () => {
-    await listarSinistros({ pagina: 1, tamanhoPagina: 10 });
-
-    expect(getMock).toHaveBeenCalledWith('/api/sinistros', { params: { pagina: 1, tamanhoPagina: 10 } });
   });
 
   it('devolve a página do servidor sem alterar os campos', async () => {
@@ -67,5 +50,42 @@ describe('listarSinistros (tela 13, lista de sinistros)', () => {
     getMock.mockRejectedValueOnce(falha);
 
     await expect(listarSinistros({ pagina: 1, tamanhoPagina: 10 })).rejects.toBe(falha);
+  });
+});
+
+describe('contarSinistrosEmAberto (frase "segue em aberto" do resumo)', () => {
+  beforeEach(() => {
+    getMock.mockReset();
+  });
+
+  it('manda status=ABERTO, pagina=1, tamanhoPagina=1 e a locadora escolhida, e devolve o total', async () => {
+    getMock.mockResolvedValueOnce({ data: { itens: [], total: 2, pagina: 1, tamanhoPagina: 1 } });
+
+    const total = await contarSinistrosEmAberto(2);
+
+    expect(getMock).toHaveBeenCalledWith('/api/sinistros', {
+      params: { pagina: 1, tamanhoPagina: 1, status: 'ABERTO', idLocadora: 2 },
+    });
+    expect(total).toBe(2);
+  });
+
+  it('sem locadora escolhida, a query não leva idLocadora', async () => {
+    getMock.mockResolvedValueOnce({ data: { itens: [], total: 0, pagina: 1, tamanhoPagina: 1 } });
+
+    await contarSinistrosEmAberto(null);
+
+    expect(getMock).toHaveBeenCalledWith('/api/sinistros', { params: { pagina: 1, tamanhoPagina: 1, status: 'ABERTO' } });
+  });
+
+  it('resposta sem total numérico é "sem dado" (null), e não o número de itens da página', async () => {
+    getMock.mockResolvedValueOnce({ data: { itens: [{ idSinistro: 1 }], pagina: 1, tamanhoPagina: 1 } });
+
+    expect(await contarSinistrosEmAberto()).toBeNull();
+  });
+
+  it('resposta nula ou vazia é "sem dado" (null)', async () => {
+    getMock.mockResolvedValueOnce({ data: null });
+
+    expect(await contarSinistrosEmAberto()).toBeNull();
   });
 });

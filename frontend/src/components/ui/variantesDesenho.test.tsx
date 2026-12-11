@@ -9,7 +9,7 @@ import { Select } from './Select';
  * a tela de outra funcionalidade muda junto, e o teste avisa.
  */
 
-describe('Campo padrão: marcação do redesign (sem prefixo nem sufixo)', () => {
+describe('Campo: marcação do redesign', () => {
   it('o controle tem 48 px, canto de 6 px e borda de campo, e o rótulo é semibold em preto', () => {
     const html = renderToStaticMarkup(<Campo rotulo="Nome" />);
 
@@ -21,7 +21,7 @@ describe('Campo padrão: marcação do redesign (sem prefixo nem sufixo)', () =>
   });
 });
 
-describe('Select padrão: marcação do redesign', () => {
+describe('Select: marcação do redesign', () => {
   it('a lista continua com a seta à direita em espaço de 40px, em cinza secundário', () => {
     const html = renderToStaticMarkup(<Select rotulo="Status" opcoes={[{ valor: 'a', rotulo: 'A' }]} />);
 

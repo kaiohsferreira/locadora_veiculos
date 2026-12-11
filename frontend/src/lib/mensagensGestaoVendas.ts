@@ -83,7 +83,7 @@ export const ROTULO_ABA_ETAPA: Readonly<Record<EtapaNegociacao, string>> = {
 };
 /** Texto visível da aba com a contagem entre parênteses ("Todas (7)"); sem contagem, só o nome. */
 export function textoAbaComContagem(rotulo: string, quantidade: number | undefined): string {
-  return quantidade === undefined ? rotulo : `${rotulo} (${quantidade})`;
+  return quantidade === undefined ? rotulo : `${rotulo} (${formatarNumero(quantidade)})`;
 }
 export const GESTAO_VENDAS_LINHAS_POR_PAGINA = 'Linhas por página:';
 export const GESTAO_VENDAS_RODAPE_ITENS = 'negociações';

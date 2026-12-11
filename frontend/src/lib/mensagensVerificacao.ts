@@ -43,7 +43,6 @@ export const MENSAGEM_VERIFICACAO_COLUNA_CPF = 'CPF';
 /** Protótipo: "Data do cadastro". */
 export const MENSAGEM_VERIFICACAO_COLUNA_DATA = 'Data do cadastro';
 export const MENSAGEM_VERIFICACAO_COLUNA_STATUS = 'Status';
-/** Sem coluna de ação no protótipo: o nome da linha é o botão que abre o painel. Constante mantida para referência. */
 /** Nome acessível do botão do nome da linha (o protótipo usa o nome em link com este rótulo). */
 export function mensagemVerificacaoAbrirCadastro(nome: string): string {
   return `Abrir cadastro de ${nome}`;

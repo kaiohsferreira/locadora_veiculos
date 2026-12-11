@@ -10,7 +10,7 @@ export function CelulaLocadoraConsulta({ nomeFantasia, cidade, uf, desativada }:
       <span className="block max-w-[14rem] truncate font-semibold text-preto" title={nomeFantasia}>
         {nomeFantasia}
       </span>
-      {cidadeUf && <span className="text-legenda text-texto-secundario">{cidadeUf}</span>}
+      {cidadeUf && <span className="text-corpo-denso text-texto-secundario">{cidadeUf}</span>}
       {desativada && <Etiqueta rotulo={MENSAGEM_CONSULTA_LOCADORA_DESATIVADA} tom="pendente" />}
     </div>
   );

@@ -227,6 +227,17 @@ describe('GestaoSegurosPagina: sinistros em aberto na frase do resumo', () => {
   });
 });
 
+describe('GestaoSegurosPagina: contagem de sinistros sem total numérico', () => {
+  it('resposta da consulta sem o campo total: a frase dos sinistros não aparece, nem o número de itens', async () => {
+    definirRotasPadrao([apolice()]);
+    definirRota('GET', CAMINHO_SINISTROS, respondeCom({ itens: [], pagina: 1, tamanhoPagina: 1 }));
+    renderizar('/back-office/seguros', { equipe: false, cargo: 'GESTOR_FROTA' });
+
+    expect((await screen.findAllByText(PLACA)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/em aberto/)).toBeNull();
+  });
+});
+
 describe('GestaoSegurosPagina: clique no resumo e no filtro de situação', () => {
   it('o botão "1 vence em até 60 dias" do resumo liga o filtro "Vencendo em breve" (aVencer=1 no endereço)', async () => {
     definirRotasPadrao([apolice({ diasParaVencer: 30, venceEm60Dias: true })]);

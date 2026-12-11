@@ -126,6 +126,18 @@ describe('CartoesResumoPagamentos: vencimento na linha das faturas (redesign, co
     );
   });
 
+  it('2 dias (fronteira do "N dias"): "Vence em 2 dias, <data>."', () => {
+    expect(linhaDasFaturas(comVencimento(2, '13/12/2026'))).toBe(
+      '1 fatura aguardando regularização. Vence em 2 dias, 13/12/2026.',
+    );
+  });
+
+  it('-2 dias (fronteira do "há N dias"): "Venceu há 2 dias, <data>."', () => {
+    expect(linhaDasFaturas(comVencimento(-2, '09/12/2026'))).toBe(
+      '1 fatura aguardando regularização. Venceu há 2 dias, 09/12/2026.',
+    );
+  });
+
   it('-1 (vencida ontem): "Venceu ontem, <data>."', () => {
     expect(linhaDasFaturas(comVencimento(-1, '10/12/2026'))).toBe(
       '1 fatura aguardando regularização. Venceu ontem, 10/12/2026.',

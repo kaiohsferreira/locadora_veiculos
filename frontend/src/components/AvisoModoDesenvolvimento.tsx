@@ -8,7 +8,7 @@ export function AvisoModoDesenvolvimento() {
   if (!autenticacaoIgnorada) return null;
 
   return (
-    <div className="flex items-center justify-center gap-2 bg-cinza-medio px-4 py-1 text-center text-legenda font-medium text-preto">
+    <div className="flex items-center justify-center gap-2 bg-cinza-medio px-4 py-1 text-center text-corpo-denso font-medium text-preto">
       <Icone nome="construction" tamanho={16} />
       {MENSAGEM_AUTENTICACAO_IGNORADA}
     </div>

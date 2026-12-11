@@ -55,7 +55,6 @@ export function Gaveta({
   subtitulo,
   children,
 }: GavetaProps) {
-  const visual = VISUAL_GAVETA;
   const idTitulo = useId();
   const refDialogo = useRef<HTMLDialogElement>(null);
   const refConteudo = useRef<HTMLDivElement>(null);
@@ -134,11 +133,11 @@ export function Gaveta({
       aria-labelledby={idTitulo}
       onCancel={aoCancelar}
       onClose={aoFecharNativo}
-      className={`fixed inset-y-0 right-0 left-auto m-0 h-full max-h-none w-full ${visual.largura} flex-col bg-branco p-0 text-preto ${visual.fundo} open:flex`}
+      className={`fixed inset-y-0 right-0 left-auto m-0 h-full max-h-none w-full ${VISUAL_GAVETA.largura} flex-col bg-branco p-0 text-preto ${VISUAL_GAVETA.fundo} open:flex`}
     >
-      <header className={`flex items-center justify-between gap-4 px-6 ${visual.cabecalho}`}>
+      <header className={`flex items-center justify-between gap-4 px-6 ${VISUAL_GAVETA.cabecalho}`}>
         <div className="flex items-center gap-2">
-          <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${visual.icone}`}>
+          <span className={`flex h-8 w-8 items-center justify-center rounded-lg ${VISUAL_GAVETA.icone}`}>
             <Icone nome={icone} tamanho={20} />
           </span>
           {temSubtitulo ? (

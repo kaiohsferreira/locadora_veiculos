@@ -24,7 +24,7 @@ function normalizarParaComparacao(texto: string): string {
 
 /**
  * Termos cortados que aparecem no HTML renderizado (sem acento e sem diferença de caixa). Ignora o atributo `class` (ex.:
- * `rounded-cartao` não é o texto "Cartão") e o `src` (a imagem base64 do QR). Lista vazia = nenhum corte.
+ * `rounded-painel` não é o texto "Cartão") e o `src` (a imagem base64 do QR). Lista vazia = nenhum corte.
  */
 export function termosCortadosPresentes(html: string): string[] {
   const visivel = html.replace(/ class="[^"]*"/g, '').replace(/ src="[^"]*"/g, '');

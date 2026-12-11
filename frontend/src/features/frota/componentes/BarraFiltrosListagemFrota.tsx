@@ -75,7 +75,7 @@ export function BarraFiltrosListagemFrota({
           />
           {erroCategorias && <AvisoCategoriasFrota aoTentarNovamente={aoTentarCategorias} />}
         </div>
-        {comFiltroLocadora && <div>{filtroLocadora}</div>}
+        {comFiltroLocadora && <div className="min-w-[180px]">{filtroLocadora}</div>}
       </div>
 
       <div className="flex items-center justify-end">

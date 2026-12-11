@@ -33,8 +33,6 @@ describe('CampoBuscaPessoa: topo alinhado, sem caixa (protótipo .flt)', () => {
 
     expect(html).toContain('class="flex flex-wrap items-start gap-4"');
     expect(html).not.toContain('items-end');
-    expect(html).not.toContain('shadow-cartao');
-    expect(html).not.toContain('rounded-cartao');
   });
 
   it('a dica de ajuda fica sempre visível abaixo do campo', () => {

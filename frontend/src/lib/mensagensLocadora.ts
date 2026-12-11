@@ -209,6 +209,3 @@ export const MENSAGEM_LOCADORA_RESUMO_RESPONSAVEL = 'Responsável';
 export const MENSAGEM_LOCADORA_BOTAO_PAINEL = 'Ir para o meu painel';
 export const MENSAGEM_LOCADORA_BOTAO_PRIMEIRO_VEICULO = 'Cadastrar o primeiro veículo';
 export const MENSAGEM_LOCADORA_FAIXA_SEGURANCA_CONFIRMACAO = 'Nenhuma senha foi guardada neste navegador.';
-
-// Indicador de etapas dos desenhos 37 e 38 ------------------------------------
-

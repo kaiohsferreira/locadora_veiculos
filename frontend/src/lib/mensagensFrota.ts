@@ -114,7 +114,7 @@ export const MENSAGEM_FROTA_ALTERNANCIA_LISTA = 'Lista';
 
 // Listagem da frota (tela 12, P1-FE-02) ------------------------------------------------------------
 
-/** Filtro de status da tela 12 (lista suspensa). */
+/** Texto do botão que limpa os filtros da listagem da frota. */
 export const MENSAGEM_FROTA_LIMPAR_BOTAO = 'Limpar';
 /** Título e nome acessível do botão Limpar (o texto some em telas pequenas). */
 export const MENSAGEM_FROTA_LIMPAR_TITULO = 'Limpar Filtros';

@@ -96,7 +96,28 @@ describe('cabeçalho de locadoras: total da plataforma e ativas', () => {
     expect(await contagemDoCabecalho('locadoras, 12 ativas')).toBe('14');
   });
 
-  it('falha ao ler a contagem: o cabeçalho segue sem o bloco, e a lista continua funcionando', async () => {
+  // Resposta 200 sem os números (servidor sem o campo, ou bloco ausente): o bloco não aparece e nada de NaN, undefined
+  // ou "0 locadoras" entra na tela. A lista segue normal.
+  it.each([
+    ['sem o campo locadorasAtivas', { agora: { locadorasDesativadas: 2 } }],
+    ['sem o campo locadorasDesativadas', { agora: { locadorasAtivas: 12 } }],
+    ['com os campos em texto', { agora: { locadorasAtivas: '12', locadorasDesativadas: '2' } }],
+    ['sem o bloco agora', {}],
+  ])('200 %s: o bloco não aparece e a tela não mostra NaN, undefined nem 0 locadoras', async (_, corpo) => {
+    definirRota('GET', CAMINHO_LISTA, respondeCom(LISTA));
+    definirRota('GET', CAMINHO_VISAO_GERAL, respondeCom(corpo));
+    renderizarComoFuncionario(<LocadorasPlataformaPagina />);
+
+    expect(await screen.findByRole('button', { name: 'Detalhes da locadora Atlas Locadora' })).toBeTruthy();
+    await waitFor(() => expect(chamadasDe('GET', CAMINHO_VISAO_GERAL).length).toBeGreaterThan(0));
+    expect(screen.queryByText(/^locadoras?, /)).toBeNull();
+    expect(screen.queryByText(/ativas?$/)).toBeNull();
+    expect(screen.queryByText(/NaN|undefined|null/)).toBeNull();
+    expect(screen.queryByText('0 locadoras')).toBeNull();
+    expect(screen.getByRole('heading', { level: 1, name: MENSAGEM_PLATAFORMA_TITULO_LOCADORAS })).toBeTruthy();
+  });
+
+  it('erro 500 na contagem: o bloco não aparece, a lista segue e nada de NaN ou undefined na tela', async () => {
     definirRota('GET', CAMINHO_LISTA, respondeCom(LISTA));
     definirRota('GET', CAMINHO_VISAO_GERAL, falhaCom(500, 'Erro interno do servidor.'));
     renderizarComoFuncionario(<LocadorasPlataformaPagina />);

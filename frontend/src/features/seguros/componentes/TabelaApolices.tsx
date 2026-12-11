@@ -99,7 +99,7 @@ function VigenciaPrazo({ apolice }: { apolice: Apolice }) {
   const prazo = descreverPrazo(apolice);
   const decorrida = proporcaoVigenciaDecorrida(apolice);
   return (
-    <span className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1">
       <span className="whitespace-nowrap text-preto tabular-nums">{textoPeriodoVigencia(apolice.dataInicioStr, apolice.dataFimStr)}</span>
       <figure aria-label={textoVigenciaDecorrida(decorrida)} className="m-0 block h-2 max-w-[220px] overflow-hidden rounded-pilula bg-linha-clara">
         <span
@@ -114,7 +114,7 @@ function VigenciaPrazo({ apolice }: { apolice: Apolice }) {
       >
         {prazo.texto}
       </span>
-    </span>
+    </div>
   );
 }
 

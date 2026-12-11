@@ -296,10 +296,14 @@ export default function LocadorasPlataformaPagina() {
    * duas contagens (toda locadora é ativa ou desativada). Sem o dado, ou com erro na leitura, o bloco não aparece.
    */
   const visaoAgora = useVisaoGeralPlataforma({});
-  const agoraPlataforma = visaoAgora.isError ? undefined : visaoAgora.data?.agora;
+  const agora = visaoAgora.isError ? undefined : visaoAgora.data?.agora;
+  // Os dois números precisam vir como número: um campo faltando não vira NaN nem "undefined" na tela.
+  const agoraPlataforma =
+    typeof agora?.locadorasAtivas === 'number' && typeof agora.locadorasDesativadas === 'number' ? agora : undefined;
   const totalPlataforma =
     agoraPlataforma !== undefined ? agoraPlataforma.locadorasAtivas + agoraPlataforma.locadorasDesativadas : undefined;
-  const selo =
+  /** Contagem à direita do título (ponta do cabeçalho, como o desenho PlLocadoras). Sem o dado, nada aparece. */
+  const contagem =
     agoraPlataforma !== undefined && totalPlataforma !== undefined ? (
       <p className="flex items-baseline gap-2 text-corpo text-texto-secundario">
         <span className="text-titulo-secao tabular-nums text-preto">{formatarNumero(totalPlataforma)}</span>
@@ -313,7 +317,7 @@ export default function LocadorasPlataformaPagina() {
         titulo={MENSAGEM_PLATAFORMA_TITULO_LOCADORAS}
         refTitulo={refTitulo}
         descricao={MENSAGEM_PLATAFORMA_DESCRICAO_LOCADORAS}
-        selo={selo}
+        acoes={contagem}
       />
 
       <div className={`grid gap-7 ${idDetalhe !== null ? 'xl:grid-cols-[minmax(0,1fr)_theme(spacing.coluna-painel-locadora)]' : ''}`}>

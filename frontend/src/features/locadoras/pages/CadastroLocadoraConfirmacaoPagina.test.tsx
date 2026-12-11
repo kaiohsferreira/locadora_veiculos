@@ -218,7 +218,6 @@ describe('CadastroLocadoraConfirmacaoPagina (tela 38): faixa preta, resumo e pr�
   it('não traz os blocos antigos nem a sombra, o separador de texto ou a caixa alta', () => {
     const marcado = renderizar(RESULTADO, true);
 
-    expect(marcado).not.toContain('shadow-destaque');
     expect(marcado).not.toContain('ETAPA 3 DE 3');
     expect(marcado).not.toContain(' · ');
     expect(marcado).not.toContain('uppercase');

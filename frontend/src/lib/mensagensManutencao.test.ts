@@ -31,8 +31,8 @@ describe('link "Ver os N veículos" e nota da lista cortada', () => {
     expect(mensagens.MENSAGEM_MANUTENCAO_VER_MENOS_ALERTAS).toBe('Ver menos');
   });
 
-  it('a nota diz quantos vieram e o total: "Mostrando os 6 primeiros de 11 veículos."', () => {
-    expect(mensagens.mensagemManutencaoAlertasParciais('6', '11')).toBe('Mostrando os 6 primeiros de 11 veículos.');
+  it('a nota diz quantos vieram e o total: "A lista traz os 100 primeiros de 250 veículos."', () => {
+    expect(mensagens.mensagemManutencaoAlertasParciais('100', '250')).toBe('A lista traz os 100 primeiros de 250 veículos.');
   });
 });
 

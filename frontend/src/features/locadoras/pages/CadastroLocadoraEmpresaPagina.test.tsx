@@ -151,7 +151,6 @@ describe('CadastroLocadoraEmpresaPagina (tela 36): estrutura do desenho', () => 
   it('não usa os elementos antigos (faixa de rodapé, pilares com sombra, sobra de tokens)', () => {
     const marcado = renderizarEmpresa();
 
-    expect(marcado).not.toContain('shadow-destaque');
     expect(marcado).not.toContain('→');
     expect(marcado).not.toContain(' · ');
     expect(marcado).not.toMatch(/\b(navy|steel|offwhite)[-\w]*/);

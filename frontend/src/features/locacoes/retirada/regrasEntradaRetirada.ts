@@ -1,5 +1,13 @@
 import { MENSAGENS_RETIRADA as M } from '@/lib/mensagensRetirada';
-import { ROTULO_STATUS, type StatusDominio } from '@/types/enums';
+import {
+  STATUS_CADASTRO_CLIENTE,
+  STATUS_DOCUMENTACAO_VENDA,
+  STATUS_LOCACAO,
+  STATUS_PAGAMENTO,
+  STATUS_RESERVA,
+  STATUS_VEICULO,
+  type StatusEtiqueta,
+} from '@/types/enums';
 import type { ItemPainelOperacional } from '@/types/painelOperacional';
 
 /** Para onde a linha leva: a retirada da reserva (tela 16) ou a vistoria da locação já aberta. */
@@ -24,7 +32,16 @@ export function textoColunaReserva(item: ItemPainelOperacional): string {
   return item.idLocacao !== null ? M.locacaoNumero(item.idLocacao) : '';
 }
 
-/** Só status com rótulo do domínio viram etiqueta com a cor do status; o resto aparece como texto neutro. */
-export function ehStatusConhecido(status: string): status is StatusDominio {
-  return Object.prototype.hasOwnProperty.call(ROTULO_STATUS, status);
+/** Status de cliente, veículo, reserva, locação, venda e pagamento viram etiqueta com a cor do status (os de sinistro não). O resto aparece como texto neutro. */
+const STATUS_COM_ETIQUETA: ReadonlySet<string> = new Set<string>([
+  ...STATUS_CADASTRO_CLIENTE,
+  ...STATUS_VEICULO,
+  ...STATUS_RESERVA,
+  ...STATUS_LOCACAO,
+  ...STATUS_DOCUMENTACAO_VENDA,
+  ...STATUS_PAGAMENTO,
+]);
+
+export function ehStatusConhecido(status: string): status is StatusEtiqueta {
+  return STATUS_COM_ETIQUETA.has(status);
 }

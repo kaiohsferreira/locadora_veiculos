@@ -393,11 +393,11 @@ describe('GestaoVendasPagina (P6-FE-03; redesign com o protótipo BoVendas)', ()
 /** Resumo com as cinco contagens das abas (o contrato venda.contract.json, bloco redesign_v2_2026_12_11). */
 const COM_CONTAGENS: ResumoNegociacoes = {
   ...RESUMO,
-  quantidadeTodas: 9,
+  quantidadeTodas: 15,
   quantidadePropostaEnviada: 4,
-  quantidadeDocumentacaoPendente: 1,
+  quantidadeDocumentacaoPendente: 3,
   quantidadeEmTransferencia: 2,
-  quantidadeConcluida: 2,
+  quantidadeConcluida: 6,
 };
 
 /** Só o grupo de abas da página (o primeiro fieldset da tela). */
@@ -409,11 +409,11 @@ describe('contagens nas abas (ligação ao resumo)', () => {
   it('cada aba mostra a contagem do resumo entre parênteses', () => {
     const abas = abasDe(renderizar({ data: pagina([]) }, '/back-office/vendas', { resumo: { data: COM_CONTAGENS } }));
 
-    expect(abas).toContain('>Todas (9)</button>');
+    expect(abas).toContain('>Todas (15)</button>');
     expect(abas).toContain(`>${ROTULO_ABA_ETAPA.PROPOSTA_ENVIADA} (4)</button>`);
-    expect(abas).toContain(`>${ROTULO_ABA_ETAPA.DOCUMENTACAO_PENDENTE} (1)</button>`);
+    expect(abas).toContain(`>${ROTULO_ABA_ETAPA.DOCUMENTACAO_PENDENTE} (3)</button>`);
     expect(abas).toContain(`>${ROTULO_ABA_ETAPA.EM_TRANSFERENCIA} (2)</button>`);
-    expect(abas).toContain(`>${ROTULO_ABA_ETAPA.CONCLUIDA} (2)</button>`);
+    expect(abas).toContain(`>${ROTULO_ABA_ETAPA.CONCLUIDA} (6)</button>`);
   });
 
   it('zero aparece como (0) quando o campo veio com 0', () => {
@@ -447,20 +447,20 @@ describe('contagens nas abas (ligação ao resumo)', () => {
     const todas = renderizar({ data: pagina([]) }, '/back-office/vendas', { resumo: { data: COM_CONTAGENS } });
     const concluida = renderizar({ data: pagina([]) }, '/back-office/vendas?etapa=CONCLUIDA', { resumo: { data: COM_CONTAGENS } });
 
-    expect(abasDe(todas)).toContain('>Todas (9)</button>');
-    expect(abasDe(concluida)).toContain('>Todas (9)</button>');
-    expect(abasDe(concluida)).toContain(`>${ROTULO_ABA_ETAPA.CONCLUIDA} (2)</button>`);
-    expect(abasDe(concluida)).toMatch(new RegExp(`aria-pressed="true"[^>]*>${ROTULO_ABA_ETAPA.CONCLUIDA} \\(2\\)</button>`));
+    expect(abasDe(todas)).toContain('>Todas (15)</button>');
+    expect(abasDe(concluida)).toContain('>Todas (15)</button>');
+    expect(abasDe(concluida)).toContain(`>${ROTULO_ABA_ETAPA.CONCLUIDA} (6)</button>`);
+    expect(abasDe(concluida)).toMatch(new RegExp(`aria-pressed="true"[^>]*>${ROTULO_ABA_ETAPA.CONCLUIDA} \\(6\\)</button>`));
   });
 });
 
 describe('contagemDaAba e textoAbaComContagem', () => {
   it('cada aba lê o campo do seu filtro; Todas lê quantidadeTodas', () => {
-    expect(contagemDaAba(COM_CONTAGENS, '')).toBe(9);
+    expect(contagemDaAba(COM_CONTAGENS, '')).toBe(15);
     expect(contagemDaAba(COM_CONTAGENS, 'PROPOSTA_ENVIADA')).toBe(4);
-    expect(contagemDaAba(COM_CONTAGENS, 'DOCUMENTACAO_PENDENTE')).toBe(1);
+    expect(contagemDaAba(COM_CONTAGENS, 'DOCUMENTACAO_PENDENTE')).toBe(3);
     expect(contagemDaAba(COM_CONTAGENS, 'EM_TRANSFERENCIA')).toBe(2);
-    expect(contagemDaAba(COM_CONTAGENS, 'CONCLUIDA')).toBe(2);
+    expect(contagemDaAba(COM_CONTAGENS, 'CONCLUIDA')).toBe(6);
   });
 
   it('sem resumo ou sem o campo devolve undefined; zero devolve 0', () => {
@@ -473,6 +473,10 @@ describe('contagemDaAba e textoAbaComContagem', () => {
     expect(textoAbaComContagem('Todas', 7)).toBe('Todas (7)');
     expect(textoAbaComContagem('Todas', 0)).toBe('Todas (0)');
     expect(textoAbaComContagem('Todas', undefined)).toBe('Todas');
+  });
+
+  it('textoAbaComContagem usa o milhar do pt-BR (1.234, não 1234)', () => {
+    expect(textoAbaComContagem('Todas', 1234)).toBe('Todas (1.234)');
   });
 });
 

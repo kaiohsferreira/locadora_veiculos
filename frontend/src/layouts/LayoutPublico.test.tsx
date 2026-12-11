@@ -75,10 +75,14 @@ describe('cabeçalho com sessão (navegador simulado)', () => {
     expect(screen.queryByText('Entrar')).toBeNull();
   });
 
-  it('funcionário: o link Back office do cabeçalho (desktop, o primeiro na ordem) tem alvo de 44 px', () => {
+  it('funcionário: o link Back office e o Sair do desktop têm o mesmo tamanho (mesma altura mínima)', () => {
     montarNoNavegador(sessaoCom({ nome: 'Teste', perfil: 'funcionario', cargo: 'ADMINISTRADOR' }));
-    const [linkCabecalho] = screen.getAllByRole('link', { name: 'Back office' });
-    expect(linkCabecalho.className.split(' ')).toContain('!min-h-11');
+    // Primeiro na ordem do DOM: o do cabeçalho desktop (o do menu do celular vem depois).
+    const [linkBackOffice] = screen.getAllByRole('link', { name: 'Back office' });
+    const [botaoSair] = screen.getAllByRole('button', { name: 'Sair' });
+    const alturaDe = (elemento: HTMLElement) => elemento.className.split(' ').filter((classe) => classe.startsWith('min-h-'));
+    expect(alturaDe(linkBackOffice)).not.toEqual([]);
+    expect(alturaDe(linkBackOffice)).toEqual(alturaDe(botaoSair));
   });
 
   it('abre e fecha o menu de celular pelo botão Abrir menu, e um item do menu o fecha', () => {

@@ -69,7 +69,7 @@ export function FiltrosListagemFrota({
         />
         {erroCategorias && <AvisoCategoriasFrota aoTentarNovamente={aoTentarCategorias} />}
       </div>
-      {comLocadora && <div className="md:col-span-3">{filtroLocadora}</div>}
+      {comLocadora && <div className="min-w-[180px] md:col-span-3">{filtroLocadora}</div>}
     </div>
   );
 }

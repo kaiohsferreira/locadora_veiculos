@@ -123,9 +123,8 @@ export function LayoutPublico() {
           <div className="hidden min-w-0 items-center gap-3 lg:flex">
             {autenticado && usuario ? (
               <>
-                {/* Alvo de 44 px: !min-h-11 vence o min-h-10 (40 px) do tamanho pequeno, sem mudar o desenho. */}
                 {usuario.perfil === 'funcionario' && (
-                  <BotaoLink to={CAMINHOS.backOffice} variante="sobrePretoContornado" tamanho="pequeno" className="shrink-0 !min-h-11">
+                  <BotaoLink to={CAMINHOS.backOffice} variante="sobrePretoContornado" tamanho="medio" className="shrink-0">
                     {texto.backOffice}
                   </BotaoLink>
                 )}

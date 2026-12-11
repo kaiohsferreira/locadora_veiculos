@@ -541,6 +541,54 @@ describe('clientes da plataforma em clique: total acima da tabela (PlClientes, l
     expect(await screen.findByText('1 cliente')).toBeTruthy();
   });
 
+  it('a linha do total vem depois da tabela, na ordem do documento', async () => {
+    definirRota('POST', CAMINHO_BUSCA, respondeCom({ itens: [ANA, BRUNO], tipoBusca: 'EMAIL' }));
+    renderizarComoFuncionario(<TelaClientes />, { rota: CAMINHOS.plataformaUsuariosClientes });
+    const user = userEvent.setup();
+
+    await user.type(campoBusca(), `${EMAIL_ANA}{Enter}`);
+
+    const linha = await screen.findByText('2 clientes');
+    const tabela = screen.getByRole('table');
+    // DOCUMENT_POSITION_PRECEDING: a tabela vem antes da linha do total.
+    expect(tabela.compareDocumentPosition(linha) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(linha.compareDocumentPosition(tabela) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+  });
+
+  it('bloquear um cliente: o total continua, sem sumir nem voltar, e a nota segue depois dele', async () => {
+    definirRota('POST', CAMINHO_BUSCA, respondeCom({ itens: [ANA, BRUNO], tipoBusca: 'EMAIL' }));
+    definirRota('PATCH', CAMINHO_SITUACAO_ANA, respondeCom(undefined));
+    renderizarComoFuncionario(<TelaClientes />, { rota: CAMINHOS.plataformaUsuariosClientes });
+    const user = userEvent.setup();
+    await user.type(campoBusca(), `${EMAIL_ANA}{Enter}`);
+    const linha = await screen.findByText('2 clientes');
+
+    await user.click(await screen.findByRole('button', { name: 'Bloquear cliente Ana Lima' }));
+    await user.click(within(screen.getByRole('dialog', { name: MENSAGEM_CLIENTES_CONFIRMAR_TITULO })).getByRole('button', { name: 'Bloquear' }));
+    await screen.findByRole('button', { name: 'Desbloquear cliente Ana Lima' });
+
+    expect(screen.getByText('2 clientes')).toBe(linha);
+    expect(linha.textContent).toBe('2 clientes');
+    expect(linha.getAttribute('aria-live')).toBe('polite');
+    expect(chamadasDe('POST', CAMINHO_BUSCA)).toHaveLength(1);
+  });
+
+  it('desbloquear um cliente: o total continua, sem sumir nem voltar', async () => {
+    definirRota('POST', CAMINHO_BUSCA, respondeCom({ itens: [ANA, BRUNO], tipoBusca: 'EMAIL' }));
+    definirRota('PATCH', CAMINHO_SITUACAO_BRUNO, respondeCom(undefined));
+    renderizarComoFuncionario(<TelaClientes />, { rota: CAMINHOS.plataformaUsuariosClientes });
+    const user = userEvent.setup();
+    await user.type(campoBusca(), `${EMAIL_ANA}{Enter}`);
+    const linha = await screen.findByText('2 clientes');
+
+    await user.click(await screen.findByRole('button', { name: 'Desbloquear cliente Bruno Alves' }));
+    await screen.findByRole('button', { name: 'Bloquear cliente Bruno Alves' });
+
+    expect(screen.getByText('2 clientes')).toBe(linha);
+    expect(linha.textContent).toBe('2 clientes');
+    expect(chamadasDe('POST', CAMINHO_BUSCA)).toHaveLength(1);
+  });
+
   it('com erro da busca: sem a linha do total, e o estado de erro aparece', async () => {
     definirRota('POST', CAMINHO_BUSCA, falhaCom(500, MENSAGEM_FALHA_CONEXAO));
     renderizarComoFuncionario(<TelaClientes />, { rota: CAMINHOS.plataformaUsuariosClientes });

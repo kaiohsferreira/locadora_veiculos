@@ -8,14 +8,10 @@ const larguraExpandida = plugin(({ addUtilities }) => {
 });
 
 /**
- * Design system da AutoVia.
+ * Design system da AutoVia (DESIGN.md).
  *
- * Redesign (DESIGN.md): os tokens com nomes em português (preto, sobre-preto, cinza-*, linha, borda-campo,
- * texto-secundario, acento, erro, placa-azul, etapa-borda, situacao-*) são os únicos de cor de texto, borda e status.
- * Na limpeza de 11/12/2026 saíram os tokens antigos (navy, steel, orange.acao, texto.suave, texto.apoio, borda.forte,
- * status.sucesso, status.perigo, frota.oficina, manutencao.alerta-trilho e os demais), sem nenhuma referência em src/
- * (produção, e testes que não citem o nome como presença), index.html e index.css.
- * Componentes em `src/components/ui`: ver o JSDoc de cada um.
+ * Os tokens de cor têm nomes em português (preto, sobre-preto, cinza-*, linha, borda-campo, texto-secundario, acento,
+ * erro, placa-azul, etapa-borda, situacao-*). Componentes em `src/components/ui`: ver o JSDoc de cada um.
  *
  * A paleta padrão do Tailwind foi SUBSTITUÍDA (theme.colors, não theme.extend.colors):
  * só existem as cores abaixo. Use sempre o token (bg-preto, text-texto-secundario,
@@ -37,8 +33,6 @@ export default {
       /** Fundo dos cartões. */
       branco: '#FFFFFF',
 
-      // ---- Redesign (DESIGN.md): tokens de cor ----
-
       /** Preto da marca: cabeçalhos, botão principal e texto principal. Uso: bg-preto, text-preto, border-preto. */
       preto: {
         DEFAULT: '#0C0D0F',
@@ -51,15 +45,12 @@ export default {
         /** Campo de texto sobre preto (fundo e borda do formulário do painel escuro). Uso: bg-preto-campo-fundo, border-preto-campo-borda. */
         'campo-fundo': '#16181C',
         'campo-borda': '#7A808B',
-        /** Placeholder do campo sobre preto (tela de acesso e recuperação, protótipo `.fd::placeholder`). Acrescentado em 11/12/2026. Uso: placeholder:text-preto-campo-placeholder. */
+        /** Placeholder do campo sobre preto (tela de acesso e recuperação, protótipo `.fd::placeholder`). Uso: placeholder:text-preto-campo-placeholder. */
         'campo-placeholder': '#9AA0AA',
       },
-      /**
-       * Verde de "conferido" sobre preto (check do cronômetro da locação, protótipo Locacoes.html). Valor novo, acrescentado
-       * em 11/12/2026 para o redesign do portal do cliente. Uso: text-sucesso-sobre-preto.
-       */
+      /** Verde de "conferido" sobre preto (check do cronômetro da locação). Uso: text-sucesso-sobre-preto. */
       'sucesso-sobre-preto': '#5FD39A',
-      /** Verde do check e do texto "concluída" na faixa preta da confirmação de locadora (protótipo LocadoraConfirmacao). Valor novo, acrescentado em 11/12/2026. Uso: text-sucesso-faixa. */
+      /** Verde do check e do texto "concluída" na faixa preta da confirmação de locadora. Uso: text-sucesso-faixa. */
       'sucesso-faixa': '#7BD8A9',
       /** Texto sobre preto. Uso: text-sobre-preto (principal), text-sobre-preto-secundario, text-sobre-preto-apagado. */
       'sobre-preto': {
@@ -70,7 +61,7 @@ export default {
         apagado: '#A9AFB9',
         /** Rótulo de campo sobre preto (um degrau acima do secundário). Uso: text-sobre-preto-rotulo. */
         rotulo: '#D7DAE0',
-        /** Trilha de navegação sobre preto (Veiculo.html, texto de 14 px). Valor novo, acrescentado em 11/12/2026. Uso: text-sobre-preto-trilha. */
+        /** Trilha de navegação sobre preto, texto de 14 px. Uso: text-sobre-preto-trilha. */
         trilha: '#8D939D',
       },
       /** Cinza claro de fundo: hover de linha, bloco de apoio e campo desabilitado. Uso: bg-cinza-claro. */
@@ -92,16 +83,16 @@ export default {
       /** Texto de apoio escuro, entre o corpo e o secundário. Uso: text-texto-apoio-escuro. */
       'texto-apoio-escuro': '#3F444D',
       /**
-       * Acento único (cor laranja-avermelhada do DESIGN.md): barras do logo, sublinhado do menu ativo, anel de foco. NÃO é cor de
-       * botão nem de alerta. Uso: text-acento, outline-acento. Nome próprio: `destaque` é o nome do boxShadow antigo do cadastro.
+       * Acento (laranja-avermelhado): barras do logo, sublinhado do menu ativo e anel de foco. NÃO é cor de botão nem de
+       * alerta. Uso: text-acento, outline-acento.
        */
       acento: {
         DEFAULT: '#E1401A',
         /** Anel de foco sobre preto. Uso: outline-acento-foco-sobre-preto. */
         'foco-sobre-preto': '#FF7A4D',
-        /** Aviso de pendência sobre preto (linha "Você possui 1 cobrança pendente.", protótipo). Uso: text-acento-sobre-preto. */
+        /** Aviso de pendência sobre preto (linha "Você possui 1 cobrança pendente."). Uso: text-acento-sobre-preto. */
         'sobre-preto': '#FFB199',
-        /** Brilho da linha de destaque do painel escuro da tela de acesso (protótipo, gradiente de `#FFB37A`). Acrescentado em 11/12/2026. Uso: from-acento-brilho. */
+        /** Brilho da linha de destaque do painel escuro da tela de acesso. Uso: from-acento-brilho. */
         brilho: '#FFB37A',
       },
       /** Erro e ação destrutiva. Uso: text-erro-texto (mensagem), border-erro e hover:bg-erro (botão destrutivo), bg-erro-fundo (ícone de erro). */
@@ -112,12 +103,12 @@ export default {
         /** Fundo suave atrás do ícone de erro. */
         fundo: '#FBE4E2',
       },
-      /** Botão desabilitado do protótipo (`.bp[disabled]`): fundo cinza e texto cinza-escuro. Uso: disabled:bg-desabilitado-fundo, disabled:text-desabilitado-texto. */
+      /** Botão desabilitado (`.bp[disabled]` do protótipo): fundo cinza e texto cinza-escuro. Uso: disabled:bg-desabilitado-fundo, disabled:text-desabilitado-texto. */
       desabilitado: {
         fundo: '#C9CDD3',
         texto: '#4A4F58',
       },
-      /** Fundo suave de bloco confirmado (opção marcada e campo com dado válido do protótipo). Uso: bg-sucesso-suave. */
+      /** Fundo suave de bloco confirmado (opção marcada e campo com dado válido). Uso: bg-sucesso-suave. */
       'sucesso-suave': '#F3FAF6',
       /** Faixa azul no topo da placa do veículo. Uso: border-t-placa-azul. */
       'placa-azul': '#1D4FB8',
@@ -145,33 +136,28 @@ export default {
       fontFamily: {
         sans: ['Archivo', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
-      /**
-       * Margem lateral das páginas do back office (backoffice.css, `.bo` e `.ab`): 16 px em celular, 3,5% da largura no meio,
-       * 48 px no máximo. Uso: px-margem-pagina. Acrescentado em 11/12/2026 (O1).
-       */
+      /** Espaçamentos com nome próprio (medidas fixas de telas e blocos). */
       spacing: {
+        /** Margem lateral das páginas do back office: 16 px no celular, 3,5% da largura no meio, 48 px no máximo. Uso: px-margem-pagina. */
         'margem-pagina': 'clamp(16px, 3.5vw, 48px)',
-        /** Redesign (voucher da reserva): selo circular de 52 px. Uso: h-selo-voucher w-selo-voucher. Acrescentado em 11/12/2026. */
+        /** Selo circular do voucher da reserva, de 52 px. Uso: h-selo-voucher w-selo-voucher. */
         'selo-voucher': '52px',
-        /** Back office (backoffice.css, `.two > .side`): coluna lateral fixa de 360 px ao lado do conteúdo. Uso: lg:grid-cols-[minmax(0,1fr)_coluna-lateral-backoffice]. Acrescentado em 11/12/2026 (O5). */
+        /** Coluna lateral fixa de 360 px ao lado do conteúdo do back office. Uso: lg:grid-cols-[minmax(0,1fr)_coluna-lateral-backoffice]. */
         'coluna-lateral-backoffice': '360px',
-        /** Contrato digital (`.pp` do protótipo BoContrato.html): preenchimento da folha do contrato, de 20 a 44 px. Uso: p-folha-contrato. Acrescentado em 11/12/2026 (O5). */
+        /** Preenchimento da folha do contrato digital, de 20 a 44 px. Uso: p-folha-contrato. */
         'folha-contrato': 'clamp(20px, 4vw, 44px)',
-        /** Contrato digital (protótipo BoContrato.html, `.fu`): altura da área de assinatura, 170 px. Uso: h-altura-quadro-assinatura. Acrescentado em 11/12/2026 (O5). */
+        /** Altura da área de assinatura do contrato digital, 170 px. Uso: h-altura-quadro-assinatura. */
         'altura-quadro-assinatura': '170px',
-        /** Vistoria (protótipo BoVistoria.html, `.mk`): marcador de avaria no desenho, 26 px. Uso: h-marcador-avaria w-marcador-avaria. Acrescentado em 11/12/2026 (O5). */
+        /** Marcador de avaria no desenho do veículo, 26 px. Uso: h-marcador-avaria w-marcador-avaria. */
         'marcador-avaria': '26px',
-        /** Plataforma (painel de detalhe de locadora, protótipo PlLocadoras.html): coluna lateral de 460 px. Uso: xl:grid-cols-[minmax(0,1fr)_theme(spacing.coluna-painel-locadora)]. Acrescentado em 11/12/2026. */
+        /** Coluna lateral de 460 px do painel de detalhe de locadora. Uso: xl:grid-cols-[minmax(0,1fr)_theme(spacing.coluna-painel-locadora)]. */
         'coluna-painel-locadora': '460px',
       },
-      /**
-       * Largura de borda de 1,5 px dos botões e campos do protótipo (largura, não cor: a cor `contorno` é outro token).
-       * Uso: border-1.5. Acrescentado em 11/12/2026.
-       */
+      /** Largura de borda de 1,5 px dos botões e campos (largura, não cor). Uso: border-1.5. */
       borderWidth: {
         '1.5': '1.5px',
       },
-      /** Deslocamento do sublinhado do nome em link (protótipo, 3 px). Uso: underline-offset-link. Acrescentado em 11/12/2026. */
+      /** Deslocamento do sublinhado do nome em link, 3 px. Uso: underline-offset-link. */
       textUnderlineOffset: {
         link: '3px',
       },
@@ -186,131 +172,130 @@ export default {
         'corpo-denso': ['0.875rem', { lineHeight: '1.25rem' }],
         /** Legendas, rótulos de coluna e etiquetas. */
         legenda: ['0.75rem', { lineHeight: '1rem' }],
-        /** Tela de acesso: nome da marca (22/28, bold). */
+        /** Marca AutoVia na tela de acesso: 22/28, bold. */
         marca: ['1.375rem', { lineHeight: '1.75rem', fontWeight: '700', letterSpacing: '-0.01em' }],
-        /** Tela de acesso: microtexto em caixa alta (11/14). */
+        /** Microtexto de 11 px (11/14, peso 500). Uso: text-micro. */
         micro: ['0.6875rem', { lineHeight: '0.875rem', fontWeight: '500', letterSpacing: '0.03em' }],
-        /** Tela de acesso: rótulo curto e link de apoio (12/16, semibold). */
+        /** Rótulo curto e link de apoio (12/16, semibold). */
         rotulo: ['0.75rem', { lineHeight: '1rem', fontWeight: '600', letterSpacing: '0.02em' }],
-        /** Minhas reservas (design 29): nome do veículo no cartão (18/24, negrito). Autorizado pelo Kaio em 16/11/2026. */
+        /** Nome do veículo no cartão de reserva (18/24, negrito). */
         'nome-veiculo': ['1.125rem', { lineHeight: '1.5rem', fontWeight: '700' }],
-        /** Cadastro de veículo (tela 05): placa no campo (16/22, semibold). Autorizado pelo Kaio em 16/11/2026. */
+        /** Título de campo do cadastro de veículo: placa (16/22, semibold). */
         'titulo-md': ['1rem', { lineHeight: '1.375rem', fontWeight: '600', letterSpacing: '0em' }],
-        /** Cadastro de veículo (tela 05): chassi, renavam, anos e quilometragem (13/18, medium). Autorizado pelo Kaio em 16/11/2026. */
+        /** Dados tabulares do cadastro de veículo: chassi, renavam, anos e quilometragem (13/18, medium). */
         'dado-tabular': ['0.8125rem', { lineHeight: '1.125rem', fontWeight: '500', letterSpacing: '0.02em' }],
-        /** Cadastro de veículo (tela 05): texto de ajuda sob os campos (12/16, com respiro de letra). Autorizado pelo Kaio em 16/11/2026. */
+        /** Texto de ajuda sob os campos (12/16, com respiro de letra). */
         apoio: ['0.75rem', { lineHeight: '1rem', fontWeight: '400', letterSpacing: '0.01em' }],
-        /** Cadastro de veículo (tela 05): emblema "BR" da placa (9px). Autorizado pelo Kaio em 16/11/2026. */
+        /** Emblema "BR" da placa (9 px). */
         emblema: ['0.5625rem', { lineHeight: '0.875rem', fontWeight: '700' }],
-        /** Pagamentos do cliente (tela 30): valor da cobrança e do cartão (18/24, bold). Valor novo da tela 30, listado para o Kaio. */
+        /** Valor da cobrança e do cartão nos pagamentos do cliente (18/24, bold). */
         'valor-destaque': ['1.125rem', { lineHeight: '1.5rem', fontWeight: '700', letterSpacing: '-0.005em' }],
-        /** Redesign (tipo de conta, protótipo `.half h2`): título de cada metade, 24 a 32 px, peso 600, entrelinha 1,15. Valor novo, acrescentado em 11/12/2026. Uso: text-titulo-metade. */
+        /** Título de cada metade da tela de tipo de conta, 24 a 32 px, peso 600, entrelinha 1,15. Uso: text-titulo-metade. */
         'titulo-metade': ['clamp(24px, 2.4vw, 32px)', { lineHeight: '1.15', fontWeight: '600' }],
-        /** Redesign: título de página (DESIGN.md), 26 a 34 px, peso 600, entrelinha 1,15. Uso: text-titulo-pagina. */
+        /** Título de página (DESIGN.md), 26 a 34 px, peso 600, entrelinha 1,15. Uso: text-titulo-pagina. */
         'titulo-pagina': ['clamp(26px, 2.5vw, 34px)', { lineHeight: '1.15', fontWeight: '600', letterSpacing: '-0.015em' }],
-        /** Redesign: título de seção, 20 px, peso 700. Uso: text-titulo-secao. */
+        /** Título de seção, 20 px, peso 700. Uso: text-titulo-secao. */
         'titulo-secao': ['1.25rem', { lineHeight: '1.3', fontWeight: '700' }],
-        /** Redesign: subtítulo de bloco, 16 px, peso 700. Uso: text-subtitulo. */
+        /** Subtítulo de bloco, 16 px, peso 700. Uso: text-subtitulo. */
         subtitulo: ['1rem', { lineHeight: '1.4', fontWeight: '700' }],
-        /** Redesign: texto de apoio de 15 px, entrelinha 1,5. Uso: text-apoio-leitura. (Texto corrido: text-corpo; apoio curto e tabela: text-corpo-denso, 14 px.) */
+        /** Texto de apoio de 15 px, entrelinha 1,5. Uso: text-apoio-leitura. (Texto corrido: text-corpo; apoio curto e tabela: text-corpo-denso, 14 px.) */
         'apoio-leitura': ['0.9375rem', { lineHeight: '1.5' }],
-        /** Redesign, back office (BoCustos.html, `.dkb` do painel escuro): número de 56 px do painel "Veículos parados", peso 600. Valor novo, acrescentado em 12/12/2026 para a tela 10. Use com a classe largura-125. Uso: text-numero-painel. */
+        /** Número de 56 px do painel escuro "Veículos parados" do back office, peso 600. Use com a classe largura-125. Uso: text-numero-painel. */
         'numero-painel': ['3.5rem', { lineHeight: '1', fontWeight: '600' }],
-        /** Redesign: nome do modelo no cartão (Locacoes.html e Reservas.html, 24 px, peso 600). Valor novo, acrescentado em 11/12/2026. Use com a classe largura-125. Uso: text-nome-modelo. */
+        /** Nome do modelo no cartão de veículo, 24 px, peso 600. Use com a classe largura-125. Uso: text-nome-modelo. */
         'nome-modelo': ['1.5rem', { lineHeight: '1.2', fontWeight: '600', letterSpacing: '-0.01em' }],
-        /** Redesign: número do cronômetro da devolução (Locacoes.html), de 30 px no celular a 44 px no computador, peso 600. Valor novo, acrescentado em 11/12/2026. Use com a classe largura-125. Uso: text-numero-cronometro. */
+        /** Número do cronômetro da devolução, de 30 px no celular a 44 px no computador, peso 600. Use com a classe largura-125. Uso: text-numero-cronometro. */
         'numero-cronometro': ['clamp(30px, 3.2vw, 44px)', { lineHeight: '1', fontWeight: '600' }],
-        /** Redesign: número grande (indicador, preço), 34 px, peso 600. Use com a classe largura-125. */
+        /** Número grande (indicador, preço), 34 px, peso 600. Use com a classe largura-125. */
         'numero-grande': ['2.125rem', { lineHeight: '1.1', fontWeight: '600' }],
-        /** Redesign, plataforma (PlVisao.html, `.sr b.n`): número de cada linha da seção Agora, 30 px, peso 600. Valor novo, acrescentado em 11/12/2026 para a visão da plataforma. Use com a classe largura-125. Uso: text-numero-linha. */
+        /** Número de cada linha da seção Agora da visão da plataforma, 30 px, peso 600. Use com a classe largura-125. Uso: text-numero-linha. */
         'numero-linha': ['1.875rem', { lineHeight: '1', fontWeight: '600' }],
-        /** Redesign: valor do total da lista chave e valor, 26 px, peso 600. Use com a classe largura-125. */
+        /** Valor do total da lista chave e valor, 26 px, peso 600. Use com a classe largura-125. */
         'valor-total': ['1.625rem', { lineHeight: '1.1', fontWeight: '600' }],
-        /** Marca AutoVia no portal do cliente: 19 px, peso 700, espaçamento de 0,06 em (protótipo). Uso: text-marca-portal. */
+        /** Marca AutoVia no portal do cliente: 19 px, peso 700, espaçamento de 0,06 em. Uso: text-marca-portal. */
         'marca-portal': ['1.1875rem', { lineHeight: '1.2', fontWeight: '700', letterSpacing: '0.06em' }],
-        /** Marca AutoVia no back office: 17 px, peso 700, espaçamento de 0,06 em (protótipo). Uso: text-marca-backoffice. */
+        /** Marca AutoVia no back office: 17 px, peso 700, espaçamento de 0,06 em. Uso: text-marca-backoffice. */
         'marca-backoffice': ['1.0625rem', { lineHeight: '1.2', fontWeight: '700', letterSpacing: '0.06em' }],
-        /** Título do evento da linha do tempo (`.rt b`): 19 px, peso 700. Uso: text-titulo-evento. */
+        /** Título do evento da linha do tempo: 19 px, peso 700. Uso: text-titulo-evento. */
         'titulo-evento': ['1.1875rem', { lineHeight: '1.3', fontWeight: '700' }],
-        /** Contador do filtro em cartões (`.fl b`): 18 px, peso 700. Uso: text-contagem-filtro. */
+        /** Contador do filtro em cartões: 18 px, peso 700. Uso: text-contagem-filtro. */
         'contagem-filtro': ['1.125rem', { lineHeight: '1.2', fontWeight: '700' }],
-        /** Tela de acesso sobre a garagem (protótipo Acesso.html): título de 30 a 46 px, peso 600, entrelinha 1,1. Uso: text-titulo-garagem. Acrescentado em 11/12/2026. */
+        /** Título da tela de acesso sobre a garagem: de 30 a 46 px, peso 600, entrelinha 1,1. Uso: text-titulo-garagem. */
         'titulo-garagem': ['clamp(30px, 3.4vw, 46px)', { lineHeight: '1.1', fontWeight: '600', letterSpacing: '-0.015em' }],
-        /** Tela de acesso sobre a garagem: subtítulo de 18 px, entrelinha 1,5. Uso: text-subtitulo-garagem. Acrescentado em 11/12/2026. */
+        /** Subtítulo da tela de acesso sobre a garagem: 18 px, entrelinha 1,5. Uso: text-subtitulo-garagem. */
         'subtitulo-garagem': ['1.125rem', { lineHeight: '1.5' }],
-        /** Tela de acesso sobre a garagem: texto do botão principal de 17 px, peso 600. Uso: text-botao-garagem. Acrescentado em 11/12/2026. */
+        /** Texto do botão principal da tela de acesso sobre a garagem: 17 px, peso 600. Uso: text-botao-garagem. */
         'botao-garagem': ['1.0625rem', { lineHeight: '1.5', fontWeight: '600' }],
-        /** Tela de acesso sobre a garagem: rodapé de 13,5 px. Uso: text-rodape-garagem. Acrescentado em 11/12/2026. */
+        /** Rodapé da tela de acesso sobre a garagem: 13,5 px. Uso: text-rodape-garagem. */
         'rodape-garagem': ['0.84375rem', { lineHeight: '1.4' }],
-        /** Back office, visão geral (VisaoGeral.html, `.br p`): frase de resumo de 22 px, entrelinha 1,4. Uso: text-frase-visao. Acrescentado em 11/12/2026 (O1). */
+        /** Frase de resumo da visão geral do back office: 22 px, entrelinha 1,4. Uso: text-frase-visao. */
         'frase-visao': ['1.375rem', { lineHeight: '1.4' }],
-        /** Back office (backoffice.css, `.fig dd`): número do indicador de 28 px, peso 600, usado com largura-125. Uso: text-indicador-backoffice. Acrescentado em 11/12/2026 (O1). */
+        /** Número do indicador do back office: 28 px, peso 600, usado com largura-125. Uso: text-indicador-backoffice. */
         'indicador-backoffice': ['1.75rem', { lineHeight: '1.15', fontWeight: '600' }],
-        /** Back office (backoffice.css, `.lg .h`, `.qn`): título de linha de lista ou cabeçalho de livro, 17 px, peso 700. Uso: text-destaque-linha. Acrescentado em 11/12/2026 (O1). */
+        /** Título de linha de lista ou cabeçalho de livro do back office, 17 px, peso 700. Uso: text-destaque-linha. */
         'destaque-linha': ['1.0625rem', { lineHeight: '1.3', fontWeight: '700' }],
-        /** Redesign, portal do cliente (protótipos Checkout.html e Confirmacao.html): nome do veículo, 22 px, peso 600. Uso: text-modelo-destaque. Acrescentado em 11/12/2026. */
+        /** Nome do veículo nas telas de checkout e confirmação do portal do cliente, 22 px, peso 600. Uso: text-modelo-destaque. */
         'modelo-destaque': ['1.375rem', { lineHeight: '1.25', fontWeight: '600' }],
-        /** Redesign, portal do cliente (Checkout.html, `.pr strong`): preço da diária, 24 px, peso 600, usado com largura-125. Uso: text-preco-diaria. Acrescentado em 11/12/2026. */
+        /** Preço da diária no checkout do portal do cliente, 24 px, peso 600, usado com largura-125. Uso: text-preco-diaria. */
         'preco-diaria': ['1.5rem', { lineHeight: '1.1', fontWeight: '600' }],
-        /** Redesign, portal do cliente (Confirmacao.html): código da reserva no voucher, 30 px, peso 600, espaçamento de 0,02 em. Uso: text-codigo-reserva. Acrescentado em 11/12/2026. */
+        /** Código da reserva no voucher, 30 px, peso 600, espaçamento de 0,02 em. Uso: text-codigo-reserva. */
         'codigo-reserva': ['1.875rem', { lineHeight: '1.15', fontWeight: '600', letterSpacing: '0.02em' }],
-        /** Redesign, portal do cliente (Main.html): título da página inicial, de 30 a 48 px, peso 600, entrelinha 1,1. Uso: text-titulo-inicio. Acrescentado em 11/12/2026. */
+        /** Título da página inicial do portal do cliente, de 30 a 48 px, peso 600, entrelinha 1,1. Uso: text-titulo-inicio. */
         'titulo-inicio': ['clamp(30px, 3.5vw, 48px)', { lineHeight: '1.1', fontWeight: '600', letterSpacing: '-0.015em' }],
-        /** Redesign, portal do cliente (Main.html e Busca.html): título de lista e de seção de página, de 24 a 30 px, peso 600. Uso: text-titulo-lista. Acrescentado em 11/12/2026. */
+        /** Título de lista e de seção de página do portal do cliente, de 24 a 30 px, peso 600. Uso: text-titulo-lista. */
         'titulo-lista': ['clamp(24px, 2.3vw, 30px)', { lineHeight: '1.2', fontWeight: '600', letterSpacing: '-0.01em' }],
-        /** Redesign, portal do cliente (Veiculo.html): título de bloco (ficha e locadora), 24 px, peso 600. Uso: text-titulo-bloco. Acrescentado em 11/12/2026. */
+        /** Título de bloco (ficha e locadora) do portal do cliente, 24 px, peso 600. Uso: text-titulo-bloco. */
         'titulo-bloco': ['1.5rem', { lineHeight: '1.2', fontWeight: '600', letterSpacing: '-0.01em' }],
-        /** Redesign, portal do cliente (Veiculo.html): nome do veículo na faixa preta, de 28 a 44 px, peso 600. Uso: text-titulo-detalhe. Acrescentado em 11/12/2026. */
+        /** Nome do veículo na faixa preta do portal do cliente, de 28 a 44 px, peso 600. Uso: text-titulo-detalhe. */
         'titulo-detalhe': ['clamp(28px, 3.2vw, 44px)', { lineHeight: '1.1', fontWeight: '600', letterSpacing: '-0.015em' }],
-        /** Redesign, portal do cliente (Veiculo.html): subtítulo de 17 px na faixa preta. Uso: text-apoio-faixa. Acrescentado em 11/12/2026. */
+        /** Subtítulo de 17 px na faixa preta do portal do cliente. Uso: text-apoio-faixa. */
         'apoio-faixa': ['1.0625rem', { lineHeight: '1.5' }],
-        /** Redesign, portal do cliente (Main.html): texto de apoio do título do início, 18 px. Uso: text-apoio-hero. Acrescentado em 11/12/2026. */
+        /** Texto de apoio do título do início do portal do cliente, 18 px. Uso: text-apoio-hero. */
         'apoio-hero': ['1.125rem', { lineHeight: '1.5' }],
-        /** Redesign, portal do cliente (Main.html): nome da categoria, 19 px, peso 600. Uso: text-nome-categoria. Acrescentado em 11/12/2026. */
+        /** Nome da categoria no portal do cliente, 19 px, peso 600. Uso: text-nome-categoria. */
         'nome-categoria': ['1.1875rem', { lineHeight: '1.25', fontWeight: '600' }],
-        /** Redesign, portal do cliente (Busca.html): preço do cartão do veículo, 23 px, peso 600, usado com largura-125. Uso: text-preco-cartao. Acrescentado em 11/12/2026. */
+        /** Preço do cartão do veículo na busca do portal do cliente, 23 px, peso 600, usado com largura-125. Uso: text-preco-cartao. */
         'preco-cartao': ['1.4375rem', { lineHeight: '1.1', fontWeight: '600' }],
-        /** Redesign, portal do cliente (Veiculo.html): preço da diária na faixa preta, de 26 a 32 px, peso 600, usado com largura-125. Uso: text-preco-detalhe. Acrescentado em 11/12/2026. */
+        /** Preço da diária na faixa preta do detalhe do veículo, de 26 a 32 px, peso 600, usado com largura-125. Uso: text-preco-detalhe. */
         'preco-detalhe': ['clamp(26px, 2.4vw, 32px)', { lineHeight: '1.1', fontWeight: '600' }],
-        /** Redesign, portal do cliente (Busca.html): selo da categoria sobre a foto, 14 px (mínimo de leitura), peso 600. Uso: text-etiqueta-foto. Acrescentado em 11/12/2026. */
+        /** Selo da categoria sobre a foto, 14 px (mínimo de leitura), peso 600. Uso: text-etiqueta-foto. */
         'etiqueta-foto': ['0.875rem', { lineHeight: '1.2', fontWeight: '600' }],
-        /** Redesign, portal do cliente (Veiculo.html): valor da ficha do veículo e nome da locadora, 18 px, peso 600. Uso: text-valor-ficha. Acrescentado em 11/12/2026. */
+        /** Valor da ficha do veículo e nome da locadora, 18 px, peso 600. Uso: text-valor-ficha. */
         'valor-ficha': ['1.125rem', { lineHeight: '1.4', fontWeight: '600' }],
-        /** Redesign, portal do cliente (Veiculo.html): iniciais da locadora no círculo, 17 px, peso 600. Uso: text-iniciais-locadora. Acrescentado em 11/12/2026. */
+        /** Iniciais da locadora no círculo, 17 px, peso 600. Uso: text-iniciais-locadora. */
         'iniciais-locadora': ['1.0625rem', { lineHeight: '1.2', fontWeight: '600' }],
       },
       borderRadius: {
-        cartao: '8px',
-        /** Redesign: controles (botões e campos), 6 px. Uso: rounded-controle. */
+        /** Controles (botões e campos), 6 px. Uso: rounded-controle. */
         controle: '6px',
-        /** Redesign: cartões e painéis, 12 px. Uso: rounded-painel. */
+        /** Cartões e painéis, 12 px. Uso: rounded-painel. */
         painel: '12px',
-        /** Redesign: selos e pílulas, 999 px. Uso: rounded-pilula. */
+        /** Selos e pílulas, 999 px. Uso: rounded-pilula. */
         pilula: '999px',
-        /** Redesign: notas e blocos de filtro do protótipo, 8 px (`.note`, `.sgm`, `.fl`). Uso: rounded-bloco. */
+        /** Notas e blocos de filtro, 8 px. Uso: rounded-bloco. */
         bloco: '8px',
-        /** Redesign (cadastro, protótipo `.up2`): zona de envio de arquivo, 10 px. Valor novo, acrescentado em 11/12/2026. Uso: rounded-zona. */
+        /** Zona de envio de arquivo do cadastro, 10 px. Uso: rounded-zona. */
         zona: '10px',
-        /** Redesign: placa do veículo (`.pl`), 4 px. Uso: rounded-miudo. */
+        /** Placa do veículo, 4 px. Uso: rounded-miudo. */
         miudo: '4px',
-        /** Tela de acesso sobre a garagem: barra escura com os campos, 14 px (protótipo `.ac` da tela de acesso). Uso: rounded-barra. Acrescentado em 11/12/2026. */
+        /** Barra escura com os campos da tela de acesso sobre a garagem, 14 px. Uso: rounded-barra. */
         barra: '14px',
-        /** Carrossel da proposta de compra (`.car` do protótipo, DESIGN.md): palco da foto, 14 px. Uso: rounded-palco. */
+        /** Palco da foto do carrossel da proposta de compra, 14 px. Uso: rounded-palco. */
         palco: '14px',
-        /** Redesign (carrossel da proposta, `.pt` do protótipo): barra dos indicadores de foto, 3 px. Uso: rounded-indicador. Acrescentado em 11/12/2026. */
+        /** Barra dos indicadores de foto do carrossel, 3 px. Uso: rounded-indicador. */
         indicador: '3px',
-        /** Redesign (tela de acesso, protótipo Acesso.html:68): fio de brilho no topo da barra de campos, 2 px. Uso: rounded-brilho. Acrescentado em 11/12/2026. */
+        /** Fio de brilho no topo da barra de campos da tela de acesso, 2 px. Uso: rounded-brilho. */
         brilho: '2px',
       },
       transitionDuration: {
-        /** Troca de foto do carrossel da proposta (0,55 s, DESIGN.md). Uso: duration-carrossel. */
+        /** Troca de foto do carrossel da proposta (0,55 s). Uso: duration-carrossel. */
         carrossel: '550ms',
       },
       transitionTimingFunction: {
-        /** Curva de esmaecimento do carrossel da proposta (DESIGN.md). Uso: ease-carrossel. */
+        /** Curva de esmaecimento do carrossel da proposta. Uso: ease-carrossel. */
         carrossel: 'cubic-bezier(.16,1,.3,1)',
       },
-      /** Entrada suave da foto de fundo da tela de acesso (protótipo `.bgk`, 2,4 s). Uso: motion-safe:animate-assentar. Acrescentado em 11/12/2026. */
+      /** Entrada suave da foto de fundo da tela de acesso (2,4 s). Uso: motion-safe:animate-assentar. */
       keyframes: {
         assentar: {
           from: { transform: 'scale(1.05)' },
@@ -321,16 +306,13 @@ export default {
         assentar: 'assentar 2.4s cubic-bezier(.16,1,.3,1) both',
       },
       boxShadow: {
-        /** Brilho do painel escuro da tela de acesso (protótipo: 0 0 18px 1px rgba(255,150,80,.55)). Acrescentado em 11/12/2026. Uso: shadow-brilho-acento. */
+        /** Brilho do painel escuro da tela de acesso (0 0 18px 1px, laranja de 55%). Uso: shadow-brilho-acento. */
         'brilho-acento': '0 0 18px 1px rgb(255 150 80 / 0.55)',
-        cartao: '0 1px 2px 0 rgb(16 36 62 / 0.06), 0 1px 3px 0 rgb(16 36 62 / 0.10)',
-        /** Cadastro (design 20): sombra larga e suave do cartão principal. */
-        destaque: '0 12px 40px -8px rgb(16 36 62 / 0.08), 0 2px 8px -2px rgb(16 36 62 / 0.04)',
-        /** Redesign, portal do cliente (Main.html): painel de busca do início, uma das exceções de sombra do DESIGN.md. Uso: shadow-painel-busca. Acrescentado em 11/12/2026. */
+        /** Painel de busca do início do portal do cliente, uma das três exceções de sombra do DESIGN.md. Uso: shadow-painel-busca. */
         'painel-busca': '0 16px 40px rgba(12, 13, 15, 0.14)',
-        /** Caixa de resumo fixa da locação (sombra do protótipo Checkout.html: 0 16px 40px, 8% de preto). Uma das três exceções de sombra do DESIGN.md. Acrescentado em 11/12/2026. Uso: shadow-resumo-fixo. */
+        /** Caixa de resumo fixa da locação, uma das três exceções de sombra do DESIGN.md. Uso: shadow-resumo-fixo. */
         'resumo-fixo': '0 16px 40px rgb(12 13 15 / 0.08)',
-        /** Folha do contrato (`.pp` do protótipo BoContrato.html: 0 12px 32px, 6% de preto). Uma das três exceções de sombra do DESIGN.md. Acrescentado em 11/12/2026 (O5). Uso: shadow-folha-contrato. */
+        /** Folha do contrato digital, uma das três exceções de sombra do DESIGN.md. Uso: shadow-folha-contrato. */
         'folha-contrato': '0 12px 32px rgba(12, 13, 15, 0.06)',
       },
     },

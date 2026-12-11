@@ -136,7 +136,6 @@ describe('CartaoDocumento: desenho e toque', () => {
 
     expect(html).toContain('text-texto-secundario');
     expect(html).not.toMatch(/\b(text|bg|border)-(steel|navy|orange|status-|documento|cartao)/);
-    expect(html).not.toContain('shadow-cartao');
   });
 
   it('todo botão do cartão tem altura de toque de 44 px (h-11), inclusive no estado vazio e no erro', () => {

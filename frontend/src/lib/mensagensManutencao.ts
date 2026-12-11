@@ -17,8 +17,6 @@ function preencher(modelo: string, ...valores: string[]): string {
 // Cabeçalho ------------------------------------------------------------------
 
 export const MENSAGEM_MANUTENCAO_TITULO = 'Manutenção da frota';
-/** Sem uso desde o redesign v2: o protótipo não tem trilha nesta tela. */
-/** Sem uso desde o redesign v2: o protótipo não tem trilha nesta tela. */
 export const MENSAGEM_MANUTENCAO_DESCRICAO =
   'Alertas de revisão por quilometragem e controle das ordens de manutenção da frota.';
 /** Botão do cabeçalho (protótipo: "Abrir ordem", com ícone de mais). */
@@ -43,8 +41,8 @@ export const MENSAGEM_MANUTENCAO_NENHUM_ALERTA = 'Nenhum veículo próximo da re
 export const MENSAGEM_MANUTENCAO_VER_TODOS_ALERTAS = 'Ver os {0} veículos';
 /** Mesmo link, depois de aberto: recolhe a tabela. */
 export const MENSAGEM_MANUTENCAO_VER_MENOS_ALERTAS = 'Ver menos';
-/** Nota com a expansão aberta quando a API mandou menos itens que o total (lista cortada no teto). */
-export const MENSAGEM_MANUTENCAO_ALERTAS_PARCIAIS = 'Mostrando os {0} primeiros de {1} veículos.';
+/** Nota sempre visível quando a API mandou menos itens que o total (lista cortada no teto de 100). */
+export const MENSAGEM_MANUTENCAO_ALERTAS_PARCIAIS = 'A lista traz os {0} primeiros de {1} veículos.';
 
 export function mensagemManutencaoVerTodosAlertas(total: string): string {
   return preencher(MENSAGEM_MANUTENCAO_VER_TODOS_ALERTAS, total);

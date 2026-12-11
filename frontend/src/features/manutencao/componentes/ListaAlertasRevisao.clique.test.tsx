@@ -67,16 +67,18 @@ describe('ListaAlertasRevisao: expandir e recolher', () => {
     expect(screen.queryByRole('button', { name: 'Ver os 11 veículos' })).toBeNull();
   });
 
-  it('"Ver menos" recolhe para seis linhas e devolve o foco ao próprio controle', async () => {
+  it('"Ver menos" recolhe para seis linhas e o foco continua no mesmo controle', async () => {
     const usuario = userEvent.setup();
     const { container } = renderizar(alertasComTotal(11, 11));
-
-    await usuario.click(screen.getByRole('button', { name: 'Ver os 11 veículos' }));
-    await usuario.click(screen.getByRole('button', { name: 'Ver menos' }));
-
-    expect(linhas(container)).toBe(LIMITE_ALERTAS_INICIAL);
     const controle = screen.getByRole('button', { name: 'Ver os 11 veículos' });
+
+    await usuario.click(controle);
+    expect(document.activeElement).toBe(controle);
+    await usuario.click(controle);
+
+    expect(controle.textContent).toBe('Ver os 11 veículos');
     expect(controle.getAttribute('aria-expanded')).toBe('false');
+    expect(linhas(container)).toBe(LIMITE_ALERTAS_INICIAL);
     expect(document.activeElement).toBe(controle);
   });
 
@@ -91,23 +93,50 @@ describe('ListaAlertasRevisao: expandir e recolher', () => {
   });
 });
 
-describe('ListaAlertasRevisao: nota de lista cortada', () => {
-  it('servidor mandou 6 de 11: depois de aberto aparece a nota com os recebidos e o total', async () => {
+describe('ListaAlertasRevisao: aria-controls do controle', () => {
+  it('aponta para um id que existe no documento, com a tabela que o controle expande (recolhida e aberta)', async () => {
     const usuario = userEvent.setup();
-    renderizar(alertasComTotal(6, 11));
+    renderizar(alertasComTotal(11, 11));
+    const controle = screen.getByRole('button', { name: 'Ver os 11 veículos' });
+    const idAlvo = controle.getAttribute('aria-controls');
+    expect(idAlvo).toBeTruthy();
 
-    expect(screen.queryByText(/Mostrando os/)).toBeNull();
-    await usuario.click(screen.getByRole('button', { name: 'Ver os 11 veículos' }));
+    const alvo = () => document.getElementById(idAlvo as string);
+    expect(alvo()).not.toBeNull();
+    expect(alvo()?.querySelector('table')).not.toBeNull();
+    expect(alvo()?.querySelectorAll('tbody tr').length).toBe(LIMITE_ALERTAS_INICIAL);
 
-    expect(screen.getByText('Mostrando os 6 primeiros de 11 veículos.')).toBeTruthy();
+    await usuario.click(controle);
+    expect(alvo()?.querySelectorAll('tbody tr').length).toBe(11);
+
+    await usuario.click(controle);
+    expect(alvo()?.querySelectorAll('tbody tr').length).toBe(LIMITE_ALERTAS_INICIAL);
+  });
+});
+
+describe('ListaAlertasRevisao: lista cortada pelo servidor (total 250, recebidos 100)', () => {
+  it('o rótulo usa os 100 recebidos e a nota aparece recolhida e aberta', async () => {
+    const usuario = userEvent.setup();
+    const { container } = renderizar(alertasComTotal(100, 250));
+
+    expect(screen.getByRole('button', { name: 'Ver os 100 veículos' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Ver os 250 veículos' })).toBeNull();
+    expect(screen.getByText('A lista traz os 100 primeiros de 250 veículos.')).toBeTruthy();
+    expect(linhas(container)).toBe(LIMITE_ALERTAS_INICIAL);
+
+    await usuario.click(screen.getByRole('button', { name: 'Ver os 100 veículos' }));
+
+    expect(linhas(container)).toBe(100);
+    expect(screen.getByText('A lista traz os 100 primeiros de 250 veículos.')).toBeTruthy();
   });
 
-  it('servidor mandou todos os recebidos: depois de aberto não há nota', async () => {
+  it('recebeu todos os alertas (total igual aos recebidos): o rótulo é o total e não há nota', async () => {
     const usuario = userEvent.setup();
     renderizar(alertasComTotal(11, 11));
 
+    expect(screen.queryByText(/A lista traz/)).toBeNull();
     await usuario.click(screen.getByRole('button', { name: 'Ver os 11 veículos' }));
 
-    expect(screen.queryByText(/Mostrando os/)).toBeNull();
+    expect(screen.queryByText(/A lista traz/)).toBeNull();
   });
 });

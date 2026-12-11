@@ -201,7 +201,6 @@ describe('CadastroLocadoraResponsavelPagina (tela 37): estrutura do desenho', ()
   it('não usa os elementos antigos (faixa de rodapé, sombra, tokens antigos, separador de texto)', () => {
     const marcado = renderizar();
 
-    expect(marcado).not.toContain('shadow-destaque');
     expect(marcado).not.toContain('ETAPA 2 DE 3');
     expect(marcado).not.toContain('Senha forte');
     expect(marcado).not.toContain(' · ');

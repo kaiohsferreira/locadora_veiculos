@@ -47,7 +47,7 @@ function normalizarParaComparacao(texto: string): string {
 }
 
 /**
- * Termos cortados que aparecem no HTML renderizado. Ignora o atributo `class` (ex.: `rounded-cartao` não é texto) e o `src`.
+ * Termos cortados que aparecem no HTML renderizado. Ignora o atributo `class` (ex.: `rounded-painel` não é texto) e o `src`.
  * Lista vazia = nenhum corte apareceu.
  */
 export function termosCortadosPresentesPainel(html: string): string[] {

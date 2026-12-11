@@ -19,7 +19,7 @@ export function LinhaLocadoraConsulta({ crua, opcoes }: LinhaLocadoraConsultaPro
   if (locadora === null) return null;
   return (
     <div className="flex min-w-0 flex-col gap-1">
-      <span className="text-micro font-semibold text-texto-secundario">{MENSAGEM_CONSULTA_ROTULO_LOCADORA}</span>
+      <span className="text-corpo-denso font-semibold text-texto-secundario">{MENSAGEM_CONSULTA_ROTULO_LOCADORA}</span>
       <CelulaLocadoraConsulta {...locadora} />
     </div>
   );

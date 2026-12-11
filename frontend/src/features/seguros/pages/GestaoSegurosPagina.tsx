@@ -187,7 +187,7 @@ export default function GestaoSegurosPagina() {
       <ResumoSeguros
         totalCadastradas={totalCadastradas.data?.total}
         totalAVencer={totalAVencer.data?.total}
-        sinistrosEmAberto={sinistrosAbertos.data?.total}
+        sinistrosEmAberto={sinistrosAbertos.data ?? undefined}
         carregando={totalCadastradas.isPending || totalAVencer.isPending}
         aoVerAVencer={() => mudarSituacao(true)}
       />

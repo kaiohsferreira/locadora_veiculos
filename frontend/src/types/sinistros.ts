@@ -54,8 +54,6 @@ export interface AlteracaoStatusSinistroRequisicao {
 export interface FiltroSinistros {
   pagina: number;
   tamanhoPagina: number;
-  /** Status pedido na query (`status`, nome do enum). Ausente = todos os status. */
-  status?: StatusSinistro;
   /**
    * Locadora escolhida pela equipe da plataforma. `null` = "Todas" dentro da equipe (marcador da chave do cache, não vai
    * à query). Ausente fora da equipe: a chave e a URL são as de sempre.

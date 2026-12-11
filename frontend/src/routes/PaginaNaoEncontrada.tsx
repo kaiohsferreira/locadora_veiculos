@@ -16,7 +16,7 @@ export function PaginaNaoEncontrada() {
       <span className="flex h-14 w-14 items-center justify-center rounded-pilula bg-cinza-medio text-texto-secundario">
         <Icone nome="search_off" tamanho={28} />
       </span>
-      <p className="text-legenda font-semibold text-texto-secundario">Erro 404</p>
+      <p className="text-corpo-denso font-semibold text-texto-secundario">Erro 404</p>
       <h1 className="text-titulo text-preto">Página não encontrada</h1>
       <p className="max-w-md text-corpo text-texto-secundario">{MENSAGEM_PAGINA_NAO_ENCONTRADA}</p>
       <BotaoLink

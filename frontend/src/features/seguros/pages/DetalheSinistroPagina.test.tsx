@@ -335,12 +335,11 @@ describe('ProgressoRegulacao: etapa atual negada (L4) e pendentes (D5)', () => {
     expect(html).toContain('3. Negativa da seguradora');
   });
 
-  it('a etapa pendente usa o texto apagado do desenho, sem o cinza suave', () => {
+  it('a etapa pendente usa o texto apagado do desenho', () => {
     const html = renderToStaticMarkup(<ProgressoRegulacao etapas={montarEtapas('EM_ANALISE', HISTORICO)} />);
     const pendente = liDaEtapa(html, 'Aprovação e reparo');
 
     expect(pendente).toMatch(/text-sobre-preto-apagado/);
-    expect(pendente).not.toContain('text-texto-suave');
   });
 });
 

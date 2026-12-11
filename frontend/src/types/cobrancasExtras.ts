@@ -26,7 +26,6 @@ export interface CalculoCobrancasExtras {
   atraso: MemoriaAtraso; avarias: MemoriaAvarias; total: number;
 }
 export interface SimulacaoCobrancasExtras extends CalculoCobrancasExtras { simulacao: true; provisorio: true }
-export interface ConfirmarApuracaoCobrancasExtras { idConfiguracao: number; versaoEsperada: number }
 export interface CobrancaExtraApurada {
   idCobranca: number; tipo: 'KM_EXCEDENTE' | 'COMBUSTIVEL' | 'ATRASO' | 'AVARIA';
   descricao: string; valor: number; dataLancamentoStr: string;

@@ -90,7 +90,6 @@ describe('CartoesCustoResultado (livro do período, administrador)', () => {
 
   it('não tem os quatro cartões nem as margens negativas que o desenho antigo usava', () => {
     expect(marcado).not.toMatch(/-mx-|-mb-/);
-    expect(marcado).not.toContain('rounded-cartao');
   });
 });
 

@@ -23,7 +23,7 @@ export interface FiltroSegmentadoProps {
 export function FiltroSegmentado({ opcoes, valor, aoMudar, rotuloGrupo, className = '' }: FiltroSegmentadoProps) {
   return (
     <fieldset
-      className={`m-0 min-w-0 border-0 p-0 inline-flex rounded-bloco border border-linha-cinza bg-branco p-[3px] ${className}`}
+      className={`min-w-0 inline-flex rounded-bloco border border-linha-cinza bg-branco p-[3px] ${className}`}
     >
       <legend className="sr-only">{rotuloGrupo}</legend>
       {opcoes.map((opcao) => {

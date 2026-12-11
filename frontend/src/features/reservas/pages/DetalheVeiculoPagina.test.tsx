@@ -104,7 +104,7 @@ describe('DetalheVeiculoPagina', () => {
   it('usa só tokens do desenho nas classes da página (sem as cores e os nomes antigos)', () => {
     const html = renderizar();
     expect(html).toContain('text-sobre-preto-trilha');
-    expect(html).not.toMatch(/class="[^"]*\b(navy|steel|orange|offwhite|frota-oficina|texto-apoio|contorno-suave)/);
+    expect(html).not.toMatch(/class="[^"]*\b(navy|steel|orange|offwhite|frota-oficina|texto-apoio(?![\w-])|contorno-suave)/);
     expect(html).toContain('min-h-11');
   });
 

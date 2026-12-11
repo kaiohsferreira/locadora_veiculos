@@ -114,8 +114,10 @@ export default function ClientesPlataformaPagina() {
 
   const idEmAndamento = alterarSituacao.isPending ? (alterarSituacao.variables?.idCliente ?? null) : null;
   const buscaFeita = busca.termo !== undefined;
-  // O total só existe com a lista carregada e não vazia: antes da busca, carregando, com erro ou com zero, não há linha.
-  const totalDaBusca = dados !== undefined && !consulta.isFetching && dados.itens.length > 0 ? dados.itens.length : undefined;
+  // O total existe só com uma lista para mostrar (não vazia). Durante uma nova busca com a mesma chave, o react-query mantém a
+  // lista; ao bloquear ou desbloquear, o cache é trocado sem nova chamada. Antes da busca, na primeira carga, com erro ou com
+  // zero resultados, não há lista e a linha fica vazia.
+  const totalDaBusca = dados !== undefined && dados.itens.length > 0 ? dados.itens.length : undefined;
 
   return (
     <div className="flex flex-col gap-6">
@@ -132,10 +134,6 @@ export default function ClientesPlataformaPagina() {
       />
 
       <section className="flex flex-col gap-4">
-        {/* Região viva sempre montada (para o leitor de tela ouvir o resultado); vazia, ela some pelo `empty:hidden`. */}
-        <p aria-live="polite" className="text-corpo-denso text-texto-secundario empty:hidden">
-          {totalDaBusca === undefined ? undefined : mensagemClientesTotal(totalDaBusca)}
-        </p>
         {!buscaFeita ? (
           <p className="py-10 text-center text-corpo text-texto-secundario">{MENSAGEM_CLIENTES_ORIENTACAO}</p>
         ) : consulta.isError && !dados ? (
@@ -157,6 +155,10 @@ export default function ClientesPlataformaPagina() {
             />
           </>
         )}
+        {/* Abaixo da tabela, à esquerda, como no desenho. Região viva sempre montada; vazia, some pelo `empty:hidden`. */}
+        <p aria-live="polite" className="text-corpo-denso text-texto-secundario empty:hidden">
+          {totalDaBusca === undefined ? undefined : mensagemClientesTotal(totalDaBusca)}
+        </p>
         <Nota>{MENSAGEM_CLIENTES_NOTA_BLOQUEIO}</Nota>
       </section>
 

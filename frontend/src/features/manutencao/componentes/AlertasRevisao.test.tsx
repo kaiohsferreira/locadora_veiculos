@@ -294,6 +294,20 @@ describe('ListaAlertasRevisao: controle "Ver os N veículos"', () => {
     expect(marcado).not.toContain('Mostrando os');
   });
 
+  it('total 250 com 100 recebidos: o rótulo usa 100, a nota fica visível e o controle tem o hover de link', () => {
+    const marcado = lista({ total: 250, intervaloRevisaoKm: 10000, itens: itens(100) });
+    expect(marcado).toContain('Ver os 100 veículos');
+    expect(marcado).not.toContain('Ver os 250 veículos');
+    expect(marcado).toContain('A lista traz os 100 primeiros de 250 veículos.');
+    expect(marcado).toContain('hover:text-texto-secundario');
+  });
+
+  it('total igual aos recebidos: sem nota e com o rótulo do total', () => {
+    const marcado = lista({ total: 11, intervaloRevisaoKm: 10000, itens: itens(11) });
+    expect(marcado).toContain('Ver os 11 veículos');
+    expect(marcado).not.toContain('A lista traz');
+  });
+
   it('um só veículo nunca vira "Ver os 1 veículos": sem controle com um ou dois alertas', () => {
     expect(lista({ total: 1, intervaloRevisaoKm: 10000, itens: itens(1) })).not.toContain('Ver os');
     expect(lista({ total: 2, intervaloRevisaoKm: 10000, itens: itens(2) })).not.toContain('Ver os');

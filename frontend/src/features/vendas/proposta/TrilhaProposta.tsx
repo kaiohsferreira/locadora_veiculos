@@ -18,7 +18,7 @@ const CLASSE_LINK_TRILHA =
 
 function Separador() {
   return (
-    <span aria-hidden="true" className="text-sobre-preto-apagado">
+    <span aria-hidden="true" className="text-sobre-preto-trilha">
       /
     </span>
   );
@@ -30,7 +30,7 @@ function Separador() {
  */
 export function TrilhaProposta({ nomeVeiculo }: TrilhaPropostaProps) {
   return (
-    <nav aria-label={PROPOSTA_TRILHA_ROTULO} className="flex flex-wrap items-center gap-1 text-corpo-denso text-sobre-preto-secundario">
+    <nav aria-label={PROPOSTA_TRILHA_ROTULO} className="flex flex-wrap items-center gap-1 text-corpo-denso text-sobre-preto-trilha">
       <Link to={CAMINHOS.inicio} className={CLASSE_LINK_TRILHA}>
         {PROPOSTA_TRILHA_INICIO}
       </Link>
@@ -41,7 +41,7 @@ export function TrilhaProposta({ nomeVeiculo }: TrilhaPropostaProps) {
       {nomeVeiculo && (
         <>
           <Separador />
-          <span className="text-sobre-preto">{nomeVeiculo}</span>
+          <span className="text-sobre-preto-trilha">{nomeVeiculo}</span>
         </>
       )}
       <Separador />

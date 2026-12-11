@@ -46,4 +46,11 @@ describe('ehStatusConhecido (só status com rótulo do domínio viram etiqueta)'
     expect(ehStatusConhecido('ZZZ')).toBe(false);
     expect(ehStatusConhecido('constructor')).toBe(false);
   });
+
+  it('recusa os status só de sinistro (ABERTO, EM_ANALISE, NEGADO, ENCERRADO): têm tom próprio no seguro', () => {
+    expect(ehStatusConhecido('ABERTO')).toBe(false);
+    expect(ehStatusConhecido('EM_ANALISE')).toBe(false);
+    expect(ehStatusConhecido('NEGADO')).toBe(false);
+    expect(ehStatusConhecido('ENCERRADO')).toBe(false);
+  });
 });

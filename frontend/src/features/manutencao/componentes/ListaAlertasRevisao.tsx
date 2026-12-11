@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import { EstadoErro, EstadoVazio, Esqueleto } from '@/components/ui';
 import { AvisoFotoCapaFrota } from '@/features/frota/componentes/AvisoFotoCapaFrota';
 import { primeiraMensagemErroFotoCapa } from '@/lib/fotosVeiculo';
@@ -68,28 +68,22 @@ export function ListaAlertasRevisao({
 }: ListaAlertasRevisaoProps) {
   const idTitulo = useId();
   const idTabela = useId();
-  const botaoExpandirRef = useRef<HTMLButtonElement>(null);
   const [expandido, setExpandido] = useState(false);
   const itens = alertas?.itens ?? [];
   const erroCapa = primeiraMensagemErroFotoCapa(itens);
   const total = alertas?.total ?? 0;
   // Sem o campo `total` (API antiga), a lista não tem como ser cortada: mostra tudo, como antes, e não há controle.
   const temTotal = typeof alertas?.total === 'number';
+  // A API corta a lista (em 100): quando recebe menos que o total, o controle e a nota falam do que chegou.
+  const parcial = temTotal && itens.length < total;
+  const totalDoRotulo = parcial ? itens.length : total;
   const mostrados = temTotal ? Math.min(LIMITE_ALERTAS_INICIAL, itens.length) : itens.length;
-  // O controle só existe quando o total passa do que a tela mostra sem expandir (nunca "Ver os 1 veículos").
-  const mostrarControle = temTotal && total > mostrados;
+  // O controle só existe quando há mais do que a tela mostra sem expandir (nunca "Ver os 1 veículos").
+  const mostrarControle = temTotal && totalDoRotulo > mostrados;
   const visiveis = expandido ? itens : itens.slice(0, mostrados);
   // A lista pode vir cortada: o número de vencidos só vale quando ela traz todos os alertas.
   const listaCompleta = alertas !== undefined && itens.length === total;
   const vencidos = listaCompleta ? itens.filter((alerta) => alerta.situacao === 'VENCIDA').length : 0;
-  const parcial = temTotal && itens.length < total;
-
-  function alternarExpansao() {
-    const abrir = !expandido;
-    setExpandido(abrir);
-    // Ao recolher, o foco volta ao próprio controle (a tabela some embaixo dele).
-    if (!abrir) botaoExpandirRef.current?.focus();
-  }
 
   return (
     <section aria-labelledby={idTitulo} aria-busy={carregando || undefined} className="flex flex-col gap-4">
@@ -172,21 +166,20 @@ export function ListaAlertasRevisao({
               </tbody>
             </table>
           </div>
-          {(mostrarControle || (expandido && parcial)) && (
+          {(mostrarControle || parcial) && (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               {mostrarControle && (
                 <button
-                  ref={botaoExpandirRef}
                   type="button"
                   aria-expanded={expandido}
                   aria-controls={idTabela}
-                  onClick={alternarExpansao}
-                  className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-apoio-leitura text-preto underline underline-offset-[3px] transition-colors motion-reduce:transition-none"
+                  onClick={() => setExpandido(!expandido)}
+                  className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-apoio-leitura text-preto underline underline-offset-link transition-colors hover:text-texto-secundario motion-reduce:transition-none"
                 >
-                  {expandido ? MENSAGEM_MANUTENCAO_VER_MENOS_ALERTAS : mensagemManutencaoVerTodosAlertas(formatarNumero(total))}
+                  {expandido ? MENSAGEM_MANUTENCAO_VER_MENOS_ALERTAS : mensagemManutencaoVerTodosAlertas(formatarNumero(totalDoRotulo))}
                 </button>
               )}
-              {expandido && parcial && (
+              {parcial && (
                 <p className="text-corpo-denso text-texto-secundario">
                   {mensagemManutencaoAlertasParciais(formatarNumero(itens.length), formatarNumero(total))}
                 </p>

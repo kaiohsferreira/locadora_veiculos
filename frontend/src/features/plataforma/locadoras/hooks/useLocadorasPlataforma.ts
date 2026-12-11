@@ -8,6 +8,7 @@ import {
   type UseQueryResult,
 } from '@tanstack/react-query';
 import { alterarSituacaoLocadora, buscarLocadoraPlataforma, listarLocadorasPlataforma } from '@/api/plataformaLocadoras';
+import { CHAVE_VISAO_GERAL_PLATAFORMA } from '@/features/plataforma/visao-geral/useVisaoGeralPlataforma';
 import type { ErroApi } from '@/types/api';
 import type {
   FiltroLocadorasPlataforma,
@@ -67,13 +68,18 @@ export interface VariaveisSituacaoLocadora {
 }
 
 /**
- * Desativa ou reativa a locadora (204). Ao dar certo, invalida a família inteira: a lista e os detalhes (inclusive os que
- * estão na gaveta e na confirmação).
+ * Desativa ou reativa a locadora (204). Ao dar certo, invalida a família inteira (a lista e os detalhes, inclusive os que
+ * estão na gaveta e na confirmação), e o envio espera essa releitura, como antes: a linha muda antes de o botão voltar.
+ * A visão geral (de onde vem a contagem do cabeçalho) é invalidada sem espera (`void`): a contagem atualiza em segundo
+ * plano e nunca segura o estado de envio.
  */
 export function useAlterarSituacaoLocadora(): UseMutationResult<void, ErroApi | Error, VariaveisSituacaoLocadora> {
   const queryClient = useQueryClient();
   return useMutation<void, ErroApi | Error, VariaveisSituacaoLocadora>({
     mutationFn: ({ idEmpresa, ativo }) => alterarSituacaoLocadora(idEmpresa, ativo),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: [CHAVE_PLATAFORMA_LOCADORAS] }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: [CHAVE_VISAO_GERAL_PLATAFORMA] });
+      return queryClient.invalidateQueries({ queryKey: [CHAVE_PLATAFORMA_LOCADORAS] });
+    },
   });
 }

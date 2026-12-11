@@ -240,6 +240,19 @@ export type StatusDominio =
   | StatusSinistro;
 
 /**
+ * Status que o selo (Etiqueta) sabe colorir: os dos domínios de cliente, veículo, reserva, locação, venda e pagamento. Os de
+ * sinistro (ABERTO, EM_ANALISE, NEGADO, ENCERRADO) ficam fora: o selo deles recebe `rotulo` e `tom` (tomSinistro.ts).
+ * APROVADO aparece no cadastro de cliente e continua aqui.
+ */
+export type StatusEtiqueta =
+  | StatusCadastroCliente
+  | StatusVeiculo
+  | StatusReserva
+  | StatusLocacao
+  | StatusDocumentacaoVenda
+  | StatusPagamento;
+
+/**
  * Rótulo de qualquer status. Valores repetidos entre domínios (ex.: PENDENTE,
  * CONCLUIDA, APROVADO) têm o mesmo rótulo em todos eles.
  */

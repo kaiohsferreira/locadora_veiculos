@@ -1,4 +1,6 @@
 /** Textos fixos da gestão de seguros (P9-FE-01). As mensagens de erro do servidor chegam prontas (ErroApi). */
+import { formatarNumero } from '@/lib/formatters';
+
 export const SEGUROS_TITULO_DOCUMENTO = 'Gestão de seguros';
 export const SEGUROS_TITULO_PAGINA = 'Seguros';
 export const SEGUROS_SUBTITULO = 'Apólices por veículo, com os vencimentos dos próximos 60 dias em destaque.';
@@ -82,12 +84,12 @@ export const SEGUROS_VENCE_HOJE = 'Vence hoje';
 
 /** Pílula com a contagem: "Todas (37)". Sem a contagem (carregando ou falhou), só o rótulo. */
 export function textoPilula(rotulo: string, quantidade: number | undefined): string {
-  return quantidade === undefined ? rotulo : `${rotulo} (${quantidade.toLocaleString('pt-BR')})`;
+  return quantidade === undefined ? rotulo : `${rotulo} (${formatarNumero(quantidade)})`;
 }
 
 /** Selo do título da lista: "1 apólice" / "N apólices". */
 export function textoQuantidadeApolices(quantidade: number): string {
-  return quantidade === 1 ? '1 apólice' : `${quantidade.toLocaleString('pt-BR')} apólices`;
+  return quantidade === 1 ? '1 apólice' : `${formatarNumero(quantidade)} apólices`;
 }
 
 /** "Falta 1 dia" / "Faltam N dias" (embaixo da vigência). */
@@ -111,7 +113,7 @@ export function textoResumoCadastradas(total: number): string {
  */
 export function textoSinistrosEmAberto(total: number): { destaque: string; restante: string } {
   if (total === 1) return { destaque: '1 sinistro', restante: ' segue em aberto.' };
-  return { destaque: `${total.toLocaleString('pt-BR')} sinistros`, restante: ' seguem em aberto.' };
+  return { destaque: `${formatarNumero(total)} sinistros`, restante: ' seguem em aberto.' };
 }
 
 /**
@@ -126,7 +128,7 @@ export function textoMarcaModelo(marca: string | null | undefined, modelo: strin
 /** Trecho da frase das que vencem em até 60 dias: o destacado (botão do filtro) e o restante da frase. */
 export function textoResumoAVencer(total: number): { destaque: string; restante: string } {
   if (total === 1) return { destaque: '1 vence em até 60 dias', restante: ' e requer renovação imediata.' };
-  return { destaque: `${total.toLocaleString('pt-BR')} vencem em até 60 dias`, restante: ' e requerem renovação imediata.' };
+  return { destaque: `${formatarNumero(total)} vencem em até 60 dias`, restante: ' e requerem renovação imediata.' };
 }
 
 /** Período da vigência na tabela: "04/01/2026 a 04/01/2027" (datas já formatadas pelo servidor). */

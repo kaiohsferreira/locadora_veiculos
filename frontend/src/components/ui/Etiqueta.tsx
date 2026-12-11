@@ -1,4 +1,4 @@
-import { ROTULO_STATUS, type StatusDominio } from '@/types/enums';
+import { ROTULO_STATUS, type StatusEtiqueta } from '@/types/enums';
 import {
   CLASSES_BOLINHA_SITUACAO,
   CLASSES_FUNDO_SITUACAO,
@@ -17,8 +17,8 @@ interface EtiquetaBaseProps {
 }
 
 interface EtiquetaDeStatusProps extends EtiquetaBaseProps {
-  /** Valor de status do domínio (ex.: "DISPONIVEL", "EM_ANDAMENTO"): define texto e tom. */
-  status: StatusDominio;
+  /** Valor de status de um domínio sem sinistro (ex.: "DISPONIVEL", "EM_ANDAMENTO"): define texto e tom. */
+  status: StatusEtiqueta;
   /** Substitui o rótulo padrão do status. */
   rotulo?: string;
   /** Substitui o tom padrão do status. */
@@ -49,7 +49,7 @@ const SITUACAO_POR_TOM: Readonly<Record<TomEtiqueta, SituacaoVisual>> = {
  * Os demais status (ex.: ATIVA, EM_ANDAMENTO) mantêm o tom de antes do redesign, a confirmar. Os status de sinistro não
  * estão aqui: o selo deles recebe `rotulo` e `tom` de `features/seguros/regras/tomSinistro.ts`. Sem entrada, vale o tom neutro.
  */
-const TOM_POR_STATUS: Readonly<Partial<Record<StatusDominio, TomEtiqueta>>> = {
+const TOM_POR_STATUS: Readonly<Record<StatusEtiqueta, TomEtiqueta>> = {
   // Cadastro do cliente
   PENDENTE: 'pendente',
   APROVADO: 'sucesso',
@@ -84,6 +84,7 @@ const TOM_POR_STATUS: Readonly<Partial<Record<StatusDominio, TomEtiqueta>>> = {
  * Uso: `<Etiqueta status={veiculo.status} />` ou `<Etiqueta rotulo="Vence em 30 dias" tom="pendente" />`.
  */
 export function Etiqueta(props: EtiquetaProps) {
+  // Valor fora do tipo vindo da API (status novo do servidor) cai no tom neutro, em vez de sair sem cor.
   const tom: TomEtiqueta = props.tom ?? (props.status ? (TOM_POR_STATUS[props.status] ?? 'neutro') : 'neutro');
   const situacao = SITUACAO_POR_TOM[tom];
   const rotulo = props.rotulo ?? (props.status ? ROTULO_STATUS[props.status] : '');
