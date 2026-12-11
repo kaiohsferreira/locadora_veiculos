@@ -248,9 +248,14 @@ namespace AutoVia.Infrastructure.Repositories
                     .CountAsync(x => x.StatusDocumentacao == StatusDocumentacaoVenda.EM_TRANSFERENCIA && x.DisabledAt == null);
                 int vendasNoMes = await ConsultaVendasParaResumo()
                     .CountAsync(x => x.DataVenda >= inicioDoMes && x.DisabledAt == null);
+                int quantidadeTodas = await ConsultaNegociacoes(null).CountAsync();
+                int quantidadePropostaEnviada = await ConsultaNegociacoes(EtapaNegociacaoVenda.PROPOSTA_ENVIADA).CountAsync();
+                int quantidadeDocumentacaoPendente = await ConsultaNegociacoes(EtapaNegociacaoVenda.DOCUMENTACAO_PENDENTE).CountAsync();
+                int quantidadeEmTransferencia = await ConsultaNegociacoes(EtapaNegociacaoVenda.EM_TRANSFERENCIA).CountAsync();
+                int quantidadeConcluida = await ConsultaNegociacoes(EtapaNegociacaoVenda.CONCLUIDA).CountAsync();
                 int veiculosAVenda = await ConsultaVeiculosAVenda().CountAsync();
 
-                return new ResumoNegociacoesRegistro(propostasEmAberto, valorEmAberto, emTransferencia, vendasNoMes, veiculosAVenda);
+                return new ResumoNegociacoesRegistro(propostasEmAberto, valorEmAberto, emTransferencia, vendasNoMes, quantidadeTodas, quantidadePropostaEnviada, quantidadeDocumentacaoPendente, quantidadeEmTransferencia, quantidadeConcluida, veiculosAVenda);
             }
             catch (Exception ex)
             {

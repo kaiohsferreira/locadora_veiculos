@@ -137,6 +137,16 @@ public sealed class VistoriaSaidaHttpTests : IDisposable
     }
 
     [Fact]
+    public async Task ContextoDevolucaoTrazONomeDoClienteDaLocacao()
+    {
+        using HttpResponseMessage resposta = await Enviar(HttpMethod.Get, "/api/locacoes/10/devolucao", Token());
+
+        Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+        JsonElement contexto = await Ler(resposta);
+        Assert.Equal("Marina Duarte Albuquerque", contexto.GetProperty("nomeCliente").GetString());
+    }
+
+    [Fact]
     public async Task ContextoDevolucaoSemTotaisDaApuracaoDevolve200ComTotaisExtrasNulos()
     {
         _fabrica.Apuracao.Totais = new TotaisContextoApuracaoRegistro();
@@ -309,7 +319,7 @@ public sealed class VistoriaSaidaHttpTests : IDisposable
         public SaidaWebFactory()
         {
             Veiculo veiculo = new Veiculo { IdVeiculo = 5, IdCategoria = 1, Placa = "ABC1D23", Marca = "Fiat", Modelo = "Uno", ValorDiaria = 100m, KmAtual = 100 };
-            Locacoes.Adicionar(new Locacao { IdLocacao = 10, KmSaida = 100, Status = StatusLocacao.EM_ANDAMENTO, DataRetirada = Agora.AddDays(-1), DataDevolucaoPrevista = Agora.AddDays(1), ValorDiaria = 100m, Veiculo = veiculo, IdVeiculo = 5 });
+            Locacoes.Adicionar(new Locacao { IdLocacao = 10, KmSaida = 100, Status = StatusLocacao.EM_ANDAMENTO, DataRetirada = Agora.AddDays(-1), DataDevolucaoPrevista = Agora.AddDays(1), ValorDiaria = 100m, Veiculo = veiculo, IdVeiculo = 5, Cliente = new Cliente { IdCliente = 30, Nome = "Marina Duarte Albuquerque" } });
             Locacoes.Adicionar(new Funcionario { IdFuncionario = 20, Ativo = true });
             Saidas.Funcionarios.Add(new Funcionario { IdFuncionario = 20, Nome = "Ana Paula Souza", Ativo = true });
             Saidas.Vistorias.Vistorias.Add(new Vistoria { IdVistoria = 1, IdLocacao = 10, Tipo = TipoVistoria.ENTRADA, KmRegistrado = 110, DataHora = Agora.AddHours(-2) });

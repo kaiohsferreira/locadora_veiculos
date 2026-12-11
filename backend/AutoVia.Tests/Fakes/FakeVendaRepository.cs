@@ -178,6 +178,11 @@ namespace AutoVia.Tests.Fakes
                 abertas.Sum(x => x.ValorVenda),
                 _vendas.Count(x => x.StatusDocumentacao == StatusDocumentacaoVenda.EM_TRANSFERENCIA && x.DisabledAt == null && DaLocadora(x.IdVeiculo)),
                 _vendas.Count(x => x.DataVenda >= inicioDoMes && x.DisabledAt == null && DaLocadora(x.IdVeiculo)),
+                Negociacoes(null).Count(),
+                Negociacoes(EtapaNegociacaoVenda.PROPOSTA_ENVIADA).Count(),
+                Negociacoes(EtapaNegociacaoVenda.DOCUMENTACAO_PENDENTE).Count(),
+                Negociacoes(EtapaNegociacaoVenda.EM_TRANSFERENCIA).Count(),
+                Negociacoes(EtapaNegociacaoVenda.CONCLUIDA).Count(),
                 veiculosAVenda));
         }
 

@@ -411,6 +411,73 @@ namespace AutoVia.Tests.Vendas
             Assert.Equal(1, resumo.VendasNoMes);
         }
 
+        [Fact]
+        public async Task Resumo_ContagemPorEtapaBateComAListaFiltradaPorEtapa()
+        {
+            Cenario cenario = new Cenario();
+            cenario.SemearProposta();
+            Veiculo pendenteVeiculo = cenario.SemearVeiculo(PlacaOutroVeiculo);
+            PropostaCompra pendenteProposta = cenario.SemearProposta(idVeiculo: pendenteVeiculo.IdVeiculo);
+            await cenario.Servico.EfetivarAsync(cenario.VO(pendenteProposta));
+            Veiculo transferenciaVeiculo = cenario.SemearVeiculo("TRF3A33");
+            PropostaCompra transferenciaProposta = cenario.SemearProposta(idVeiculo: transferenciaVeiculo.IdVeiculo);
+            ReturnVendaVO transferencia = await cenario.Servico.EfetivarAsync(cenario.VO(transferenciaProposta));
+            await cenario.Servico.AlterarDocumentacaoAsync(transferencia.IdVenda, new DocumentacaoVendaVO { StatusDocumentacao = StatusDocumentacaoVenda.EM_TRANSFERENCIA });
+            Veiculo concluidaVeiculo = cenario.SemearVeiculo("CON4B44");
+            PropostaCompra concluidaProposta = cenario.SemearProposta(idVeiculo: concluidaVeiculo.IdVeiculo);
+            ReturnVendaVO concluida = await cenario.Servico.EfetivarAsync(cenario.VO(concluidaProposta));
+            await cenario.Servico.AlterarDocumentacaoAsync(concluida.IdVenda, new DocumentacaoVendaVO { StatusDocumentacao = StatusDocumentacaoVenda.EM_TRANSFERENCIA });
+            await cenario.Servico.AlterarDocumentacaoAsync(concluida.IdVenda, new DocumentacaoVendaVO { StatusDocumentacao = StatusDocumentacaoVenda.CONCLUIDA });
+
+            ReturnResumoNegociacoesVO resumo = await cenario.Servico.GetResumoAsync();
+
+            Assert.Equal(1, resumo.QuantidadePropostaEnviada);
+            Assert.Equal(1, resumo.QuantidadeDocumentacaoPendente);
+            Assert.Equal(1, resumo.QuantidadeEmTransferencia);
+            Assert.Equal(1, resumo.QuantidadeConcluida);
+            Assert.Equal(4, resumo.QuantidadeTodas);
+            Assert.Equal(await TotalDaListaAsync(cenario, null), resumo.QuantidadeTodas);
+            Assert.Equal(await TotalDaListaAsync(cenario, EtapaNegociacaoVenda.PROPOSTA_ENVIADA), resumo.QuantidadePropostaEnviada);
+            Assert.Equal(await TotalDaListaAsync(cenario, EtapaNegociacaoVenda.DOCUMENTACAO_PENDENTE), resumo.QuantidadeDocumentacaoPendente);
+            Assert.Equal(await TotalDaListaAsync(cenario, EtapaNegociacaoVenda.EM_TRANSFERENCIA), resumo.QuantidadeEmTransferencia);
+            Assert.Equal(await TotalDaListaAsync(cenario, EtapaNegociacaoVenda.CONCLUIDA), resumo.QuantidadeConcluida);
+        }
+
+        [Fact]
+        public async Task Resumo_SemNegociacoesAsCincoContagensSaoZero()
+        {
+            Cenario cenario = new Cenario();
+
+            ReturnResumoNegociacoesVO resumo = await cenario.Servico.GetResumoAsync();
+
+            Assert.Equal(0, resumo.QuantidadeTodas);
+            Assert.Equal(0, resumo.QuantidadePropostaEnviada);
+            Assert.Equal(0, resumo.QuantidadeDocumentacaoPendente);
+            Assert.Equal(0, resumo.QuantidadeEmTransferencia);
+            Assert.Equal(0, resumo.QuantidadeConcluida);
+        }
+
+        [Fact]
+        public async Task Resumo_NegociacaoDeOutraLocadoraNaoEntraNasContagens()
+        {
+            Cenario cenario = new Cenario();
+            Veiculo deOutraLocadora = cenario.SemearVeiculo(PlacaOutroVeiculo, IdEmpresaDeOutraLocadora);
+            cenario.SemearProposta(idVeiculo: deOutraLocadora.IdVeiculo);
+
+            ReturnResumoNegociacoesVO resumo = await cenario.Servico.GetResumoAsync();
+
+            Assert.Equal(0, resumo.QuantidadeTodas);
+            Assert.Equal(0, resumo.QuantidadePropostaEnviada);
+        }
+
+        /// <summary>Total que a lista de negociações devolve para a etapa (o mesmo número que a aba mostra ao ser aberta).</summary>
+        private static async Task<int> TotalDaListaAsync(Cenario cenario, EtapaNegociacaoVenda? etapa)
+        {
+            PaginaVO<ReturnNegociacaoVO> lista = await cenario.Servico.GetNegociacoesAsync(new FiltroNegociacaoVO { Etapa = etapa });
+
+            return lista.Total;
+        }
+
         // --- Veiculos a venda (resumo, v2) ---
 
         [Fact]

@@ -322,14 +322,14 @@ namespace AutoVia.Infrastructure.Repositories
         }
 
         /// <summary>Contagem de veiculos ativos de TODAS as locadoras, agrupada por categoria para os ids informados (uma consulta, sem N+1).</summary>
-        public async Task<Dictionary<int, int>> ContarVeiculosAtivosPorCategoriaAsync(List<int> idsCategorias)
+        public async Task<Dictionary<int, ContagemVeiculosAtivosCategoriaRegistro>> ContarVeiculosAtivosPorCategoriaAsync(List<int> idsCategorias)
         {
             try
             {
-                List<KeyValuePair<int, int>> linhas = await ConsultaVeiculosAtivosPorCategoria(idsCategorias)
+                List<ContagemVeiculosAtivosCategoriaRegistro> linhas = await ConsultaVeiculosAtivosPorCategoria(idsCategorias)
                     .ToListAsync();
 
-                Dictionary<int, int> totais = linhas.ToDictionary(par => par.Key, par => par.Value);
+                Dictionary<int, ContagemVeiculosAtivosCategoriaRegistro> totais = linhas.ToDictionary(linha => linha.IdCategoria, linha => linha);
 
                 return totais;
             }
@@ -366,18 +366,19 @@ namespace AutoVia.Infrastructure.Repositories
 
         /// <summary>
         /// Consulta nomeada da contagem agrupada por categoria, de qualquer locadora (sem filtro de empresa), para os ids informados.
-        /// So devolve pares (categoria, quantidade). Nenhuma coluna de veiculo, locadora ou cliente sai.
+        /// So devolve, por categoria, a quantidade de veiculos ativos e de locadoras distintas (COUNT e COUNT DISTINCT do id_empresa).
+        /// Nenhuma coluna de veiculo, locadora ou cliente sai.
         /// </summary>
-        private IQueryable<KeyValuePair<int, int>> ConsultaVeiculosAtivosPorCategoria(List<int> idsCategorias)
+        private IQueryable<ContagemVeiculosAtivosCategoriaRegistro> ConsultaVeiculosAtivosPorCategoria(List<int> idsCategorias)
         {
             try
             {
-                IQueryable<KeyValuePair<int, int>> consulta = _db.Veiculos
+                IQueryable<ContagemVeiculosAtivosCategoriaRegistro> consulta = _db.Veiculos
                     .AsNoTracking()
                     .SemEscopoEmpresa()
                     .Where(x => idsCategorias.Contains(x.IdCategoria) && x.DisabledAt == null)
                     .GroupBy(x => x.IdCategoria)
-                    .Select(grupo => new KeyValuePair<int, int>(grupo.Key, grupo.Count()));
+                    .Select(grupo => new ContagemVeiculosAtivosCategoriaRegistro(grupo.Key, grupo.Count(), grupo.Select(x => x.IdEmpresa).Distinct().Count()));
 
                 return consulta;
             }

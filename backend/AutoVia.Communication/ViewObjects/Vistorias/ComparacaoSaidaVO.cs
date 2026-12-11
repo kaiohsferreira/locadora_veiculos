@@ -74,6 +74,9 @@ public class ContextoDevolucaoVO
 
     public string Modelo { get; set; } = string.Empty;
 
+    /// <summary>Nome do cliente da locacao; vazio quando o cliente nao vier carregado.</summary>
+    public string NomeCliente { get; set; } = string.Empty;
+
     /// <summary>Situacao e acao da caucao, lidas do banco (sem provedor e sem id_transacao).</summary>
     public ReturnCaucaoContextoVO Caucao { get; set; } = new ReturnCaucaoContextoVO();
 }

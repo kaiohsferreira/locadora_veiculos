@@ -195,6 +195,7 @@ public sealed class VistoriaSaidaService : IVistoriaSaidaService
             contexto.Placa = locacao.Veiculo.Placa;
             contexto.Marca = locacao.Veiculo.Marca;
             contexto.Modelo = locacao.Veiculo.Modelo;
+            contexto.NomeCliente = locacao.Cliente?.Nome ?? string.Empty;
             contexto.Caucao = new ReturnCaucaoContextoVO
             {
                 Situacao = linhaCaucao == null ? AcaoCaucaoDevolucao.SEM_CAUCAO.ToString() : linhaCaucao.Status.ToString(),

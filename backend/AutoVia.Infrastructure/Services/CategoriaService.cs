@@ -217,7 +217,7 @@ namespace AutoVia.Infrastructure.Services
                 int total = await _categoriaRepository.CountWithDisabledsAsync(filtro.Situacao);
                 List<Categoria> categorias = await _categoriaRepository.FindAllWithDisabledsAsync(filtro.Situacao, filtro.Deslocamento, filtro.TamanhoPagina);
 
-                Dictionary<int, int> veiculosAtivos = new Dictionary<int, int>();
+                Dictionary<int, ContagemVeiculosAtivosCategoriaRegistro> veiculosAtivos = new Dictionary<int, ContagemVeiculosAtivosCategoriaRegistro>();
 
                 if (categorias.Count > 0)
                 {
@@ -230,7 +230,9 @@ namespace AutoVia.Infrastructure.Services
                 foreach (Categoria categoria in categorias)
                 {
                     ReturnCategoriaPlataformaVO item = _mapper.Map<ReturnCategoriaPlataformaVO>(categoria);
-                    item.TotalVeiculosAtivos = veiculosAtivos.ContainsKey(categoria.IdCategoria) ? veiculosAtivos[categoria.IdCategoria] : 0;
+                    ContagemVeiculosAtivosCategoriaRegistro? contagem = veiculosAtivos.ContainsKey(categoria.IdCategoria) ? veiculosAtivos[categoria.IdCategoria] : null;
+                    item.TotalVeiculosAtivos = contagem?.TotalVeiculos ?? 0;
+                    item.TotalLocadoras = contagem?.TotalLocadoras ?? 0;
                     itens.Add(item);
                 }
 

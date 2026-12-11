@@ -98,6 +98,21 @@ namespace AutoVia.Tests.Postgres.Devolucao
             ConferirTotaisNulos(corpo);
         }
 
+        [FatoPostgres]
+        public async Task ContextoDevolucaoTrazONomeDoClienteDaLocacao()
+        {
+            await using CenarioPostgres cenario = await CenarioPostgres.CriarAsync(Momento);
+            Cena cena = await PrepararAsync(cenario, false, false);
+
+            using HttpResponseMessage resposta = await GetDevolucaoAsync(cena);
+
+            Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+            JsonElement corpo = await ClienteHttp.LerJsonAsync(resposta);
+            await using AutoViaDbContext db = cena.Cenario.CriarContextoSemEscopo();
+            Cliente cliente = await db.Clientes.AsNoTracking().SingleAsync(x => x.IdCliente == cena.Mundo.IdClienteA1);
+            Assert.Equal(cliente.Nome, corpo.GetProperty("nomeCliente").GetString());
+        }
+
         /// <summary>Sem politica da categoria, o contexto devolve os totais NULOS (O-5 e O-9), nunca zero.</summary>
         private static void ConferirTotaisNulos(JsonElement corpo)
         {

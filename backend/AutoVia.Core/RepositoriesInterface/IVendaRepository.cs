@@ -36,7 +36,7 @@ namespace AutoVia.Core.RepositoriesInterface
         string? NomeLocadora = null);
 
     /// <summary>Totais dos cartões da gestão de vendas, inclusive os veículos à venda (estoque comercial da locadora do contexto).</summary>
-    public sealed record ResumoNegociacoesRegistro(int PropostasEmAberto, decimal ValorPropostasEmAberto, int EmTransferencia, int VendasNoMes, int VeiculosAVenda);
+    public sealed record ResumoNegociacoesRegistro(int PropostasEmAberto, decimal ValorPropostasEmAberto, int EmTransferencia, int VendasNoMes, int QuantidadeTodas, int QuantidadePropostaEnviada, int QuantidadeDocumentacaoPendente, int QuantidadeEmTransferencia, int QuantidadeConcluida, int VeiculosAVenda);
 
     /// <summary>Dados para a efetivação, todos gravados na mesma transação.</summary>
     public sealed record EfetivacaoVendaPedido(int IdPropostaCompra, FormaPagamentoVenda FormaPagamento, string? NumeroNotaFiscal, int IdFuncionario, DateOnly DataVenda);

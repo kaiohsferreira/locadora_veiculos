@@ -12,5 +12,8 @@ namespace AutoVia.Communication.ViewObjects.Frota
 
         /// <summary>Quantidade de veiculos ativos (sem exclusao logica, de qualquer locadora) ligados a categoria.</summary>
         public int TotalVeiculosAtivos { get; set; }
+
+        /// <summary>Quantidade de locadoras distintas com veiculo ativo nesta categoria; so o numero, nenhum nome de locadora.</summary>
+        public int TotalLocadoras { get; set; }
     }
 }

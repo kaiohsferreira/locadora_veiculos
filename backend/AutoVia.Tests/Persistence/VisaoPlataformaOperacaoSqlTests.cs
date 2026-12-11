@@ -313,7 +313,7 @@ namespace AutoVia.Tests.Persistence
 
             int idLocacao = IdLocacao;
             IQueryable<Locacao> esperado = db.Locacoes.Where(x => x.IdLocacao == idLocacao && x.DisabledAt == null)
-                .Where(x => x.Veiculo.DisabledAt == null).AsNoTracking().Include(x => x.Veiculo);
+                .Where(x => x.Veiculo.DisabledAt == null).AsNoTracking().Include(x => x.Veiculo).Include(x => x.Cliente);
             AfirmarMesmoSql(esperado.ToQueryString(), sql);
         }
 

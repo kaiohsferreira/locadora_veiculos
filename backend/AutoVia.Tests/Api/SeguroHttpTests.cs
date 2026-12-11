@@ -129,6 +129,8 @@ namespace AutoVia.Tests.Api
             Assert.Equal("AP-30", item.GetProperty("numeroApolice").GetString());
             Assert.True(item.GetProperty("venceEm60Dias").GetBoolean());
             Assert.Equal(30, item.GetProperty("diasParaVencer").GetInt32());
+            Assert.Equal(_fabrica.Veiculo.Marca, item.GetProperty("marcaVeiculo").GetString());
+            Assert.Equal(_fabrica.Veiculo.Modelo, item.GetProperty("modeloVeiculo").GetString());
         }
 
         // --- Z7 (30/11/2026): matriz de cargos nas quatro rotas de apolice. Leitura: ADMINISTRATIVO, GESTOR_FROTA e ADMINISTRADOR.

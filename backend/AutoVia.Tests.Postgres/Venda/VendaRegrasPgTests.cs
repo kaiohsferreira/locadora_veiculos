@@ -111,6 +111,11 @@ namespace AutoVia.Tests.Postgres.Venda
             VendaRepository repositorioDaA = new VendaRepository(contextoDaA, new LogService(NullLogger<LogService>.Instance));
             ResumoNegociacoesRegistro resumoDaA = await repositorioDaA.ResumoAsync(new DateOnly(2026, 11, 1));
             Assert.Equal(VeiculosAVendaLocadoraA, resumoDaA.VeiculosAVenda);
+            Assert.Equal(await repositorioDaA.CountNegociacoesAsync(null), resumoDaA.QuantidadeTodas);
+            Assert.Equal(await repositorioDaA.CountNegociacoesAsync(EtapaNegociacaoVenda.PROPOSTA_ENVIADA), resumoDaA.QuantidadePropostaEnviada);
+            Assert.Equal(await repositorioDaA.CountNegociacoesAsync(EtapaNegociacaoVenda.DOCUMENTACAO_PENDENTE), resumoDaA.QuantidadeDocumentacaoPendente);
+            Assert.Equal(await repositorioDaA.CountNegociacoesAsync(EtapaNegociacaoVenda.EM_TRANSFERENCIA), resumoDaA.QuantidadeEmTransferencia);
+            Assert.Equal(await repositorioDaA.CountNegociacoesAsync(EtapaNegociacaoVenda.CONCLUIDA), resumoDaA.QuantidadeConcluida);
 
             await using AutoViaDbContext contextoSemLocadora = cenario.CriarContextoSemEscopo();
             VendaRepository repositorioSemLocadora = new VendaRepository(contextoSemLocadora, new LogService(NullLogger<LogService>.Instance));

@@ -32,5 +32,14 @@ namespace AutoVia.Communication.ViewObjects.Pagamento
 
         /// <summary>Contagem da aba Pagos: pagos sem caucao dentro do periodo pedido.</summary>
         public int QuantidadeAbaPagos { get; set; }
+
+        /// <summary>Menor vencimento entre as cobrancas pendentes (sem caucao, sem periodo); nulo quando nao ha pendente.</summary>
+        public DateOnly? ProximoVencimento { get; set; }
+
+        /// <summary>Proximo vencimento formatado (dd/MM/yyyy); nulo quando nao ha pendente.</summary>
+        public string? ProximoVencimentoStr { get; set; }
+
+        /// <summary>Dias ate o proximo vencimento: zero vence hoje, negativo ja venceu; nulo quando nao ha pendente. Calculado no servidor.</summary>
+        public int? DiasParaProximoVencimento { get; set; }
     }
 }

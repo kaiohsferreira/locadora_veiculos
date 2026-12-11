@@ -34,6 +34,7 @@ namespace AutoVia.Tests.Api
         private const string CampoDetail = "detail";
         private const string CampoAtiva = "ativa";
         private const string CampoTotalVeiculos = "totalVeiculosAtivos";
+        private const string CampoTotalLocadoras = "totalLocadoras";
         private const string NomeHatch = "Hatch";
         private const string NomePickup = "Pickup";
         private const string NomeAntiga = "Antiga";
@@ -110,6 +111,27 @@ namespace AutoVia.Tests.Api
             Assert.Equal(NomeAntiga, itens[0].GetProperty("nome").GetString());
             Assert.False(itens[0].GetProperty(CampoAtiva).GetBoolean());
             Assert.Equal(0, itens[0].GetProperty(CampoTotalVeiculos).GetInt32());
+            Assert.Equal(0, itens[0].GetProperty(CampoTotalLocadoras).GetInt32());
+        }
+
+        [Fact]
+        public async Task Listagem_AtivaComVeiculosDeDuasLocadoras_DevolveTotalDeLocadoras2()
+        {
+            using ContextoEmpresaWebFactory fabrica = new ContextoEmpresaWebFactory();
+            using HttpClient cliente = fabrica.CreateClient();
+            Categoria sedan = new Categoria { Nome = "Sedan", ValorDiariaBase = ValorDiariaBaseDeTeste };
+            fabrica.Categorias.Adicionar(sedan);
+            fabrica.Categorias.DefinirVeiculosAtivos(sedan.IdCategoria, 3, 2);
+            string token = TokenDeFuncionario(fabrica, fabrica.AdminOperadora, CargoFuncionario.ADMINISTRADOR, fabrica.EmpresaOperadora.IdEmpresa);
+
+            HttpResponseMessage resposta = await cliente.SendAsync(Requisicao(HttpMethod.Get, RotaPlataforma + "?situacao=ATIVAS", token, null));
+
+            Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+            JsonElement corpo = await LerJsonAsync(resposta);
+            JsonElement itens = corpo.GetProperty(CampoItens);
+            Assert.Equal(1, itens.GetArrayLength());
+            Assert.Equal(3, itens[0].GetProperty(CampoTotalVeiculos).GetInt32());
+            Assert.Equal(2, itens[0].GetProperty(CampoTotalLocadoras).GetInt32());
         }
 
         /// <summary>Sem token a situacao responde 401 e nada muda.</summary>

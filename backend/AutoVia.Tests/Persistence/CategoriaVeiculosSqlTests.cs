@@ -1,4 +1,5 @@
 using AutoVia.Communication.Enums;
+using AutoVia.Core.RepositoriesInterface;
 using AutoVia.Infrastructure.Persistence;
 using AutoVia.Infrastructure.Repositories;
 using AutoVia.Infrastructure.Services;
@@ -27,6 +28,7 @@ namespace AutoVia.Tests.Persistence
         private const string ContagemNoSql = @"(?i)COUNT\(";
         private const string AgrupamentoNoSql = @"(?i)GROUP BY";
         private const string FiltroDaCategoriaNoSql = @"\.id_categoria";
+        private const string ContagemDistintaDeEmpresaNoSql = @"(?i)COUNT\(DISTINCT[^)]*id_empresa";
         private const string ColunaDeEmpresa = "id_empresa";
         private const string FiltroEmpresaNoEf = "ef_filter__IdEmpresaContexto";
         private const string ColunaDePlaca = "placa";
@@ -69,7 +71,8 @@ namespace AutoVia.Tests.Persistence
             Assert.DoesNotMatch(new Regex(@"\b" + ColunaDePlaca + @"\b"), sql);
         }
 
-        /// <summary>Contagem agrupada para a pagina: uma consulta (GROUP BY categoria), sem filtro de empresa, so ativos, so numeros.</summary>
+        /// <summary>Contagem agrupada para a pagina: uma consulta (GROUP BY categoria), sem filtro de empresa, so ativos, so numeros.
+        /// A unica mencao ao id_empresa permitida e a do COUNT(DISTINCT ...) das locadoras; fora dele, nenhuma coluna de empresa aparece.</summary>
         [Fact]
         public void ConsultaVeiculosAtivosPorCategoria_UmaConsultaAgrupadaSemFiltroDeEmpresa()
         {
@@ -78,13 +81,15 @@ namespace AutoVia.Tests.Persistence
 
             MethodInfo metodo = typeof(CategoriaRepository).GetMethod(NomeConsultaPorCategoria, BindingFlags.NonPublic | BindingFlags.Instance)!;
             object resultado = metodo.Invoke(repositorio, new object[] { ids })!;
-            string sql = ((IQueryable<KeyValuePair<int, int>>)resultado).ToQueryString();
+            string sql = ((IQueryable<ContagemVeiculosAtivosCategoriaRegistro>)resultado).ToQueryString();
 
             Assert.Matches(ContagemNoSql, sql);
+            Assert.Matches(ContagemDistintaDeEmpresaNoSql, sql);
             Assert.Matches(AgrupamentoNoSql, sql);
             Assert.Matches(PredicadoDoDisabledAt, sql);
             Assert.Matches(FiltroDaCategoriaNoSql, sql);
-            Assert.DoesNotContain(ColunaDeEmpresa, sql);
+            string semContagemDistinta = Regex.Replace(sql, @"(?i)COUNT\(DISTINCT[^)]*\)", string.Empty);
+            Assert.DoesNotContain(ColunaDeEmpresa, semContagemDistinta);
             Assert.DoesNotContain(FiltroEmpresaNoEf, sql);
             Assert.DoesNotMatch(new Regex(@"\b" + ColunaDePlaca + @"\b"), sql);
         }

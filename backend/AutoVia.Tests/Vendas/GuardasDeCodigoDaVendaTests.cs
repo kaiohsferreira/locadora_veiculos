@@ -508,6 +508,20 @@ namespace AutoVia.Tests.Vendas
             Assert.Matches(@"new ResumoNegociacoesRegistro\([^;]*\bveiculosAVenda\);", corpo);
         }
 
+        /// <summary>Cada uma das cinco contagens de negociacao usa a etapa certa e entra no registro na ordem certa: uma etapa trocada, um zero fixo ou uma posicao trocada quebra o teste.</summary>
+        [Fact]
+        public void ResumoAsync_CincoContagensTemAEtapaCertaENaOrdemDoRegistro()
+        {
+            string corpo = CorpoDe(LerRepositorio(), "ResumoAsync");
+
+            Assert.Matches(Regex.Escape("int quantidadeTodas = await ConsultaNegociacoes(null).CountAsync();"), corpo);
+            Assert.Matches(Regex.Escape("int quantidadePropostaEnviada = await ConsultaNegociacoes(EtapaNegociacaoVenda.PROPOSTA_ENVIADA).CountAsync();"), corpo);
+            Assert.Matches(Regex.Escape("int quantidadeDocumentacaoPendente = await ConsultaNegociacoes(EtapaNegociacaoVenda.DOCUMENTACAO_PENDENTE).CountAsync();"), corpo);
+            Assert.Matches(Regex.Escape("int quantidadeEmTransferencia = await ConsultaNegociacoes(EtapaNegociacaoVenda.EM_TRANSFERENCIA).CountAsync();"), corpo);
+            Assert.Matches(Regex.Escape("int quantidadeConcluida = await ConsultaNegociacoes(EtapaNegociacaoVenda.CONCLUIDA).CountAsync();"), corpo);
+            Assert.Matches(Regex.Escape("return new ResumoNegociacoesRegistro(propostasEmAberto, valorEmAberto, emTransferencia, vendasNoMes, quantidadeTodas, quantidadePropostaEnviada, quantidadeDocumentacaoPendente, quantidadeEmTransferencia, quantidadeConcluida, veiculosAVenda);"), corpo);
+        }
+
         /// <summary>Trecho so em comentario de linha (// ou ///) nao e achado: o auxiliar tira o comentario antes da busca.</summary>
         [Fact]
         public void SemComentarios_TrechoSoEmComentarioDeLinhaNaoEAchado()

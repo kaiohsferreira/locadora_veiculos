@@ -387,6 +387,27 @@ namespace AutoVia.Tests.Frota
         }
 
         [Fact]
+        public async Task Listagem_TotalDeLocadorasConta_LocadorasDistintasComVeiculoAtivo()
+        {
+            FakeCategoriaRepository repositorio = new FakeCategoriaRepository();
+            Categoria suv = new Categoria { Nome = "SUV", ValorDiariaBase = 150m };
+            repositorio.Adicionar(suv);
+            repositorio.DefinirVeiculosAtivos(suv.IdCategoria, 3, 2);
+            Categoria vazia = new Categoria { Nome = "Vazia", ValorDiariaBase = 60m };
+            repositorio.Adicionar(vazia);
+            CategoriaService servico = CriarServico(repositorio);
+
+            PaginaVO<ReturnCategoriaPlataformaVO> ativas = await Pagina(servico, SituacaoCategoriaFiltro.ATIVAS);
+
+            ReturnCategoriaPlataformaVO suvLido = ativas.Itens.Single(x => x.Nome == "SUV");
+            Assert.Equal(3, suvLido.TotalVeiculosAtivos);
+            Assert.Equal(2, suvLido.TotalLocadoras);
+            ReturnCategoriaPlataformaVO vaziaLida = ativas.Itens.Single(x => x.Nome == "Vazia");
+            Assert.Equal(0, vaziaLida.TotalVeiculosAtivos);
+            Assert.Equal(0, vaziaLida.TotalLocadoras);
+        }
+
+        [Fact]
         public async Task Listagem_FalhaDoBanco_RegistraLogERelanca()
         {
             FakeCategoriaRepository repositorio = new FakeCategoriaRepository();

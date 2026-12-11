@@ -35,6 +35,22 @@ public class VistoriaSaidaServiceTests
             new FakeApuracaoCobrancasExtrasService(), new CaucaoDevolucaoService(new FakeCaucaoGateway(), new FakeLogService()));
     }
 
+    private static VistoriaSaidaService CriarComLocacao(Locacao locacao)
+    {
+        FakeVistoriaSaidaRepository saidas = new FakeVistoriaSaidaRepository();
+        FakeLocacaoRepository locacoes = new FakeLocacaoRepository();
+        locacoes.Adicionar(locacao);
+        MapperConfiguration configuracao = new MapperConfiguration(cfg =>
+        {
+            cfg.AddProfile<VistoriaProfile>();
+            cfg.AddProfile<VistoriaSaidaProfile>();
+            cfg.AddProfile<LocacaoProfile>();
+        }, NullLoggerFactory.Instance);
+        return new VistoriaSaidaService(saidas, saidas.Vistorias, locacoes,
+            new FakeRelogio(Agora), configuracao.CreateMapper(), new FakeLogService(),
+            new FakeApuracaoCobrancasExtrasService(), new CaucaoDevolucaoService(new FakeCaucaoGateway(), new FakeLogService()));
+    }
+
     private static FakeVistoriaSaidaRepository Preparar()
     {
         FakeVistoriaSaidaRepository saidas = new FakeVistoriaSaidaRepository();
@@ -53,6 +69,29 @@ public class VistoriaSaidaServiceTests
                 new NovaAvariaSaidaVO { Descricao = "Risco", Gravidade = GravidadeAvaria.LEVE, ValorEstimado = 30m }
             }
         };
+    }
+
+    [Fact]
+    public async Task GetContexto_ComClienteCarregadoNaLocacao_TrazONomeDoCliente()
+    {
+        Veiculo veiculo = new Veiculo { IdVeiculo = 5, IdCategoria = 1, Placa = "ABC1D23", Marca = "Fiat", Modelo = "Uno", ValorDiaria = 100m, KmAtual = 100 };
+        Cliente cliente = new Cliente { IdCliente = 30, Nome = "Marina Duarte Albuquerque" };
+        Locacao locacao = new Locacao { IdLocacao = 10, KmSaida = 100, Status = StatusLocacao.EM_ANDAMENTO, DataRetirada = Agora.AddDays(-1), DataDevolucaoPrevista = Agora.AddDays(1), ValorDiaria = 100m, Veiculo = veiculo, IdVeiculo = 5, Cliente = cliente, IdCliente = 30 };
+        VistoriaSaidaService service = CriarComLocacao(locacao);
+
+        ContextoDevolucaoVO contexto = await service.GetContextoAsync(10);
+
+        Assert.Equal("Marina Duarte Albuquerque", contexto.NomeCliente);
+    }
+
+    [Fact]
+    public async Task GetContexto_SemClienteCarregadoNaLocacao_DevolveStringVazia()
+    {
+        VistoriaSaidaService service = Criar(new FakeVistoriaSaidaRepository());
+
+        ContextoDevolucaoVO contexto = await service.GetContextoAsync(10);
+
+        Assert.Equal(string.Empty, contexto.NomeCliente);
     }
 
     [Fact]

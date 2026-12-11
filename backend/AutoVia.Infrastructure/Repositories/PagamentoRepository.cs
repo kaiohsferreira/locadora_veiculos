@@ -286,8 +286,9 @@ namespace AutoVia.Infrastructure.Repositories
                 int quantidadePagosNoPeriodo = await consulta.Where(pagosNoPeriodo).CountAsync();
                 int quantidadeQuitadasAno = await consulta.Where(quitadosNoAno).CountAsync();
                 decimal totalLiquidadoAno = await consulta.Where(quitadosNoAno).SumAsync(x => x.Valor);
+                DateOnly? proximoVencimento = await consulta.Where(pendentes).MinAsync(x => (DateOnly?)x.DataVencimento);
 
-                return new ResumoPagamentosClienteRegistro(quantidadePendentes, totalPendente, quantidadeQuitadasAno, totalLiquidadoAno, quantidadePagosNoPeriodo);
+                return new ResumoPagamentosClienteRegistro(quantidadePendentes, totalPendente, quantidadeQuitadasAno, totalLiquidadoAno, quantidadePagosNoPeriodo, proximoVencimento);
             }
             catch (Exception ex)
             {

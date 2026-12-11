@@ -236,6 +236,57 @@ namespace AutoVia.Tests.Seguros
         }
 
         [Fact]
+        public async Task Insert_TrazMarcaEModeloDoVeiculoDaApolice()
+        {
+            Cenario cenario = new Cenario();
+            SeguroVO vo = CriarVO(cenario.Veiculo.IdVeiculo, "AP-MM-1", Hoje.AddDays(200));
+
+            ReturnSeguroVO retorno = await cenario.Servico.InsertAsync(vo);
+
+            Assert.Equal("Fiat", retorno.MarcaVeiculo);
+            Assert.Equal("Toro", retorno.ModeloVeiculo);
+        }
+
+        [Fact]
+        public async Task GetById_TrazMarcaEModeloDoVeiculoDaApolice()
+        {
+            Cenario cenario = new Cenario();
+            Seguro seguro = cenario.SemearSeguro("AP-MM-2", Hoje.AddDays(100), false);
+
+            ReturnSeguroVO retorno = await cenario.Servico.GetByIdAsync(seguro.IdSeguro);
+
+            Assert.Equal("Fiat", retorno.MarcaVeiculo);
+            Assert.Equal("Toro", retorno.ModeloVeiculo);
+        }
+
+        [Fact]
+        public async Task GetAll_TrazMarcaEModeloDoVeiculoDaApolice()
+        {
+            Cenario cenario = new Cenario();
+            cenario.SemearSeguro("AP-MM-3", Hoje.AddDays(100), false);
+
+            PaginaVO<ReturnSeguroVO> pagina = await cenario.Servico.GetAllAsync(new FiltroSeguroVO());
+
+            ReturnSeguroVO unico = Assert.Single(pagina.Itens);
+            Assert.Equal("Fiat", unico.MarcaVeiculo);
+            Assert.Equal("Toro", unico.ModeloVeiculo);
+        }
+
+        [Fact]
+        public async Task Update_LeituraDepoisDaAlteracaoTrazMarcaEModelo()
+        {
+            Cenario cenario = new Cenario();
+            Seguro seguro = cenario.SemearSeguro("AP-MM-4", Hoje.AddDays(100), false);
+            SeguroVO vo = CriarVO(cenario.Veiculo.IdVeiculo, "AP-MM-4", Hoje.AddDays(400));
+
+            await cenario.Servico.UpdateAsync(seguro.IdSeguro, vo);
+
+            ReturnSeguroVO atualizado = await cenario.Servico.GetByIdAsync(seguro.IdSeguro);
+            Assert.Equal("Fiat", atualizado.MarcaVeiculo);
+            Assert.Equal("Toro", atualizado.ModeloVeiculo);
+        }
+
+        [Fact]
         public async Task Update_ProprioNumeroNaoContaComoDuplicado()
         {
             Cenario cenario = new Cenario();

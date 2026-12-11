@@ -142,6 +142,8 @@ namespace AutoVia.Infrastructure.Services
                 Seguro gravado = await _seguroRepository.InsertAsync(seguro);
                 ReturnSeguroVO retorno = _mapper.Map<ReturnSeguroVO>(gravado);
                 retorno.PlacaVeiculo = veiculo.Placa;
+                retorno.MarcaVeiculo = veiculo.Marca;
+                retorno.ModeloVeiculo = veiculo.Modelo;
                 PreencherDestaqueVencimento(retorno, DateOnly.FromDateTime(_relogio.Agora));
 
                 return retorno;

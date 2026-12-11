@@ -63,9 +63,11 @@ namespace AutoVia.Core.Profiles
             CreateMap<ResumoPagamentosClienteRegistro, ReturnResumoMeusPagamentosVO>()
                 .ForMember(dest => dest.TotalLiquidadoAnoStr, opt => opt.MapFrom(src => StaticMethods.FormateToMonetary(src.TotalLiquidadoAno)))
                 .ForMember(dest => dest.TotalPendenteStr, opt => opt.MapFrom(src => StaticMethods.FormateToMonetary(src.TotalPendente)))
+                .ForMember(dest => dest.ProximoVencimentoStr, opt => opt.MapFrom(src => src.ProximoVencimento.HasValue ? StaticMethods.FormateDateToPTBR(src.ProximoVencimento.Value) : null))
                 .ForMember(dest => dest.AnoExercicio, opt => opt.Ignore())
                 .ForMember(dest => dest.QuantidadeAbaPendentes, opt => opt.Ignore())
-                .ForMember(dest => dest.QuantidadeAbaPagos, opt => opt.Ignore());
+                .ForMember(dest => dest.QuantidadeAbaPagos, opt => opt.Ignore())
+                .ForMember(dest => dest.DiasParaProximoVencimento, opt => opt.Ignore());
         }
 
         /// <summary>Validade do PIX no formato do projeto (dd/MM/yyyy HH:mm:ss); vazio quando nao ha PIX gravado.</summary>

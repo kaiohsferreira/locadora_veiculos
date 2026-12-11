@@ -206,12 +206,15 @@ namespace AutoVia.Tests.Fakes
             List<Pagamento> listaPagos = consulta.AsQueryable().Where(pagosNoPeriodo).ToList();
             List<Pagamento> listaQuitadas = consulta.AsQueryable().Where(quitadosNoAno).ToList();
 
+            DateOnly? proximoVencimento = listaPendentes.Count > 0 ? listaPendentes.Min(x => x.DataVencimento) : null;
+
             ResumoPagamentosClienteRegistro registro = new ResumoPagamentosClienteRegistro(
                 listaPendentes.Count,
                 listaPendentes.Sum(x => x.Valor),
                 listaQuitadas.Count,
                 listaQuitadas.Sum(x => x.Valor),
-                listaPagos.Count);
+                listaPagos.Count,
+                proximoVencimento);
 
             return Task.FromResult(registro);
         }

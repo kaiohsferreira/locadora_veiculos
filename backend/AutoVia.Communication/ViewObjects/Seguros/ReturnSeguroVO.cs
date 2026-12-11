@@ -19,6 +19,12 @@ namespace AutoVia.Communication.ViewObjects.Seguros
         /// <summary>Placa do veiculo segurado.</summary>
         public string PlacaVeiculo { get; set; } = string.Empty;
 
+        /// <summary>Marca do veiculo segurado; vazia quando o veiculo nao vier carregado.</summary>
+        public string MarcaVeiculo { get; set; } = string.Empty;
+
+        /// <summary>Modelo do veiculo segurado; vazio quando o veiculo nao vier carregado.</summary>
+        public string ModeloVeiculo { get; set; } = string.Empty;
+
         /// <summary>Nome da seguradora.</summary>
         public string Seguradora { get; set; } = string.Empty;
 

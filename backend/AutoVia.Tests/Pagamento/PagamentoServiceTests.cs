@@ -484,5 +484,66 @@ namespace AutoVia.Tests.Cobranca
 
             await Assert.ThrowsAsync<FluentValidation.ValidationException>(() => servico.ResumirMeusAsync(IdClienteDoTeste, new FiltroResumoMeusPagamentosVO { Periodo = "MES" }));
         }
+
+        [Fact]
+        public async Task Resumo_ProximoVencimentoEAMenorPendenteEVencidaDaNegativo()
+        {
+            PagamentoService servico = CriarServico(RepositorioDoResumo());
+
+            ReturnResumoMeusPagamentosVO resumo = await servico.ResumirMeusAsync(IdClienteDoTeste, new FiltroResumoMeusPagamentosVO());
+
+            Assert.Equal(new DateOnly(2026, 10, 1), resumo.ProximoVencimento);
+            Assert.Equal(StaticMethods.FormateDateToPTBR(new DateOnly(2026, 10, 1)), resumo.ProximoVencimentoStr);
+            Assert.Equal(-49, resumo.DiasParaProximoVencimento);
+        }
+
+        [Fact]
+        public async Task Resumo_CaucaoPendenteEIgnoradaNoProximoVencimento()
+        {
+            FakePagamentoRepository repositorio = RepositorioComOrigens();
+            repositorio.Pagamentos.Add(Cobranca(1, repositorio.Locacoes[0], TipoPagamento.DIARIA, StatusPagamento.PENDENTE, new DateOnly(2026, 12, 1), null, 70m));
+            repositorio.Pagamentos.Add(Cobranca(2, repositorio.Locacoes[0], TipoPagamento.CAUCAO, StatusPagamento.PENDENTE, new DateOnly(2026, 11, 22), null, 999m));
+            PagamentoService servico = CriarServico(repositorio);
+
+            ReturnResumoMeusPagamentosVO resumo = await servico.ResumirMeusAsync(IdClienteDoTeste, new FiltroResumoMeusPagamentosVO());
+
+            Assert.Equal(new DateOnly(2026, 12, 1), resumo.ProximoVencimento);
+            Assert.Equal(StaticMethods.FormateDateToPTBR(new DateOnly(2026, 12, 1)), resumo.ProximoVencimentoStr);
+            Assert.Equal(12, resumo.DiasParaProximoVencimento);
+            Assert.Equal(1, resumo.QuantidadePendentes);
+        }
+
+        [Fact]
+        public async Task Resumo_SemCobrancaPendenteOsTresCamposVemNulos()
+        {
+            FakePagamentoRepository repositorio = RepositorioComOrigens();
+            repositorio.Pagamentos.Add(Cobranca(1, repositorio.Locacoes[0], TipoPagamento.DIARIA, StatusPagamento.PAGO, new DateOnly(2026, 11, 10), new DateOnly(2026, 11, 10), 100m));
+            PagamentoService servico = CriarServico(repositorio);
+
+            ReturnResumoMeusPagamentosVO resumo = await servico.ResumirMeusAsync(IdClienteDoTeste, new FiltroResumoMeusPagamentosVO());
+
+            Assert.Null(resumo.ProximoVencimento);
+            Assert.Null(resumo.ProximoVencimentoStr);
+            Assert.Null(resumo.DiasParaProximoVencimento);
+            Assert.Equal(0, resumo.QuantidadePendentes);
+        }
+
+        [Fact]
+        public async Task Resumo_CamposAntigosNaoMudamComOsNovos()
+        {
+            PagamentoService servico = CriarServico(RepositorioDoResumo());
+
+            ReturnResumoMeusPagamentosVO resumo = await servico.ResumirMeusAsync(IdClienteDoTeste, new FiltroResumoMeusPagamentosVO());
+
+            Assert.Equal(2026, resumo.AnoExercicio);
+            Assert.Equal(100m, resumo.TotalLiquidadoAno);
+            Assert.Equal(StaticMethods.FormateToMonetary(100m), resumo.TotalLiquidadoAnoStr);
+            Assert.Equal(1, resumo.QuantidadeQuitadasAno);
+            Assert.Equal(100m, resumo.TotalPendente);
+            Assert.Equal(StaticMethods.FormateToMonetary(100m), resumo.TotalPendenteStr);
+            Assert.Equal(2, resumo.QuantidadePendentes);
+            Assert.Equal(2, resumo.QuantidadeAbaPendentes);
+            Assert.Equal(2, resumo.QuantidadeAbaPagos);
+        }
     }
 }

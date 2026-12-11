@@ -49,6 +49,7 @@ namespace AutoVia.Tests.Postgres.Plataforma
         private const string ConsultaOperadora = "SELECT id_empresa FROM empresa WHERE operadora = TRUE ORDER BY id_empresa LIMIT 1";
         private const string ConsultaDesativada = "SELECT disabled_at IS NOT NULL FROM categoria WHERE id_categoria = @id";
         private const string NomeParametroId = "id";
+        private const string PropriedadeTotalLocadoras = "totalLocadoras";
 
         /// <summary>Veiculos de DUAS locadoras contam na mesma categoria; desativar com uso da 409; sem uso desativa, some e volta.</summary>
         [FatoPostgres]
@@ -69,6 +70,7 @@ namespace AutoVia.Tests.Postgres.Plataforma
             JsonElement corpoLista = await ClienteHttp.LerJsonAsync(lista);
             JsonElement hatch = ItemComId(corpoLista, mundo.IdCategoria);
             Assert.Equal(2, hatch.GetProperty(PropriedadeTotal).GetInt32());
+            Assert.Equal(2, hatch.GetProperty(PropriedadeTotalLocadoras).GetInt32());
             Assert.True(hatch.GetProperty(PropriedadeAtiva).GetBoolean());
 
             using HttpResponseMessage emUso = await ClienteHttp.EnviarAsync(http, HttpMethod.Patch, RotaPlataforma + "/" + mundo.IdCategoria + "/situacao", tokenOperadora, new { ativo = false });

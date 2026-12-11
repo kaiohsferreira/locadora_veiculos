@@ -330,6 +330,11 @@ namespace AutoVia.Infrastructure.Services
                 resumo.QuantidadeAbaPendentes = registro.QuantidadePendentes;
                 resumo.QuantidadeAbaPagos = registro.QuantidadePagosNoPeriodo;
 
+                if (registro.ProximoVencimento.HasValue)
+                {
+                    resumo.DiasParaProximoVencimento = RegrasPagamento.DiasParaVencer(registro.ProximoVencimento.Value, hoje);
+                }
+
                 return resumo;
             }
             catch (BusinessException)

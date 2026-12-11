@@ -16,6 +16,7 @@ namespace AutoVia.Tests.Fakes
     {
         private readonly List<Categoria> _categorias = new List<Categoria>();
         private readonly Dictionary<int, int> _veiculosAtivosPorCategoria = new Dictionary<int, int>();
+        private readonly Dictionary<int, int> _locadorasAtivasPorCategoria = new Dictionary<int, int>();
         private int _proximoId = 1;
 
         /// <summary>Quantas vezes a contagem agrupada de veiculos foi chamada (o servico deve chamar uma vez por pagina).</summary>
@@ -49,10 +50,11 @@ namespace AutoVia.Tests.Fakes
             _categorias.Add(Copiar(categoria));
         }
 
-        /// <summary>Semeia a quantidade de veiculos ativos de uma categoria (todas as locadoras somadas).</summary>
-        public void DefinirVeiculosAtivos(int idCategoria, int quantidade)
+        /// <summary>Semeia a quantidade de veiculos ativos de uma categoria (todas as locadoras somadas) e em quantas locadoras distintas estao (sem veiculo, zero).</summary>
+        public void DefinirVeiculosAtivos(int idCategoria, int quantidade, int quantidadeLocadoras = 1)
         {
             _veiculosAtivosPorCategoria[idCategoria] = quantidade;
+            _locadorasAtivasPorCategoria[idCategoria] = quantidade > 0 ? quantidadeLocadoras : 0;
         }
 
         /// <summary>Lista as categorias ativas ordenadas por nome, na pagina pedida.</summary>
@@ -347,16 +349,16 @@ namespace AutoVia.Tests.Fakes
         }
 
         /// <summary>Quantidade de veiculos ativos semeada, para os ids informados (ids sem semeadura ficam fora do resultado).</summary>
-        public Task<Dictionary<int, int>> ContarVeiculosAtivosPorCategoriaAsync(List<int> idsCategorias)
+        public Task<Dictionary<int, ContagemVeiculosAtivosCategoriaRegistro>> ContarVeiculosAtivosPorCategoriaAsync(List<int> idsCategorias)
         {
             ChamadasContagemPorCategoria++;
-            Dictionary<int, int> totais = new Dictionary<int, int>();
+            Dictionary<int, ContagemVeiculosAtivosCategoriaRegistro> totais = new Dictionary<int, ContagemVeiculosAtivosCategoriaRegistro>();
 
             foreach (int id in idsCategorias)
             {
                 if (_veiculosAtivosPorCategoria.ContainsKey(id))
                 {
-                    totais[id] = _veiculosAtivosPorCategoria[id];
+                    totais[id] = new ContagemVeiculosAtivosCategoriaRegistro(id, _veiculosAtivosPorCategoria[id], _locadorasAtivasPorCategoria[id]);
                 }
             }
 

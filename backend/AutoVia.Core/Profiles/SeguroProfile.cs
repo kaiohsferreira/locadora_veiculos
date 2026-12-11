@@ -26,6 +26,8 @@ namespace AutoVia.Core.Profiles
             // Entidade -> VO de retorno.
             CreateMap<Seguro, ReturnSeguroVO>()
                 .ForMember(dest => dest.PlacaVeiculo, opt => opt.MapFrom(src => src.Veiculo != null ? src.Veiculo.Placa : string.Empty))
+                .ForMember(dest => dest.MarcaVeiculo, opt => opt.MapFrom(src => src.Veiculo != null ? src.Veiculo.Marca : string.Empty))
+                .ForMember(dest => dest.ModeloVeiculo, opt => opt.MapFrom(src => src.Veiculo != null ? src.Veiculo.Modelo : string.Empty))
                 .ForMember(dest => dest.DataInicioStr, opt => opt.MapFrom(src => StaticMethods.FormateDateToPTBR(src.DataInicio)))
                 .ForMember(dest => dest.DataFimStr, opt => opt.MapFrom(src => StaticMethods.FormateDateToPTBR(src.DataFim)))
                 .ForMember(dest => dest.ValorPremioStr, opt => opt.MapFrom(src => StaticMethods.FormateToMonetary(src.ValorPremio)))

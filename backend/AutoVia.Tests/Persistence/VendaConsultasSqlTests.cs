@@ -107,6 +107,33 @@ namespace AutoVia.Tests.Persistence
             }
         }
 
+        /// <summary>As cinco contagens do resumo usam a mesma consulta nomeada da lista: cada etapa (e a aba Todas) leva o filtro da locadora.</summary>
+        [Fact]
+        public void Contagens_CadaEtapaTemOFiltroDaLocadoraComAMesmaBaseDaLista()
+        {
+            VendaRepository repositorio = CriarRepositorio(out AutoViaDbContext db);
+            using (db)
+            {
+                List<EtapaNegociacaoVenda?> etapas = new List<EtapaNegociacaoVenda?>
+                {
+                    null,
+                    EtapaNegociacaoVenda.PROPOSTA_ENVIADA,
+                    EtapaNegociacaoVenda.DOCUMENTACAO_PENDENTE,
+                    EtapaNegociacaoVenda.EM_TRANSFERENCIA,
+                    EtapaNegociacaoVenda.CONCLUIDA
+                };
+
+                foreach (EtapaNegociacaoVenda? etapa in etapas)
+                {
+                    string sql = repositorio.ConsultaNegociacoes(etapa).ToQueryString();
+
+                    ContemNoSql(sql, $"{ParametroEmpresa}='{EmpresaDoTeste}'");
+                    ContemNoSql(sql, "FROM proposta_compra");
+                    Assert.True(sql.Split("id_empresa = @" + ParametroEmpresa).Length >= 3, "Proposta e venda deveriam ter o filtro da locadora na contagem: " + sql);
+                }
+            }
+        }
+
         [Fact]
         public void Negociacoes_AProjecaoComVeiculoClienteEVendedorTraduzParaSql()
         {

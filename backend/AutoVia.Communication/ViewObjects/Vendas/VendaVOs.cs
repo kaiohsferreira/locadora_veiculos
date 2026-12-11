@@ -172,5 +172,20 @@ namespace AutoVia.Communication.ViewObjects.Vendas
 
         /// <summary>Veículos ativos da locadora disponíveis para venda (DISPONIVEL com valor de venda); o estoque comercial da tela 17 (v2).</summary>
         public int VeiculosAVenda { get; set; }
+
+        /// <summary>Total da lista de negociações sem filtro de etapa (aba Todas).</summary>
+        public int QuantidadeTodas { get; set; }
+
+        /// <summary>Total da lista de negociações na etapa Proposta enviada.</summary>
+        public int QuantidadePropostaEnviada { get; set; }
+
+        /// <summary>Total da lista de negociações na etapa Documentação pendente.</summary>
+        public int QuantidadeDocumentacaoPendente { get; set; }
+
+        /// <summary>Total da lista de negociações na etapa Em transferência.</summary>
+        public int QuantidadeEmTransferencia { get; set; }
+
+        /// <summary>Total da lista de negociações na etapa Concluída.</summary>
+        public int QuantidadeConcluida { get; set; }
     }
 }

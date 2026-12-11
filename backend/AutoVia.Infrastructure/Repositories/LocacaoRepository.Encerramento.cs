@@ -41,7 +41,8 @@ namespace AutoVia.Infrastructure.Repositories
                     .Where(x => x.Veiculo.DisabledAt == null)
                     .ComVisaoDaPlataforma(_db, x => x.Veiculo.Empresa, _logService)
                     .AsNoTracking()
-                    .Include(x => x.Veiculo);
+                    .Include(x => x.Veiculo)
+                    .Include(x => x.Cliente);
 
                 return consulta;
             }

@@ -35,6 +35,7 @@ namespace AutoVia.Core.Profiles
                 .ForMember(dest => dest.ValorDiariaBaseStr, opt => opt.MapFrom(src => StaticMethods.FormateToMonetary(src.ValorDiariaBase)))
                 .ForMember(dest => dest.Ativa, opt => opt.MapFrom(src => src.DisabledAt == null))
                 .ForMember(dest => dest.TotalVeiculosAtivos, opt => opt.Ignore())
+                .ForMember(dest => dest.TotalLocadoras, opt => opt.Ignore())
                 .ForMember(dest => dest.FotoCategoria, opt => opt.Ignore())
                 .ForMember(dest => dest.ErroFotoCategoria, opt => opt.Ignore());
         }
