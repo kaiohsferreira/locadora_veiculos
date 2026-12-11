@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Icone, useAviso } from '@/components/ui';
+import { Botao, useAviso } from '@/components/ui';
 import {
   MENSAGEM_RESERVAS_COPIADO,
   MENSAGEM_RESERVAS_COPIAR,
@@ -8,10 +8,15 @@ import {
 
 export interface BotaoCopiarCodigoProps {
   codigo: string;
+  /** Classes extras do botão. Sem a prop, vale `ml-auto` (alinhamento no fim da faixa). */
+  className?: string;
 }
 
-/** Copia o código da reserva para a área de transferência. O texto vira "Copiado!" por 2 segundos. */
-export function BotaoCopiarCodigo({ codigo }: BotaoCopiarCodigoProps) {
+/**
+ * Botão "Copiar código" (`.bs` do protótipo), no fim da faixa do código. Copia o código para a área de transferência e o
+ * rótulo vira "Copiado!" por 2 segundos.
+ */
+export function BotaoCopiarCodigo({ codigo, className = 'ml-auto' }: BotaoCopiarCodigoProps) {
   const aviso = useAviso();
   const [copiado, setCopiado] = useState(false);
 
@@ -31,13 +36,8 @@ export function BotaoCopiarCodigo({ codigo }: BotaoCopiarCodigoProps) {
   }
 
   return (
-    <button
-      type="button"
-      onClick={() => void copiar()}
-      className="ml-1 flex items-center gap-1 text-micro font-semibold text-orange-escuro transition-colors hover:text-status-pendente focus-visible:outline focus-visible:outline-2 focus-visible:outline-steel"
-    >
-      <Icone nome="content_copy" tamanho={14} />
+    <Botao variante="secundario" tamanho="medio" icone="content_copy" onClick={() => void copiar()} className={className}>
       <span aria-live="polite">{copiado ? MENSAGEM_RESERVAS_COPIADO : MENSAGEM_RESERVAS_COPIAR}</span>
-    </button>
+    </Botao>
   );
 }

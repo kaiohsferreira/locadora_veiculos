@@ -67,8 +67,8 @@ describe('InicioPagina', () => {
   it('mostra o formulário, a opção de compra e links de categorias carregadas da API', () => {
     const html = renderizarInicio();
     expect(html).toContain('Alugue ou compre seu carro em minutos');
-    expect(html).toContain('Alugar Veículo');
-    expect(html).toContain('Comprar Seminovo');
+    expect(html).toContain('Alugar veículo');
+    expect(html).toContain('Comprar seminovo');
     expect(html).toContain('href="/seminovos"');
     expect(html).toContain('Local de retirada');
     expect(html).toContain('São Paulo – SP');
@@ -78,6 +78,12 @@ describe('InicioPagina', () => {
     expect(html).toContain('Econômico');
     expect(html).toContain('href="/veiculos?idCategoria=3"');
     expect(html).not.toContain('R$ 100,00');
+  });
+
+  it('mostra a foto do carro como decorativa (alt vazio) e um único h1 na página', () => {
+    const html = renderizarInicio();
+    expect(html).toMatch(/<img src="[^"]+" alt=""/);
+    expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
   });
 
   it('mantém o formulário durante carregamento e falha de categorias', () => {
@@ -97,7 +103,7 @@ describe('ResultadosBuscaPagina', () => {
     const html = renderizarResultados('idCategoria=3');
     expect(useVeiculosDisponiveis).toHaveBeenCalledWith(expect.objectContaining({ idCategoria: 3 }), false);
     expect(html).toContain('Informe um período para começar');
-    expect(html).toContain('Todos os Grupos');
+    expect(html).toContain('Todos os grupos');
     expect(html).toContain('Limpar tudo');
     expect(html).toContain('type="range"');
   });
@@ -178,11 +184,11 @@ describe('ResultadosBuscaPagina', () => {
     ]) });
     const html = renderizarResultados();
     expect(html).toContain('2 veículos encontrados');
-    expect(html).toContain('São Paulo – SP · Período de 10/06/2099 a 13/06/2099 (3 diárias)');
+    expect(html).toContain('São Paulo – SP, de 10/06/2099 a 13/06/2099 (3 diárias)');
     expect(html).toContain('Locadora Paulista');
-    expect(html).toContain('Reservar Agora');
-    // O sufixo "/ dia" desce inteiro para a linha de baixo quando não cabe (sem quebrar entre a barra e "dia").
-    expect(html).toMatch(/<span class="whitespace-nowrap">\/ dia<\/span>/);
+    expect(html).toContain('Reservar agora');
+    // O sufixo "/ dia" fica num span próprio, sem quebra entre a barra e "dia".
+    expect(html).toMatch(/<span class="whitespace-nowrap[^"]*">\/ dia<\/span>/);
     expect(html).toContain('Ver detalhes e regras');
     expect(html).toContain('href="/reservas/checkout/7?');
     expect(html).toContain('href="/veiculos/7?');
@@ -193,17 +199,18 @@ describe('ResultadosBuscaPagina', () => {
 });
 
 describe('acertos da busca pública (telas 03 e 04)', () => {
-  it('mostra "N diárias" na linha do rótulo da devolução, à direita, e só com período válido', () => {
+  it('mostra o número de diárias no resumo da busca, e não numa pílula ao lado da devolução', () => {
     const html = renderizarResultados();
-    expect(html).toMatch(/Data de devolução[\s\S]*?<\/label><span [^>]*whitespace-nowrap[^>]*>3 diárias<\/span>/);
+    expect(html).toContain('(3 diárias)');
+    expect(html).not.toMatch(/whitespace-nowrap[^>]*>3 diárias</);
     expect(renderizarResultados('idCategoria=3')).not.toContain('diárias');
   });
 
-  it('mostra os ícones dos campos de local e datas', () => {
+  it('não põe ícones nos campos de local e datas, como no desenho', () => {
     const html = renderizarInicio();
-    expect(html).toContain('location_on');
-    expect(html).toContain('calendar_today');
-    expect(html).toContain('event_repeat');
+    expect(html).not.toContain('location_on');
+    expect(html).not.toContain('calendar_today');
+    expect(html).not.toContain('event_repeat');
   });
 
   it('mostra a leitura do intervalo da faixa com dois controles de passo R$ 1', () => {
@@ -234,29 +241,23 @@ describe('acertos da busca pública (telas 03 e 04)', () => {
   it('usa o tamanho do desenho no título dos resultados e no subtítulo', () => {
     simularDisponibilidade({ data: pagina([VEICULO]) });
     const html = renderizarResultados();
-    expect(html).toMatch(/<h1 id="titulo-resultados" class="text-nome-veiculo /);
-    expect(html).toMatch(/<p class="mt-1 text-apoio /);
+    expect(html).toMatch(/<h1 id="titulo-resultados" class="text-titulo-lista /);
+    expect(html).toMatch(/<p class="break-words text-corpo-denso /);
   });
 
-  it('usa os tokens de tamanho do desenho no preço, no nome do veículo e no título das categorias', () => {
+  it('usa os tokens do desenho no preço, no nome do veículo e no título das categorias', () => {
     simularDisponibilidade({ data: pagina([VEICULO]) });
-    expect(renderizarResultados()).toMatch(/text-titulo-hero text-navy">R\$ 129,90/);
-    expect(renderizarResultados()).toMatch(/<h2 class="break-words text-marca text-navy">Fiat Argo/);
-    expect(renderizarInicio()).toMatch(/<h2 id="titulo-categorias" class="mb-6 text-titulo-acesso text-navy">/);
-    expect(renderizarInicio()).toMatch(/text-titulo-md font-bold text-navy">Econômico/);
+    expect(renderizarResultados()).toMatch(/text-preco-cartao largura-125 text-preto">R\$ 129,90/);
+    expect(renderizarResultados()).toMatch(/<h2 class="break-words text-nome-veiculo text-preto">Fiat Argo/);
+    expect(renderizarInicio()).toMatch(/<h2 id="titulo-categorias" class="text-titulo-lista text-preto">/);
+    expect(renderizarInicio()).toMatch(/text-nome-categoria text-preto">Econômico/);
   });
 
-  it('põe a devolução com a pílula de diárias na mesma linha do rótulo, em qualquer largura', () => {
-    const html = renderizarResultados();
-    expect(html).toMatch(/<div class="flex items-center justify-between gap-2"><label[^>]*>Data de devolução/);
-    expect(html).not.toMatch(/<div class="flex flex-col gap-0\.5 sm:flex-row[^"]*"><label[^>]*>Data de devolução/);
-  });
-
-  it('põe o ícone da aba ativa, a leitura da faixa e "Limpar tudo" no laranja do desenho (token já existente)', () => {
-    expect(renderizarInicio()).toMatch(/text-frota-oficina[^>]*>car_rental</);
+  it('marca a aba ativa com o texto preto e o sublinhado, e usa o mesmo preto na leitura da faixa e em "Limpar tudo"', () => {
+    expect(renderizarInicio()).toMatch(/aria-current="page" class="[^"]*border-preto text-preto">Alugar veículo<\/span>/);
     const html = renderizarResultados(`${PERIODO}&valorDiariaMin=100`);
-    expect(html).toMatch(/class="text-dado-tabular font-bold text-frota-oficina" aria-hidden="true">R\$ 100 – R\$ 500\+</);
-    expect(html).toMatch(/class="min-h-11 text-rotulo font-semibold text-frota-oficina hover:underline lg:min-h-10">Limpar tudo</);
+    expect(html).toMatch(/class="text-corpo-denso font-bold tabular-nums text-preto" aria-hidden="true">R\$ 100 – R\$ 500\+</);
+    expect(html).toMatch(/class="inline-flex min-h-11 items-center text-corpo-denso font-semibold text-preto underline[^"]*">Limpar tudo</);
     expect(html).not.toContain('text-status-pendente');
   });
 

@@ -67,7 +67,6 @@ export function GavetaPixApresentacao({
       aoFechar={aoFechar}
       refGatilho={refGatilho}
       rotuloFechar={MENSAGEM_PIX_FECHAR}
-      variante="pagamento"
       subtitulo={<OrigemCobrancaPix pagamento={pagamento} />}
     >
       <div className="flex flex-1 flex-col gap-6 overflow-y-auto p-6">

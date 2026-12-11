@@ -31,17 +31,17 @@ const TEMPO_FEEDBACK_COPIA_MS = 2000;
 const INTERVALO_CONTAGEM_MS = 1000;
 
 /**
- * Bloco de valor da gaveta (desenho: "Valor da Fatura" e o selo "Venc. dd/MM"). Valor e selo usam as cores de destaque da
- * tela 30 (frota-oficina, o `secondary` do desenho).
+ * Bloco de valor da gaveta: o total da cobrança e o selo com o vencimento ("Venc. dd/MM"). Valor e selo usam a cor de
+ * pendência da situação (texto e fundo, com texto no selo).
  */
 export function ResumoCobrancaPix({ pagamento }: { pagamento: MeuPagamento }) {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-cartao bg-steel-fundo p-4">
+    <div className="flex items-center justify-between gap-4 rounded-bloco bg-cinza-medio p-4">
       <div className="flex flex-col">
-        <span className="text-micro font-semibold uppercase text-texto-apoio">{MENSAGEM_PIX_VALOR_FATURA}</span>
-        <span className="text-valor-destaque text-frota-oficina">{pagamento.valorStr}</span>
+        <span className="text-corpo-denso font-semibold text-texto-secundario">{MENSAGEM_PIX_VALOR_FATURA}</span>
+        <span className="largura-125 text-valor-total text-situacao-pendente-texto">{pagamento.valorStr}</span>
       </div>
-      <span className="rounded bg-frota-oficina-fundo px-2.5 py-1 text-rotulo font-bold text-pagamento-texto-pendente">
+      <span className="rounded-pilula bg-situacao-pendente-fundo px-3 py-1 text-corpo-denso font-semibold text-situacao-pendente-texto">
         {mensagemPixVencimentoCurto(formatarDiaEMes(pagamento.dataVencimentoStr))}
       </span>
     </div>
@@ -49,21 +49,20 @@ export function ResumoCobrancaPix({ pagamento }: { pagamento: MeuPagamento }) {
 }
 
 /**
- * Origem da cobrança, na linha abaixo do título da gaveta (desenho: #drawerSub, contrato pagamento-pix: "Locação nº" ou
- * "Venda nº"). Só aparece quando a cobrança tem locação ou venda. O número da cobrança não entra aqui: a tabela da tela
- * 30 é que o mostra.
+ * Origem da cobrança, na linha abaixo do título da gaveta: "Locação nº" ou "Venda nº". Só aparece quando a cobrança tem
+ * locação ou venda. O número da cobrança não entra aqui: a tabela da tela é que o mostra.
  */
 export function OrigemCobrancaPix({ pagamento }: { pagamento: MeuPagamento }) {
   const origem = rotuloOrigem(pagamento);
-  return <div className="flex flex-col text-apoio text-texto-apoio">{origem && <span>{origem}</span>}</div>;
+  return <div className="flex flex-col text-corpo-denso text-texto-secundario">{origem && <span>{origem}</span>}</div>;
 }
 
 /** Estado gerando: enquanto o servidor responde a geração ou a reabertura. */
 export function ConteudoPixGerando() {
   return (
     <output className="flex flex-col items-center gap-3 py-8 text-center">
-      <span className="h-6 w-6 animate-spin rounded-full border-2 border-navy border-t-transparent" aria-hidden="true" />
-      <span className="text-corpo-denso font-semibold text-navy">{MENSAGEM_PIX_GERANDO}</span>
+      <span className="h-6 w-6 animate-spin rounded-full border-2 border-preto border-t-transparent" aria-hidden="true" />
+      <span className="text-corpo-denso font-semibold text-preto">{MENSAGEM_PIX_GERANDO}</span>
     </output>
   );
 }
@@ -76,10 +75,10 @@ export interface ConteudoPixExpiradoProps {
 export function ConteudoPixExpirado({ aoGerarNovo }: ConteudoPixExpiradoProps) {
   return (
     <div className="flex flex-col items-center gap-4 py-6 text-center">
-      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-status-perigo-fundo text-status-perigo">
+      <span className="flex h-12 w-12 items-center justify-center rounded-pilula bg-erro-fundo text-erro-texto">
         <Icone nome="timer_off" tamanho={24} />
       </span>
-      <p className="text-corpo font-semibold text-navy">{MENSAGEM_PIX_EXPIROU}</p>
+      <p className="text-corpo font-semibold text-preto">{MENSAGEM_PIX_EXPIROU}</p>
       <Botao variante="primario" icone="refresh" onClick={aoGerarNovo}>
         {MENSAGEM_PIX_GERAR_NOVO}
       </Botao>
@@ -96,10 +95,10 @@ export interface ConteudoPixErroProps {
 export function ConteudoPixErro({ erro, aoTentarNovamente }: ConteudoPixErroProps) {
   return (
     <div role="alert" className="flex flex-col items-center gap-3 py-6 text-center">
-      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-status-perigo-fundo text-status-perigo">
+      <span className="flex h-12 w-12 items-center justify-center rounded-pilula bg-erro-fundo text-erro-texto">
         <Icone nome="error" tamanho={24} />
       </span>
-      <p className="max-w-xs text-corpo-denso text-texto-suave">{obterMensagemErro(erro)}</p>
+      <p className="max-w-xs text-corpo-denso text-texto-secundario">{obterMensagemErro(erro)}</p>
       <Botao variante="contorno" icone="refresh" onClick={aoTentarNovamente}>
         {MENSAGEM_PIX_TENTAR_NOVAMENTE}
       </Botao>
@@ -151,23 +150,23 @@ export function ConteudoPixPronto({ cobranca, aoGerarNovo }: ConteudoPixProntoPr
 
   return (
     <div className="flex flex-col items-center gap-4 py-2 text-center">
-      <div className="rounded-cartao bg-steel-fundo p-4 shadow-inner">
+      <div className="rounded-painel bg-cinza-medio p-4">
         <img
           src={`data:image/png;base64,${cobranca.qrCodeBase64}`}
           alt={MENSAGEM_PIX_QR_ALT}
           width={192}
           height={192}
-          className="h-48 w-48 rounded-cartao bg-branco"
+          className="h-48 w-48 rounded-bloco bg-branco"
         />
       </div>
       <div className="flex flex-col gap-1">
-        <p className="text-corpo-denso font-semibold text-navy">{MENSAGEM_PIX_ESCANEIE}</p>
-        <p className="text-apoio text-texto-apoio">
+        <p className="text-corpo-denso font-semibold text-preto">{MENSAGEM_PIX_ESCANEIE}</p>
+        <p className="text-corpo-denso text-texto-secundario">
           {MENSAGEM_PIX_CONTAGEM_ANTES}{' '}
-          <strong className="text-dado-tabular font-semibold text-frota-oficina">{formatarContagemPix(restante)}</strong>
+          <strong className="font-semibold tabular-nums text-situacao-pendente-texto">{formatarContagemPix(restante)}</strong>
         </p>
       </div>
-      <div className="flex w-full items-center gap-1 rounded bg-steel-fundo p-1.5">
+      <div className="flex w-full items-center gap-1 rounded-bloco bg-cinza-medio p-1.5">
         <input
           ref={campoRef}
           type="text"
@@ -175,18 +174,13 @@ export function ConteudoPixPronto({ cobranca, aoGerarNovo }: ConteudoPixProntoPr
           value={cobranca.copiaECola}
           aria-label={MENSAGEM_PIX_CAMPO_CODIGO}
           onFocus={(evento) => evento.currentTarget.select()}
-          className="min-w-0 flex-1 truncate bg-transparent px-2 text-apoio text-texto-apoio focus:outline-none"
+          className="min-w-0 flex-1 truncate bg-transparent px-2 text-corpo-denso text-texto-secundario focus:outline-none"
         />
-        <button
-          type="button"
-          onClick={() => void copiar()}
-          className="inline-flex shrink-0 items-center gap-1 rounded bg-navy px-3 py-1.5 text-corpo-denso font-semibold text-branco transition-colors hover:bg-navy-claro"
-        >
-          <Icone nome="content_copy" tamanho={16} />
+        <Botao variante="primario" tamanho="medio" icone="content_copy" onClick={() => void copiar()}>
           {MENSAGEM_PIX_COPIAR}
-        </button>
+        </Botao>
       </div>
-      <output className="block min-h-5 text-apoio font-medium text-status-sucesso">
+      <output className="block min-h-5 text-corpo-denso font-medium text-situacao-disponivel-texto">
         {copiado ? MENSAGEM_PIX_CODIGO_COPIADO : ''}
       </output>
     </div>

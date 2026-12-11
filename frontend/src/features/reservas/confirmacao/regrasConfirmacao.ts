@@ -21,12 +21,3 @@ export function lerCodigoDoEstado(estado: unknown): string | null {
 export function ehReservaAtiva(status: StatusReserva): boolean {
   return status === 'ATIVA' || status === 'CONFIRMADA';
 }
-
-/** Iniciais do nome para o avatar do condutor: primeira letra do primeiro e do último nome ("João Pereira" → "JP"). */
-export function iniciaisDoNome(nome: string): string {
-  const partes = nome.trim().split(/\s+/).filter(Boolean);
-  if (partes.length === 0) return '';
-  const inicial = partes[0].charAt(0);
-  const final = partes.length > 1 ? partes[partes.length - 1].charAt(0) : '';
-  return `${inicial}${final}`.toUpperCase();
-}

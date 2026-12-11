@@ -53,11 +53,11 @@ describe('InicioPagina: foto da categoria no cartão (clique)', () => {
     expect(img.getAttribute('alt')).toBe('');
     expect(img.getAttribute('loading')).toBe('lazy');
     expect(img.className).toContain('object-cover');
-    expect(img.className).toContain('motion-safe:group-hover:scale-105');
+    expect(img.className).toContain('motion-safe:group-hover:scale-[1.04]');
     expect(img.className).toContain('motion-safe:transition-transform');
-    expect(img.className.split(' ')).not.toContain('group-hover:scale-105');
+    expect(img.className.split(' ')).not.toContain('group-hover:scale-[1.04]');
     expect(artigo.className).toContain('group');
-    expect(img.parentElement?.className).toContain('h-44');
+    expect(img.parentElement?.className).toContain('aspect-[4/3]');
   });
 
   it('sem foto: sem imagem, com o ícone padrão centralizado na mesma área de altura fixa', async () => {
@@ -67,7 +67,7 @@ describe('InicioPagina: foto da categoria no cartão (clique)', () => {
 
     const artigo = await cartao('SUV');
     expect(artigo.querySelector('img')).toBeNull();
-    const area = artigo.querySelector('.h-44') as HTMLElement;
+    const area = artigo.querySelector('.aspect-\\[4\\/3\\]') as HTMLElement;
     expect(area).not.toBeNull();
     expect(area.textContent).toContain('directions_car');
     expect(area.className).toContain('items-center');

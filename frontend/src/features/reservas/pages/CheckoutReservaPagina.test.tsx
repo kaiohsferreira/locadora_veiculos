@@ -200,7 +200,7 @@ describe('CheckoutReservaPagina', () => {
     const html = renderizar();
     expect(html).toContain(mensagem);
     expect(html).toContain('role="alert"');
-    expect(html).toContain('bg-status-perigo-fundo');
+    expect(html).toContain('bg-erro-fundo');
     expect(html).toContain('Jeep Renegade');
     expect(html).toContain('10/06/2099');
     expect(observarBotao.mock.lastCall?.[0].disabled).toBe(false);
@@ -211,9 +211,9 @@ describe('CheckoutReservaPagina', () => {
     simularCriacao({ isError: true, error: new ErroApi({ status: 409, mensagem }) });
     const html = renderizar();
     expect(html).toContain(mensagem);
-    expect(html).toContain('bg-status-pendente-fundo');
+    expect(html).toContain('bg-situacao-pendente-fundo');
     expect(html).not.toContain('role="alert"');
-    expect(html).not.toContain('bg-status-perigo-fundo');
+    expect(html).not.toContain('bg-erro-fundo');
     expect(html).toContain('Jeep Renegade');
     expect(observarBotao.mock.lastCall?.[0].disabled).toBe(true);
   });
@@ -248,7 +248,7 @@ describe('CheckoutReservaPagina', () => {
   it('mantém a região do aviso montada e sem caixa colorida quando não há aviso', () => {
     const html = renderizar();
     expect(html).toMatch(/<output class=""><\/output>/);
-    expect(html).not.toContain('bg-status-pendente-fundo');
+    expect(html).not.toContain('bg-situacao-pendente-fundo');
   });
 
   it('o voltar leva a consulta inteira do endereço (filtros da busca), não só as datas', () => {
@@ -305,5 +305,38 @@ describe('CheckoutReservaPagina', () => {
     });
     expect(mutateAsync).not.toHaveBeenCalled();
     expect(html).not.toContain('Confirmar reserva');
+  });
+
+  it('mostra as três etapas da reserva com o checkout como etapa atual e a primeira concluída', () => {
+    const html = renderizar();
+    expect(html).toContain('aria-label="Etapas da reserva"');
+    expect(html).toContain('Detalhes do veículo');
+    expect(html.match(/aria-current="step"/g)).toHaveLength(1);
+    expect(html).toMatch(/aria-current="step"[^>]*>.*Checkout da reserva/);
+  });
+
+  it('monta o extrato com as datas, as diárias vezes a diária e o total, na caixa de resumo com sombra fixa', () => {
+    const html = renderizar();
+    expect(html).toContain('Data de retirada');
+    expect(html).toContain('Data de devolução');
+    expect(html).toContain('4 diárias × R$ 229,00');
+    expect(html).toContain('Total estimado');
+    expect(html).toContain('shadow-resumo-fixo');
+  });
+
+  it('mostra a foto do veículo em 4:3 e o preço da diária ao lado do nome, antes da foto na ordem de leitura', () => {
+    const html = renderizar();
+    expect(html).toContain('aspect-[4/3]');
+    expect(html).toContain('R$ 229,00');
+    expect(html).toContain('/ dia');
+    expect(html).toContain('SUVs, 2025, Prata');
+  });
+
+  it('não mostra total nem valor de diárias quando o veículo está indisponível no período', () => {
+    simularConsulta({ data: { ...VEICULO, disponivelNoPeriodo: false } });
+    const html = renderizar();
+    expect(html).toContain('4 diárias × R$ 229,00');
+    expect(html).not.toContain('Total estimado');
+    expect(html).not.toContain('R$ 916,00');
   });
 });

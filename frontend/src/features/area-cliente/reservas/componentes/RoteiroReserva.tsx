@@ -1,13 +1,6 @@
-import { Icone } from '@/components/ui';
+import { Icone, LinhaDoTempo, type EventoLinhaDoTempo } from '@/components/ui';
 import { montarEnderecoLocadora, montarLinkMapa } from '@/features/area-cliente/reservas/enderecoLocadora';
-import {
-  mensagemReservasDiarias,
-  MENSAGEM_RESERVAS_COMO_CHEGAR,
-  MENSAGEM_RESERVAS_COMO_CHEGAR_NOVA_ABA,
-  MENSAGEM_RESERVAS_DEVOLUCAO,
-  MENSAGEM_RESERVAS_RETIRADA,
-  MENSAGEM_RESERVAS_ROTEIRO,
-} from '@/lib/mensagens';
+import { mensagemReservasDiarias, MENSAGEM_RESERVAS_COMO_CHEGAR, MENSAGEM_RESERVAS_COMO_CHEGAR_NOVA_ABA, MENSAGEM_RESERVAS_DEVOLUCAO, MENSAGEM_RESERVAS_RETIRADA, MENSAGEM_RESERVAS_ROTEIRO } from '@/lib/mensagens';
 import type { ReservaCliente } from '@/types/reservas';
 
 export interface RoteiroReservaProps {
@@ -16,70 +9,53 @@ export interface RoteiroReservaProps {
 }
 
 /**
- * Retirada e devolução com a data (a reserva guarda só o dia, sem hora). Como no desenho 29, o nome da locadora e o
- * endereço ficam dentro de cada etapa: na retirada, com o link para o mapa; na devolução, sem link.
+ * Roteiro da reserva (Reservas.html): retirada e devolução numa linha do tempo. Na retirada, a locadora, o endereço e
+ * "Como chegar" (abre o mapa em outra aba). Na devolução, só a locadora. A reserva guarda só o dia, sem hora.
  */
 export function RoteiroReserva({ reserva, diarias }: RoteiroReservaProps) {
   const endereco = montarEnderecoLocadora(reserva);
-  return (
-    <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-micro font-bold uppercase tracking-wider text-texto-suave">
-          {MENSAGEM_RESERVAS_ROTEIRO}
-        </span>
-        <span className="rounded-sm bg-steel-suave px-2 py-0.5 text-micro font-semibold text-navy">
-          {mensagemReservasDiarias(diarias)}
-        </span>
-      </div>
+  const eventos: readonly EventoLinhaDoTempo[] = [
+    {
+      chave: 'retirada',
+      quando: MENSAGEM_RESERVAS_RETIRADA,
+      titulo: reserva.dataRetiradaStr,
+      detalhe: (
+        <div className="flex flex-col gap-1">
+          <p className="break-words text-corpo-denso text-preto">{reserva.locadoraNomeFantasia}</p>
+          {endereco && <p className="break-words text-corpo-denso text-texto-secundario">{endereco}</p>}
+          {endereco && <LinkMapaReserva reserva={reserva} className="self-start" />}
+        </div>
+      ),
+    },
+    {
+      chave: 'devolucao',
+      quando: MENSAGEM_RESERVAS_DEVOLUCAO,
+      titulo: reserva.dataDevolucaoStr,
+      detalhe: <p className="break-words text-corpo-denso text-preto">{reserva.locadoraNomeFantasia}</p>,
+    },
+  ];
 
-      <ol className="relative space-y-4 before:absolute before:bottom-4 before:left-3 before:top-4 before:w-0.5 before:bg-borda-forte">
-        <li className="relative pl-8">
-          <span
-            aria-hidden="true"
-            className="absolute left-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-orange ring-4 ring-branco"
-          >
-            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-branco" />
-          </span>
-          <div className="flex flex-col gap-0.5">
-            <p className="text-micro font-bold uppercase text-orange-escuro">{MENSAGEM_RESERVAS_RETIRADA}</p>
-            <p className="text-corpo font-bold tabular-nums text-navy">{reserva.dataRetiradaStr}</p>
-            <p className="min-w-0 break-words text-corpo-denso font-semibold text-navy">
-              {reserva.locadoraNomeFantasia}
-            </p>
-            {endereco && <p className="break-words text-legenda text-status-neutro">{endereco}</p>}
-            {endereco && <LinkMapaReserva reserva={reserva} className="hidden pt-1 md:inline-flex" />}
-          </div>
-        </li>
-        <li className="relative pl-8">
-          <span
-            aria-hidden="true"
-            className="absolute left-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-navy ring-4 ring-branco"
-          >
-            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-branco" />
-          </span>
-          <div className="flex flex-col gap-0.5">
-            <p className="text-micro font-bold uppercase text-navy">{MENSAGEM_RESERVAS_DEVOLUCAO}</p>
-            <p className="text-corpo font-bold tabular-nums text-navy">{reserva.dataDevolucaoStr}</p>
-            <p className="min-w-0 break-words text-corpo-denso font-semibold text-navy">
-              {reserva.locadoraNomeFantasia}
-            </p>
-            {endereco && <p className="break-words text-legenda text-status-neutro">{endereco}</p>}
-          </div>
-        </li>
-      </ol>
-    </>
+  return (
+    <div className="flex min-w-0 flex-col gap-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h3 className="text-subtitulo text-preto">{MENSAGEM_RESERVAS_ROTEIRO}</h3>
+        <span className="text-corpo-denso text-texto-secundario">{mensagemReservasDiarias(diarias)}</span>
+      </div>
+      <LinhaDoTempo rotuloLista={MENSAGEM_RESERVAS_ROTEIRO} eventos={eventos} />
+    </div>
   );
 }
 
-export function LinkMapaReserva({ reserva, className }: { reserva: ReservaCliente; className: string }) {
+/** Link "Como chegar": abre o mapa com o endereço da locadora, em outra aba. */
+export function LinkMapaReserva({ reserva, className = '' }: { reserva: ReservaCliente; className?: string }) {
   return (
     <a
       href={montarLinkMapa(reserva)}
       target="_blank"
       rel="noreferrer"
-      className={`items-center gap-1 text-rotulo font-semibold text-navy transition-colors hover:text-orange-escuro focus-visible:outline focus-visible:outline-2 focus-visible:outline-steel ${className}`}
+      className={`inline-flex min-h-11 items-center gap-1.5 font-semibold text-preto underline underline-offset-4 transition-colors hover:text-texto-secundario ${className}`}
     >
-      <Icone nome="near_me" tamanho={14} />
+      <Icone nome="location_on" tamanho={16} />
       <span>{MENSAGEM_RESERVAS_COMO_CHEGAR}</span>
       <span className="sr-only">{MENSAGEM_RESERVAS_COMO_CHEGAR_NOVA_ABA}</span>
     </a>

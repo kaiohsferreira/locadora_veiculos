@@ -74,49 +74,53 @@ function filtroPedido(): FiltroCatalogo {
 describe('CatalogoSeminovosPagina (P6-FE-01)', () => {
   beforeEach(() => vi.mocked(useCatalogoSeminovos).mockReset());
 
-  it('mostra a faixa de destaque com o título e o total de veículos', () => {
+  it('mostra a faixa escura com o título, o subtítulo e o total de veículos', () => {
     const html = renderizar(consulta({ data: pagina([veiculo(4), veiculo(5)], 148) }));
 
-    expect(html).toContain('Seminovos Exclusivos das Locadoras Parceiras');
+    expect(html).toContain('Seminovos exclusivos das locadoras parceiras');
     expect(html).toMatch(/data-testid="total-estoque"[^>]*>148</);
-    expect(html).toContain('Veículos em estoque');
+    expect(html).toContain('veículos em estoque');
+    expect(html.match(/<h1/g)?.length).toBe(1);
   });
 
-  it('mostra "N veículos em destaque · Ordenado por: Menor Preço" com os carros da página', () => {
+  it('mostra "N veículos em destaque, ordenados por menor preço" com os carros da página', () => {
     const html = renderizar(consulta({ data: pagina([veiculo(4), veiculo(5)], 148) }));
 
     expect(html).toMatch(/data-testid="em-destaque"[^>]*>2 veículos em destaque</);
-    expect(html).toContain('Ordenado por:');
-    expect(html).toContain('Menor Preço');
+    expect(html).toContain(', ordenados por menor preço');
+    expect(html).not.toContain('Ordenado por:');
   });
 
-  it('a barra "Filtros Avançados" abre os campos de marca, preço, ano e km', () => {
+  it('a coluna de filtros fica sempre visível no computador (a partir de 1024px), com Marca, preço, ano e km', () => {
     const html = renderizar(consulta({ data: pagina([veiculo(4)], 1) }));
 
-    expect(html).toMatch(/aria-expanded="false"[^>]*>.*Filtros Avançados/s);
-    expect(html).toContain('id="catalogo-filtros-avancados" class="hidden"');
+    expect(html).toMatch(/<aside[^>]*lg:w-60[^>]*>/);
+    expect(html).toContain('class="hidden flex-col gap-5 rounded-painel border border-linha bg-branco p-5 lg:flex"');
+    expect(html).toContain('<h2 class="text-titulo-secao text-preto">Filtros</h2>');
     for (const rotulo of ['Marca', 'Faixa de preço (R$)', 'Ano do modelo', 'Quilometragem máxima (km)']) {
       expect(html).toContain(rotulo);
     }
+    expect(html).not.toContain('aria-expanded');
+    expect(html).not.toContain('catalogo-filtros-avancados');
   });
 
-  it('o cartão tem a marca em caixa alta acima do modelo, o ano fabricação/modelo, a cor e "Preço à vista" com o texto do servidor', () => {
+  it('o cartão tem a marca e o modelo no nome, o ano, a cor e "Preço à vista" com o texto do servidor', () => {
     const html = renderizar(
       consulta({ data: pagina([veiculo(4, { anoFabricacao: 2023, anoModelo: 2023, valorVendaStr: 'R$ 78.900,00' })], 1) }),
     );
 
-    expect(html).toMatch(/data-testid="marca-cartao"[^>]*>Jeep<\/span><h2[^>]*><span class="md:hidden">Jeep <\/span>Renegade 4<\/h2>/);
-    expect(html).toContain('uppercase');
+    expect(html).toContain('<h2 class="text-titulo-evento text-preto">Jeep Renegade 4</h2>');
     expect(html).toContain('2023/2023');
-    expect(html).toContain('Cor Preto');
-    expect(html).toMatch(/Preço à vista<\/span><\/span><p[^>]*>R\$ 78\.900,00<\/p>/);
+    expect(html).toContain('Cor');
+    expect(html).toContain('Preto');
+    expect(html).toMatch(/Preço à vista<\/span><p[^>]*>R\$ 78\.900,00<\/p>/);
     expect(html).toContain('30.000 km');
   });
 
-  it('a grade tem 3 colunas e cada cartão leva à proposta', () => {
+  it('a grade tem 3 colunas a partir de 1280px e 2 a partir de 640px, e cada cartão leva à proposta', () => {
     const html = renderizar(consulta({ data: pagina([veiculo(4), veiculo(5)], 37) }));
 
-    expect(html).toContain('lg:grid-cols-3');
+    expect(html).toContain('grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3');
     expect(html).toContain('href="/seminovos/4/proposta"');
     expect(html).toContain('href="/seminovos/5/proposta"');
     expect(html).toContain('Simular e fazer proposta');
@@ -128,21 +132,21 @@ describe('CatalogoSeminovosPagina (P6-FE-01)', () => {
     expect(filtroPedido()).toEqual({ pagina: 2, tamanhoPagina: 20, marca: 'jeep', precoMaximo: 100000 });
   });
 
-  it('mostra as etiquetas dos filtros ativos e o contador no botão do celular', () => {
+  it('mostra as etiquetas dos filtros ativos, o contador no botão do celular e a contagem da lista', () => {
     const html = renderizar(consulta({ data: pagina([veiculo(4)], 1) }), '/seminovos?marca=jeep&kmMaximo=50000');
 
     expect(html).toContain('Marca: jeep');
     expect(html).toContain('Até 50.000 km');
-    expect(html).toContain('Filtros Avançados (2)');
+    expect(html).toContain('aria-label="Abrir os filtros (2 ativos)"');
     expect(html).toContain('1 veículo em destaque');
   });
 
-  it('com erroFotoCapa, o cartão mostra o aviso do servidor', () => {
+  it('com erroFotoCapa, o cartão mostra o aviso do servidor uma única vez', () => {
     const html = renderizar(
       consulta({ data: pagina([veiculo(4, { erroFotoCapa: 'A foto do veículo está indisponível no momento.' })], 1) }),
     );
 
-    expect(html).toContain('A foto do veículo está indisponível no momento.');
+    expect(html.split('A foto do veículo está indisponível no momento.').length - 1).toBe(1);
   });
 
   it('o texto da paginação diz o intervalo da página e o total', () => {
@@ -182,13 +186,12 @@ describe('CatalogoSeminovosPagina (P6-FE-01)', () => {
     expect(html).not.toContain('em destaque');
   });
 
-  it('o esqueleto da foto tem a mesma altura do cartão real (h-48 no celular, h-56 a partir de 768px)', () => {
+  it('o esqueleto da foto usa a mesma proporção 4:3 do cartão real', () => {
     const carregando = renderizar(consulta({ isPending: true }));
     const cartao = renderizar(consulta({ data: pagina([veiculo(4)], 1) }));
 
-    expect(carregando).toContain('h-48 w-full md:h-56');
-    expect(cartao).toContain('h-48 w-full md:h-56');
-    expect(carregando).not.toContain('h-56 w-full ');
+    expect(carregando).toContain('aspect-[4/3] w-full');
+    expect(cartao).toContain('aspect-[4/3] w-full');
   });
 
   it('falha de conexão mostra o estado de erro com nova tentativa', () => {
@@ -197,11 +200,12 @@ describe('CatalogoSeminovosPagina (P6-FE-01)', () => {
     expect(html).toContain('Sem conexão.');
     expect(html).toContain('Tentar novamente');
   });
-  describe('no celular (P6-FE-04, desenho 23)', () => {
-    it('tem a busca rápida por marca e o botão que abre os filtros numa janela', () => {
+
+  describe('no celular e no tablet (P6-FE-04, abaixo de 1024px)', () => {
+    it('tem a busca rápida por marca e o botão que abre os filtros numa janela, até a largura de lg', () => {
       const html = renderizar(consulta({ data: pagina([veiculo(4)], 1) }));
 
-      expect(html).toMatch(/<form class="flex items-center gap-2 md:hidden" aria-label="Buscar por marca"/);
+      expect(html).toMatch(/<form class="flex items-center gap-2 lg:hidden" aria-label="Buscar por marca"/);
       expect(html).toContain('id="catalogo-busca-marca"');
       expect(html).toContain('placeholder="Buscar por marca (ex.: Jeep)"');
       expect(html).toMatch(/aria-haspopup="dialog" aria-label="Abrir os filtros"/);
@@ -228,33 +232,31 @@ describe('CatalogoSeminovosPagina (P6-FE-01)', () => {
       expect(html).not.toContain('(0 ativos)');
     });
 
-    it('a lista tem o título "Veículos disponíveis" só no celular', () => {
+    it('a lista tem o título "Veículos disponíveis" só abaixo de 1024px', () => {
       const html = renderizar(consulta({ data: pagina([veiculo(4)], 1) }));
 
-      expect(html).toMatch(/<h2 class="[^"]*md:hidden">Veículos disponíveis<\/h2>/);
+      expect(html).toMatch(/<h2 class="[^"]*lg:hidden">Veículos disponíveis<\/h2>/);
     });
 
-    it('o cartão traz marca e modelo numa linha e o bloco "À vista" com o preço do servidor', () => {
+    it('o preço do cartão vem do servidor, sem separar centavos', () => {
       const html = renderizar(consulta({ data: pagina([veiculo(4, { valorVendaStr: 'R$ 104.500,00' })], 1) }));
 
-      expect(html).toContain('<span class="md:hidden">Jeep </span>Renegade 4');
-      expect(html).toMatch(/<span class="md:hidden">À vista<\/span>/);
       expect(html).toContain('R$ 104.500,00');
     });
 
-    it('a grade é de uma coluna até a tela média e nada tem largura fixa maior que 375px', () => {
+    it('a grade é de uma coluna no celular e nada tem largura fixa maior que 375px', () => {
       const html = renderizar(consulta({ data: pagina([veiculo(4), veiculo(5)], 2) }));
 
-      expect(html).toContain('grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3');
-      expect(html).not.toMatch(/\b(?:w|min-w)-\[(?:3[8-9]\d|[4-9]\d\d|\d{4,})px\]/);
+      expect(html).toContain('grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3');
+      // Largura fixa (w-[...] e min-w-[...]) acima de 375 px; max-w-[...] é limite máximo e não entra.
+      expect(html).not.toMatch(/(?<![\w-])(?:w|min-w)-\[(?:3[8-9]\d|[4-9]\d\d|\d{4,})px\]/);
     });
 
-    it('o botão "Filtros Avançados" some abaixo de 768px, ocupa a largura toda de 768 a 1023px e fica à direita a partir de 1024px', () => {
+    it('a coluna de filtros some abaixo de 1024px, e a busca do celular some a partir de 1024px', () => {
       const html = renderizar(consulta({ data: pagina([veiculo(4)], 1) }));
 
-      expect(html).toMatch(
-        /<div class="hidden flex-col items-stretch gap-4 md:flex lg:flex-row lg:items-center lg:justify-end"><button type="button" aria-expanded="false" aria-controls="catalogo-filtros-avancados"/,
-      );
+      expect(html).toContain('class="flex items-center gap-2 lg:hidden"');
+      expect(html).toContain('class="hidden flex-col gap-5 rounded-painel border border-linha bg-branco p-5 lg:flex"');
     });
 
     it('o texto do botão de filtros do celular é o mesmo do cálculo de singular e plural', () => {

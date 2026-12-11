@@ -13,29 +13,36 @@ export interface TrilhaPropostaProps {
   nomeVeiculo: string | null;
 }
 
+/** Mesma classe dos links da trilha do veículo (CabecalhoVeiculo): 44 px de altura, sublinhado e foco sobre preto. */
+const CLASSE_LINK_TRILHA =
+  'inline-flex min-h-11 items-center underline underline-offset-[3px] transition-colors motion-reduce:transition-none hover:text-sobre-preto focus-visible:outline-acento-foco-sobre-preto';
+
 function Separador() {
-  return <Icone nome="chevron_right" tamanho={14} className="text-contorno" />;
+  return <Icone nome="chevron_right" tamanho={14} className="text-sobre-preto-apagado" />;
 }
 
-/** Trilha do desenho 31: Início > Carros à venda > (carro) > Enviar Proposta de Compra. */
+/**
+ * Trilha do protótipo, na faixa escura: Início > Carros à venda > (carro) > Enviar proposta de compra. Os links são
+ * claros sobre o preto e o último item é a página atual.
+ */
 export function TrilhaProposta({ nomeVeiculo }: TrilhaPropostaProps) {
   return (
-    <nav aria-label={PROPOSTA_TRILHA_ROTULO} className="flex flex-wrap items-center gap-1 text-legenda text-texto-suave">
-      <Link to={CAMINHOS.inicio} className="hover:text-navy">
+    <nav aria-label={PROPOSTA_TRILHA_ROTULO} className="flex flex-wrap items-center gap-1 text-corpo-denso text-sobre-preto-secundario">
+      <Link to={CAMINHOS.inicio} className={CLASSE_LINK_TRILHA}>
         {PROPOSTA_TRILHA_INICIO}
       </Link>
       <Separador />
-      <Link to={CAMINHOS.seminovos} className="hover:text-navy">
+      <Link to={CAMINHOS.seminovos} className={CLASSE_LINK_TRILHA}>
         {PROPOSTA_TRILHA_CATALOGO}
       </Link>
       {nomeVeiculo && (
         <>
           <Separador />
-          <span className="font-medium text-texto">{nomeVeiculo}</span>
+          <span className="text-sobre-preto">{nomeVeiculo}</span>
         </>
       )}
       <Separador />
-      <span aria-current="page" className="font-semibold text-orange-escuro">
+      <span aria-current="page" className="font-semibold text-branco">
         {PROPOSTA_TRILHA_ATUAL}
       </span>
     </nav>

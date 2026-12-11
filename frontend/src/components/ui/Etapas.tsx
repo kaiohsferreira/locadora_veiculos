@@ -8,6 +8,8 @@ export interface EtapaFluxo {
   chave: string;
   /** Nome da etapa, como aparece na tela (ex.: "Conferência"). */
   rotulo: string;
+  /** Texto de apoio embaixo do nome, só na orientação `coluna` (ex.: "Em preenchimento"). Opcional. */
+  apoio?: string;
 }
 
 export interface EtapasProps {
@@ -25,6 +27,11 @@ export interface EtapasProps {
   orientacao?: 'linha' | 'coluna';
   /** `claro` (padrão) ou `sobrePreto` (`.dkr`/`.hs`, sobre faixa preta). */
   tema?: 'claro' | 'sobrePreto';
+  /**
+   * O que aparece no círculo de uma etapa concluída: `confere` (ícone de check, padrão) ou `numero` (o número da etapa,
+   * como no desenho do cadastro). A cor verde vale nos dois casos. Opcional: o fluxo de reserva segue com o padrão.
+   */
+  marcadorConcluida?: 'confere' | 'numero';
   className?: string;
 }
 
@@ -53,6 +60,19 @@ const TEXTO_SOBRE_PRETO: Readonly<Record<SituacaoEtapa, string>> = {
   pendente: 'text-sobre-preto-apagado',
 };
 
+/** Coluna (`.sp` do protótipo): nome da etapa com peso e cor próprios; a atual é a mais forte. */
+const NOME_COLUNA_CLARO: Readonly<Record<SituacaoEtapa, string>> = {
+  concluida: 'font-semibold text-texto-apoio-escuro',
+  atual: 'font-bold text-preto',
+  pendente: 'font-semibold text-texto-apoio-escuro',
+};
+
+const NOME_COLUNA_SOBRE_PRETO: Readonly<Record<SituacaoEtapa, string>> = {
+  concluida: 'font-semibold text-sobre-preto',
+  atual: 'font-bold text-branco',
+  pendente: 'font-semibold text-sobre-preto-secundario',
+};
+
 /**
  * Etapas de um fluxo (`.st` em linha e `.sp` em coluna). Para que serve: mostrar em que passo o funcionário ou o cliente
  * está (retirada, cadastro). A etapa atual fica preta; as concluídas, verdes com ícone de confere; as pendentes, contornadas.
@@ -65,16 +85,20 @@ export function Etapas({
   descricoes,
   orientacao = 'linha',
   tema = 'claro',
+  marcadorConcluida = 'confere',
   className = '',
 }: EtapasProps) {
   const coluna = orientacao === 'coluna';
-  const circulos = tema === 'sobrePreto' ? CIRCULO_SOBRE_PRETO : CIRCULO_CLARO;
-  const textos = tema === 'sobrePreto' ? TEXTO_SOBRE_PRETO : TEXTO_CLARO;
+  const sobrePreto = tema === 'sobrePreto';
+  const circulos = sobrePreto ? CIRCULO_SOBRE_PRETO : CIRCULO_CLARO;
+  const textos = sobrePreto ? TEXTO_SOBRE_PRETO : TEXTO_CLARO;
+  const nomes = sobrePreto ? NOME_COLUNA_SOBRE_PRETO : NOME_COLUNA_CLARO;
+  const classeApoio = sobrePreto ? 'text-sobre-preto-apagado' : 'text-texto-secundario';
 
   return (
     <ol
       aria-label={rotuloLista}
-      className={`${coluna ? 'flex flex-col gap-5' : 'flex flex-wrap items-center gap-x-7 gap-y-2'} text-apoio-leitura ${tema === 'sobrePreto' ? '[&_:focus-visible]:outline-acento-foco-sobre-preto' : ''} ${className}`}
+      className={`${coluna ? 'flex flex-col gap-[22px] text-corpo' : 'flex flex-wrap items-center gap-x-7 gap-y-2 text-apoio-leitura'} ${sobrePreto ? '[&_:focus-visible]:outline-acento-foco-sobre-preto' : ''} ${className}`}
     >
       {etapas.map((etapa, indice) => {
         const situacao: SituacaoEtapa = indice < atual ? 'concluida' : indice === atual ? 'atual' : 'pendente';
@@ -83,15 +107,26 @@ export function Etapas({
           <li
             key={etapa.chave}
             aria-current={situacao === 'atual' ? 'step' : undefined}
-            className={`flex items-center gap-2.5 ${textos[situacao]}`}
+            className={coluna ? 'flex items-start gap-3.5' : `flex items-center gap-2.5 ${textos[situacao]}`}
           >
             <span
               className={`flex shrink-0 items-center justify-center rounded-full border-[1.5px] font-semibold ${coluna ? 'h-8 w-8' : 'h-7 w-7 text-corpo-denso'} ${circulos[situacao]}`}
             >
-              {situacao === 'concluida' ? <Icone nome="check" tamanho={16} /> : indice + 1}
+              {situacao === 'concluida' && marcadorConcluida === 'confere' ? (
+                <Icone nome="check" tamanho={16} />
+              ) : (
+                indice + 1
+              )}
               {descricao && <span className="sr-only">{descricao}</span>}
             </span>
-            <span>{etapa.rotulo}</span>
+            {coluna ? (
+              <span className="flex min-w-0 flex-col">
+                <span className={nomes[situacao]}>{etapa.rotulo}</span>
+                {etapa.apoio && <span className={`text-corpo-denso font-normal ${classeApoio}`}>{etapa.apoio}</span>}
+              </span>
+            ) : (
+              <span>{etapa.rotulo}</span>
+            )}
           </li>
         );
       })}

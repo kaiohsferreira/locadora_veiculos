@@ -1,12 +1,12 @@
 import { Esqueleto, Icone } from '@/components/ui';
+import { textoFaixaPendencias } from '@/features/financeiro/cliente/regrasPagamentosCliente';
 import {
   MENSAGEM_PAGAMENTOS_CARTAO_LIQUIDADO,
-  MENSAGEM_PAGAMENTOS_CARTAO_PENDENTES,
-  MENSAGEM_PAGAMENTOS_REGULARIZAR,
-  MENSAGEM_PAGAMENTOS_SEM_PENDENTES,
-  mensagemCobrancasQuitadas,
-  mensagemExercicio,
+  MENSAGEM_PAGAMENTOS_RESUMO_ROTULO,
+  MENSAGEM_PAGAMENTOS_SEM_COBRANCAS_PENDENTES,
+  mensagemBotaoPagarFatura,
   mensagemFaturasAguardandoRegularizacao,
+  mensagemLiquidadoNoExercicio,
 } from '@/lib/mensagens';
 import type { ResumoMeusPagamentos } from '@/types/pagamentos';
 import { BotaoPagar } from './BotaoPagar';
@@ -14,92 +14,83 @@ import { BotaoPagar } from './BotaoPagar';
 export interface CartoesResumoPagamentosProps {
   /** Resumo já carregado; nulo enquanto carrega. */
   resumo: ResumoMeusPagamentos | null;
-  /** Regularizar: a tela decide entre abrir a gaveta da cobrança única e levar à aba Pendentes. */
-  aoRegularizar: (gatilho: HTMLElement) => void;
+  /** Pagar fatura: a tela decide entre abrir a gaveta da cobrança única e levar à aba Pendentes. */
+  aoPagarPendencias: (gatilho: HTMLElement) => void;
   /** Busca da cobrança única em andamento. */
   buscando?: boolean;
 }
 
-/** Os dois cartões do topo: total liquidado no ano e cobranças pendentes (desenho, sem o cartão de forma padrão). */
-export function CartoesResumoPagamentos({ resumo, aoRegularizar, buscando = false }: CartoesResumoPagamentosProps) {
+/**
+ * Resumo do topo (protótipo): um bloco preto com as pendências e o botão "Pagar fatura", e ao lado um bloco branco com o
+ * total liquidado no ano. Sem pendência, o bloco preto diz que não há nada a pagar e o botão não aparece.
+ *
+ * Fora do protótipo por não haver dado no resumo: o vencimento da fatura ("Vence amanhã, 12/12/2026"). Só o total e a
+ * quantidade pendente vêm do servidor nesse resumo.
+ */
+export function CartoesResumoPagamentos({ resumo, aoPagarPendencias, buscando = false }: CartoesResumoPagamentosProps) {
   const carregando = resumo === null;
-  const temPendentes = resumo !== null && resumo.quantidadePendentes > 0;
+  const linhaPendencia = resumo === null ? null : textoFaixaPendencias(resumo.quantidadePendentes);
 
   return (
-    <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-      <article className="group relative flex flex-col justify-between overflow-hidden rounded-cartao bg-branco p-6 shadow-sm transition-shadow hover:shadow-md">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-xl bg-steel-alto/40 blur-xl transition-transform group-hover:scale-125" />
-        <div>
-          <div className="mb-2 flex items-center justify-between">
-            <span className="text-rotulo font-semibold uppercase tracking-wider text-texto-apoio">
-              {MENSAGEM_PAGAMENTOS_CARTAO_LIQUIDADO}
-            </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded bg-steel-alto text-navy-profundo">
-              <Icone nome="verified" tamanho={20} />
-            </span>
-          </div>
+    <section
+      aria-label={MENSAGEM_PAGAMENTOS_RESUMO_ROTULO}
+      className="flex flex-col overflow-hidden rounded-painel border border-linha md:flex-row"
+    >
+      <div className="flex flex-1 flex-col gap-6 bg-preto p-6 text-sobre-preto md:flex-row md:items-center md:justify-between md:gap-8 md:p-7">
+        <div className="flex min-w-0 flex-col gap-2">
+          {carregando ? (
+            <Esqueleto className="h-5 w-64" />
+          ) : linhaPendencia === null ? (
+            <p className="text-apoio-leitura font-semibold text-sobre-preto">{MENSAGEM_PAGAMENTOS_SEM_COBRANCAS_PENDENTES}</p>
+          ) : (
+            <p className="flex items-center gap-2 font-semibold text-acento-sobre-preto">
+              <Icone nome="warning" tamanho={18} />
+              {linhaPendencia}
+            </p>
+          )}
           {carregando ? (
             <Esqueleto className="h-10 w-48" />
           ) : (
-            <p className="text-titulo-hero font-bold tracking-tight text-navy-profundo">{resumo.totalLiquidadoAnoStr}</p>
+            <p className="largura-125 text-numero-grande text-sobre-preto" data-testid="total-pendente">
+              {resumo.totalPendenteStr}
+            </p>
+          )}
+          {!carregando && resumo.quantidadePendentes > 0 && (
+            <p className="text-apoio-leitura text-sobre-preto-secundario">
+              {mensagemFaturasAguardandoRegularizacao(resumo.quantidadePendentes)}
+            </p>
           )}
         </div>
-        <div className="mt-4 flex items-center justify-between pt-4 text-apoio text-texto-apoio">
-          {carregando ? (
-            <Esqueleto className="h-4 w-40" />
-          ) : (
-            <>
-              <span className="flex items-center gap-1.5 font-medium text-navy-profundo">
-                <span className="h-2 w-2 rounded-full bg-pagamento-sucesso-ponto" aria-hidden="true" />
-                {mensagemCobrancasQuitadas(resumo.quantidadeQuitadasAno)}
-              </span>
-              <span className="text-dado-tabular text-texto-apoio">{mensagemExercicio(resumo.anoExercicio)}</span>
-            </>
-          )}
-        </div>
-      </article>
 
-      <article className="group relative flex flex-col justify-between overflow-hidden rounded-cartao bg-branco p-6 shadow-sm transition-shadow hover:shadow-md">
-        <div aria-hidden="true" className="absolute left-0 right-0 top-0 h-1 bg-frota-oficina" />
-        <div aria-hidden="true" className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-xl bg-frota-oficina-fundo/40 blur-xl transition-transform group-hover:scale-125" />
-        <div>
-          <div className="mb-2 flex items-center justify-between">
-            <span className="flex items-center gap-1 text-rotulo font-bold uppercase tracking-wider text-frota-oficina">
-              <Icone nome="warning" tamanho={16} />
-              {MENSAGEM_PAGAMENTOS_CARTAO_PENDENTES}
-            </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded bg-frota-oficina-fundo text-pagamento-texto-pendente">
-              <Icone nome="notifications_active" tamanho={20} />
-            </span>
-          </div>
-          {carregando ? (
-            <Esqueleto className="h-10 w-48" />
-          ) : (
-            <p className="text-titulo-hero font-bold tracking-tight text-frota-oficina">{resumo.totalPendenteStr}</p>
-          )}
-        </div>
-        <div className="mt-4 flex items-center justify-between gap-2 pt-4 text-apoio">
-          {carregando ? (
+        {!carregando && resumo.quantidadePendentes > 0 && (
+          <BotaoPagar
+            variante="resumo"
+            rotulo={mensagemBotaoPagarFatura(resumo.totalPendenteStr)}
+            carregando={buscando}
+            aoPagar={aoPagarPendencias}
+          />
+        )}
+      </div>
+
+      <div className="flex flex-1 flex-col justify-center gap-1 border-t border-linha p-6 md:border-l md:border-t-0 md:p-7">
+        {carregando ? (
+          <>
+            <Esqueleto className="h-4 w-40" />
+            <Esqueleto className="h-8 w-44" />
             <Esqueleto className="h-4 w-56" />
-          ) : (
-            <>
-              <span className={temPendentes ? 'font-semibold text-frota-oficina' : 'font-medium text-texto-apoio'}>
-                {temPendentes
-                  ? mensagemFaturasAguardandoRegularizacao(resumo.quantidadePendentes)
-                  : MENSAGEM_PAGAMENTOS_SEM_PENDENTES}
-              </span>
-              {temPendentes && (
-                <BotaoPagar
-                  variante="cartao"
-                  rotulo={MENSAGEM_PAGAMENTOS_REGULARIZAR}
-                  carregando={buscando}
-                  aoPagar={aoRegularizar}
-                />
-              )}
-            </>
-          )}
-        </div>
-      </article>
-    </div>
+          </>
+        ) : (
+          <>
+            <span className="text-corpo-denso font-semibold text-texto-secundario">{MENSAGEM_PAGAMENTOS_CARTAO_LIQUIDADO}</span>
+            <p className="largura-125 text-valor-total text-preto" data-testid="total-liquidado">
+              {resumo.totalLiquidadoAnoStr}
+            </p>
+            <p className="text-corpo-denso text-texto-secundario">
+              {mensagemLiquidadoNoExercicio(resumo.quantidadeQuitadasAno, resumo.anoExercicio)}
+            </p>
+          </>
+        )}
+      </div>
+    </section>
   );
 }

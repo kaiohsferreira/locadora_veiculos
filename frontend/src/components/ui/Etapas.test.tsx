@@ -34,8 +34,33 @@ describe('Etapas', () => {
     const html = renderToStaticMarkup(
       <Etapas etapas={etapas} atual={0} rotuloLista="Etapas" orientacao="coluna" descricoes={descricoes} />,
     );
-    expect(html).toContain('flex flex-col gap-5');
+    expect(html).toContain('flex flex-col gap-[22px]');
     expect(html).toContain('h-8 w-8');
+  });
+
+  it('na coluna mostra o apoio de cada etapa embaixo do nome, em texto, quando ele existe', () => {
+    const comApoio = [
+      { chave: 'conferencia', rotulo: 'Conferência', apoio: 'Em preenchimento' },
+      { chave: 'vistoria', rotulo: 'Vistoria' },
+    ];
+    const html = renderToStaticMarkup(
+      <Etapas etapas={comApoio} atual={0} rotuloLista="Etapas" orientacao="coluna" descricoes={descricoes} />,
+    );
+    expect(html).toContain('Em preenchimento');
+    expect(html.match(/Em preenchimento/g)).toHaveLength(1);
+    expect(html).toContain('font-bold text-preto');
+  });
+
+  it('na linha não mostra apoio, mesmo que a etapa o traga', () => {
+    const html = renderToStaticMarkup(
+      <Etapas
+        etapas={[{ chave: 'c', rotulo: 'Conferência', apoio: 'Não aparece' }]}
+        atual={0}
+        rotuloLista="Etapas"
+        descricoes={descricoes}
+      />,
+    );
+    expect(html).not.toContain('Não aparece');
   });
 
   it('no tema sobre preto, o foco vira o anel de foco sobre preto', () => {

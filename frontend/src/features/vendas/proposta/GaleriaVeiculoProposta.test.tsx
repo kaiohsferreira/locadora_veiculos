@@ -5,10 +5,10 @@ import { GaleriaVeiculoProposta } from './GaleriaVeiculoProposta';
 
 const TITULO = 'Jeep Renegade';
 
-function foto(numero: number, comMiniatura = true): FotoCapaVeiculo {
+function foto(numero: number): FotoCapaVeiculo {
   return {
     url: `https://arquivo.test/${numero}.jpg`,
-    urlMiniatura: comMiniatura ? `https://arquivo.test/${numero}-min.jpg` : null,
+    urlMiniatura: `https://arquivo.test/${numero}-min.jpg`,
     expiraEm: '2026-12-07T12:00:00Z',
   };
 }
@@ -19,31 +19,90 @@ function renderizar(parcial: Partial<Parameters<typeof GaleriaVeiculoProposta>[0
   );
 }
 
-describe('GaleriaVeiculoProposta: miniaturas', () => {
-  it('com 2 ou mais fotos, há uma grade com um botão por foto e aria-pressed verdadeiro só no primeiro', () => {
+describe('GaleriaVeiculoProposta: carrossel com 2 ou mais fotos', () => {
+  it('é um grupo carrossel com um slide por foto, numerados e com o rótulo da galeria', () => {
     const html = renderizar({ fotos: [foto(1), foto(2), foto(3)] });
 
-    expect(html).toContain('<fieldset');
-    expect(html).toContain('aria-label="Fotos do veículo"');
-    expect(html).toContain('class="grid grid-cols-3 gap-2 sm:grid-cols-5"');
-    expect(html.match(/<button /g)).toHaveLength(3);
-    expect(html).toMatch(/<button [^>]*aria-label="Exibir foto 1"[^>]*aria-pressed="true"/);
-    expect(html).toMatch(/<button [^>]*aria-label="Exibir foto 2"[^>]*aria-pressed="false"/);
-    expect(html).toMatch(/<button [^>]*aria-label="Exibir foto 3"[^>]*aria-pressed="false"/);
-    expect(html).toMatch(/<button type="button"/);
+    expect(html).toContain('<section aria-roledescription="carrossel" aria-label="Fotos do veículo"');
+    expect(html.match(/aria-roledescription="slide"/g)).toHaveLength(3);
+    expect(html).toContain('aria-label="Foto 1 de Jeep Renegade"');
+    expect(html).toContain('aria-label="Foto 3 de Jeep Renegade"');
   });
 
-  it('com 1 foto, não há grade nem botão', () => {
+  it('a foto ativa fica visível e as outras ficam com aria-hidden e opacidade zero', () => {
+    const html = renderizar({ fotos: [foto(1), foto(2), foto(3)] });
+
+    expect(html.match(/aria-roledescription="slide" aria-label="[^"]*" aria-hidden="false"/g)).toHaveLength(1);
+    expect(html.match(/aria-roledescription="slide" aria-label="[^"]*" aria-hidden="true"/g)).toHaveLength(2);
+    expect(html.match(/opacity-100/g)).toHaveLength(1);
+    expect(html.match(/opacity-0/g)).toHaveLength(2);
+  });
+
+  it('a troca é por esmaecimento de 0,55 s com a curva do protótipo, e some com prefers-reduced-motion', () => {
+    const html = renderizar({ fotos: [foto(1), foto(2)] });
+
+    expect(html).toContain('transition-opacity duration-carrossel ease-carrossel motion-reduce:transition-none');
+    // Os slides não deslizam: nenhuma classe de translação dentro de um slide.
+    expect(html).not.toMatch(/aria-roledescription="slide"[^>]*class="[^"]*translate/);
+  });
+
+  it('tem setas com rótulo acessível, indicadores em pílula e o contador "1 / 3" em região viva', () => {
+    const html = renderizar({ fotos: [foto(1), foto(2), foto(3)] });
+
+    expect(html).toContain('aria-label="Foto anterior"');
+    expect(html).toContain('aria-label="Próxima foto"');
+    expect(html.match(/aria-label="Exibir foto \d"/g)).toHaveLength(3);
+    expect(html).toMatch(/<p aria-live="polite"[^>]*>1 \/ 3<\/p>/);
+  });
+
+  it('o indicador da foto ativa é o mais largo e marcado com aria-current', () => {
+    const html = renderizar({ fotos: [foto(1), foto(2)] });
+
+    expect(html).toMatch(/<button [^>]*aria-label="Exibir foto 1"[^>]*aria-current="true"/);
+    // Protótipo `.pt` (22 x 44 px, barra 10 x 6) e `.pt.on` (44 px, barra 36 px branca).
+    expect(html).toMatch(/<button [^>]*aria-label="Exibir foto 1"[^>]*class="[^"]*w-11[^"]*"/);
+    expect(html).toMatch(/<span aria-hidden="true" class="h-1\.5 rounded-indicador[^"]*w-9 bg-branco"/);
+    expect(html).toMatch(/<button [^>]*aria-label="Exibir foto 2"[^>]*class="[^"]*w-\[22px\][^"]*"/);
+    expect(html).toMatch(/<span aria-hidden="true" class="h-1\.5 rounded-indicador[^"]*w-2\.5 bg-texto-secundario/);
+  });
+
+  it('os indicadores ficam à esquerda; à direita vêm o contador, a anterior e a próxima', () => {
+    const html = renderizar({ fotos: [foto(1), foto(2), foto(3)] });
+
+    const indicador = html.indexOf('aria-label="Exibir foto 1"');
+    const contador = html.indexOf('aria-live="polite"');
+    const anterior = html.indexOf('aria-label="Foto anterior"');
+    const proxima = html.indexOf('aria-label="Próxima foto"');
+
+    expect(indicador).toBeLessThan(contador);
+    expect(contador).toBeLessThan(anterior);
+    expect(anterior).toBeLessThan(proxima);
+  });
+
+  it('as setas são escuras e com borda do protótipo, e o contador usa o cinza claro sobre preto', () => {
+    const html = renderizar({ fotos: [foto(1), foto(2)] });
+
+    expect(html).toMatch(/class="[^"]*h-11 w-11[^"]*rounded-bloco border border-preto-borda bg-preto-superficie text-branco/);
+    expect(html).toMatch(/<p aria-live="polite" class="[^"]*text-sobre-preto-secundario/);
+    expect(html).not.toMatch(/bg-linha-cinza|text-texto-secundario"[^>]*>1 \//);
+  });
+});
+
+describe('GaleriaVeiculoProposta: uma foto ou nenhuma', () => {
+  it('com 1 foto, não há setas, indicadores nem contador', () => {
     const html = renderizar({ fotos: [foto(1)] });
 
-    expect(html).not.toContain('<fieldset');
+    expect(html).not.toContain('aria-label="Foto anterior"');
+    expect(html).not.toContain('aria-label="Próxima foto"');
+    expect(html).not.toContain('aria-label="Exibir foto');
+    expect(html).not.toContain('aria-live="polite"');
     expect(html).not.toContain('<button');
   });
 
-  it('sem foto, não há grade nem botão e a foto grande vira o ícone de carro', () => {
+  it('sem foto, há um único slide com o ícone de carro e nenhum controle', () => {
     const html = renderizar({ fotos: [] });
 
-    expect(html).not.toContain('<fieldset');
+    expect(html.match(/aria-roledescription="slide"/g)).toHaveLength(1);
     expect(html).not.toContain('<button');
     expect(html).not.toContain('<img');
     expect(html).toContain('directions_car');
@@ -52,52 +111,29 @@ describe('GaleriaVeiculoProposta: miniaturas', () => {
 
 describe('GaleriaVeiculoProposta: origem das imagens', () => {
   it('a foto grande usa a URL da foto e nunca a miniatura', () => {
-    const html = renderizar({ fotos: [foto(1)] });
+    const html = renderizar({ fotos: [foto(1), foto(2)] });
 
     expect(html).toContain('src="https://arquivo.test/1.jpg"');
-    expect(html).not.toContain('1-min.jpg');
-  });
-
-  it('as miniaturas usam a miniatura quando existe e a URL quando não existe', () => {
-    const html = renderizar({ fotos: [foto(1), foto(2, false)] });
-
-    expect(html).toContain('src="https://arquivo.test/1-min.jpg"');
-    expect(html).toContain('src="https://arquivo.test/2.jpg"');
-    expect(html).toContain('src="https://arquivo.test/1.jpg"');
+    expect(html).not.toContain('-min.jpg');
   });
 });
 
-describe('GaleriaVeiculoProposta: texto alternativo e sobre a foto', () => {
-  it('com 1 foto ou nenhuma, o texto alternativo é marca e modelo, como hoje', () => {
-    expect(renderizar({ fotos: [foto(1)] })).toContain(`alt="${TITULO}"`);
-    const semFoto = renderizar({ fotos: [] });
-    expect(semFoto).not.toContain('<img');
-    expect(semFoto).toContain('directions_car');
-    expect(semFoto).not.toContain('<fieldset');
-  });
-
-  it('com 2 ou mais fotos, o texto alternativo da foto grande numera a foto', () => {
-    const html = renderizar({ fotos: [foto(1), foto(2)] });
-
-    expect(html).toContain(`alt="Foto 1 de ${TITULO}"`);
-  });
-
-  it('o conteúdo de sobreFoto é renderizado na galeria com 2 fotos (posição na árvore: no arquivo de clique)', () => {
+describe('GaleriaVeiculoProposta: sobreFoto e faixa de erro', () => {
+  it('o conteúdo de sobreFoto aparece dentro do palco', () => {
     const html = renderizar({
       fotos: [foto(1), foto(2)],
       sobreFoto: <span data-testid="km-sobre-foto">30.000 km</span>,
     });
 
     expect(html).toContain('data-testid="km-sobre-foto">30.000 km</span>');
+    expect(html.indexOf('km-sobre-foto')).toBeLessThan(html.indexOf('aria-label="Exibir foto 1"'));
   });
-});
 
-describe('GaleriaVeiculoProposta: faixa de erro', () => {
-  it('com erro, mostra a faixa com o texto abaixo da galeria', () => {
+  it('com erro, mostra a faixa com o texto abaixo do carrossel', () => {
     const html = renderizar({ fotos: [foto(1), foto(2)], erro: 'Uma foto não pôde ser carregada agora.' });
 
     expect(html).toContain('Uma foto não pôde ser carregada agora.');
-    expect(html.indexOf('Uma foto não pôde ser carregada agora.')).toBeGreaterThan(html.indexOf('<fieldset'));
+    expect(html.indexOf('Uma foto não pôde ser carregada agora.')).toBeGreaterThan(html.indexOf('aria-live="polite"'));
     expect(html).toContain('image_not_supported');
   });
 

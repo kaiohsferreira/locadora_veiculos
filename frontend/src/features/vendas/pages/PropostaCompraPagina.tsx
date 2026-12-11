@@ -39,12 +39,12 @@ function ehNaoEncontrado(erro: unknown): boolean {
   return erro instanceof ErroApi && erro.status === STATUS_NAO_ENCONTRADO;
 }
 
-/** Cabeçalho do desenho 31: título e subtítulo. */
+/** Cabeçalho da faixa escura do protótipo: título e subtítulo. */
 function Cabecalho() {
   return (
-    <header className="flex flex-col gap-1">
-      <h1 className="text-titulo font-bold tracking-tight text-navy">{PROPOSTA_TITULO_PAGINA}</h1>
-      <p className="text-corpo text-texto-suave">{PROPOSTA_SUBTITULO}</p>
+    <header className="flex flex-col gap-3">
+      <h1 className="largura-125 text-titulo-pagina text-branco">{PROPOSTA_TITULO_PAGINA}</h1>
+      <p className="text-corpo text-sobre-preto-secundario">{PROPOSTA_SUBTITULO}</p>
     </header>
   );
 }
@@ -53,12 +53,12 @@ function Cabecalho() {
 function CarregandoProposta() {
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-12" aria-busy="true">
-      <div className="flex flex-col gap-6 lg:col-span-5">
-        <Esqueleto className="aspect-[16/10] w-full rounded-cartao" />
-        <Esqueleto className="h-40 w-full rounded-cartao" />
-      </div>
       <div className="lg:col-span-7">
-        <Esqueleto className="h-96 w-full rounded-cartao" />
+        <Esqueleto className="aspect-[16/10] w-full rounded-palco" />
+      </div>
+      <div className="flex flex-col gap-6 lg:col-span-5">
+        <Esqueleto className="h-40 w-full rounded-painel" />
+        <Esqueleto className="h-24 w-full rounded-painel" />
       </div>
     </div>
   );
@@ -152,15 +152,18 @@ export default function PropostaCompraPagina() {
     );
   }
 
+  // A faixa escura leva a trilha, o título e o cartão do carro. Abaixo, em fundo branco, o simulador, a confirmação
+  // ou o estado (carregando, erro, carro indisponível).
+  let cartaoNaFaixa = null;
   let conteudo;
   if (propostaEnviada !== null) {
     conteudo = <ConfirmacaoProposta proposta={propostaEnviada} locadora={veiculo?.locadoraNomeFantasia ?? ''} />;
   } else if (idVeiculo === null || (consultaVeiculo.isError && ehNaoEncontrado(consultaVeiculo.error))) {
     conteudo = (
-      <div className="flex flex-col items-center gap-4 rounded-cartao bg-branco p-8 text-center shadow-cartao">
-        <Icone nome="car_crash" tamanho={48} className="text-texto-suave" />
-        <h2 className="text-secao text-navy">{PROPOSTA_VEICULO_INDISPONIVEL_TITULO}</h2>
-        <p className="max-w-md text-corpo text-texto-suave">{PROPOSTA_VEICULO_INDISPONIVEL_TEXTO}</p>
+      <div className="flex flex-col items-center gap-4 rounded-painel border border-linha bg-branco p-8 text-center">
+        <Icone nome="car_crash" tamanho={48} className="text-texto-secundario" />
+        <h2 className="text-titulo-secao text-preto">{PROPOSTA_VEICULO_INDISPONIVEL_TITULO}</h2>
+        <p className="max-w-md text-corpo text-texto-secundario">{PROPOSTA_VEICULO_INDISPONIVEL_TEXTO}</p>
         <BotaoLink to={CAMINHOS.seminovos}>{PROPOSTA_VER_CATALOGO}</BotaoLink>
       </div>
     );
@@ -176,37 +179,36 @@ export default function PropostaCompraPagina() {
     conteudo = <CarregandoProposta />;
   } else {
     const erroSimulacao = simulacao.isError && valido ? obterMensagemErro(simulacao.error) : null;
+    cartaoNaFaixa = <CartaoVeiculoProposta veiculo={veiculo} aoFalharFoto={aoFalharFoto} />;
     conteudo = (
-      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
-        <div className="min-w-0 lg:col-span-5">
-          <CartaoVeiculoProposta veiculo={veiculo} aoFalharFoto={aoFalharFoto} />
-        </div>
-        <div className="min-w-0 lg:col-span-7">
-          <SimuladorProposta
-            veiculo={veiculo}
-            campos={campos}
-            erros={erros}
-            aoMudar={mudarCampo}
-            simulacao={simulacaoAtual ? (simulacao.data ?? null) : null}
-            calculando={calculando}
-            erro={erroEnvio ?? erroSimulacao}
-            aviso={autenticado ? null : PROPOSTA_ENTRAR_PARA_ENVIAR}
-            enviando={envio.isPending}
-            podeEnviar={simulacaoAtual && !simulacao.isError}
-            aoEnviar={enviar}
-          />
-        </div>
-      </div>
+      <SimuladorProposta
+        veiculo={veiculo}
+        campos={campos}
+        erros={erros}
+        aoMudar={mudarCampo}
+        simulacao={simulacaoAtual ? (simulacao.data ?? null) : null}
+        calculando={calculando}
+        erro={erroEnvio ?? erroSimulacao}
+        aviso={autenticado ? null : PROPOSTA_ENTRAR_PARA_ENVIAR}
+        enviando={envio.isPending}
+        podeEnviar={simulacaoAtual && !simulacao.isError}
+        aoEnviar={enviar}
+      />
     );
   }
 
   const nomeVeiculo = veiculo && propostaEnviada === null ? `${veiculo.marca} ${veiculo.modelo}` : null;
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:px-8">
-      <TrilhaProposta nomeVeiculo={nomeVeiculo} />
-      <Cabecalho />
-      {conteudo}
+    <div className="flex w-full flex-col">
+      <section className="w-full border-b border-preto-superficie-alta bg-preto" aria-label={PROPOSTA_TITULO_PAGINA}>
+        <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-[clamp(20px,5vw,72px)] py-8">
+          <TrilhaProposta nomeVeiculo={nomeVeiculo} />
+          <Cabecalho />
+          {cartaoNaFaixa}
+        </div>
+      </section>
+      <div className="mx-auto w-full max-w-[1440px] px-[clamp(20px,5vw,72px)] py-9">{conteudo}</div>
     </div>
   );
 }

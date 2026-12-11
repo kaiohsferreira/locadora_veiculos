@@ -26,15 +26,22 @@ interface ResultadosBuscaProps {
 
 function ResultadosCarregando() {
   return (
-    <div aria-busy="true" className="space-y-4">
-      <output className="block text-corpo-denso text-texto-apoio">{texto.carregandoVeiculos}</output>
-      {Array.from({ length: 3 }, (_, indice) => (
-        <div key={indice} className="grid gap-4 rounded-cartao border border-borda bg-branco p-4 sm:grid-cols-3" aria-hidden="true">
-          <Esqueleto className="h-24 w-full" />
-          <Esqueleto className="h-6 w-full" />
-          <Esqueleto className="h-10 w-full" />
-        </div>
-      ))}
+    <div aria-busy="true" className="space-y-6">
+      <output className="block text-corpo-denso text-texto-secundario">{texto.carregandoVeiculos}</output>
+      {/* Mesma grade e mesmo cartão da lista pronta (LinhaVeiculo): a página não pula quando os cartões chegam. */}
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] gap-6" aria-hidden="true">
+        {Array.from({ length: 3 }, (_, indice) => (
+          <div key={indice} className="flex flex-col overflow-hidden rounded-painel border border-linha bg-branco">
+            <Esqueleto className="aspect-[4/3] w-full rounded-none" />
+            <div className="flex flex-1 flex-col gap-4 p-5">
+              <Esqueleto className="h-6 w-2/3" />
+              <Esqueleto className="h-8 w-1/2" />
+              <Esqueleto className="h-16 w-full" />
+              <Esqueleto className="mt-auto h-12 w-full" />
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -134,44 +141,40 @@ function ResultadosBusca({ aplicados, pagina, definirParametros }: ResultadosBus
   }, [alemDaUltima, ultima, aplicados, definirParametros]);
 
   return (
-    <div className="bg-offwhite">
+    <div className="bg-branco">
       {/* Hora, câmbio, combustível, opcionais, selos, ordenação, contagem por categoria, notas e
           quantidade de agências dependem de dados ausentes no contrato. Total e diárias por veículo seguem em decisão. */}
       <form noValidate onSubmit={enviar}>
-        <div className="bg-navy py-5">
-          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="rounded-cartao bg-branco p-3 shadow-cartao sm:p-4">
-              <CamposPeriodoBusca
-                rascunho={rascunho}
-                hoje={hoje}
-                erros={erros}
-                aoAlterar={alterar}
-                textoBotao={texto.buscar}
-                buscando={disponibilidade.isFetching}
-              />
-            </div>
+        <div className="border-b border-linha bg-cinza-medio">
+          <div className="mx-auto w-full max-w-[1440px] px-[clamp(20px,5vw,72px)] py-8">
+            <CamposPeriodoBusca
+              rascunho={rascunho}
+              hoje={hoje}
+              erros={erros}
+              aoAlterar={alterar}
+              textoBotao={texto.buscar}
+              buscando={disponibilidade.isFetching}
+            />
           </div>
         </div>
 
-        <div className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-4 px-4 py-4 sm:gap-6 sm:px-6 sm:py-8 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:px-8">
+        <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 gap-x-10 gap-y-8 px-[clamp(20px,5vw,72px)] py-8 lg:grid-cols-[18.75rem_minmax(0,1fr)] lg:items-start">
           <FiltrosDisponibilidade rascunho={rascunho} erros={erros} aoAlterar={alterar} aoLimpar={limpar} aoAplicar={aplicarFiltros} />
-          <section aria-labelledby="titulo-resultados" className="min-w-0 space-y-4">
-            <header className="rounded-cartao border border-borda bg-branco p-4 pl-5 shadow-cartao">
-              <div className="border-l-4 border-orange pl-3">
-                <h1 id="titulo-resultados" className="text-nome-veiculo text-navy break-words">
-                  {total === undefined ? texto.tituloResultados : texto.quantidadeVeiculos(total)}
-                </h1>
-                {periodo.diarias > 0 && (
-                  <p className="mt-1 text-apoio text-texto-apoio break-words">
-                    {texto.resumo(
-                      local ? texto.cidadeUf(local.cidade, local.uf) : texto.qualquerCidade,
-                      formatarData(aplicados.dataRetirada),
-                      formatarData(aplicados.dataDevolucao),
-                      texto.numeroDiarias(periodo.diarias),
-                    )}
-                  </p>
-                )}
-              </div>
+          <section aria-labelledby="titulo-resultados" className="min-w-0 space-y-6">
+            <header className="flex flex-col gap-1">
+              <h1 id="titulo-resultados" className="text-titulo-lista break-words text-preto">
+                {total === undefined ? texto.tituloResultados : texto.quantidadeVeiculos(total)}
+              </h1>
+              {periodo.diarias > 0 && (
+                <p className="break-words text-corpo-denso text-texto-secundario">
+                  {texto.resumo(
+                    local ? texto.cidadeUf(local.cidade, local.uf) : texto.qualquerCidade,
+                    formatarData(aplicados.dataRetirada),
+                    formatarData(aplicados.dataDevolucao),
+                    texto.numeroDiarias(periodo.diarias),
+                  )}
+                </p>
+              )}
             </header>
             {periodo.diarias === 0 ? (
               <EstadoVazio titulo={texto.semPeriodo} descricao={texto.dicaPeriodo} icone="event" />
@@ -192,11 +195,14 @@ function ResultadosBusca({ aplicados, pagina, definirParametros }: ResultadosBus
                 {itens.length === 0 ? (
                   <EstadoVazio titulo={texto.semVeiculos} descricao={texto.dicaSemVeiculos} icone="directions_car" />
                 ) : (
-                  <div className="space-y-4">
+                  <ul
+                    aria-labelledby="titulo-resultados"
+                    className="grid grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] gap-6"
+                  >
                     {itens.map((veiculo) => (
                       <LinhaVeiculo key={veiculo.idVeiculo} veiculo={veiculo} consulta={consulta} aoFalharFoto={aoFalharFoto} />
                     ))}
-                  </div>
+                  </ul>
                 )}
                 {total !== undefined && total > disponibilidade.data.tamanhoPagina && (
                   <div className="max-sm:[&_nav>ul]:flex-wrap max-sm:[&_nav]:px-0 max-sm:[&_ul_button]:min-h-11 max-sm:[&_ul_button]:min-w-11">

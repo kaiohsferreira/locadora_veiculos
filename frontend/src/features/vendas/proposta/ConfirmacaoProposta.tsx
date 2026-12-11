@@ -30,8 +30,8 @@ export interface ConfirmacaoPropostaProps {
 function Item({ rotulo, children }: { rotulo: string; children: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-2 text-corpo-denso">
-      <dt className="text-texto-suave">{rotulo}</dt>
-      <dd className="text-right font-medium text-navy tabular-nums">{children}</dd>
+      <dt className="text-texto-secundario">{rotulo}</dt>
+      <dd className="text-right font-medium text-preto tabular-nums">{children}</dd>
     </div>
   );
 }
@@ -44,21 +44,21 @@ export function ConfirmacaoProposta({ proposta, locadora }: ConfirmacaoPropostaP
   return (
     <section
       aria-labelledby="titulo-confirmacao-proposta"
-      className="mx-auto flex w-full max-w-xl flex-col items-center gap-6 rounded-cartao bg-branco p-6 text-center shadow-cartao sm:p-8"
+      className="mx-auto flex w-full max-w-xl flex-col items-center gap-6 rounded-painel border border-linha bg-branco p-6 text-center sm:p-8"
     >
-      <span className="flex h-16 w-16 items-center justify-center rounded-full bg-status-sucesso-fundo text-status-sucesso">
+      <span className="flex h-16 w-16 items-center justify-center rounded-pilula bg-sucesso-suave text-situacao-disponivel-texto">
         <Icone nome="check_circle" tamanho={40} preenchido />
       </span>
       <div className="flex flex-col gap-2">
-        <h2 id="titulo-confirmacao-proposta" className="text-titulo text-navy">
+        <h2 id="titulo-confirmacao-proposta" className="largura-125 text-titulo-secao text-preto">
           {PROPOSTA_CONFIRMACAO_TITULO}
         </h2>
-        <p className="text-corpo text-texto-suave">
+        <p className="text-corpo text-texto-secundario">
           {locadora || PROPOSTA_CONFIRMACAO_LOCADORA_PADRAO} {PROPOSTA_CONFIRMACAO_TEXTO}
         </p>
       </div>
 
-      <dl className="w-full divide-y divide-borda rounded-cartao border border-borda px-4 text-left">
+      <dl className="w-full divide-y divide-linha rounded-bloco border border-linha px-4 text-left">
         <Item rotulo={PROPOSTA_CONFIRMACAO_CODIGO}>
           <span data-testid="codigo-proposta">{textoCodigoProposta(proposta.idPropostaCompra)}</span>
         </Item>

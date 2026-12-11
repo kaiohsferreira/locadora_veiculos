@@ -18,13 +18,25 @@ function renderizar(parcial: Partial<CronometroDevolucaoProps> = {}): string {
   );
 }
 
-describe('CronometroDevolucao (marcação)', () => {
-  it('no prazo: mostra os quatro blocos com dois dígitos e o selo com a tolerância', () => {
+describe('CronometroDevolucao (painel escuro da locação)', () => {
+  it('no prazo: mostra os quatro blocos com dois dígitos, o status "Dentro do prazo" e a tolerância em linha própria', () => {
     const html = renderizar();
     expect(html).toContain('>02</span>');
     expect(html).toContain('>00</span>');
-    expect(html).toContain('Dentro do prazo • Tolerância: 59 min');
+    expect(html).toContain('Dentro do prazo');
+    expect(html).toContain('Tolerância: 59 min');
     expect(html).not.toContain('Prazo de devolução vencido');
+  });
+
+  it('o título do painel é "Tempo restante para devolução"', () => {
+    expect(renderizar()).toContain('Tempo restante para devolução');
+  });
+
+  it('o painel é escuro (fundo preto e texto claro), com o status em um bloco separado', () => {
+    const html = renderizar();
+    expect(html).toContain('bg-preto');
+    expect(html).toContain('text-sobre-preto');
+    expect(html).toContain('bg-preto-superficie');
   });
 
   it('rótulos: o nome completo para o desktop e o curto (Hrs, Min, Seg) para o celular', () => {
@@ -40,16 +52,20 @@ describe('CronometroDevolucao (marcação)', () => {
     expect(html).not.toContain('aria-live');
   });
 
-  it('o progresso vira texto para leitor de tela e a barra fica escondida dele', () => {
+  it('o progresso aparece como texto visível e a barra fica escondida do leitor de tela', () => {
     const html = renderizar({ progresso: 50 });
     expect(html).toContain('Progresso da locação: 50% percorrido');
-    expect(html).toContain('aria-hidden="true" class="h-1.5 w-full');
+    expect(html).toMatch(/aria-hidden="true" class="h-2 w-full overflow-hidden/);
     expect(html).not.toContain('role="progressbar"');
   });
 
-  it('sem tolerância da categoria, o selo mostra só "Dentro do prazo"', () => {
+  it('a barra tem a largura do percentual pedido', () => {
+    expect(renderizar({ progresso: 66 })).toContain('width:66%');
+  });
+
+  it('sem tolerância da categoria, o status fica só como "Dentro do prazo"', () => {
     const html = renderizar({ toleranciaAtrasoMinutos: null });
-    expect(html).toContain('Dentro do prazo</span>');
+    expect(html).toContain('Dentro do prazo');
     expect(html).not.toContain('Tolerância');
   });
 

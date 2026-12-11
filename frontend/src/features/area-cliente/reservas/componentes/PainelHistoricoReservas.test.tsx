@@ -51,10 +51,19 @@ const COM_DADOS: RespostaReservas = {
   tamanhoPagina: 10,
 };
 
+/** Trecho da tabela do histórico (computador). */
+function tabelaDe(html: string): string {
+  return html.match(/<table\b[^>]*>([\s\S]*?)<\/table>/)?.[1] ?? '';
+}
+
+/** Trecho da lista do celular (cartões). */
+function cartoesDe(html: string): string {
+  return html.match(/<ul[^>]*aria-label="Histórico de reservas"[^>]*>([\s\S]*?)<\/ul>/)?.[1] ?? '';
+}
+
 describe('PainelHistoricoReservas', () => {
   it('tabela com 6 colunas e sem coluna de ações', () => {
-    const html = renderizar({ estado: { dados: COM_DADOS } });
-    const tabela = html.match(/<table\b[^>]*>([\s\S]*?)<\/table>/)?.[1] ?? '';
+    const tabela = tabelaDe(renderizar({ estado: { dados: COM_DADOS } }));
     expect(tabela.match(/<th /g)?.length).toBe(6);
     expect(tabela).toContain('Reserva / data');
     expect(tabela).toContain('Veículo e categoria');
@@ -66,8 +75,7 @@ describe('PainelHistoricoReservas', () => {
   });
 
   it('a linha mostra código, período com datas, diárias, locadora, status e "—" quando o valor é nulo', () => {
-    const html = renderizar({ estado: { dados: COM_DADOS } });
-    const tabela = html.match(/<table\b[^>]*>([\s\S]*?)<\/table>/)?.[1] ?? '';
+    const tabela = tabelaDe(renderizar({ estado: { dados: COM_DADOS } }));
     expect(tabela).toContain('AV-00017');
     expect(tabela).toContain('18/10/2026 a 21/10/2026');
     expect(tabela).toContain('3 diárias');
@@ -79,23 +87,25 @@ describe('PainelHistoricoReservas', () => {
     expect(tabela).toContain('—');
   });
 
-  it('os cartões mobile mostram status, código e valor antes dos dados do veículo', () => {
+  it('a tabela fica dentro de uma caixa que rola na horizontal (sem rolar a página)', () => {
     const html = renderizar({ estado: { dados: COM_DADOS } });
-    const cartoes = html.match(/<ul[^>]*aria-label="Histórico de reservas"[^>]*>([\s\S]*?)<\/ul>/)?.[1] ?? '';
-    expect(cartoes).toMatch(/Cancelada.*AV-00017.*—.*Jeep Renegade Longitude.*18\/10\/2026 a 21\/10\/2026/);
-    expect(cartoes).toContain('h-12 w-16');
-    expect(cartoes).toContain('São Paulo - SP •');
+    expect(html).toMatch(/<div class="[^"]*overflow-x-auto[^"]*"><table/);
   });
 
-  it('o cartão mobile mostra a cidade e o total de diárias quando falta a placa', () => {
+  it('os cartões do celular mostram status, código e valor antes dos dados do veículo', () => {
+    const cartoes = cartoesDe(renderizar({ estado: { dados: COM_DADOS } }));
+    expect(cartoes).toMatch(/Cancelada.*AV-00017.*—.*Jeep Renegade Longitude.*18\/10\/2026 a 21\/10\/2026/);
+    expect(cartoes).toContain('São Paulo - SP, Placa BRA2E19');
+  });
+
+  it('o cartão do celular mostra a cidade e o total de diárias quando falta a placa', () => {
     const reserva = { ...RESERVA_HISTORICO, placa: '' };
-    const html = renderizar({ estado: { dados: { ...COM_DADOS, itens: [reserva] } } });
-    const cartoes = html.match(/<ul[^>]*aria-label="Histórico de reservas"[^>]*>([\s\S]*?)<\/ul>/)?.[1] ?? '';
-    expect(cartoes).toContain('São Paulo - SP • 3 diárias');
+    const cartoes = cartoesDe(renderizar({ estado: { dados: { ...COM_DADOS, itens: [reserva] } } }));
+    expect(cartoes).toContain('São Paulo - SP, 3 diárias');
     expect(cartoes).not.toContain('Placa ');
   });
 
-  it('a busca aparece com o rótulo, o placeholder e o botão Filtrar', () => {
+  it('a busca aparece com o rótulo visível, o placeholder e o botão Filtrar', () => {
     const html = renderizar({ estado: { dados: COM_DADOS } });
     expect(html).toContain('Filtrar por código ou modelo');
     expect(html).toContain('placeholder="Filtrar por código ou modelo..."');
@@ -130,97 +140,74 @@ describe('PainelHistoricoReservas', () => {
     expect(html).toContain('Tentar novamente');
   });
 
-  it('paginação de 10 em 10 com o resumo das reservas', () => {
+  it('a paginação de 10 em 10 com o resumo das reservas', () => {
     const html = renderizar({ estado: { dados: COM_DADOS } });
     expect(html).toContain('Exibindo');
     expect(html).toContain('reservas');
   });
 
-  it('cartão do celular: o código sai pequeno e cinza (desenho 28)', () => {
-    const html = renderizar({ estado: { dados: COM_DADOS } });
-    const cartoes = html.match(/<ul[^>]*aria-label="Histórico de reservas"[^>]*>([\s\S]*?)<\/ul>/)?.[1] ?? '';
-    expect(cartoes).toMatch(/<span class="text-micro text-texto-apoio">AV-00017<\/span>/);
+  it('cartão do celular: o código sai pequeno e em cinza (texto secundário)', () => {
+    const cartoes = cartoesDe(renderizar({ estado: { dados: COM_DADOS } }));
+    expect(cartoes).toMatch(/<span class="text-corpo-denso text-texto-secundario">AV-00017<\/span>/);
   });
 
-  it('cartão do celular: o valor da concluída fica em negrito e navy, sem riscado (desenho 28)', () => {
+  it('cartão do celular: o valor da concluída fica em negrito e em preto, sem riscado', () => {
     const reserva = { ...RESERVA_HISTORICO, status: 'CONCLUIDA' as const };
-    const html = renderizar({ estado: { dados: { ...COM_DADOS, itens: [reserva] } } });
-    const cartoes = html.match(/<ul[^>]*aria-label="Histórico de reservas"[^>]*>([\s\S]*?)<\/ul>/)?.[1] ?? '';
-    expect(cartoes).toMatch(/<span class="ml-auto text-corpo-denso font-bold tabular-nums text-navy">—<\/span>/);
-  });
-
-  it('cartão do celular: o valor da cancelada é pequeno, cinza (texto-apoio) e riscado, como no desenho 28', () => {
-    const html = renderizar({ estado: { dados: COM_DADOS } });
-    const cartoes = html.match(/<ul[^>]*aria-label="Histórico de reservas"[^>]*>([\s\S]*?)<\/ul>/)?.[1] ?? '';
-    expect(cartoes).toMatch(/<span class="ml-auto text-micro font-medium tabular-nums text-texto-apoio line-through">—<\/span>/);
-    expect(cartoes).not.toMatch(/<span class="ml-auto text-corpo-denso font-bold[^"]*">—<\/span>/);
-  });
-
-  it('cartão do celular: a reserva cancelada tem chip com as cores do desenho 28 e ícone; na tabela (computador) segue cinza', () => {
-    const html = renderizar({ estado: { dados: COM_DADOS } });
-    const cartoes = html.match(/<ul[^>]*aria-label="Histórico de reservas"[^>]*>([\s\S]*?)<\/ul>/)?.[1] ?? '';
-    const tabela = html.match(/<table\b[^>]*>([\s\S]*?)<\/table>/)?.[1] ?? '';
-    expect(cartoes).toContain('bg-manutencao-alerta-trilho text-manutencao-alerta-escuro');
-    expect(cartoes).not.toContain('bg-status-perigo-fundo');
-    expect(cartoes).toContain('cancel');
-    expect(tabela).not.toContain('bg-manutencao-alerta-trilho');
-    expect(tabela).not.toContain('bg-status-perigo-fundo');
-    expect(tabela).toContain('bg-steel-suave');
-  });
-
-  it('cartão do celular: reserva cancelada tem 85% de opacidade e o valor riscado (desenho 28)', () => {
-    const html = renderizar({ estado: { dados: COM_DADOS } });
-    const cartoes = html.match(/<ul[^>]*aria-label="Histórico de reservas"[^>]*>([\s\S]*?)<\/ul>/)?.[1] ?? '';
-    expect(cartoes).toContain('class="space-y-2 opacity-85"');
-    expect(cartoes).toMatch(/<span class="ml-auto [^"]*line-through[^"]*">—<\/span>/);
-  });
-
-  it('cartão do celular: reserva concluída não usa o chip vermelho, nem opacidade, nem valor riscado', () => {
-    const reserva = { ...RESERVA_HISTORICO, status: 'CONCLUIDA' as const };
-    const html = renderizar({ estado: { dados: { ...COM_DADOS, itens: [reserva] } } });
-    const cartoes = html.match(/<ul[^>]*aria-label="Histórico de reservas"[^>]*>([\s\S]*?)<\/ul>/)?.[1] ?? '';
-    expect(cartoes).not.toContain('bg-manutencao-alerta-trilho');
-    expect(cartoes).not.toContain('bg-status-perigo-fundo');
-    expect(cartoes).toContain('bg-steel-suave text-status-neutro');
-    expect(cartoes).toContain('class="space-y-2"');
-    expect(cartoes).not.toContain('opacity-85');
+    const cartoes = cartoesDe(renderizar({ estado: { dados: { ...COM_DADOS, itens: [reserva] } } }));
+    expect(cartoes).toMatch(/<span class="ml-auto text-corpo-denso font-semibold tabular-nums text-preto">—<\/span>/);
     expect(cartoes).not.toContain('line-through');
+  });
+
+  it('cartão do celular: o valor da cancelada fica riscado e em cinza', () => {
+    const cartoes = cartoesDe(renderizar({ estado: { dados: COM_DADOS } }));
+    expect(cartoes).toMatch(/<span class="ml-auto text-corpo-denso tabular-nums text-texto-secundario line-through">—<\/span>/);
+  });
+
+  it('cartão do celular: a cancelada usa o chip vermelho com o texto Cancelada (a cor nunca é o único sinal)', () => {
+    const cartoes = cartoesDe(renderizar({ estado: { dados: COM_DADOS } }));
+    expect(cartoes).toContain('Cancelada');
+    expect(cartoes).toContain('bg-situacao-atraso-fundo');
+    expect(cartoes).toContain('text-situacao-atraso-texto');
+  });
+
+  it('cartão do celular: a concluída usa o chip neutro, sem vermelho', () => {
+    const reserva = { ...RESERVA_HISTORICO, status: 'CONCLUIDA' as const };
+    const cartoes = cartoesDe(renderizar({ estado: { dados: { ...COM_DADOS, itens: [reserva] } } }));
+    expect(cartoes).toContain('Concluída');
+    expect(cartoes).toContain('bg-situacao-neutra-fundo');
+    expect(cartoes).not.toContain('bg-situacao-atraso-fundo');
   });
 
   it('cartão do celular sem cidade, com placa: mostra "Placa XXX" (sem as diárias)', () => {
     const reserva = { ...RESERVA_HISTORICO, locadoraCidade: '', locadoraUf: '' };
-    const html = renderizar({ estado: { dados: { ...COM_DADOS, itens: [reserva] } } });
-    const cartoes = html.match(/<ul[^>]*aria-label="Histórico de reservas"[^>]*>([\s\S]*?)<\/ul>/)?.[1] ?? '';
+    const cartoes = cartoesDe(renderizar({ estado: { dados: { ...COM_DADOS, itens: [reserva] } } }));
     expect(cartoes).toContain('Placa BRA2E19');
     expect(cartoes).not.toContain('diárias</p>');
   });
 
   it('cartão do celular: a última linha junta a cidade e a placa com o prefixo "Placa "', () => {
-    const html = renderizar({ estado: { dados: COM_DADOS } });
-    const cartoes = html.match(/<ul[^>]*aria-label="Histórico de reservas"[^>]*>([\s\S]*?)<\/ul>/)?.[1] ?? '';
-    expect(cartoes).toContain('São Paulo - SP • Placa BRA2E19');
+    const cartoes = cartoesDe(renderizar({ estado: { dados: COM_DADOS } }));
+    expect(cartoes).toContain('São Paulo - SP, Placa BRA2E19');
   });
 
   it('foto do cartão do celular: com capa mostra a miniatura (quando existe) ou a imagem; sem capa, o ícone de carro', () => {
     const URL_IMAGEM = 'https://armazenamento.exemplo/bucket/veiculos/7/fotos/abc.jpg?assinatura=teste';
     const URL_MINIATURA = 'https://armazenamento.exemplo/bucket/veiculos/7/fotos/abc-mini.jpg?assinatura=teste';
-    const cartoesDe = (itens: typeof COM_DADOS.itens): string => {
-      const html = renderizar({ estado: { dados: { ...COM_DADOS, itens } } });
-      return html.match(/<ul[^>]*aria-label="Histórico de reservas"[^>]*>([\s\S]*?)<\/ul>/)?.[1] ?? '';
-    };
+    const cartoesComItens = (itens: typeof COM_DADOS.itens): string =>
+      cartoesDe(renderizar({ estado: { dados: { ...COM_DADOS, itens } } }));
 
-    const comMiniatura = cartoesDe([
+    const comMiniatura = cartoesComItens([
       { ...RESERVA_HISTORICO, fotoCapa: { url: URL_IMAGEM, urlMiniatura: URL_MINIATURA, expiraEm: '2026-11-16T21:15:00' } },
     ]);
     expect(comMiniatura).toContain(`src="${URL_MINIATURA}"`);
     expect(comMiniatura).not.toContain(`src="${URL_IMAGEM}"`);
 
-    const comImagem = cartoesDe([
+    const comImagem = cartoesComItens([
       { ...RESERVA_HISTORICO, fotoCapa: { url: URL_IMAGEM, urlMiniatura: null, expiraEm: '2026-11-16T21:15:00' } },
     ]);
     expect(comImagem).toContain(`src="${URL_IMAGEM}"`);
 
-    const semCapa = cartoesDe([{ ...RESERVA_HISTORICO, fotoCapa: null }]);
+    const semCapa = cartoesComItens([{ ...RESERVA_HISTORICO, fotoCapa: null }]);
     expect(semCapa).not.toContain('<img');
     expect(semCapa).toContain('directions_car');
   });

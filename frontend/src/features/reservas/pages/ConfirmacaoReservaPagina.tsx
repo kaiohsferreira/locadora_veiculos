@@ -29,8 +29,8 @@ export default function ConfirmacaoReservaPagina() {
   else conteudo = <ConsultaConfirmacao key={id} id={id} codigoRecebido={codigoRecebido} nomeCondutor={nomeCondutor} />;
 
   return (
-    <div className="bg-offwhite">
-      <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+    <div className="bg-branco">
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-7 px-[clamp(20px,5vw,72px)] pb-[88px] pt-9">
         {conteudo}
       </div>
     </div>
@@ -68,12 +68,12 @@ function ConsultaConfirmacao({ id, codigoRecebido, nomeCondutor }: ConsultaConfi
   }
 
   return (
-    <div>
-      <h1 className="text-titulo text-navy">{texto.titulo}</h1>
-      <output className="mt-3 block text-corpo-denso text-texto-apoio">
+    <div className="flex flex-col gap-4">
+      <h1 className="largura-125 text-titulo-pagina text-preto">{texto.titulo}</h1>
+      <output className="block text-corpo-denso text-texto-secundario">
         {consulta.fetchStatus === 'paused' ? texto.aguardandoConexao : texto.carregando}
       </output>
-      <Esqueleto className="mt-4 h-56 w-full" />
+      <Esqueleto className="h-56 w-full" />
     </div>
   );
 }
@@ -88,13 +88,13 @@ interface FalhaConfirmacaoProps {
 
 function FalhaConfirmacao({ tituloErro, aoTentarNovamente, tentando, codigo }: FalhaConfirmacaoProps) {
   return (
-    <div>
-      <h1 className="text-titulo text-navy">{texto.titulo}</h1>
+    <div className="flex flex-col gap-4">
+      <h1 className="largura-125 text-titulo-pagina text-preto">{texto.titulo}</h1>
       <EstadoErro titulo={tituloErro} aoTentarNovamente={aoTentarNovamente} tentando={tentando} />
       {codigo && (
-        <p className="mt-3 text-corpo-denso text-navy">
-          <span className="text-texto-apoio">{texto.codigo}: </span>
-          <code className="break-all font-bold">{codigo}</code>
+        <p className="text-apoio-leitura text-preto">
+          <span className="text-texto-secundario">{texto.codigo}: </span>
+          <code className="break-all font-sans font-bold">{codigo}</code>
         </p>
       )}
       <BotaoLink to={CAMINHOS.minhasReservas} variante="fantasma" icone="arrow_back">

@@ -26,8 +26,8 @@ export interface PainelReservasAtivasProps {
 }
 
 /**
- * Aba Ativas e Próximas: cartões das reservas ATIVA e CONFIRMADA, com esqueleto, vazio, erro com nova tentativa
- * e paginação de 5 em 5. Erro com dado já na tela mantém o dado e avisa.
+ * Aba Ativas e próximas: cartões das reservas ATIVA e CONFIRMADA, com esqueleto, vazio, erro com nova tentativa e
+ * paginação de 5 em 5. Erro com dado já na tela mantém o dado e avisa.
  */
 export function PainelReservasAtivas({
   estado,
@@ -41,7 +41,7 @@ export function PainelReservasAtivas({
 
   if (carregando) {
     return (
-      <div aria-busy="true" className="flex flex-col gap-6">
+      <div aria-busy="true" className="flex flex-col gap-5">
         <EsqueletoReservaAtiva />
       </div>
     );
@@ -49,7 +49,7 @@ export function PainelReservasAtivas({
 
   if (erro && !dados) {
     return (
-      <section className="overflow-hidden rounded-cartao bg-branco shadow-cartao">
+      <section className="overflow-hidden rounded-painel border border-linha bg-branco">
         <EstadoErro
           titulo={MENSAGEM_RESERVAS_ERRO_TITULO}
           mensagem={obterMensagemErro(erro)}
@@ -62,7 +62,7 @@ export function PainelReservasAtivas({
 
   if (!dados || dados.total === 0) {
     return (
-      <section className="overflow-hidden rounded-cartao bg-branco shadow-cartao">
+      <section className="overflow-hidden rounded-painel border border-linha bg-branco">
         <EstadoVazio
           titulo={MENSAGEM_RESERVAS_VAZIO_ATIVAS_TITULO}
           descricao={MENSAGEM_RESERVAS_VAZIO_ATIVAS_DESCRICAO}
@@ -77,9 +77,9 @@ export function PainelReservasAtivas({
   }
 
   return (
-    <div aria-busy={atualizando} className="flex flex-col gap-6">
+    <div aria-busy={atualizando} className="flex flex-col gap-5">
       {erro ? (
-        <p role="alert" className="rounded-cartao bg-status-perigo-fundo px-4 py-3 text-corpo-denso text-status-perigo">
+        <p role="alert" className="rounded-bloco bg-situacao-pendente-fundo px-4 py-3 text-corpo-denso text-situacao-pendente-texto">
           {MENSAGEM_RESERVAS_ERRO_ATUALIZACAO}
         </p>
       ) : null}
@@ -94,7 +94,7 @@ export function PainelReservasAtivas({
         />
       ))}
 
-      <div className="overflow-hidden rounded-cartao bg-branco shadow-cartao [&_nav>ul]:flex-wrap">
+      <div className="overflow-hidden rounded-painel border border-linha bg-branco">
         <Paginacao
           pagina={pagina}
           tamanhoPagina={TAMANHO_PAGINA_ATIVAS}

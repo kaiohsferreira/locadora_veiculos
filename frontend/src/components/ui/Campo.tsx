@@ -2,6 +2,7 @@ import { forwardRef, useId, type ChangeEvent, type InputHTMLAttributes, type Rea
 import { Icone } from './Icone';
 import {
   CLASSES_ERRO,
+  CLASSES_ERRO_SOBRE_PRETO,
   CLASSES_PREFIXO_DESENHO,
   CLASSES_SUFIXO_DESENHO,
   classesApoioRotulo,
@@ -11,6 +12,7 @@ import {
   classesControleDesenho,
   classesControleFrota,
   classesControlePortal,
+  classesControleSobrePreto,
   classesDica,
   classesEnvoltorioCampo,
   classesRotulo,
@@ -39,7 +41,8 @@ export interface CampoProps extends InputHTMLAttributes<HTMLInputElement> {
   ocultarIconeInicialNoCelular?: boolean;
   /**
    * `padrao` (visual de sempre), `portal` (tela de acesso), `cadastro` (etapa de dados pessoais do
-   * cadastro), `cartao` (cartão-campo da etapa de documentos) ou `desenho` (back office do cadastro de veículo).
+   * cadastro), `cartao` (cartão-campo da etapa de documentos), `desenho` (back office do cadastro de veículo) ou
+   * `sobrePreto` (sobre fundo preto, como a barra da garagem na tela de acesso).
    * Padrão: `padrao`.
    */
   variante?: VarianteCampo;
@@ -89,6 +92,7 @@ function classesDoControle(
   if (variante === 'cartao') return classesControleCartao(temErro);
   if (variante === 'desenho') return classesControleDesenho(temErro, desenho);
   if (variante === 'frota') return classesControleFrota(temErro, desenho.recuoEsquerdo !== 'nenhum');
+  if (variante === 'sobrePreto') return classesControleSobrePreto(temErro, false);
   return `${classesControle(temErro, altura)}${comIcone ? ' pl-10' : ''}`;
 }
 
@@ -238,7 +242,7 @@ export const Campo = forwardRef<HTMLInputElement, CampoProps>(function Campo(
         </p>
       )}
       {erro && (
-        <p id={idErro} role="alert" className={CLASSES_ERRO}>
+        <p id={idErro} role="alert" className={variante === 'sobrePreto' ? CLASSES_ERRO_SOBRE_PRETO : CLASSES_ERRO}>
           <Icone nome="error" tamanho={14} />
           {erro}
         </p>

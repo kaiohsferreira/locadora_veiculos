@@ -1,5 +1,5 @@
 /**
- * Mensagens da tela Minhas reservas (T-FE-03, tela 29). Reexportadas por `@/lib/mensagens`.
+ * Mensagens da tela Minhas reservas (T-FE-03, protótipo Reservas.html). Reexportadas por `@/lib/mensagens`.
  * Textos que vêm do contrato reserva (ErroReserva*) não ficam aqui: a tela mostra o detail do ProblemDetails.
  */
 
@@ -14,13 +14,21 @@ export function mensagemReservasBoasVindas(nome: string): string {
   return nomeAparado ? `Bem-vindo de volta, ${nomeAparado}` : 'Bem-vindo de volta';
 }
 
+/**
+ * Texto abaixo do título (Reservas.html): "Bem-vindo de volta, Marina Costa. Acompanhe suas reservas ativas e consulte o
+ * histórico." Sem nome, começa direto em "Acompanhe". Valor novo, aprovado com o protótipo de 11/12/2026.
+ */
+export function mensagemReservasCabecalho(nome: string): string {
+  const nomeAparado = nome.trim();
+  const acompanhe = 'Acompanhe suas reservas ativas e consulte o histórico.';
+  return nomeAparado ? `Bem-vindo de volta, ${nomeAparado}. ${acompanhe}` : acompanhe;
+}
+
 // Abas e atualização ---------------------------------------------------------
 
 export const MENSAGEM_RESERVAS_NAVEGACAO = 'Navegação de reservas';
-export const MENSAGEM_RESERVAS_ABA_ATIVAS = 'Ativas e Próximas';
-export const MENSAGEM_RESERVAS_ABA_HISTORICO = 'Histórico de Locações';
-/** Aba Histórico no celular (desenho 28). No computador vale MENSAGEM_RESERVAS_ABA_HISTORICO (desenho 29). */
-export const MENSAGEM_RESERVAS_ABA_HISTORICO_CELULAR = 'Histórico';
+export const MENSAGEM_RESERVAS_ABA_ATIVAS = 'Ativas e próximas';
+export const MENSAGEM_RESERVAS_ABA_HISTORICO = 'Histórico de locações';
 
 export function mensagemReservasAtualizadoHoje(hora: string): string {
   return `Atualizado hoje às ${hora}`;
@@ -60,11 +68,11 @@ export function mensagemReservasPlaca(placaFormatada: string): string {
 }
 
 /** Separador entre o local e a placa (ou as diárias) no cartão do histórico do celular. */
-const SEPARADOR_LOCAL_HISTORICO = ' • ';
+const SEPARADOR_LOCAL_HISTORICO = ', ';
 
 /**
- * Última linha do cartão do histórico no celular (desenho 28). Com cidade e placa: "Rio de Janeiro - RJ • Placa GHI4J56".
- * Cidade sem placa: "São Paulo - SP • 3 diárias". Sem cidade, com placa: "Placa GHI4J56". Sem cidade nem placa: "3 diárias".
+ * Última linha do cartão do histórico no celular (desenho 28). Com cidade e placa: "Rio de Janeiro - RJ, Placa GHI4J56".
+ * Cidade sem placa: "São Paulo - SP, 3 diárias". Sem cidade, com placa: "Placa GHI4J56". Sem cidade nem placa: "3 diárias".
  * Textos vazios ou só com espaços contam como ausentes. Recebe a placa já formatada (formatarPlaca).
  */
 export function mensagemReservasLocalOuDiarias(cidadeUf: string, placaFormatada: string, diarias: number): string {
@@ -89,13 +97,13 @@ export function mensagemReservasDiariaVezes(quantidade: number, valorDiaria: str
 export const MENSAGEM_RESERVAS_CONDUTOR = 'Condutor';
 export const MENSAGEM_RESERVAS_TITULAR = 'Titular da reserva';
 export const MENSAGEM_RESERVAS_VALOR_ESTIMADO = 'Valor estimado';
-export const MENSAGEM_RESERVAS_ANO_MODELO = 'Ano do modelo';
-
-/** "Ano do modelo 2024 · Prata"; sem cor (nula, vazia ou só espaços) devolve só "Ano do modelo 2024". */
-export function mensagemReservasAnoModeloCor(ano: number, cor: string | null): string {
-  const anoModelo = `${MENSAGEM_RESERVAS_ANO_MODELO} ${ano}`;
-  const corAparada = cor?.trim() ?? '';
-  return corAparada ? `${anoModelo} · ${corAparada}` : anoModelo;
+/**
+ * Linha abaixo do nome do veículo (Reservas.html): "SUV Compacto, ano do modelo 2025, azul". Categoria e cor vazias
+ * saem da frase, sem vírgula sobrando. Substitui o separador "·" da frase anterior.
+ */
+export function mensagemReservasVeiculoLegenda(categoria: string, ano: number, cor: string | null): string {
+  const partes = [categoria.trim(), `ano do modelo ${ano}`, cor?.trim() ?? ''];
+  return partes.filter((parte) => parte !== '').join(', ');
 }
 
 // Cancelamento ---------------------------------------------------------------
@@ -112,7 +120,7 @@ export function mensagemReservasCancelarTitulo(codigo: string): string {
 
 // Histórico ------------------------------------------------------------------
 
-export const MENSAGEM_RESERVAS_HISTORICO_TITULO = 'Histórico de Locações Recentes';
+export const MENSAGEM_RESERVAS_HISTORICO_TITULO = 'Histórico de locações recentes';
 export const MENSAGEM_RESERVAS_HISTORICO_DESCRICAO = 'Reservas concluídas e canceladas.';
 export const MENSAGEM_RESERVAS_HISTORICO_BUSCA_FORM = 'Buscar no histórico de reservas';
 export const MENSAGEM_RESERVAS_BUSCA_ROTULO = 'Filtrar por código ou modelo';

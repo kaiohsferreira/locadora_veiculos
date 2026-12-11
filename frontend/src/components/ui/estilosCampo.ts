@@ -42,7 +42,28 @@ export function classesControle(temErro: boolean, altura: AlturaCampo = 'padrao'
  * (campo branco sem borda aparente, sombra leve, 44px de altura e ícone inicial opcional); `desenho` é o campo do
  * back office do cadastro de veículo (tela 05): fundo azul claro sem borda, 40px de altura e cantos de 4px.
  */
-export type VarianteCampo = 'padrao' | 'portal' | 'cadastro' | 'cartao' | 'desenho' | 'frota';
+export type VarianteCampo = 'padrao' | 'portal' | 'cadastro' | 'cartao' | 'desenho' | 'frota' | 'sobrePreto';
+
+/** Rótulo da variante sobrePreto: claro, peso 600, 16 px. Acrescentado em 11/12/2026. */
+export const CLASSES_ROTULO_SOBRE_PRETO = 'text-corpo-denso font-semibold text-sobre-preto-rotulo';
+
+/** Mensagem de erro sobre preto: tom claro (`erro-fundo`), para o contraste passar AA no fundo escuro. */
+export const CLASSES_ERRO_SOBRE_PRETO = 'flex items-center gap-1 text-corpo-denso font-semibold text-erro-fundo';
+
+/**
+ * Campo sobre fundo preto (tela de acesso e de recuperação sobre a garagem, protótipo `.fd`). Fundo
+ * `preto-campo-fundo`, borda de 1,5 px, 52 px de altura e canto de 8 px. `recuoDireito` reserva espaço para o botão de
+ * mostrar a senha (só o CampoSenha usa). Com erro, a borda vira `erro-fundo` (claro sobre o fundo escuro).
+ * Acrescentado em 11/12/2026: as outras variantes seguem iguais.
+ */
+export function classesControleSobrePreto(temErro: boolean, recuoDireito: boolean): string {
+  const base =
+    'h-[52px] w-full rounded-bloco border-[1.5px] bg-preto-campo-fundo px-3.5 text-corpo text-branco transition-colors ' +
+    'motion-reduce:transition-none placeholder:text-preto-campo-placeholder focus-visible:outline-acento-foco-sobre-preto ' +
+    'disabled:cursor-not-allowed disabled:opacity-60 ' +
+    (recuoDireito ? 'pr-12' : '');
+  return temErro ? `${base} border-erro-fundo` : `${base} border-preto-campo-borda hover:border-branco`;
+}
 
 /**
  * Fonte do texto digitado na variante `desenho`: `corpo` (14/20), `dado` (número e código, 13/18), `placa` (16/22
@@ -58,6 +79,7 @@ export function classesEnvoltorioCampo(variante: VarianteCampo): string {
   switch (variante) {
     case 'portal':
     case 'cadastro':
+    case 'sobrePreto':
       return 'flex flex-col gap-1.5';
     case 'cartao':
       // Cartão-campo da etapa de documentos: fundo branco, sombra leve e rótulo em maiúsculas.
@@ -78,6 +100,8 @@ export function classesRotulo(variante: VarianteCampo): string {
       return 'text-corpo uppercase text-status-neutro';
     case 'desenho':
       return 'text-rotulo text-texto-desenho';
+    case 'sobrePreto':
+      return CLASSES_ROTULO_SOBRE_PRETO;
     default:
       return CLASSES_ROTULO;
   }
@@ -100,6 +124,8 @@ export function classesDica(variante: VarianteCampo): string {
       return 'mt-1 text-corpo text-status-neutro';
     case 'desenho':
       return 'flex items-center gap-1 text-apoio text-texto-apoio';
+    case 'sobrePreto':
+      return 'text-corpo-denso text-sobre-preto-secundario';
     default:
       return CLASSES_DICA;
   }

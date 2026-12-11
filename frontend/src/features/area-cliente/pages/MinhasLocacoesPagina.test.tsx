@@ -9,6 +9,7 @@ import {
 } from '@/features/area-cliente/locacoes/fixturasLocacoes';
 import { useLocacoesCliente, useTotalLocacoesCliente } from '@/features/area-cliente/locacoes/hooks/useMinhasLocacoes';
 import { mensagemReservasDiarias } from '@/lib/mensagensReservas';
+import { MENSAGEM_LOCACOES_KM_RETIRADA } from '@/lib/mensagensLocacoesCliente';
 import { ErroApi } from '@/types/api';
 import type { FiltroLocacoes, LocacaoCliente, SituacaoLocacao } from '@/types/locacoesCliente';
 import MinhasLocacoesPagina from './MinhasLocacoesPagina';
@@ -70,33 +71,28 @@ function renderizar({ andamento, historico, totalAndamento = 1, totalHistorico =
   );
 }
 
-/** Classes do contador (o span com o número) logo depois do rótulo da aba. */
-function classesDoContador(html: string, rotulo: string): string[] {
-  const achado = html.match(new RegExp(`>${rotulo}</span><span class="([^"]*)">`));
-  return achado ? achado[1].split(' ') : [];
-}
-
 function comFoto(locacao: LocacaoCliente, erro: string | null): LocacaoCliente {
   return { ...locacao, fotoCapa: null, erroFotoCapa: erro };
 }
 
-describe('MinhasLocacoesPagina (T-FE-02, tela 27)', () => {
+describe('MinhasLocacoesPagina (Locacoes.html)', () => {
   beforeEach(() => {
     vi.mocked(useLocacoesCliente).mockReset();
     vi.mocked(useTotalLocacoesCliente).mockReset();
   });
 
-  it('a raiz da página corta os círculos decorativos com overflow-clip (sem rolagem lateral em 360 e 375 px)', () => {
+  it('a raiz da página corta o excesso com overflow-clip (sem rolagem lateral em 360 e 375 px)', () => {
     const html = renderizar();
-    expect(html.startsWith('<div class="relative overflow-clip">')).toBe(true);
+    expect(html.startsWith('<div class="overflow-clip">')).toBe(true);
     expect(html).not.toContain('relative overflow-hidden');
   });
 
-  it('cabeçalho: título, descrição aprovada e o botão Nova Reserva', () => {
+  it('cabeçalho: título, descrição aprovada e o botão Nova reserva', () => {
     const html = renderizar();
     expect(html).toContain('>Minhas locações</h1>');
     expect(html).toContain('Acompanhe suas locações em andamento, o prazo de devolução e consulte o histórico.');
-    expect(html).toContain('Nova Reserva');
+    expect(html).toContain('Nova reserva');
+    expect(html).not.toContain('Nova Reserva');
   });
 
   it('duas abas, Em andamento e Histórico, e nenhuma aba Próximas', () => {
@@ -114,37 +110,20 @@ describe('MinhasLocacoesPagina (T-FE-02, tela 27)', () => {
     expect(html).toMatch(/Histórico<\/span><span class="[^"]*">4<\/span>/);
   });
 
-  it('no celular, o contador da aba ativa é laranja (frota-oficina) e o da inativa é cinza-azulado (anexo, item 3)', () => {
-    const html = renderizar({ totalAndamento: 1, totalHistorico: 4 });
-    const ativa = classesDoContador(html, 'Em andamento');
-    const inativa = classesDoContador(html, 'Histórico');
-    expect(ativa).toEqual(expect.arrayContaining(['bg-frota-oficina', 'font-bold', 'text-branco']));
-    expect(ativa).not.toContain('bg-steel-alto');
-    expect(inativa).toEqual(expect.arrayContaining(['bg-steel-alto', 'font-medium', 'text-status-neutro']));
-    expect(inativa).not.toContain('bg-frota-oficina');
-  });
-
-  it('o contador mantém o fundo steel-suave no computador (desenho 27) nas duas abas', () => {
-    const html = renderizar({ totalAndamento: 1, totalHistorico: 4 });
-    expect(classesDoContador(html, 'Em andamento')).toContain('md:bg-steel-suave');
-    expect(classesDoContador(html, 'Histórico')).toContain('md:bg-steel-suave');
-  });
-
-  it('trilho das abas: steel-suave no celular e steel-fundo no computador', () => {
+  it('a aba ativa é marcada com aria-selected e o painel aponta para ela', () => {
     const html = renderizar();
-    const achado = html.match(/role="tablist"[^>]*class="([^"]*)"/);
-    const classes = achado ? achado[1].split(' ') : [];
-    expect(classes).toEqual(expect.arrayContaining(['bg-steel-suave', 'md:bg-steel-fundo']));
+    expect(html).toMatch(/role="tab"[^>]*aria-selected="true"[^>]*>/);
+    expect(html).toContain('role="tabpanel"');
   });
 
   it('a locação ativa aparece com o selo, o número da locação, a reserva, a locadora e as especificações', () => {
     const html = renderizar();
-    expect(html).toContain('Locação Ativa');
+    expect(html).toContain('Locação ativa');
     expect(html).toContain('Locação nº 12');
     expect(html).toContain('Reserva AV-00042');
-    expect(html).toContain('Retirado em Locadora Centro');
+    expect(html).toContain(LOCACAO_ATIVA.locadoraNomeFantasia);
     expect(html).toContain('Jeep Renegade Longitude');
-    expect(html).toContain('Quilometragem na retirada');
+    expect(html).toContain(MENSAGEM_LOCACOES_KM_RETIRADA);
     expect(html).toContain('24.850 km');
     expect(html).toContain('Combustível na retirada');
     expect(html).toContain('50%');
@@ -152,15 +131,16 @@ describe('MinhasLocacoesPagina (T-FE-02, tela 27)', () => {
     expect(html).toContain('Como chegar');
   });
 
-  it('o cronômetro mostra o selo com a tolerância da categoria e o rótulo do tempo restante', () => {
+  it('o cronômetro mostra o título do painel e o status com a tolerância da categoria', () => {
     const html = renderizar();
-    expect(html).toContain('Tempo Restante para Devolução');
-    expect(html).toContain('Dentro do prazo • Tolerância: 59 min');
+    expect(html).toContain('Tempo restante para devolução');
+    expect(html).toContain('Dentro do prazo');
+    expect(html).toContain('Tolerância: 59 min');
   });
 
-  it('locação marcada como atrasada pelo servidor: selo "Locação Atrasada" e aviso de cobrança', () => {
+  it('locação marcada como atrasada pelo servidor: selo "Locação atrasada" e aviso de cobrança', () => {
     const html = renderizar({ andamento: consultaCom({ data: respostaComItens([LOCACAO_ATRASADA], 1) }) });
-    expect(html).toContain('Locação Atrasada');
+    expect(html).toContain('Locação atrasada');
     expect(html).toContain('Prazo de devolução vencido. O atraso pode gerar cobrança extra.');
   });
 
@@ -230,24 +210,8 @@ describe('MinhasLocacoesPagina (T-FE-02, tela 27)', () => {
     expect(html).not.toContain('<img');
   });
 
-  it('celular (anexo, item 5): caixa com foto compacta ao lado do texto, nome em h2 e categoria e placa no texto', () => {
+  it('a diária aparece com a quantidade de diárias da locação', () => {
     const html = renderizar();
-    expect(html).toContain('flex min-w-0 items-center gap-3 rounded bg-steel-fundo p-3 md:hidden');
-    expect(html).toContain('tracking-tighter text-navy-profundo">Jeep Renegade Longitude</h2>');
-    expect(html).toContain('bg-steel-suave md:bg-steel-fundo');
-    expect(html).toContain(`>${LOCACAO_ATIVA.categoriaNome}</span>`);
-  });
-
-  it('computador: o título da locação e o bloco grande da foto só aparecem a partir de md', () => {
-    const html = renderizar();
-    expect(html).toContain('hidden break-words text-marca font-bold tracking-tight text-navy-profundo md:block');
-    expect(html).toContain('relative hidden aspect-[16/10] w-full overflow-hidden rounded-xl bg-steel-fundo p-2 md:block');
-  });
-
-  it('celular (anexo, item 6): roteiro com linha vertical e o selo de diárias no topo, como na tela 28', () => {
-    const html = renderizar();
-    expect(html).toContain('flex flex-col gap-3 rounded-xl bg-steel-fundo p-4 md:hidden');
-    expect(html).toContain('before:left-3 before:top-4');
     expect(html).toContain(mensagemReservasDiarias(LOCACAO_ATIVA.diarias));
   });
 

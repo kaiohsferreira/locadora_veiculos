@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import {
-  CartaoLocacaoAtiva,
-  CLASSE_CAIXA_FOTO_GRANDE,
-} from '@/features/area-cliente/locacoes/componentes/CartaoLocacaoAtiva';
-import { LOCACAO_ATIVA } from '@/features/area-cliente/locacoes/fixturasLocacoes';
+import { MemoryRouter } from 'react-router-dom';
+import { CartaoLocacaoAtiva } from '@/features/area-cliente/locacoes/componentes/CartaoLocacaoAtiva';
+import { LOCACAO_ATIVA, LOCACAO_ATRASADA } from '@/features/area-cliente/locacoes/fixturasLocacoes';
+import { MENSAGEM_LOCACOES_KM_RETIRADA } from '@/lib/mensagensLocacoesCliente';
 import type { LocacaoCliente } from '@/types/locacoesCliente';
 
 /** Todos os campos anuláveis do contrato locacao-cliente v3 em null. */
@@ -36,22 +35,80 @@ function comChavesAusentes(): LocacaoCliente {
 }
 
 function renderizar(locacao: LocacaoCliente): string {
-  return renderToStaticMarkup(<CartaoLocacaoAtiva locacao={locacao} />);
+  return renderToStaticMarkup(
+    <MemoryRouter>
+      <CartaoLocacaoAtiva locacao={locacao} />
+    </MemoryRouter>,
+  );
 }
 
-describe('CartaoLocacaoAtiva (marcação, tela 27)', () => {
-  it('bloco grande da foto: altura limitada de md a xl, com a foto inteira (contain); a partir de xl volta ao corte', () => {
-    expect(CLASSE_CAIXA_FOTO_GRANDE).toContain('md:max-h-80');
-    expect(CLASSE_CAIXA_FOTO_GRANDE).toContain('xl:max-h-none');
-    expect(CLASSE_CAIXA_FOTO_GRANDE).toContain('md:[&_img]:!object-contain');
-    expect(CLASSE_CAIXA_FOTO_GRANDE).toContain('xl:[&_img]:!object-cover');
-    expect(CLASSE_CAIXA_FOTO_GRANDE).toContain('aspect-[16/10]');
+describe('CartaoLocacaoAtiva (Locacoes.html)', () => {
+  it('mostra o selo "Locação ativa" em verde quando não está atrasada, com o texto e não só a cor', () => {
+    const html = renderizar(LOCACAO_ATIVA);
+    expect(html).toContain('Locação ativa');
+    expect(html).toContain('bg-situacao-disponivel-fundo');
   });
 
-  it('a caixa da foto no HTML traz o limite de altura e o bloco segue escondido no celular', () => {
+  it('locação marcada como atrasada: selo "Locação atrasada" em vermelho e aviso de cobrança no cronômetro', () => {
+    const html = renderizar(LOCACAO_ATRASADA);
+    expect(html).toContain('Locação atrasada');
+    expect(html).toContain('bg-situacao-atraso-fundo');
+    expect(html).toContain('Prazo de devolução vencido. O atraso pode gerar cobrança extra.');
+  });
+
+  it('mostra a reserva de origem e o número da locação como selos', () => {
     const html = renderizar(LOCACAO_ATIVA);
-    expect(html).toContain('relative hidden aspect-[16/10] w-full overflow-hidden rounded-xl bg-steel-fundo p-2 md:block md:max-h-80');
-    expect(html).toContain('xl:max-h-none');
+    expect(html).toContain('Locação nº 12');
+    expect(html).toContain('Reserva AV-00042');
+  });
+
+  it('o veículo com a categoria, o ano e a placa, e a marca e o modelo como título', () => {
+    const html = renderizar(LOCACAO_ATIVA);
+    expect(html).toContain('Jeep Renegade Longitude');
+    expect(html).toContain('placa');
+  });
+
+  it('km e combustível na retirada aparecem com os rótulos aprovados e os valores formatados', () => {
+    const html = renderizar(LOCACAO_ATIVA);
+    expect(html).toContain(MENSAGEM_LOCACOES_KM_RETIRADA);
+    expect(html).toContain('24.850 km');
+    expect(html).toContain('Combustível na retirada');
+    expect(html).toContain('50%');
+  });
+
+  it('a diária aparece com o valor e a quantidade de diárias', () => {
+    const html = renderizar(LOCACAO_ATIVA).replace(/ /g, ' ');
+    expect(html).toContain('Diária');
+    expect(html).toContain(`${LOCACAO_ATIVA.valorDiariaStr.replace(/ /g, ' ')} (${LOCACAO_ATIVA.diarias} diárias)`);
+  });
+
+  it('o roteiro mostra a retirada efetuada e a devolução prevista, com a locadora', () => {
+    const html = renderizar(LOCACAO_ATIVA);
+    expect(html).toContain('Retirada efetuada');
+    expect(html).toContain(LOCACAO_ATIVA.dataRetiradaStr);
+    expect(html).toContain('Devolução prevista');
+    expect(html).toContain(LOCACAO_ATIVA.devolucaoPrevistaEfetivaStr);
+    expect(html).toContain(LOCACAO_ATIVA.locadoraNomeFantasia);
+  });
+
+  it('o link "Como chegar" abre o mapa em outra aba', () => {
+    const html = renderizar(LOCACAO_ATIVA);
+    const link = html.match(/<a [^>]*>[\s\S]*?<\/a>/)?.[0] ?? '';
+    expect(link).toContain('Como chegar');
+    expect(link).toContain('target="_blank"');
+    expect(link).toContain('rel="noreferrer"');
+  });
+
+  it('o cronômetro da devolução aparece dentro do cartão, com o título do painel', () => {
+    const html = renderizar(LOCACAO_ATIVA);
+    expect(html).toContain('Tempo restante para devolução');
+    expect(html).toContain('Tolerância: 59 min');
+  });
+
+  it('a locação com foto mostra a imagem e sem foto o ícone de carro, sem <img> inventada', () => {
+    const semFoto = renderizar(LOCACAO_ATIVA);
+    expect(semFoto).toContain('directions_car');
+    expect(semFoto).not.toContain('<img');
   });
 
   it('com todos os anuláveis em null: sem NaN, undefined ou null na tela, e o texto de "não informado" no combustível', () => {

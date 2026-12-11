@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { EstadoErro, EstadoVazio, Botao, Paginacao } from '@/components/ui';
+import { Botao, EstadoErro, EstadoVazio, Paginacao } from '@/components/ui';
 import { FiltroHistoricoReservas } from '@/features/area-cliente/reservas/componentes/FiltroHistoricoReservas';
 import { ListaHistoricoReservas } from '@/features/area-cliente/reservas/componentes/ListaHistoricoReservas';
 import type { EstadoListaReservas } from '@/features/area-cliente/reservas/estadoLista';
@@ -32,8 +32,9 @@ export interface PainelHistoricoReservasProps {
 }
 
 /**
- * Aba Histórico: busca por código ou modelo, listagem, estados e paginação de 10 em 10.
- * Vazio sem busca e vazio com busca têm textos diferentes; com busca, o botão limpa o filtro.
+ * Aba Histórico de locações: título e descrição, busca por código ou modelo ao lado, a lista (tabela a partir de md),
+ * a paginação de 10 em 10 e os estados de carregando, vazio, vazio com busca e erro. Erro com dado já na tela mantém o
+ * dado e avisa.
  */
 export function PainelHistoricoReservas({
   estado,
@@ -79,16 +80,12 @@ export function PainelHistoricoReservas({
     conteudo = (
       <>
         {erro ? (
-          <p role="alert" className="bg-status-perigo-fundo px-4 py-3 text-corpo-denso text-status-perigo">
+          <p role="alert" className="bg-situacao-pendente-fundo px-4 py-3 text-corpo-denso text-situacao-pendente-texto">
             {MENSAGEM_RESERVAS_ERRO_ATUALIZACAO}
           </p>
         ) : null}
-        <ListaHistoricoReservas
-          itens={dados.itens}
-          carregando={false}
-          aoFalharFotoCapa={aoFalharFotoCapa}
-        />
-        <div className="border-t border-borda bg-steel-fundo [&_nav>ul]:flex-wrap">
+        <ListaHistoricoReservas itens={dados.itens} carregando={false} aoFalharFotoCapa={aoFalharFotoCapa} />
+        <div className="border-t border-linha bg-cinza-faixa">
           <Paginacao
             pagina={pagina}
             tamanhoPagina={TAMANHO_PAGINA_HISTORICO}
@@ -103,15 +100,15 @@ export function PainelHistoricoReservas({
   }
 
   return (
-    <section className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center justify-between">
-        <div>
-          <h2 className="text-marca font-bold tracking-tight text-navy">{MENSAGEM_RESERVAS_HISTORICO_TITULO}</h2>
-          <p className="text-legenda text-status-neutro">{MENSAGEM_RESERVAS_HISTORICO_DESCRICAO}</p>
+    <section className="flex flex-col gap-5">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-titulo-secao text-preto">{MENSAGEM_RESERVAS_HISTORICO_TITULO}</h2>
+          <p className="text-texto-secundario">{MENSAGEM_RESERVAS_HISTORICO_DESCRICAO}</p>
         </div>
         <FiltroHistoricoReservas valor={buscaDigitada} aoMudar={aoMudarBusca} aoEnviar={aoEnviarBusca} />
       </div>
-      <div aria-busy={carregando || atualizando} className="overflow-hidden rounded-cartao bg-branco shadow-cartao">
+      <div aria-busy={carregando || atualizando} className="overflow-hidden rounded-painel border border-linha bg-branco">
         {conteudo}
       </div>
     </section>

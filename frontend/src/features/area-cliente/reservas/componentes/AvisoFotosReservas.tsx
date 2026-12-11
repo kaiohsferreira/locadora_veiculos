@@ -12,7 +12,7 @@ export interface AvisoFotosReservasProps {
  */
 export function AvisoFotosReservas({ mensagem }: AvisoFotosReservasProps) {
   return (
-    <output className="mb-6 flex items-center gap-2 rounded-cartao bg-status-pendente-fundo px-4 py-3 text-corpo-denso text-status-pendente">
+    <output className="mb-5 flex items-center gap-2 rounded-bloco bg-situacao-pendente-fundo px-4 py-3 text-corpo-denso text-situacao-pendente-texto">
       <Icone nome="image_not_supported" tamanho={18} />
       <span>{mensagem}</span>
     </output>

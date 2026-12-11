@@ -1,21 +1,23 @@
 import { useEffect, useRef } from 'react';
-import { Botao, BotaoLink, Icone } from '@/components/ui';
+import { Botao, BotaoLink, Icone, ListaChaveValor, type ItemChaveValor } from '@/components/ui';
 import { AvisoFotosReservas } from '@/features/area-cliente/reservas/componentes/AvisoFotosReservas';
 import { BotaoCopiarCodigo } from '@/features/area-cliente/reservas/componentes/BotaoCopiarCodigo';
 import { ChipSituacaoReserva } from '@/features/area-cliente/reservas/componentes/ChipSituacaoReserva';
 import { FotoVeiculo } from '@/features/area-cliente/reservas/componentes/FotoVeiculo';
-import { montarCidadeUf, montarEnderecoLocadora } from '@/features/area-cliente/reservas/enderecoLocadora';
+import { montarCidadeUf } from '@/features/area-cliente/reservas/enderecoLocadora';
 import { formatarMoeda, formatarPlaca } from '@/lib/formatters';
 import { MENSAGENS_CONFIRMACAO_RESERVA as texto } from '@/lib/mensagensConfirmacaoReserva';
 import { CAMINHOS } from '@/routes/caminhos';
 import type { DetalheReservaCliente } from '@/types/reservas';
+import { EtapasReserva } from '../fluxo/EtapasReserva';
 import {
   baixarArquivoCalendario,
   datasDaAgendaValidas,
   montarCalendarioReserva,
   montarLocalAgenda,
 } from './calendarioReserva';
-import { ehReservaAtiva, iniciaisDoNome } from './regrasConfirmacao';
+import { RoteiroVoucher } from './RoteiroVoucher';
+import { ehReservaAtiva } from './regrasConfirmacao';
 
 /**
  * Impressão do voucher: o cabeçalho e o rodapé do layout público ficam invisíveis e o papel do voucher vai para o topo.
@@ -27,10 +29,10 @@ export const CSS_IMPRESSAO_VOUCHER = `@media print {
   #voucher-reserva, #voucher-reserva * { visibility: visible !important; }
 }`;
 
-const CARTAO = 'min-w-0 break-inside-avoid rounded-cartao border border-borda bg-branco p-4 shadow-cartao sm:p-6';
-const COLUNAS_IMPRESSAO = 'print:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]';
+/** Cartão do voucher (`.cd` do protótipo): borda fina, canto de 12 px e sem sombra. Duas colunas no computador. */
+const CARTAO_VOUCHER = 'grid overflow-hidden rounded-painel border border-linha bg-branco lg:grid-cols-[minmax(0,1fr)_340px] print:grid-cols-[minmax(0,1fr)_340px]';
 /** Reserva ativa: o papel vai para o topo da página, sem cor de tela e sem sombra. */
-const PAPEL_IMPRESSO = 'print:absolute print:left-0 print:top-0 print:w-full print:text-navy print:[&_*]:!bg-transparent print:[&_*]:!shadow-none print:[&_*]:!text-navy';
+const PAPEL_IMPRESSO = 'print:absolute print:left-0 print:top-0 print:w-full print:text-preto print:[&_*]:!bg-transparent print:[&_*]:!shadow-none print:[&_*]:!text-preto';
 
 interface VoucherReservaProps {
   reserva: DetalheReservaCliente;
@@ -39,18 +41,19 @@ interface VoucherReservaProps {
   aoFalharFoto: () => void;
 }
 
+/**
+ * Voucher da reserva (`Confirmacao.html`): cabeçalho com a situação, etapas, código, selo, foto e roteiro à esquerda e o
+ * resumo da locação com as ações à direita. Para reserva ativa ou confirmada, mostra as etapas e permite imprimir.
+ */
 export function VoucherReserva({ reserva, nomeCondutor, aoFalharFoto }: VoucherReservaProps) {
   const titulo = useRef<HTMLHeadingElement>(null);
   const ativa = ehReservaAtiva(reserva.status);
   const veiculo = [reserva.marca, reserva.modelo].join(' ');
   const placa = formatarPlaca(reserva.placa);
-  const endereco = montarEnderecoLocadora(reserva);
   const cidadeUf = montarCidadeUf(reserva);
   const estimativa = reserva.valorEstimado == null
     ? texto.semEstimativa
     : reserva.valorEstimadoStr || formatarMoeda(reserva.valorEstimado);
-  const rotuloRetirada = ativa ? texto.retirada : texto.retiradaNeutra;
-  const rotuloDevolucao = ativa ? texto.devolucao : texto.devolucaoNeutra;
 
   useEffect(() => {
     titulo.current?.focus();
@@ -71,121 +74,105 @@ export function VoucherReserva({ reserva, nomeCondutor, aoFalharFoto }: VoucherR
     if (conteudo) baixarArquivoCalendario(conteudo, `reserva-${reserva.codigo}.ics`);
   }
 
+  const detalhesVeiculo = [reserva.categoriaNome, reserva.anoModelo, reserva.cor, placa && texto.placa(placa)]
+    .filter(Boolean)
+    .join(', ');
+
+  // Resumo: período, condutor (sessão) e valor estimado. O total usa a linha grande só quando há valor.
+  const itensResumo: ItemChaveValor[] = [{ chave: 'periodo', rotulo: texto.periodo, valor: texto.diarias(reserva.diarias) }];
+  if (nomeCondutor) itensResumo.push({ chave: 'condutor', rotulo: texto.condutor, valor: nomeCondutor });
+  itensResumo.push({
+    chave: 'estimativa',
+    rotulo: texto.estimativa,
+    valor: estimativa,
+    total: reserva.valorEstimado != null,
+  });
+
   return (
     <article
       id={ativa ? 'voucher-reserva' : undefined}
-      className={['space-y-5 break-words', ativa ? PAPEL_IMPRESSO : ''].join(' ')}
+      className={['flex flex-col gap-6 break-words', ativa ? PAPEL_IMPRESSO : ''].join(' ')}
       aria-labelledby="titulo-confirmacao-reserva"
     >
       {ativa && <style>{CSS_IMPRESSAO_VOUCHER}</style>}
       {ativa && <p className="hidden font-bold print:block">{texto.voucher}</p>}
-      <header className={CARTAO}>
-        <div className={`grid gap-5 ${COLUNAS_IMPRESSAO}`}>
-          <div className="flex min-w-0 flex-wrap items-center gap-3 sm:flex-nowrap">
-            <span className="print:hidden">
-              <Icone
-                nome={ativa ? 'check_circle' : 'description'}
-                tamanho={32}
-                className={ativa ? 'text-status-sucesso' : 'text-navy'}
-              />
-            </span>
-            <h1 ref={titulo} id="titulo-confirmacao-reserva" tabIndex={-1} className="text-titulo text-navy">
-              {texto.tituloPorStatus[reserva.status]}
-            </h1>
-          </div>
-          <div className="min-w-0 space-y-2 rounded-md bg-steel-fundo p-3 sm:p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-corpo-denso font-semibold text-navy">{texto.codigo}</span>
-              <ChipSituacaoReserva status={reserva.status} />
+
+      <div className="flex min-w-0 flex-wrap items-center gap-4 sm:flex-nowrap">
+        <span
+          aria-hidden="true"
+          className={`flex h-selo-voucher w-selo-voucher shrink-0 items-center justify-center rounded-pilula print:hidden ${ativa ? 'bg-situacao-disponivel-bolinha text-branco' : 'bg-cinza-medio text-preto'}`}
+        >
+          <Icone nome={ativa ? 'check' : 'description'} tamanho={28} />
+        </span>
+        <div className="min-w-0">
+          <h1 ref={titulo} id="titulo-confirmacao-reserva" tabIndex={-1} className="largura-125 text-titulo-pagina text-preto">
+            {texto.tituloPorStatus[reserva.status]}
+          </h1>
+          <p className="mt-1 text-apoio-leitura text-texto-secundario">{texto.semCobranca}</p>
+        </div>
+      </div>
+
+      {ativa && <EtapasReserva atual={2} className="print:hidden" />}
+
+      <div className={CARTAO_VOUCHER}>
+        <div className="flex min-w-0 flex-col gap-6 p-5 sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-corpo-denso text-texto-secundario">{texto.codigo}</p>
+              <code className="block break-all font-sans largura-125 text-codigo-reserva text-preto">{reserva.codigo}</code>
             </div>
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <code className="break-all font-bold text-navy">{reserva.codigo}</code>
-              <span className="print:hidden"><BotaoCopiarCodigo codigo={reserva.codigo} /></span>
+            <div className="flex flex-wrap items-center gap-3">
+              <ChipSituacaoReserva status={reserva.status} />
+              <span className="print:hidden">
+                <BotaoCopiarCodigo codigo={reserva.codigo} />
+              </span>
+            </div>
+          </div>
+
+          <div className="grid gap-6 border-t border-linha pt-6 sm:grid-cols-[minmax(0,260px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
+            <div className="min-w-0 space-y-2 print:hidden [&>output]:mb-0">
+              <FotoVeiculo
+                fotoCapa={reserva.fotoCapa}
+                descricao={veiculo}
+                aoFalhar={aoFalharFoto}
+                className="aspect-[4/3] w-full rounded-zona"
+                tamanhoIcone={48}
+              />
+              {reserva.erroFotoCapa && <AvisoFotosReservas mensagem={reserva.erroFotoCapa} />}
+            </div>
+            <div className="flex min-w-0 flex-col gap-5">
+              <h2 id="titulo-detalhes-voucher" className="sr-only">{texto.detalhes}</h2>
+              <div className="min-w-0">
+                <h3 className="largura-125 break-words text-modelo-destaque text-preto">{veiculo}</h3>
+                {detalhesVeiculo && <p className="mt-1 break-words text-apoio-leitura text-texto-secundario">{detalhesVeiculo}</p>}
+              </div>
+              <RoteiroVoucher reserva={reserva} ativa={ativa} />
             </div>
           </div>
         </div>
-      </header>
 
-      <div className={`grid items-start gap-5 ${COLUNAS_IMPRESSAO}`}>
-        <section aria-labelledby="titulo-detalhes-voucher" className={CARTAO}>
-          <h2 id="titulo-detalhes-voucher" className="flex items-center gap-2 text-marca text-navy">
-            <Icone nome="directions_car" className="text-orange-escuro" />
-            {texto.detalhes}
-          </h2>
-          <div className="print:hidden">
-            <div className="mt-4 space-y-2">
-              <FotoVeiculo fotoCapa={reserva.fotoCapa} descricao={veiculo} aoFalhar={aoFalharFoto} />
-              {reserva.erroFotoCapa && <AvisoFotosReservas mensagem={reserva.erroFotoCapa} />}
-            </div>
-          </div>
-          <h3 className="mt-4 text-marca text-navy">{veiculo}</h3>
-          <p className="mt-1 text-corpo-denso text-texto-apoio">
-            {[reserva.categoriaNome, reserva.anoModelo, reserva.cor, placa && texto.placa(placa)].filter(Boolean).join(' · ')}
-          </p>
-          <dl className="mt-4 grid gap-3 text-corpo-denso min-[420px]:grid-cols-2">
-            <div className="rounded-md bg-steel-fundo p-3">
-              <dt className="text-texto-apoio">{rotuloRetirada}</dt>
-              <dd className="font-semibold text-navy"><time dateTime={reserva.dataRetirada}>{reserva.dataRetiradaStr}</time></dd>
-            </div>
-            <div className="rounded-md bg-steel-fundo p-3">
-              <dt className="text-texto-apoio">{rotuloDevolucao}</dt>
-              <dd className="font-semibold text-navy"><time dateTime={reserva.dataDevolucao}>{reserva.dataDevolucaoStr}</time></dd>
-            </div>
-            <div className="rounded-md bg-steel-fundo p-3 min-[420px]:col-span-2">
-              <dt className="text-texto-apoio">{texto.locadora}</dt>
-              <dd>
-                <strong className="block text-navy">{reserva.locadoraNomeFantasia}</strong>
-                <span className="text-texto-apoio">{[endereco, cidadeUf].filter(Boolean).join(' · ')}</span>
-              </dd>
-            </div>
-          </dl>
-          {nomeCondutor && (
-            <div className="mt-4 flex items-center gap-3 rounded-md bg-steel-fundo p-3 text-corpo-denso">
-              <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-branco font-bold text-navy">
-                {iniciaisDoNome(nomeCondutor)}
-              </span>
-              <div className="min-w-0">
-                <p className="text-texto-apoio">{texto.condutor}</p>
-                <p className="break-words font-semibold text-navy">{nomeCondutor}</p>
-              </div>
-            </div>
-          )}
-        </section>
-
-        <section aria-labelledby="titulo-resumo-voucher" className={CARTAO}>
-          <h2 id="titulo-resumo-voucher" className="text-marca text-navy">{texto.resumo}</h2>
-          <dl className="mt-4 space-y-3">
-            <div className="flex flex-wrap items-baseline justify-between gap-1 text-corpo-denso">
-              <dt className="text-texto-apoio">{texto.periodo}</dt>
-              <dd className="font-semibold text-navy">{texto.diarias(reserva.diarias)}</dd>
-            </div>
-            <div className="space-y-1 rounded-md bg-navy p-4 text-branco">
-              <dt className="text-corpo-denso">{texto.estimativa}</dt>
-              <dd className="text-marca">{estimativa}</dd>
-            </div>
-          </dl>
-          <p className="mt-3 text-corpo-denso text-texto-apoio">{texto.semCobranca}</p>
-        </section>
-      </div>
-
-      <div className="print:hidden">
-        <div className={CARTAO + ' flex flex-wrap items-center justify-between gap-3'}>
-          <div className="flex flex-wrap items-center gap-3">
-            <BotaoLink to={CAMINHOS.minhasReservas} variante="secundario" icone="list_alt">
+        <section
+          aria-labelledby="titulo-resumo-voucher"
+          className="flex min-w-0 flex-col gap-5 border-t-2 border-dashed border-linha-cinza bg-cinza-claro p-5 sm:p-7 lg:border-l-2 lg:border-t-0"
+        >
+          <h2 id="titulo-resumo-voucher" className="text-titulo-secao text-preto">{texto.resumo}</h2>
+          <ListaChaveValor itens={itensResumo} />
+          <div className="mt-auto flex flex-col gap-3 print:hidden">
+            <BotaoLink to={CAMINHOS.minhasReservas} larguraTotal>
               {texto.minhasReservas}
             </BotaoLink>
             {agendaDisponivel && (
-              <Botao variante="contorno" icone="event" onClick={adicionarAgenda}>
+              <Botao variante="secundario" icone="calendar_month" larguraTotal onClick={adicionarAgenda}>
                 {texto.adicionarAgenda}
               </Botao>
             )}
+            {ativa && (
+              <Botao variante="secundario" icone="print" larguraTotal onClick={() => window.print()}>
+                {texto.imprimir}
+              </Botao>
+            )}
           </div>
-          {ativa && (
-            <Botao variante="primario" icone="print" className="!text-navy" onClick={() => window.print()}>
-              {texto.imprimir}
-            </Botao>
-          )}
-        </div>
+        </section>
       </div>
     </article>
   );

@@ -36,7 +36,7 @@ export const MENSAGENS_CONFIRMACAO_RESERVA = {
   estimativa: MENSAGEM_RESERVAS_VALOR_ESTIMADO,
   semEstimativa: 'Estimativa indisponível',
   semCobranca: 'A reserva não gera cobrança.',
-  voucher: 'Voucher de reserva · AutoVia',
+  voucher: 'Voucher de reserva, AutoVia',
   imprimir: 'Imprimir ou salvar em PDF',
   minhasReservas: MENSAGEM_RESERVAS_TITULO_PAGINA,
   carregando: 'Carregando confirmação da reserva…',

@@ -36,25 +36,16 @@ const ABAS: readonly AbaLocacoes[] = [
   { situacao: 'HISTORICO', rotulo: MENSAGEM_LOCACOES_ABA_HISTORICO, id: ID_ABA_LOCACOES_HISTORICO },
 ];
 
-/** Trilho steel-suave no celular (anexo, item 3); steel-fundo no computador (desenho 27). */
-const CLASSES_TRILHO =
-  'flex w-full items-center gap-1 rounded-cartao bg-steel-suave p-1.5 shadow-inner md:w-fit md:bg-steel-fundo';
-
-const CLASSES_ABA =
-  'inline-flex flex-1 items-center justify-center gap-2 rounded-lg px-3 py-2 text-corpo-denso font-semibold transition-colors ' +
-  'md:flex-none md:px-4 ' +
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel';
+/** Aba com sublinhado de 3 px na ativa (`.tb` do protótipo), alvo de 48 px de altura. */
+const CLASSES_ABA = 'inline-flex min-h-12 items-center gap-2 border-b-[3px] border-transparent font-semibold transition-colors';
 
 const CLASSES_CONTADOR =
-  'inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-rotulo leading-none md:bg-steel-suave md:text-texto-apoio';
-
-/** Celular (desenho 27, item 3 do anexo): contador laranja na aba ativa e cinza-azulado na inativa. No computador, o da tela. */
-const CLASSE_CONTADOR_ATIVA = 'bg-frota-oficina font-bold text-branco';
-const CLASSE_CONTADOR_INATIVA = 'bg-steel-alto font-medium text-status-neutro';
+  'inline-flex min-w-6 items-center justify-center rounded-pilula px-2 py-0.5 text-corpo-denso leading-none tabular-nums';
 
 /**
- * Abas Em andamento e Histórico (desenho 27), com contadores e "Atualizado". Setas, Home e End trocam de aba pelo
- * teclado (padrão de tablist): só a aba ativa entra na ordem de Tab. Não há aba Próximas (decisão N13.5).
+ * Abas Em andamento e Histórico, com contadores e "Atualizado hoje às ..." (Locacoes.html). Setas, Home e End trocam de
+ * aba pelo teclado (padrão de tablist): só a aba ativa entra na ordem de Tab. Não há aba Próximas: as reservas futuras
+ * ficam em Minhas reservas.
  */
 export function AbasLocacoes({ situacao, aoMudar, contagens, atualizacao, atualizando }: AbasLocacoesProps) {
   const refsAbas = useRef<Array<HTMLButtonElement | null>>([]);
@@ -72,8 +63,8 @@ export function AbasLocacoes({ situacao, aoMudar, contagens, atualizacao, atuali
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <div role="tablist" aria-label={MENSAGEM_LOCACOES_NAVEGACAO} className={CLASSES_TRILHO}>
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-linha">
+      <div role="tablist" aria-label={MENSAGEM_LOCACOES_NAVEGACAO} className="-mb-px flex flex-wrap gap-x-7">
         {ABAS.map((aba, indice) => {
           const ativa = aba.situacao === situacao;
           const contagem = contagens[aba.situacao];
@@ -91,18 +82,13 @@ export function AbasLocacoes({ situacao, aoMudar, contagens, atualizacao, atuali
               tabIndex={ativa ? 0 : -1}
               onClick={() => aoMudar(aba.situacao)}
               onKeyDown={(evento) => aoTeclar(evento, indice)}
-              className={`${CLASSES_ABA} ${
-                ativa ? 'bg-branco text-navy-profundo shadow-sm' : 'bg-transparent text-texto-apoio hover:text-navy-profundo'
-              }`}
+              className={`${CLASSES_ABA} ${ativa ? 'border-preto text-preto' : 'text-texto-secundario hover:text-preto'}`}
             >
-              {aba.situacao === 'EM_ANDAMENTO' && (
-                <span aria-hidden="true" className="h-2 w-2 rounded-full bg-orange-acao motion-safe:animate-pulse" />
-              )}
               <span>{aba.rotulo}</span>
               {contagem !== 'indisponivel' && (
-                <span className={`${CLASSES_CONTADOR} ${ativa ? CLASSE_CONTADOR_ATIVA : CLASSE_CONTADOR_INATIVA}`}>
+                <span className={`${CLASSES_CONTADOR} ${ativa ? 'bg-preto text-sobre-preto' : 'bg-cinza-medio text-texto-secundario'}`}>
                   {contagem === 'carregando' ? (
-                    <span className="inline-block h-3 w-4 rounded bg-steel-linha motion-safe:animate-pulse" aria-hidden="true" />
+                    <span className="inline-block h-3 w-4 rounded bg-linha motion-safe:animate-pulse" aria-hidden="true" />
                   ) : (
                     formatarNumero(contagem)
                   )}
@@ -114,7 +100,7 @@ export function AbasLocacoes({ situacao, aoMudar, contagens, atualizacao, atuali
       </div>
 
       {atualizacao && (
-        <div className="hidden items-center gap-1 text-micro text-texto-apoio sm:flex">
+        <div className="flex items-center gap-1.5 py-2 text-corpo-denso text-texto-secundario">
           <Icone nome="sync" tamanho={16} className={atualizando ? 'motion-safe:animate-spin' : ''} />
           <span>{atualizacao}</span>
         </div>

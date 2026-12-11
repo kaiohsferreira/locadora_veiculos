@@ -223,4 +223,32 @@ describe('ConfirmacaoReservaPagina', () => {
     expect(renderizar('42', { codigo: '<b>x</b>' })).not.toContain('<b>x</b>');
     expect(renderizar('42')).not.toContain('Código da reserva');
   });
+
+  it('mostra as etapas com a confirmação como etapa atual só na reserva ativa ou confirmada', () => {
+    simularConsulta({});
+    const html = renderizar();
+    expect(html).toContain('aria-label="Etapas da reserva"');
+    expect(html).toMatch(/aria-current="step"[^>]*>.*Confirmação da reserva/);
+    expect(html).toContain('Voucher de reserva, AutoVia');
+    simularConsulta({ data: { ...RESERVA, status: 'CANCELADA' } });
+    expect(renderizar()).not.toContain('Etapas da reserva');
+  });
+
+  it('leva ao mapa só no roteiro da retirada, com o endereço da locadora', () => {
+    simularConsulta({});
+    const html = renderizar();
+    expect(html.match(/Como chegar/g)).toHaveLength(1);
+    expect(html).toContain('https://www.google.com/maps/search/?api=1&amp;query=');
+    expect(html).toContain('target="_blank"');
+  });
+
+  it('mostra o código com o botão de copiar e o resumo com período, condutor e valor estimado', () => {
+    simularConsulta({});
+    const html = renderizar();
+    expect(html).toContain('Código da reserva');
+    expect(html).toContain('Período');
+    expect(html).toContain('Condutor principal');
+    expect(html).toContain('Valor estimado');
+    expect(html).toContain('R$ 1.146,16');
+  });
 });

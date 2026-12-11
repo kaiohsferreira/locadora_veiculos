@@ -12,10 +12,7 @@ export interface CamposPeriodoBuscaProps {
   buscando?: boolean;
 }
 
-/** Pílula "N diárias" no fim da linha do rótulo da devolução, como nos desenhos 03 e 04. */
-const CLASSES_PILULA_DIARIAS = 'whitespace-nowrap rounded bg-steel-suave px-1.5 py-0.5 text-micro font-semibold text-navy';
-
-// A largura mínima do input de data varia por navegador. No celular, basta o botão nativo de calendário.
+// A largura mínima do input de data varia por navegador. No celular, o alvo de toque fica em 44 px.
 const CLASSES_DATA = 'min-w-0 max-w-full max-sm:h-11 max-sm:px-2';
 
 export function CamposPeriodoBusca({ rascunho, hoje, erros, aoAlterar, textoBotao, buscando }: CamposPeriodoBuscaProps) {
@@ -33,7 +30,7 @@ export function CamposPeriodoBusca({ rascunho, hoje, erros, aoAlterar, textoBota
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 items-start gap-2 sm:gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+      <div className="grid grid-cols-2 items-end gap-x-4 gap-y-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
         <div className="min-w-0 max-md:col-span-2">
           <Select
             rotulo={texto.local}
@@ -43,7 +40,6 @@ export function CamposPeriodoBusca({ rascunho, hoje, erros, aoAlterar, textoBota
             erro={erros.local}
             value={rascunho.local}
             className="min-w-0 max-w-full truncate max-sm:h-11"
-            iconeInicial="location_on"
             onChange={(evento) => aoAlterar('local', evento.target.value)}
           />
         </div>
@@ -59,12 +55,10 @@ export function CamposPeriodoBusca({ rascunho, hoje, erros, aoAlterar, textoBota
             max="9999-12-30"
             erro={erros.dataRetirada}
             value={rascunho.dataRetirada}
-            iconeInicial="calendar_today"
-            ocultarIconeInicialNoCelular
             onChange={(evento) => aoAlterar('dataRetirada', evento.target.value)}
           />
         </div>
-        <div className="min-w-0 max-sm:[&>div>div:first-child]:flex-wrap">
+        <div className="min-w-0">
           <Campo
             rotulo={texto.devolucao}
             name="dataDevolucao"
@@ -76,21 +70,16 @@ export function CamposPeriodoBusca({ rascunho, hoje, erros, aoAlterar, textoBota
             max="9999-12-31"
             erro={erros.dataDevolucao}
             value={rascunho.dataDevolucao}
-            iconeInicial="event_repeat"
-            ocultarIconeInicialNoCelular
-            apoioRotulo={periodo.diarias > 0 ? texto.numeroDiarias(periodo.diarias) : undefined}
-            apoioRotuloClasse={CLASSES_PILULA_DIARIAS}
-            apoioRotuloEmLinha
             onChange={(evento) => aoAlterar('dataDevolucao', evento.target.value)}
           />
         </div>
-        <Botao type="submit" larguraTotal icone="search" className="!text-navy max-md:col-span-2 max-sm:min-h-11 lg:mt-6" carregando={buscando}>
+        <Botao type="submit" larguraTotal variante="primario" className="max-md:col-span-2 lg:mt-0" carregando={buscando}>
           {textoBotao}
         </Botao>
       </div>
-      {cidades.isPending && <output className="block text-legenda text-texto-apoio">{texto.carregandoCidades}</output>}
-      {cidades.isError && <p role="alert" className="text-legenda text-status-perigo">{texto.erroCidades}</p>}
-      {cidades.data?.length === 0 && <p className="text-legenda text-texto-apoio">{texto.semCidades}</p>}
+      {cidades.isPending && <output className="block text-corpo-denso text-texto-secundario">{texto.carregandoCidades}</output>}
+      {cidades.isError && <p role="alert" className="text-corpo-denso text-erro-texto">{texto.erroCidades}</p>}
+      {cidades.data?.length === 0 && <p className="text-corpo-denso text-texto-secundario">{texto.semCidades}</p>}
     </div>
   );
 }

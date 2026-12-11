@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { AvisoProvider } from '@/components/ui';
 import { CartaoReservaAtiva } from '@/features/area-cliente/reservas/componentes/CartaoReservaAtiva';
-import { RESERVA_ATIVA } from '@/features/area-cliente/reservas/fixturasReservas';
+import { RESERVA_ATIVA, RESERVA_CONFIRMADA, RESERVA_HISTORICO } from '@/features/area-cliente/reservas/fixturasReservas';
+import { MENSAGEM_RESERVAS_RETIRADA, MENSAGEM_RESERVAS_DEVOLUCAO } from '@/lib/mensagensReservas';
 import type { ReservaCliente } from '@/types/reservas';
 
 function renderizar(reserva: ReservaCliente = RESERVA_ATIVA): string {
@@ -13,110 +14,79 @@ function renderizar(reserva: ReservaCliente = RESERVA_ATIVA): string {
   );
 }
 
-/** Classes do elemento cujo texto direto é `texto` (ex.: o span "Criada em ..."). */
-function classesDe(html: string, texto: string): string[] {
-  const achado = html.match(new RegExp(`class="([^"]*)"[^>]*>${escaparRegex(texto)}<`));
-  return achado ? achado[1].split(' ') : [];
-}
+describe('CartaoReservaAtiva (Reservas.html)', () => {
+  it('mostra o código, o veículo, a legenda com ano do modelo e cor, e a situação', () => {
+    const html = renderizar();
+    expect(html).toContain('AV-00042');
+    expect(html).toContain('Jeep Renegade Longitude');
+    expect(html).toContain('ano do modelo 2025');
+    expect(html).toContain('Ativa</span>');
+    expect(html).toContain('Copiar código');
+  });
 
-function escaparRegex(texto: string): string {
-  return texto.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
-}
-
-/** Os links (<a>) da página, com a classe e o texto de cada um. */
-function links(html: string): string[] {
-  return html.match(/<a [^>]*>[\s\S]*?<\/a>/g) ?? [];
-}
-
-describe('CartaoReservaAtiva (tela 28 no celular; tela 29 no computador)', () => {
-  it('ordem no celular: código e situação, veículo, roteiro, valor e rodapé', () => {
+  it('a ordem do conteúdo principal: código, veículo, roteiro e, na coluna da direita, condutor e valor', () => {
     const html = renderizar();
     const posicoes = [
+      html.indexOf('Longitude</h2>'),
       html.indexOf('Código da reserva'),
       html.indexOf('AV-00042'),
-      html.indexOf('Ativa<'),
-      html.indexOf('Jeep Renegade Longitude'),
       html.indexOf('Roteiro da reserva'),
+      html.indexOf('Condutor'),
       html.indexOf('Valor estimado'),
-      html.lastIndexOf('Como chegar'),
+      html.indexOf('Cancelar reserva'),
     ];
     for (const posicao of posicoes) expect(posicao).toBeGreaterThan(-1);
     expect([...posicoes].sort((a, b) => a - b)).toEqual(posicoes);
   });
 
-  it('o cabeçalho: no celular o rótulo fica em cima e o código com o copiar embaixo; a situação fica à direita, sem ordem visual', () => {
+  it('o roteiro traz retirada e devolução, com a locadora e o link "Como chegar" na retirada', () => {
     const html = renderizar();
-    expect(html).not.toMatch(/[" ]order-\d/);
-    expect(html).toContain('flex min-w-0 flex-col gap-1 md:flex-row');
-    expect(html.indexOf('Código da reserva')).toBeLessThan(html.indexOf('AV-00042'));
-    expect(html.indexOf('AV-00042')).toBeLessThan(html.indexOf('Ativa<'));
+    expect(html).toContain(MENSAGEM_RESERVAS_RETIRADA);
+    expect(html).toContain(MENSAGEM_RESERVAS_DEVOLUCAO);
+    expect(html).toContain('Locadora Centro');
+    const link = html.match(/<a [^>]*>[\s\S]*?<\/a>/)?.[0] ?? '';
+    expect(link).toContain('Como chegar');
+    expect(link).toContain('target="_blank"');
+    expect(link).toContain('rel="noreferrer"');
+    expect(link).toContain('abre o mapa em outra aba');
   });
 
-  it('"Como chegar" no rodapé só abaixo de md; no roteiro, só a partir de md (no computador)', () => {
-    const html = renderizar();
-    const anchors = links(html);
-    const noRodape = anchors.find((a) => a.includes('Como chegar') && a.includes('md:hidden'));
-    const noRoteiro = anchors.find((a) => a.includes('Como chegar') && a.includes('md:inline-flex'));
-    expect(noRodape).toBeDefined();
-    expect(noRoteiro).toBeDefined();
+  it('a diária e o total aparecem como no protótipo: "4 diárias × R$ ..." e o valor estimado', () => {
+    // O Intl põe espaço não separável (U+00A0) entre "R$" e o valor; o teste normaliza para espaço comum.
+    const html = renderizar().replace(/ /g, ' ');
+    expect(html).toContain('4 diárias × R$ 286,54');
+    expect(html).toContain('Valor estimado');
+    expect(html).toContain('R$ 1.146,16');
   });
 
-  it('Condutor e "Criada em" ficam escondidos abaixo de md (o desenho 28 não os tem)', () => {
+  it('o condutor e a data de criação aparecem no cartão', () => {
     const html = renderizar();
-    expect(html).toContain('hidden flex-col gap-1 md:flex');
-    expect(classesDe(html, 'Criada em 02/11/2026 14:22')).toEqual(expect.arrayContaining(['hidden', 'md:inline']));
+    expect(html).toContain('Marina Costa');
+    expect(html).toContain('Titular da reserva');
+    expect(html).toContain('Criada em 02/11/2026 14:22');
   });
 
-  it('a placa aparece abaixo do nome no celular (depois da legenda do ano e da cor)', () => {
-    const html = renderizar();
-    const legenda = html.indexOf('Ano do modelo 2025 · Azul');
-    const placaDoCelular = html.indexOf('mt-1 inline-flex self-start md:hidden');
-    expect(legenda).toBeGreaterThan(-1);
-    expect(placaDoCelular).toBeGreaterThan(legenda);
-    expect(html).toContain('hidden md:inline-flex');
+  it('a única ação do cartão é o cancelamento da reserva ativa ou confirmada', () => {
+    expect(renderizar(RESERVA_ATIVA)).toContain('Cancelar reserva');
+    expect(renderizar(RESERVA_CONFIRMADA)).toContain('Cancelar reserva');
   });
 
-  it('a situação do celular é uma pílula (rounded-full) e volta ao retângulo a partir de md', () => {
-    const html = renderizar();
-    expect(html).toContain('rounded-full bg-steel-linha px-2.5 py-1 text-micro');
-    expect(html).toContain('md:rounded md:px-3 md:text-rotulo');
+  it('reserva cancelada no histórico não mostra o botão de cancelamento', () => {
+    expect(renderizar(RESERVA_HISTORICO)).not.toContain('Cancelar reserva');
   });
 
-  it('a foto do veículo é a compacta: 96x64 no celular, com a caixa 16:10 a partir de md', () => {
-    const html = renderizar();
-    expect(html).toContain('h-16 w-24');
-    expect(html).toContain('md:aspect-[16/10]');
-    expect(html).toContain('md:[&amp;&gt;img]:object-contain');
+  it('sem foto de capa: a caixa com o ícone de carro e nenhuma imagem', () => {
+    const html = renderizar({ ...RESERVA_ATIVA, fotoCapa: null });
+    expect(html).toContain('directions_car');
+    expect(html).not.toContain('<img');
   });
 
-  it('a única ação do cartão é o cancelamento (com o botão "Cancelar reserva") e o "Como chegar"', () => {
-    const html = renderizar();
-    expect(html).toContain('Cancelar reserva');
-    expect(html).toContain('Como chegar');
-  });
-
-  it('"Cancelar reserva" fica numa linha no celular: não quebra o texto e ocupa o espaço natural (flex-auto)', () => {
-    const html = renderizar();
-    const botao = html.match(/<button[^>]*class="([^"]*)"[^>]*>(?:(?!<\/button>)[\s\S])*Cancelar reserva<\/span><\/button>/);
-    expect(botao).not.toBeNull();
-    const classes = (botao?.[1] ?? '').split(' ');
-    expect(classes).toEqual(expect.arrayContaining(['whitespace-nowrap', 'flex-auto', 'px-2', 'md:px-4']));
-    expect(classes).not.toContain('flex-1');
-  });
-
-  it('"Como chegar" no rodapé do celular fica numa linha e não é espremido pelo botão (flex-auto, sem quebra)', () => {
-    const html = renderizar();
-    const link = links(html).find((a) => a.includes('Como chegar') && a.includes('md:hidden'));
-    expect(link).toBeDefined();
-    const classes = (link?.match(/<a [^>]*class="([^"]*)"/)?.[1] ?? '').split(' ');
-    expect(classes).toEqual(expect.arrayContaining(['flex-auto', 'whitespace-nowrap']));
-    expect(classes).not.toContain('flex-1');
-  });
-
-  it('a caixa da foto no celular usa o tom do desenho 28 (steel-suave, sobre o painel steel-fundo); no computador volta ao tom de sempre', () => {
-    const html = renderizar();
-    // A raiz da caixa da foto (a classe de tamanho vem logo depois do fundo): tom suave no celular, normal no md.
-    expect(html).toContain('overflow-hidden bg-steel-suave md:bg-steel-fundo h-16 w-24');
-    expect(html).not.toContain('bg-steel-alto');
+  it('a foto de capa aparece com a descrição "marca e modelo" como texto alternativo', () => {
+    const html = renderizar({
+      ...RESERVA_ATIVA,
+      fotoCapa: { url: 'https://armazenamento.exemplo/foto.jpg', urlMiniatura: null, expiraEm: '2026-11-16T21:15:00' },
+    });
+    expect(html).toContain('src="https://armazenamento.exemplo/foto.jpg"');
+    expect(html).toContain('alt="Jeep Renegade Longitude"');
   });
 });

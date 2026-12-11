@@ -15,14 +15,23 @@ import {
 } from '@/lib/mensagensCatalogo';
 import { mascararAno, mascararKm, type CamposFiltro, type ChaveFiltroCatalogo, type ErrosFiltro } from './filtrosCatalogo';
 
+/**
+ * Como os campos se dispõem. `linha` (padrão, dos celulares e da janela): quatro grupos em grade, duas colunas a partir de
+ * md e quatro a partir de xl. `lateral` (a coluna de filtros do computador, protótipo): uma coluna, com o Aplicar em largura
+ * total e o Limpar como link abaixo; em md, duas colunas.
+ */
+export type DisposicaoFiltros = 'linha' | 'lateral';
+
 export interface FormularioFiltrosProps {
-  /** Prefixo dos ids dos campos (o cartão do computador e a janela do celular ficam na mesma página). */
+  /** Prefixo dos ids dos campos (a coluna do computador e a janela do celular ficam na mesma página). */
   idBase: string;
   campos: CamposFiltro;
   erros: ErrosFiltro;
   aoMudar: (campo: ChaveFiltroCatalogo, valor: string) => void;
   aoAplicar: () => void;
   aoLimpar: () => void;
+  /** Padrão: `linha`. */
+  disposicao?: DisposicaoFiltros;
 }
 
 /**
@@ -34,22 +43,35 @@ export interface FormularioFiltrosProps {
  */
 const CLASSE_DESCER_CAMPO_AO_GRUPO = 'min-w-0 md:pt-7';
 
+/** Na coluna lateral, a partir de lg a grade é de uma coluna e nada desce: cada campo fica no seu lugar. */
+const CLASSE_DESCER_CAMPO_LATERAL = 'min-w-0 md:pt-7 lg:pt-0';
+
 /** Título de um grupo de dois campos ("De" e "Até"), lado a lado. */
 function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <fieldset className="flex min-w-0 flex-col gap-2">
-      <legend className="mb-2 text-corpo-denso font-semibold text-navy">{titulo}</legend>
+      <legend className="mb-2 text-corpo-denso font-semibold text-preto">{titulo}</legend>
       <div className="grid grid-cols-2 gap-3">{children}</div>
     </fieldset>
   );
 }
 
 /**
- * Campos dos "Filtros Avançados" do catálogo (desenho 24): marca, faixa de preço, ano do modelo (de/até) e km máximo,
- * em linha no computador e empilhados no celular. Os filtros só valem ao aplicar (botão ou Enter), para não buscar a
- * cada tecla.
+ * Campos dos filtros do catálogo: marca, faixa de preço, ano do modelo (de/até) e km máximo. Os filtros só valem ao aplicar
+ * (botão ou Enter), para não buscar a cada tecla.
  */
-export function FormularioFiltros({ idBase, campos, erros, aoMudar, aoAplicar, aoLimpar }: FormularioFiltrosProps) {
+export function FormularioFiltros({
+  idBase,
+  campos,
+  erros,
+  aoMudar,
+  aoAplicar,
+  aoLimpar,
+  disposicao = 'linha',
+}: FormularioFiltrosProps) {
+  const lateral = disposicao === 'lateral';
+  const classeDescer = lateral ? CLASSE_DESCER_CAMPO_LATERAL : CLASSE_DESCER_CAMPO_AO_GRUPO;
+
   function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
     aoAplicar();
@@ -57,8 +79,14 @@ export function FormularioFiltros({ idBase, campos, erros, aoMudar, aoAplicar, a
 
   return (
     <form className="flex flex-col gap-6" onSubmit={enviar} noValidate>
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
-        <div className={CLASSE_DESCER_CAMPO_AO_GRUPO}>
+      <div
+        className={
+          lateral
+            ? 'grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-1'
+            : 'grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4'
+        }
+      >
+        <div className={classeDescer}>
           <Campo
             id={`${idBase}-marca`}
             rotulo={CATALOGO_ROTULO_MARCA}
@@ -113,7 +141,7 @@ export function FormularioFiltros({ idBase, campos, erros, aoMudar, aoAplicar, a
             erro={erros.anoMaximo}
           />
         </Grupo>
-        <div className={CLASSE_DESCER_CAMPO_AO_GRUPO}>
+        <div className={classeDescer}>
           <Campo
             id={`${idBase}-km-maximo`}
             rotulo={CATALOGO_ROTULO_KM}
@@ -127,14 +155,25 @@ export function FormularioFiltros({ idBase, campos, erros, aoMudar, aoAplicar, a
           />
         </div>
       </div>
-      <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-        <Botao type="button" variante="fantasma" onClick={aoLimpar}>
-          {CATALOGO_BOTAO_LIMPAR}
-        </Botao>
-        <Botao type="submit" icone="filter_alt">
-          {CATALOGO_BOTAO_APLICAR}
-        </Botao>
-      </div>
+      {lateral ? (
+        <div className="flex flex-col items-stretch gap-2">
+          <Botao type="submit" tamanho="medio" larguraTotal>
+            {CATALOGO_BOTAO_APLICAR}
+          </Botao>
+          <Botao type="button" variante="fantasma" className="underline underline-offset-4" onClick={aoLimpar}>
+            {CATALOGO_BOTAO_LIMPAR}
+          </Botao>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+          <Botao type="button" variante="fantasma" onClick={aoLimpar}>
+            {CATALOGO_BOTAO_LIMPAR}
+          </Botao>
+          <Botao type="submit" icone="filter_alt">
+            {CATALOGO_BOTAO_APLICAR}
+          </Botao>
+        </div>
+      )}
     </form>
   );
 }

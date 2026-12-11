@@ -118,14 +118,14 @@ describe('PropostaCompraPagina (P6-FE-02)', () => {
 
     expect(html).toContain('Início');
     expect(html).toContain('Carros à venda');
-    expect(html).toContain('Enviar Proposta de Compra');
-    expect(html).toContain('Proposta de Compra &amp; Simulação');
+    expect(html).toContain('Enviar proposta de compra');
+    expect(html).toContain('Proposta de compra e simulação');
     expect(html).toContain('Jeep Renegade');
     expect(html).toContain('Valor anunciado à vista');
-    expect(html).toMatch(/R\$ 10\.000<span[^>]*>,00<\/span>/);
-    expect(html).toContain('Ficha Técnica do Veículo');
-    expect(html).toContain('2022 / 2023');
-    expect(html).toContain('Cor Externa');
+    expect(html).toContain('R$ 10.000,00');
+    expect(html).toContain('Ficha técnica do veículo');
+    expect(html).toContain('2022/2023');
+    expect(html).toContain('Cor externa');
     expect(html).toContain('Branco');
     expect(html).toMatch(/data-testid="km-sobre-foto"[^>]*>30\.000 km/);
     expect(html).toMatch(/data-testid="cartao-locadora".*Locadora Um.*Campinas\/SP/s);
@@ -134,11 +134,11 @@ describe('PropostaCompraPagina (P6-FE-02)', () => {
   it('com a simulação dos valores dos campos, mostra o resultado do servidor e libera o envio', () => {
     const html = renderizar({ veiculo: consulta<ConsultaVeiculo>({ data: VEICULO }) });
 
-    expect(html).toContain('Simulador Inteligente');
+    expect(html).toContain('Personalize suas condições de financiamento');
     expect(html).toContain('12x de R$ 833,33');
     expect(html).toContain('Última parcela: R$ 833,37');
     expect(html).not.toContain('Calculando…');
-    expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Enviar Proposta de Compra/s);
+    expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Enviar proposta de compra/s);
   });
 
   it('sem diferença de centavos, não mostra a observação da última parcela', () => {
@@ -161,7 +161,7 @@ describe('PropostaCompraPagina (P6-FE-02)', () => {
 
     expect(html).toContain('Calculando…');
     expect(html).not.toContain('R$ 416,66');
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Enviar Proposta de Compra/s);
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Enviar proposta de compra/s);
   });
 
   it('antes da primeira simulação voltar, também mostra "Calculando…"', () => {
@@ -185,7 +185,7 @@ describe('PropostaCompraPagina (P6-FE-02)', () => {
     expect(html).toContain('role="alert"');
     expect(html).toContain('Com esse valor financiado, cada parcela ficaria abaixo de R$ 0,01.');
     expect(html).not.toContain('Calculando…');
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Enviar Proposta de Compra/s);
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Enviar proposta de compra/s);
   });
 
   it('na volta do login, restaura a entrada e as parcelas do endereço', () => {
@@ -202,7 +202,7 @@ describe('PropostaCompraPagina (P6-FE-02)', () => {
     expect(vi.mocked(useSimulacaoParcelamento)).toHaveBeenCalledWith(4, 3000, 48, 10000);
   });
 
-  it('com a galeria do detalhe (3 fotos), mostra as miniaturas e a foto grande com a km por cima', () => {
+  it('com a galeria do detalhe (3 fotos), mostra o carrossel com as setas, o contador e a km sobre a foto', () => {
     const galeria: VeiculoAVendaDetalhe = {
       ...VEICULO,
       fotoCapa: { url: 'https://arquivo.test/1.jpg', urlMiniatura: null, expiraEm: '2026-12-07T12:00:00Z' },
@@ -214,20 +214,23 @@ describe('PropostaCompraPagina (P6-FE-02)', () => {
     };
     const html = renderizar({ veiculo: consulta<ConsultaVeiculo>({ data: galeria }) });
 
-    expect(html).toContain('aria-label="Fotos do veículo"');
-    expect(html).toContain('aria-label="Exibir foto 1"');
+    expect(html).toContain('aria-roledescription="carrossel" aria-label="Fotos do veículo"');
     expect(html).toContain('aria-label="Exibir foto 1"');
     expect(html).toContain('aria-label="Exibir foto 2"');
     expect(html).toContain('aria-label="Exibir foto 3"');
-    expect(html).toContain('src="https://arquivo.test/2-min.jpg"');
+    expect(html).toContain('aria-label="Próxima foto"');
+    expect(html).toMatch(/<p aria-live="polite"[^>]*>1 \/ 3<\/p>/);
+    expect(html).toContain('src="https://arquivo.test/2.jpg"');
+    expect(html).not.toContain('-min.jpg');
     expect(html).toMatch(/data-testid="km-sobre-foto"[^>]*>30\.000 km/);
   });
 
-  it('sem fotos no detalhe (resposta antiga), continua mostrando o cartão com a km e sem miniaturas', () => {
+  it('sem fotos no detalhe (resposta antiga), continua mostrando o cartão com a km e sem setas nem indicadores', () => {
     const html = renderizar({ veiculo: consulta<ConsultaVeiculo>({ data: VEICULO }) });
 
     expect(html).toMatch(/data-testid="km-sobre-foto"[^>]*>30\.000 km/);
-    expect(html).not.toContain('aria-label="Fotos do veículo"');
+    expect(html).not.toContain('aria-label="Próxima foto"');
+    expect(html).not.toContain('aria-label="Exibir foto');
   });
 
   it('com erroFotoCapa, mostra o aviso do servidor junto da foto', () => {

@@ -21,16 +21,6 @@ export function lerIdVeiculo(parametro: string | undefined): number | null {
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
-/**
- * Separa os centavos do valor em reais que o servidor manda, para o preço grande do desenho ("R$ 104.500" e ",00" menor).
- * Sem vírgula, o texto inteiro fica na primeira parte.
- */
-export function separarCentavos(valorStr: string): { inteiro: string; centavos: string } {
-  const virgula = valorStr.lastIndexOf(',');
-  if (virgula < 0) return { inteiro: valorStr, centavos: '' };
-  return { inteiro: valorStr.slice(0, virgula), centavos: valorStr.slice(virgula) };
-}
-
 /** Valor em reais sem centavos, para os atalhos e a barra da entrada ("R$ 10.450"). */
 export function textoReaisInteiros(valor: number): string {
   return `R$ ${formatarNumero(Math.round(valor))}`;

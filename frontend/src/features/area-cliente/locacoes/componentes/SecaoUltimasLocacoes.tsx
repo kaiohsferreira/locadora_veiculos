@@ -11,13 +11,13 @@ import {
 } from '@/lib/mensagensLocacoesCliente';
 
 export interface SecaoUltimasLocacoesProps {
-  /** Leva para a aba Histórico (só aparece quando há mais locações do que os cartões mostrados). */
+  /** Leva para a aba Histórico. O botão aparece sempre que a seção aparece. */
   aoVerTodas: () => void;
 }
 
 /**
- * "Últimas locações do histórico" (desenho 27, dentro da aba Em andamento): as três últimas encerradas ou canceladas,
- * com o link para a aba Histórico. Sem histórico, a seção não aparece.
+ * "Últimas locações do histórico" (Locacoes.html, dentro da aba Em andamento): as três últimas encerradas ou canceladas,
+ * em tabela, com o link para a aba Histórico. Sem histórico, a seção não aparece.
  */
 export function SecaoUltimasLocacoes({ aoVerTodas }: SecaoUltimasLocacoesProps) {
   const consulta = useLocacoesCliente({
@@ -30,7 +30,7 @@ export function SecaoUltimasLocacoes({ aoVerTodas }: SecaoUltimasLocacoesProps) 
 
   if (consulta.isPending) {
     return (
-      <section aria-busy="true" className="flex flex-col gap-4 pt-6">
+      <section aria-busy="true" className="flex flex-col gap-4">
         <ListaHistoricoLocacoes itens={[]} carregando />
       </section>
     );
@@ -38,7 +38,7 @@ export function SecaoUltimasLocacoes({ aoVerTodas }: SecaoUltimasLocacoesProps) 
 
   if (consulta.isError && !dados) {
     return (
-      <section className="overflow-hidden rounded-cartao bg-branco shadow-cartao">
+      <section className="overflow-hidden rounded-painel border border-linha bg-branco">
         <EstadoErro
           titulo={MENSAGEM_LOCACOES_ERRO_TITULO}
           mensagem={mensagemErroLista(consulta.error)}
@@ -52,27 +52,24 @@ export function SecaoUltimasLocacoes({ aoVerTodas }: SecaoUltimasLocacoesProps) 
   if (!dados || dados.total === 0) return null;
 
   return (
-    <section aria-labelledby="titulo-ultimas-locacoes" className="flex flex-col gap-4 pt-6">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+    <section aria-labelledby="titulo-ultimas-locacoes" className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1">
-          <h2 id="titulo-ultimas-locacoes" className="text-marca font-bold tracking-tight text-navy-profundo">
+          <h2 id="titulo-ultimas-locacoes" className="text-titulo-secao text-preto">
             {MENSAGEM_LOCACOES_ULTIMAS_TITULO}
           </h2>
-          <p className="text-corpo-denso text-texto-apoio">{MENSAGEM_LOCACOES_ULTIMAS_DESCRICAO}</p>
+          <p className="text-texto-secundario">{MENSAGEM_LOCACOES_ULTIMAS_DESCRICAO}</p>
         </div>
-        {dados.total > TAMANHO_ULTIMAS_LOCACOES && (
-          <button
-            type="button"
-            onClick={aoVerTodas}
-            className="inline-flex items-center gap-1 self-start text-corpo-denso font-semibold text-frota-oficina hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-steel"
-          >
-            <span>{mensagemLocacoesVerTodas(dados.total)}</span>
-            <Icone nome="arrow_forward" tamanho={18} />
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={aoVerTodas}
+          className="inline-flex min-h-11 items-center gap-1.5 self-start font-semibold text-preto underline underline-offset-4 transition-colors hover:text-texto-secundario"
+        >
+          <span>{mensagemLocacoesVerTodas(dados.total)}</span>
+          <Icone nome="arrow_forward" tamanho={18} />
+        </button>
       </div>
-      {/* Celular: painel branco com a lista compacta. Computador: os cartões ficam soltos, como no desenho 27. */}
-      <div className="overflow-hidden rounded-cartao bg-branco p-4 shadow-cartao md:overflow-visible md:bg-transparent md:p-0 md:shadow-none">
+      <div className="overflow-hidden rounded-painel border border-linha bg-branco">
         <ListaHistoricoLocacoes itens={dados.itens} carregando={false} aoFalharFotoCapa={aoFalharFotoCapa} />
       </div>
     </section>

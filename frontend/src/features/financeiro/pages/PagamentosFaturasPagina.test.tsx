@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
 import { useMeusPagamentos, useResumoMeusPagamentos } from '@/features/financeiro/hooks/usePagamentosCliente';
 import type { MeuPagamento, ResumoMeusPagamentos } from '@/types/pagamentos';
 import PagamentosFaturasPagina from './PagamentosFaturasPagina';
@@ -102,7 +103,12 @@ const TERMOS_PROIBIDOS = [
 ];
 
 function renderizar(): string {
-  return renderToStaticMarkup(<PagamentosFaturasPagina />);
+  // A tela tem links (breadcrumb do cabeçalho), por isso precisa do roteador como no app.
+  return renderToStaticMarkup(
+    <MemoryRouter initialEntries={['/meus-pagamentos']}>
+      <PagamentosFaturasPagina />
+    </MemoryRouter>,
+  );
 }
 
 /** Botões de pagar ou regularizar que vieram desligados. Com pendente, nenhum pode vir assim. */
@@ -117,17 +123,17 @@ describe('PagamentosFaturasPagina (tela 30)', () => {
     vi.mocked(useResumoMeusPagamentos).mockReset();
   });
 
-  it('mostra título, subtítulo, faixa, cartões, abas com contagem e a cobrança', () => {
+  it('mostra título, subtítulo, resumo, abas com contagem e a cobrança', () => {
     vi.mocked(useResumoMeusPagamentos).mockReturnValue(consultaResumo({ data: RESUMO }));
     vi.mocked(useMeusPagamentos).mockReturnValue(
       consultaLista({ data: { itens: [PENDENTE, PAGO], total: 2, pagina: 1, tamanhoPagina: 10 } }),
     );
 
     const html = renderizar();
-    expect(html).toContain('Pagamentos e Faturas');
+    expect(html).toContain('Pagamentos e faturas');
     expect(html).toContain('Consulte o extrato detalhado das suas cobranças.');
     expect(html).toContain('Você possui 1 cobrança pendente.');
-    expect(html).toContain('Pagar Fatura R$ 395,60');
+    expect(html).toContain('Pagar fatura R$ 395,60');
     expect(html).toContain('Pendentes (1)');
     expect(html).toContain('Pagos (4)');
     expect(html).toContain('Todos');
@@ -144,7 +150,7 @@ describe('PagamentosFaturasPagina (tela 30)', () => {
 
     const html = renderizar();
     expect(html).toContain('Pagar agora');
-    expect(html).toContain('Regularizar');
+    expect(html).toContain('Pagar fatura');
     expect(html).not.toContain('Pagamento online disponível em breve.');
     expect(botoesDePagarDesligados(html)).toEqual([]);
   });
@@ -161,7 +167,7 @@ describe('PagamentosFaturasPagina (tela 30)', () => {
     }
   });
 
-  it('sem pendente a faixa some e o cartão mostra zero sem botão', () => {
+  it('sem pendente o resumo mostra zero, sem o botão Pagar fatura', () => {
     vi.mocked(useResumoMeusPagamentos).mockReturnValue(
       consultaResumo({
         data: { ...RESUMO, quantidadePendentes: 0, quantidadeAbaPendentes: 0, totalPendenteStr: 'R$ 0,00' },
@@ -173,8 +179,7 @@ describe('PagamentosFaturasPagina (tela 30)', () => {
 
     const html = renderizar();
     expect(html).not.toContain('Você possui');
-    expect(html).not.toContain('Pagar Fatura');
-    expect(html).not.toContain('Regularizar');
+    expect(html).not.toContain('Pagar fatura');
     expect(html).toContain('R$ 0,00');
   });
 
@@ -202,7 +207,7 @@ describe('PagamentosFaturasPagina (tela 30)', () => {
 
     const html = renderizar();
     expect(html).toContain('Não foi possível carregar o resumo das cobranças.');
-    expect(html).not.toContain('Total Liquidado no Ano');
+    expect(html).not.toContain('Total liquidado no ano');
   });
 
   it('abas em tablist, com a aba Todos selecionada ao abrir', () => {

@@ -93,9 +93,9 @@ describe('MinhasReservasPagina (T-FE-03)', () => {
     vi.mocked(useCancelarReserva).mockReset();
   });
 
-  it('a raiz da página corta os círculos decorativos com overflow-clip (não rola de lado ao focar uma aba)', () => {
+  it('a raiz da página corta o excesso com overflow-clip (não rola de lado ao focar uma aba)', () => {
     const html = renderizar({ lista: consultaCom({ data: pagina([RESERVA_ATIVA], 1) }) });
-    expect(html.startsWith('<div class="relative overflow-clip">')).toBe(true);
+    expect(html.startsWith('<div class="overflow-clip">')).toBe(true);
     expect(html).not.toContain('relative overflow-hidden');
   });
 
@@ -111,8 +111,8 @@ describe('MinhasReservasPagina (T-FE-03)', () => {
       ativas: consultaCom({ data: pagina([RESERVA_ATIVA], 2) }),
       historico: consultaCom({ data: pagina([], 1) }),
     });
-    expect(html).toMatch(/Ativas e Próximas<\/span><span[^>]*>2<\/span>/);
-    expect(html).toMatch(/Histórico de Locações<\/span><span[^>]*>1<\/span>/);
+    expect(html).toMatch(/Ativas e próximas<\/span><span[^>]*>2<\/span>/);
+    expect(html).toMatch(/Histórico de locações<\/span><span[^>]*>1<\/span>/);
   });
 
   it('a aba Faturas e Notas Fiscais não aparece', () => {
@@ -127,28 +127,29 @@ describe('MinhasReservasPagina (T-FE-03)', () => {
       historico: consultaCom({ isError: true, error: new ErroApi({ status: 500, mensagem: 'Falha.' }) }),
     });
     // A aba Histórico sai sem número (o rótulo fica, o contador não).
-    expect(html).toMatch(/Histórico de Locações<\/span><\/button>/);
-    expect(html).not.toMatch(/Histórico de Locações<\/span><span/);
+    expect(html).toMatch(/Histórico de locações<\/span><\/button>/);
+    expect(html).not.toMatch(/Histórico de locações<\/span><span/);
     expect(html).toContain('Bem-vindo de volta, Marina Costa');
   });
 
-  it('no celular a segunda aba tem o rótulo curto "Histórico"; o rótulo longo só aparece no computador', () => {
+  it('a segunda aba usa o rótulo aprovado "Histórico de locações", sem rótulo curto separado para o celular', () => {
     const html = renderizar({ lista: consultaCom({ data: pagina([RESERVA_ATIVA], 1) }) });
-    expect(html).toMatch(/<span class="md:hidden">Histórico<\/span><span class="hidden md:inline">Histórico de Locações<\/span>/);
-    // A primeira aba não tem rótulo curto: o mesmo texto vale em todas as larguras.
-    expect(html).toMatch(/<span>Ativas e Próximas<\/span>/);
+    expect(html).toContain('<span>Histórico de locações</span>');
+    expect(html).not.toContain('md:hidden">Histórico');
+    expect(html).toContain('<span>Ativas e próximas</span>');
   });
 
-  it('as abas ficam lado a lado no celular: o trilho ocupa a largura e cada aba divide o espaço', () => {
+  it('as duas abas são botões do tablist, com a ativa marcada e a outra fora da ordem de Tab', () => {
     const html = renderizar({ lista: consultaCom({ data: pagina([RESERVA_ATIVA], 1) }) });
-    expect(html).toMatch(/role="tablist"[^>]*class="flex w-full[^"]*"/);
-    expect(html.match(/role="tab"[^>]*class="[^"]*flex-1/g)?.length).toBe(2);
+    expect(html).toMatch(/role="tablist"/);
+    expect(html.match(/role="tab"/g)?.length).toBe(2);
+    expect(html.match(/role="tab"[^>]*tabindex="-1"/g)?.length).toBe(1);
   });
 
   it('carregando a primeira lista: o cabeçalho e as abas aparecem na hora, com a área ocupada', () => {
     const html = renderizar({ lista: consultaCom({ isPending: true }) });
     expect(html).toContain('Bem-vindo de volta, Marina Costa');
-    expect(html).toContain('Ativas e Próximas');
+    expect(html).toContain('Ativas e próximas');
     expect(html).toContain('aria-busy="true"');
   });
 

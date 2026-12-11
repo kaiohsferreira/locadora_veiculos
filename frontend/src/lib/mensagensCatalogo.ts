@@ -1,12 +1,12 @@
 /** Textos fixos da tela do catálogo de seminovos (P6-FE-01, desenho 24). */
 export const CATALOGO_TITULO_DOCUMENTO = 'Seminovos';
-export const CATALOGO_TITULO_PAGINA = 'Seminovos Exclusivos das Locadoras Parceiras';
+export const CATALOGO_TITULO_PAGINA = 'Seminovos exclusivos das locadoras parceiras';
 export const CATALOGO_SUBTITULO =
   'Carros das locadoras parceiras, revisados e prontos para você. Simule o financiamento e envie sua proposta.';
-export const CATALOGO_ROTULO_ESTOQUE = 'Veículos em estoque';
+export const CATALOGO_ROTULO_ESTOQUE = 'veículos em estoque';
 export const CATALOGO_ROTULO_ITENS = 'seminovos disponíveis';
-export const CATALOGO_ORDENADO_POR = 'Ordenado por:';
-export const CATALOGO_ORDEM_MENOR_PRECO = 'Menor Preço';
+/** Fim da frase de resumo da lista: "10 veículos em destaque, ordenados por menor preço" (protótipo). */
+export const CATALOGO_ORDENACAO_PRECO = 'ordenados por menor preço';
 export const CATALOGO_ROTULO_LISTA = 'Seminovos à venda';
 /** Celular (desenho 23): título da lista, busca rápida por marca e botão dos filtros. */
 export const CATALOGO_TITULO_LISTA_CELULAR = 'Veículos disponíveis';
@@ -26,7 +26,7 @@ export const CATALOGO_ROTULO_ATE = 'Até';
 export const CATALOGO_EXEMPLO_KM = 'Ex.: 50000';
 export const CATALOGO_BOTAO_APLICAR = 'Aplicar filtros';
 export const CATALOGO_BOTAO_LIMPAR = 'Limpar filtros';
-export const CATALOGO_BOTAO_FILTROS = 'Filtros Avançados';
+export const CATALOGO_BOTAO_FILTROS = 'Filtros avançados';
 
 export const CATALOGO_ERRO_MARCA_TAMANHO = 'A busca por marca deve ter no máximo 40 caracteres.';
 export const CATALOGO_ERRO_PRECO_INVALIDO = 'Informe um valor em reais.';
@@ -42,11 +42,15 @@ export const CATALOGO_ETIQUETA_ANO_DE = 'Ano a partir de';
 export const CATALOGO_ETIQUETA_ANO_ATE = 'Ano até';
 export const CATALOGO_ETIQUETA_KM = 'Até';
 export const CATALOGO_REMOVER_FILTRO = 'Remover filtro';
+/** Nome do grupo de etiquetas dos filtros ativos (leitor de tela). */
+export const CATALOGO_FILTROS_ATIVOS = 'Filtros ativos';
 
 export const CATALOGO_BOTAO_CARTAO = 'Simular e fazer proposta';
 export const CATALOGO_ROTULO_PRECO = 'Preço à vista';
 export const CATALOGO_ROTULO_PRECO_CELULAR = 'À vista';
 export const CATALOGO_ROTULO_COR = 'Cor';
+/** Rótulo do ano no cartão (o grupo de filtros usa CATALOGO_ROTULO_ANO). */
+export const CATALOGO_ROTULO_ANO_CARTAO = 'Ano';
 export const CATALOGO_VAZIO_FILTRADO_TITULO = 'Nenhum seminovo encontrado com esses filtros';
 export const CATALOGO_VAZIO_FILTRADO_TEXTO = 'Tente ampliar a faixa de preço, o ano ou a quilometragem.';
 export const CATALOGO_VAZIO_TITULO = 'Nenhum seminovo à venda no momento';

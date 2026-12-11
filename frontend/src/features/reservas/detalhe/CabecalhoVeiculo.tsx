@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { Icone } from '@/components/ui';
 import { MENSAGENS_DETALHE_VEICULO as texto } from '@/lib/mensagensDetalheVeiculo';
 import { CAMINHOS } from '@/routes/caminhos';
 
@@ -12,54 +11,35 @@ interface TrilhaVeiculoProps {
   veiculo: string;
 }
 
-/** Área de toque mínima no celular (44 px); em telas a partir de sm o tamanho volta ao do desenho. */
-const CLASSE_AREA_TOQUE = 'flex min-h-11 items-center gap-1 transition-colors hover:text-navy-profundo sm:min-h-0';
+/** Cada link da trilha tem 44 px de altura em todas as larguras, para o toque e para o foco. */
+const CLASSE_LINK_TRILHA =
+  'inline-flex min-h-11 items-center underline underline-offset-[3px] transition-colors motion-reduce:transition-none hover:text-sobre-preto focus-visible:outline-acento-foco-sobre-preto';
 
-/** Trilha no topo da página: Aluguel de Carros (volta à busca) / categoria (lista da categoria) / veículo. */
+/**
+ * Trilha de navegação sobre a faixa preta (Veiculo.html): Aluguel de carros (volta à busca) / categoria (lista da categoria)
+ * / veículo. O separador é só visual e fica escondido das tecnologias assistivas.
+ */
 export function TrilhaVeiculo({ parametros, parametrosCategoria, categoria, veiculo }: TrilhaVeiculoProps) {
   return (
-    <nav aria-label={texto.trilha} className="bg-steel-fundo py-1">
-      <div className="mx-auto flex w-full max-w-7xl items-center px-4 sm:px-6 lg:px-8">
-        <ol className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-rotulo text-texto-apoio">
-          <li>
-            <Link to={{ pathname: CAMINHOS.resultadosBusca, search: parametros.toString() }} className={CLASSE_AREA_TOQUE}>
-              <Icone nome="car_rental" tamanho={16} />
-              <span>{texto.aluguel}</span>
-            </Link>
-          </li>
-          <li aria-hidden="true" className="text-contorno-suave">{texto.separadorTrilha}</li>
-          <li className="min-w-0">
-            <Link
-              to={{ pathname: CAMINHOS.resultadosBusca, search: parametrosCategoria.toString() }}
-              className={`${CLASSE_AREA_TOQUE} min-w-0`}
-            >
-              <span className="truncate">{categoria}</span>
-            </Link>
-          </li>
-          <li aria-hidden="true" className="text-contorno-suave">{texto.separadorTrilha}</li>
-          <li aria-current="page" className="min-w-0 truncate font-semibold text-navy-profundo">{veiculo}</li>
-        </ol>
-      </div>
+    <nav aria-label={texto.trilha} className="min-w-0">
+      <ol className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-corpo-denso text-sobre-preto-trilha">
+        <li>
+          <Link to={{ pathname: CAMINHOS.resultadosBusca, search: parametros.toString() }} className={CLASSE_LINK_TRILHA}>
+            {texto.aluguel}
+          </Link>
+        </li>
+        <li aria-hidden="true">{texto.separadorTrilha}</li>
+        <li className="min-w-0">
+          <Link
+            to={{ pathname: CAMINHOS.resultadosBusca, search: parametrosCategoria.toString() }}
+            className={`${CLASSE_LINK_TRILHA} min-w-0 break-words`}
+          >
+            {categoria}
+          </Link>
+        </li>
+        <li aria-hidden="true">{texto.separadorTrilha}</li>
+        <li aria-current="page" className="min-w-0 break-words font-semibold text-sobre-preto">{veiculo}</li>
+      </ol>
     </nav>
-  );
-}
-
-interface SelosVeiculoProps {
-  anoFabricacao: number;
-  categoria: string;
-}
-
-/** Selo "Frota {ano}" e, à direita no desktop, "Grupo {categoria}", como no desenho. */
-export function SelosVeiculo({ anoFabricacao, categoria }: SelosVeiculoProps) {
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <span className="inline-flex items-center gap-1 rounded-sm bg-steel-alto px-2 py-1 text-rotulo text-texto-desenho">
-        <Icone nome="verified" tamanho={14} />
-        <span>{`${texto.frota} ${anoFabricacao}`}</span>
-      </span>
-      <span className="ml-auto hidden text-micro text-texto-apoio sm:inline-block">
-        {texto.grupo} <strong className="font-bold text-navy-profundo">{categoria}</strong>
-      </span>
-    </div>
   );
 }

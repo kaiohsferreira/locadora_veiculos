@@ -78,7 +78,7 @@ function marcacaoInicial(): string {
 describe('GavetaPixPagamento (contêiner da gaveta)', () => {
   it('abre com o título, a origem da cobrança no cabeçalho e o rótulo aprovado de fechar', () => {
     const html = marcacaoInicial();
-    expect(html).toContain('Pagamento Seguro AutoVia');
+    expect(html).toContain('Pagamento seguro AutoVia');
     expect(html).toContain('Locação nº 123');
     expect(html).not.toContain('Cobrança nº');
     expect(html).toContain('aria-label="Fechar"');
@@ -100,15 +100,16 @@ describe('GavetaPixApresentacao (gaveta inteira, em cada estado)', () => {
     expect(termosCortadosPresentes(gavetaNoEstado(teste))).toEqual([]);
   });
 
-  it.each(ESTADOS)('estado $nome: a gaveta tem a largura do desenho (max-w-md) e o título', (teste) => {
+  it.each(ESTADOS)('estado $nome: a gaveta usa a largura padrão da gaveta (440 px, sem a variante pagamento) e o título', (teste) => {
     const html = gavetaNoEstado(teste);
-    expect(html).toMatch(/<dialog[^>]*class="[^"]*max-w-md[^"]*"/);
-    expect(html).toContain('Pagamento Seguro AutoVia');
+    expect(html).toMatch(/<dialog[^>]*class="[^"]*max-w-\[440px\][^"]*"/);
+    expect(html).not.toContain('max-w-md');
+    expect(html).toContain('Pagamento seguro AutoVia');
   });
 
   it.each(ESTADOS)('estado $nome: a origem da cobrança fica no cabeçalho, logo abaixo do título', (teste) => {
     const html = gavetaNoEstado(teste);
-    expect(html).toMatch(/<\/h2><div class="flex flex-col text-apoio text-texto-apoio"><span>Locação nº 123<\/span><\/div>/);
+    expect(html).toMatch(/<\/h2><div class="flex flex-col text-corpo-denso text-texto-secundario"><span>Locação nº 123<\/span><\/div>/);
   });
 
   it.each(ESTADOS)('estado $nome: "Cobrança nº" não aparece na gaveta (o cabeçalho mostra só a origem)', (teste) => {
@@ -117,7 +118,7 @@ describe('GavetaPixApresentacao (gaveta inteira, em cada estado)', () => {
 
   it('estado pronto: o QR, a contagem e o copia e cola aparecem depois do valor', () => {
     const html = gavetaNoEstado(ESTADOS[1]);
-    expect(html.indexOf('Valor da Fatura')).toBeLessThan(html.indexOf('data:image/png;base64'));
+    expect(html.indexOf('Valor da fatura')).toBeLessThan(html.indexOf('data:image/png;base64'));
     expect(html).toContain('15:00');
     expect(html).toContain('Copiar');
   });

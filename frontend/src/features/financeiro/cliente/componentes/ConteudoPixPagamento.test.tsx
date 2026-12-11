@@ -43,12 +43,11 @@ const COBRANCA: CobrancaPix = {
 describe('ResumoCobrancaPix (bloco de valor da gaveta)', () => {
   it('mostra valor e vencimento curto, com as cores de destaque da tela 30', () => {
     const html = renderToStaticMarkup(<ResumoCobrancaPix pagamento={PAGAMENTO} />);
-    expect(html).toContain('Valor da Fatura');
+    expect(html).toContain('Valor da fatura');
     expect(html).toContain('R$ 395,60');
     expect(html).toContain('Venc. 22/11');
-    expect(html).toContain('text-frota-oficina');
-    expect(html).toContain('bg-frota-oficina-fundo');
-    expect(html).toContain('text-pagamento-texto-pendente');
+    expect(html).toContain('text-situacao-pendente-texto');
+    expect(html).toContain('bg-situacao-pendente-fundo');
   });
 
   it('a origem e o número da cobrança ficam fora deste bloco (vão para o cabeçalho)', () => {
@@ -114,9 +113,10 @@ describe('ConteudoPixPronto (QR, contagem e copia e cola)', () => {
     expect(html).toContain('alt="QR Code para pagamento via PIX"');
   });
 
-  it('a caixa do QR segue o desenho: raio de 8 px (token rounded-cartao, o xl do desenho) com sombra interna', () => {
+  it('a caixa do QR usa o raio de painel (12 px) e o fundo cinza do protótipo, sem sombra', () => {
     const html = renderToStaticMarkup(<ConteudoPixPronto cobranca={COBRANCA} aoGerarNovo={vi.fn()} />);
-    expect(html).toMatch(/<div class="rounded-cartao bg-steel-fundo p-4 shadow-inner">/);
+    expect(html).toMatch(/<div class="rounded-painel bg-cinza-medio p-4">/);
+    expect(html).not.toContain('shadow-inner');
     expect(html).not.toContain('rounded-xl');
   });
 
@@ -125,7 +125,7 @@ describe('ConteudoPixPronto (QR, contagem e copia e cola)', () => {
     expect(html).toContain('Escaneie com o app do seu Banco');
     expect(html).toContain('O código expira em');
     expect(html).toContain('15:00');
-    expect(html).toContain('text-frota-oficina');
+    expect(html).toContain('text-situacao-pendente-texto');
   });
 
   it('a contagem inicial respeita o valor do servidor, sem depender do relógio', () => {

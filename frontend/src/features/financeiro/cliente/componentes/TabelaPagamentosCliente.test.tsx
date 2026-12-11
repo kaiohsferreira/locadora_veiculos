@@ -4,6 +4,18 @@ import { ErroApi } from '@/types/api';
 import type { MeuPagamento } from '@/types/pagamentos';
 import { TabelaPagamentosCliente, type TabelaPagamentosClienteProps } from './TabelaPagamentosCliente';
 
+describe('TabelaPagamentosCliente: painel rotulado pela aba ativa', () => {
+  it('o tabpanel aponta para o id da aba ativa com aria-labelledby', () => {
+    const html = renderizar({ idAbaAtiva: 'pagamentos-aba-pagos' });
+    expect(html).toContain('role="tabpanel" aria-labelledby="pagamentos-aba-pagos"');
+  });
+
+  it('também no estado de erro, o painel continua rotulado pela aba', () => {
+    const html = renderizar({ erro: new ErroApi({ status: 500, mensagem: 'Falhou.' }), idAbaAtiva: 'pagamentos-aba-pendentes' });
+    expect(html).toContain('role="tabpanel" aria-labelledby="pagamentos-aba-pendentes"');
+  });
+});
+
 function pagamento(parcial: Partial<MeuPagamento>): MeuPagamento {
   return {
     idPagamento: 77,
@@ -33,6 +45,7 @@ function renderizar(parcial: Partial<TabelaPagamentosClienteProps>): string {
     tamanhoPagina: 10,
     atualizando: false,
     comFiltro: false,
+    idAbaAtiva: 'pagamentos-aba-todos',
     aoMudarPagina: vi.fn(),
     aoTentarNovamente: vi.fn(),
     aoPagarCobranca: vi.fn(),
@@ -111,9 +124,9 @@ describe('TabelaPagamentosCliente (tela 30)', () => {
     });
     expect(html).not.toContain('Vencida há');
     expect(html).not.toContain('Vence');
-    expect(html).toContain('class="text-dado-tabular text-texto-desenho">22/11/2026</span>');
-    expect(html).not.toContain('text-status-perigo');
-    expect(html).not.toContain('text-frota-oficina">22/11/2026');
+    expect(html).toContain('class="text-preto">22/11/2026</p>');
+    expect(html).not.toContain('text-erro-texto');
+    expect(html).not.toContain('text-situacao-pendente-texto">22/11/2026');
   });
 
   it('botão de pagar da linha vem ligado, sem aviso de indisponível', () => {
@@ -158,11 +171,13 @@ describe('TabelaPagamentosCliente (tela 30)', () => {
     expect(html).toContain('Falha.');
   });
 
-  it('colunas do desenho no cabeçalho, sem a coluna de busca nem de NF-e', () => {
+  it('colunas do protótipo no cabeçalho, sem a coluna de busca nem de NF-e', () => {
     const html = renderizar({ itens: [pagamento({})], total: 1 });
-    for (const titulo of ['Descrição &amp; Serviço', 'Locação Relacionada', 'Vencimento', 'Valor Total', 'Status', 'Ações Rápidas']) {
+    for (const titulo of ['Descrição e serviço', 'Locação relacionada', 'Vencimento', 'Valor total', 'Status', 'Ações rápidas']) {
       expect(html).toContain(titulo);
     }
+    expect(html).not.toContain('&amp;');
+    expect(html).not.toContain('uppercase');
     expect(html).toContain('cobranças');
     expect(html).toContain('aria-label="Paginação"');
   });

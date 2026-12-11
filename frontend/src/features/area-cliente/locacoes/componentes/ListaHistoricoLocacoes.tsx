@@ -1,9 +1,18 @@
-import { Esqueleto, Icone, ImagemVeiculo } from '@/components/ui';
-import { periodoDaLocacao, valorTotalDaLocacao } from '@/features/area-cliente/locacoes/regrasLocacoes';
+import { Esqueleto, Etiqueta, ImagemVeiculo, type TomEtiqueta } from '@/components/ui';
 import { montarCidadeUf } from '@/features/area-cliente/reservas/enderecoLocadora';
+import { periodoDaLocacao } from '@/features/area-cliente/locacoes/regrasLocacoes';
 import { urlDaImagem } from '@/lib/fotosVeiculo';
-import { formatarPlaca } from '@/lib/formatters';
-import { MENSAGEM_LOCACOES_VALOR_TOTAL } from '@/lib/mensagensLocacoesCliente';
+import { formatarPlaca, VALOR_AUSENTE } from '@/lib/formatters';
+import {
+  mensagemLocacoesCategoriaPlaca,
+  MENSAGEM_LOCACOES_COLUNA_DEVOLUCAO,
+  MENSAGEM_LOCACOES_COLUNA_RETIRADA,
+  MENSAGEM_LOCACOES_COLUNA_SITUACAO,
+  MENSAGEM_LOCACOES_COLUNA_VEICULO,
+  MENSAGEM_LOCACOES_SEM_VALOR,
+  MENSAGEM_LOCACOES_TABELA_LEGENDA,
+  MENSAGEM_LOCACOES_VALOR_TOTAL,
+} from '@/lib/mensagensLocacoesCliente';
 import { mensagemLocacaoNumero } from '@/lib/mensagensPagamentosCliente';
 import { mensagemReservasLocalOuDiarias } from '@/lib/mensagensReservas';
 import { ROTULO_STATUS_LOCACAO, type StatusLocacao } from '@/types/enums';
@@ -17,81 +26,145 @@ export interface ListaHistoricoLocacoesProps {
   aoFalharFotoCapa?: () => void;
 }
 
+/** Tom de cada situação, com o texto sempre visível: em andamento verde, atrasada e cancelada vermelhas, finalizada cinza. */
+const TOM_LOCACAO: Readonly<Record<StatusLocacao, TomEtiqueta>> = {
+  EM_ANDAMENTO: 'sucesso',
+  ATRASADA: 'perigo',
+  FINALIZADA: 'neutro',
+  CANCELADA: 'perigo',
+};
+
 const LINHAS_ESQUELETO = 3;
 
 /**
- * Histórico (desenho 27 no computador e cartões compactos no celular, como na tela 28). Abaixo de md, a lista
- * compacta; a partir de md, três colunas. As duas são renderizadas e o CSS escolhe qual aparece.
+ * Histórico de locações (Locacoes.html). Abaixo de md, uma lista de cartões compactos; a partir de md, uma tabela com
+ * cinco colunas (Veículo, Retirada, Devolução, Valor total, Situação) que rola dentro da própria caixa. As duas são
+ * renderizadas e o CSS escolhe qual aparece.
  */
 export function ListaHistoricoLocacoes({ itens, carregando, aoFalharFotoCapa }: ListaHistoricoLocacoesProps) {
-  if (carregando) {
-    return (
-      <div aria-busy="true" aria-hidden="true" className="grid gap-4 md:grid-cols-3">
-        {Array.from({ length: LINHAS_ESQUELETO }, (_, indice) => (
-          <div key={indice} className="flex flex-col gap-3 rounded-xl bg-branco p-4 shadow-sm">
-            <Esqueleto className="aspect-video w-full" />
-            <Esqueleto className="h-4 w-24" />
-            <Esqueleto className="h-4 w-3/4" />
-            <Esqueleto className="h-4 w-1/2" />
-          </div>
-        ))}
-      </div>
-    );
-  }
-
   return (
     <>
-      <ul className="flex flex-col divide-y divide-borda md:hidden">
-        {itens.map((locacao) => (
-          <li key={locacao.idLocacao} className="py-3">
-            <ItemHistoricoCompacto locacao={locacao} aoFalharFotoCapa={aoFalharFotoCapa} />
-          </li>
-        ))}
+      <ul
+        aria-label={MENSAGEM_LOCACOES_TABELA_LEGENDA}
+        aria-hidden={carregando || undefined}
+        className="divide-y divide-linha-clara [overflow-wrap:anywhere] md:hidden"
+      >
+        {carregando
+          ? Array.from({ length: LINHAS_ESQUELETO }, (_, indice) => (
+              <li key={indice} className="space-y-3 p-4">
+                <Esqueleto className="h-4 w-24" />
+                <Esqueleto className="h-4 w-3/4" />
+                <Esqueleto className="h-4 w-1/2" />
+              </li>
+            ))
+          : itens.map((locacao) => (
+              <li key={locacao.idLocacao} className="p-4">
+                <CartaoHistoricoLocacao locacao={locacao} aoFalharFotoCapa={aoFalharFotoCapa} />
+              </li>
+            ))}
       </ul>
 
-      <ul className="hidden gap-4 md:grid md:grid-cols-3">
-        {itens.map((locacao) => (
-          <li key={locacao.idLocacao} className="flex">
-            <CartaoHistoricoLocacao locacao={locacao} aoFalharFotoCapa={aoFalharFotoCapa} />
-          </li>
-        ))}
-      </ul>
+      <div className="hidden overflow-x-auto md:block">
+        <table className="w-full min-w-[640px] text-left [overflow-wrap:anywhere]">
+          <caption className="sr-only">{MENSAGEM_LOCACOES_TABELA_LEGENDA}</caption>
+          <thead>
+            <tr className="border-b border-preto">
+              <th scope="col" className="px-3 pb-3 text-corpo-denso font-semibold text-texto-secundario">
+                {MENSAGEM_LOCACOES_COLUNA_VEICULO}
+              </th>
+              <th scope="col" className="px-3 pb-3 text-corpo-denso font-semibold text-texto-secundario">
+                {MENSAGEM_LOCACOES_COLUNA_RETIRADA}
+              </th>
+              <th scope="col" className="px-3 pb-3 text-corpo-denso font-semibold text-texto-secundario">
+                {MENSAGEM_LOCACOES_COLUNA_DEVOLUCAO}
+              </th>
+              <th scope="col" className="px-3 pb-3 text-right text-corpo-denso font-semibold text-texto-secundario">
+                {MENSAGEM_LOCACOES_VALOR_TOTAL}
+              </th>
+              <th scope="col" className="px-3 pb-3 text-corpo-denso font-semibold text-texto-secundario">
+                {MENSAGEM_LOCACOES_COLUNA_SITUACAO}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {carregando
+              ? Array.from({ length: LINHAS_ESQUELETO }, (_, indice) => (
+                  <tr key={indice} aria-hidden="true" className="border-b border-linha-clara">
+                    {Array.from({ length: 5 }, (__, coluna) => (
+                      <td key={coluna} className="px-3 py-4">
+                        <Esqueleto className="h-4 w-full max-w-32" />
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              : itens.map((locacao) => (
+                  <LinhaTabelaLocacao key={locacao.idLocacao} locacao={locacao} aoFalharFotoCapa={aoFalharFotoCapa} />
+                ))}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }
 
-/** Chip de situação do histórico no celular: a cancelada em vermelho com ícone, como na tela 28. */
-function ChipSituacaoLocacao({ status }: { status: StatusLocacao }) {
-  const cancelada = status === 'CANCELADA';
+/** Linha da tabela do histórico: veículo com miniatura, datas, valor (ou "Sem valor") e situação. Altura de 40 px de alvo. */
+function LinhaTabelaLocacao({ locacao, aoFalharFotoCapa }: { locacao: LocacaoCliente; aoFalharFotoCapa?: () => void }) {
+  const titulo = `${locacao.marca} ${locacao.modelo}`;
   return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-micro font-semibold ${
-        cancelada ? 'bg-manutencao-alerta-trilho text-manutencao-alerta-escuro' : 'bg-steel-suave text-status-neutro'
-      }`}
-    >
-      {cancelada ? <Icone nome="cancel" tamanho={12} /> : <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-status-sucesso" />}
-      {ROTULO_STATUS_LOCACAO[status]}
-    </span>
+    <tr className="border-b border-linha-clara last:border-b-0">
+      <td className="px-3 py-4 align-middle">
+        <div className="flex items-center gap-3">
+          <ImagemVeiculo
+            url={locacao.fotoCapa ? urlDaImagem(locacao.fotoCapa) : null}
+            alt=""
+            ajuste="cover"
+            className="h-10 w-14 shrink-0 rounded-miudo"
+            tamanhoIcone={20}
+            aoFalhar={aoFalharFotoCapa}
+          />
+          <div className="min-w-0">
+            <p className="font-semibold text-preto">{titulo}</p>
+            <p className="text-corpo-denso text-texto-secundario">
+              {mensagemLocacoesCategoriaPlaca(locacao.categoriaNome, formatarPlaca(locacao.placa))}
+            </p>
+            <p className="text-corpo-denso text-texto-secundario">{mensagemLocacaoNumero(locacao.idLocacao)}</p>
+          </div>
+        </div>
+      </td>
+      <td className="px-3 py-4 align-middle text-corpo-denso tabular-nums text-preto">{locacao.dataRetiradaStr}</td>
+      <td className="px-3 py-4 align-middle text-corpo-denso tabular-nums text-preto">
+        {locacao.dataDevolucaoEfetivaStr ?? VALOR_AUSENTE}
+      </td>
+      <td className="px-3 py-4 text-right align-middle font-semibold tabular-nums text-preto">
+        {locacao.valorTotalStr ?? MENSAGEM_LOCACOES_SEM_VALOR}
+      </td>
+      <td className="px-3 py-4 align-middle">
+        <Etiqueta rotulo={ROTULO_STATUS_LOCACAO[locacao.status]} tom={TOM_LOCACAO[locacao.status]} />
+      </td>
+    </tr>
   );
 }
 
-/** Item do histórico no celular: situação, número e valor na primeira linha; foto miniatura, nome, período e local. */
-function ItemHistoricoCompacto({ locacao, aoFalharFotoCapa }: { locacao: LocacaoCliente; aoFalharFotoCapa?: () => void }) {
+/**
+ * Cartão do histórico no celular: situação, número e valor na primeira linha; miniatura, veículo, período e local na
+ * segunda. Locação cancelada: valor riscado.
+ */
+function CartaoHistoricoLocacao({ locacao, aoFalharFotoCapa }: { locacao: LocacaoCliente; aoFalharFotoCapa?: () => void }) {
   const cancelada = locacao.status === 'CANCELADA';
   const cidadeUf = montarCidadeUf(locacao);
   return (
-    <div className={`flex flex-col gap-2 ${cancelada ? 'opacity-85' : ''}`}>
+    <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <ChipSituacaoLocacao status={locacao.status} />
-        <span className="text-micro text-texto-apoio">{mensagemLocacaoNumero(locacao.idLocacao)}</span>
+        <Etiqueta rotulo={ROTULO_STATUS_LOCACAO[locacao.status]} tom={TOM_LOCACAO[locacao.status]} />
+        <span className="text-corpo-denso text-texto-secundario">{mensagemLocacaoNumero(locacao.idLocacao)}</span>
         <span
           className={
             cancelada
-              ? 'ml-auto text-micro font-medium tabular-nums text-texto-apoio line-through'
-              : 'ml-auto text-corpo-denso font-bold tabular-nums text-navy-profundo'
+              ? 'ml-auto text-corpo-denso tabular-nums text-texto-secundario line-through'
+              : 'ml-auto text-corpo-denso font-semibold tabular-nums text-preto'
           }
         >
-          {valorTotalDaLocacao(locacao)}
+          {locacao.valorTotalStr ?? MENSAGEM_LOCACOES_SEM_VALOR}
         </span>
       </div>
       <div className="flex items-center gap-3">
@@ -99,79 +172,20 @@ function ItemHistoricoCompacto({ locacao, aoFalharFotoCapa }: { locacao: Locacao
           url={locacao.fotoCapa ? urlDaImagem(locacao.fotoCapa) : null}
           alt=""
           ajuste="cover"
-          className="h-12 w-16 shrink-0 rounded-sm"
+          className="h-12 w-16 shrink-0 rounded-miudo"
           tamanhoIcone={24}
           aoFalhar={aoFalharFotoCapa}
         />
         <div className="min-w-0">
-          <p className="text-corpo-denso font-semibold text-navy-profundo">
+          <p className="font-semibold text-preto">
             {locacao.marca} {locacao.modelo}
           </p>
-          <p className="text-legenda text-texto-apoio">{periodoDaLocacao(locacao)}</p>
-          <p className="text-micro text-texto-apoio">
+          <p className="text-corpo-denso text-texto-secundario">{periodoDaLocacao(locacao)}</p>
+          <p className="text-corpo-denso text-texto-secundario">
             {mensagemReservasLocalOuDiarias(cidadeUf, formatarPlaca(locacao.placa), locacao.diarias)}
           </p>
         </div>
       </div>
     </div>
-  );
-}
-
-/** Cartão do histórico no computador (desenho 27): foto 16:9 com a situação e a placa, categoria, período e local. */
-function CartaoHistoricoLocacao({ locacao, aoFalharFotoCapa }: { locacao: LocacaoCliente; aoFalharFotoCapa?: () => void }) {
-  const cancelada = locacao.status === 'CANCELADA';
-  return (
-    <article className="flex w-full flex-col gap-4 rounded-xl bg-branco p-4 shadow-sm transition-shadow hover:shadow-md">
-      <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-steel-fundo">
-        <ImagemVeiculo
-          url={locacao.fotoCapa ? urlDaImagem(locacao.fotoCapa) : null}
-          alt={`${locacao.marca} ${locacao.modelo}`}
-          ajuste="cover"
-          className="h-full w-full"
-          tamanhoIcone={48}
-          aoFalhar={aoFalharFotoCapa}
-        />
-        <span className="absolute left-2 top-2 rounded bg-steel-alto/90 px-2 py-0.5 text-legenda font-bold text-navy-profundo">
-          {ROTULO_STATUS_LOCACAO[locacao.status]}
-        </span>
-        <span className="absolute bottom-2 right-2 rounded bg-branco px-1.5 py-0.5 text-micro font-bold tracking-wider text-navy-profundo shadow-sm">
-          {formatarPlaca(locacao.placa)}
-        </span>
-      </div>
-
-      <div className="flex flex-col gap-1">
-        <span className="text-legenda font-semibold uppercase text-texto-apoio">{locacao.categoriaNome}</span>
-        <h3 className="break-words text-corpo font-bold text-navy-profundo">
-          {locacao.marca} {locacao.modelo}
-        </h3>
-      </div>
-
-      <div className="flex flex-col gap-1 rounded-lg bg-steel-fundo p-2.5 text-legenda text-texto-apoio">
-        <span className="flex items-center gap-2">
-          <Icone nome="calendar_month" tamanho={16} className="text-texto-suave" />
-          <span>{periodoDaLocacao(locacao)}</span>
-        </span>
-        <span className="flex min-w-0 items-center gap-2">
-          <Icone nome="pin_drop" tamanho={16} className="text-texto-suave" />
-          <span className="truncate">{locacao.locadoraNomeFantasia}</span>
-        </span>
-      </div>
-
-      <div className="mt-auto flex items-end justify-between gap-2 pt-2">
-        <div className="flex flex-col">
-          <span className="text-legenda text-texto-apoio">{mensagemLocacaoNumero(locacao.idLocacao)}</span>
-          <span className="text-legenda text-texto-apoio">{MENSAGEM_LOCACOES_VALOR_TOTAL}</span>
-        </div>
-        <span
-          className={
-            cancelada
-              ? 'text-corpo font-medium text-texto-apoio line-through'
-              : 'text-marca font-bold tabular-nums text-navy-profundo'
-          }
-        >
-          {valorTotalDaLocacao(locacao)}
-        </span>
-      </div>
-    </article>
   );
 }

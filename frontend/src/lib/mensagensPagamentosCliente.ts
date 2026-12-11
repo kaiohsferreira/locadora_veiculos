@@ -8,23 +8,25 @@ import type { PeriodoPagamentosCliente } from '@/types/pagamentos';
 
 // Cabeçalho ------------------------------------------------------------------
 
-/** Título da página (desenho) e da aba do navegador. */
-export const MENSAGEM_PAGAMENTOS_TITULO_PAGINA = 'Pagamentos e Faturas';
+/** Título da página e da aba do navegador (protótipo de dez/2026: sentença, sem "&"). */
+export const MENSAGEM_PAGAMENTOS_TITULO_PAGINA = 'Pagamentos e faturas';
 /** Subtítulo (ajustado: decisão 5 do grupo C). */
 export const MENSAGEM_PAGAMENTOS_DESCRICAO = 'Consulte o extrato detalhado das suas cobranças.';
-/** Migalha de pão (desenho). */
-export const MENSAGEM_PAGAMENTOS_MIGALHA_INICIO = 'Portal do Cliente';
-/** Migalha de pão, item atual (desenho). */
-export const MENSAGEM_PAGAMENTOS_MIGALHA_ATUAL = 'Financeiro & Pagamentos';
+/** Migalha de pão, primeiro item, com link para o início (protótipo). */
+export const MENSAGEM_PAGAMENTOS_MIGALHA_INICIO = 'Portal do cliente';
+/** Migalha de pão, item atual (protótipo). */
+export const MENSAGEM_PAGAMENTOS_MIGALHA_ATUAL = 'Financeiro e pagamentos';
+/** Rótulo do bloco de resumo para leitores de tela (protótipo). */
+export const MENSAGEM_PAGAMENTOS_RESUMO_ROTULO = 'Resumo das cobranças';
 /** Nome da trilha de navegação para leitores de tela (novo). */
 export const MENSAGEM_PAGAMENTOS_NAVEGACAO_CAMINHO = 'Caminho da página';
 
 // Gaveta de PIX (P7-FE-02, contrato pagamento-pix; textos aprovados em 20/11/2026) --------
 
 /** Título da gaveta (desenho, html da gaveta). */
-export const MENSAGEM_PIX_TITULO = 'Pagamento Seguro AutoVia';
+export const MENSAGEM_PIX_TITULO = 'Pagamento seguro AutoVia';
 /** Rótulo do valor no bloco de resumo (desenho). */
-export const MENSAGEM_PIX_VALOR_FATURA = 'Valor da Fatura';
+export const MENSAGEM_PIX_VALOR_FATURA = 'Valor da fatura';
 /** Vencimento curto no selo do bloco de resumo: "Venc. 22/11". */
 export function mensagemPixVencimentoCurto(diaEMes: string): string {
   return `Venc. ${diaEMes}`;
@@ -60,38 +62,37 @@ export function mensagemFaixaPendencias(quantidade: number): string {
   return `Você possui ${formatarNumero(quantidade)} cobranças pendentes.`;
 }
 
-/** Botão da faixa, com o total pendente como veio do servidor. */
+/** Botão do resumo, com o total pendente como veio do servidor (protótipo: "Pagar fatura R$ 479,60"). */
 export function mensagemBotaoPagarFatura(totalStr: string): string {
-  return `Pagar Fatura ${totalStr}`;
+  return `Pagar fatura ${totalStr}`;
 }
 
-// Cartões ----------------------------------------------------------------------
+// Resumo --------------------------------------------------------------------------
 
-export const MENSAGEM_PAGAMENTOS_CARTAO_LIQUIDADO = 'Total Liquidado no Ano';
-export const MENSAGEM_PAGAMENTOS_CARTAO_PENDENTES = 'Cobranças Pendentes';
+/** Primeira linha do resumo quando não há nenhuma cobrança pendente (novo). */
+export const MENSAGEM_PAGAMENTOS_SEM_COBRANCAS_PENDENTES = 'Nenhuma cobrança pendente.';
 
-/** Linha de baixo do cartão de liquidado: "N cobranças quitadas" com singular (decisão 9). */
+/** Aviso quando a cobrança única já foi paga no meio do caminho, e linha de baixo sem pendente (texto anterior). */
+export const MENSAGEM_PAGAMENTOS_SEM_PENDENTES = 'Nenhuma fatura aguardando regularização';
+
+export const MENSAGEM_PAGAMENTOS_CARTAO_LIQUIDADO = 'Total liquidado no ano';
+
+/** Linha de baixo do lado branco do resumo: "1 cobrança quitada, exercício 2026" (protótipo). */
+export function mensagemLiquidadoNoExercicio(quantidade: number, ano: number): string {
+  return `${mensagemCobrancasQuitadas(quantidade)}, exercício ${ano}`;
+}
+
+/** "N cobranças quitadas" com singular (decisão 9). Usada dentro de mensagemLiquidadoNoExercicio. */
 export function mensagemCobrancasQuitadas(quantidade: number): string {
   if (quantidade === 1) return '1 cobrança quitada';
   return `${formatarNumero(quantidade)} cobranças quitadas`;
 }
 
-/** Exercício do cartão de liquidado: o ano corrente (decisão 9). */
-export function mensagemExercicio(ano: number): string {
-  return `Exercício ${ano}`;
-}
-
-/** Linha de baixo do cartão de pendentes, ajustada ao número (contrato pagamento). */
+/** Linha de baixo do bloco preto, ajustada ao número (protótipo, sem o vencimento: o resumo não traz a data). */
 export function mensagemFaturasAguardandoRegularizacao(quantidade: number): string {
-  if (quantidade === 1) return '1 fatura aguardando regularização';
-  return `${formatarNumero(quantidade)} faturas aguardando regularização`;
+  if (quantidade === 1) return '1 fatura aguardando regularização.';
+  return `${formatarNumero(quantidade)} faturas aguardando regularização.`;
 }
-
-/** Linha de baixo do cartão de pendentes com zero pendente (novo). */
-export const MENSAGEM_PAGAMENTOS_SEM_PENDENTES = 'Nenhuma fatura aguardando regularização';
-
-/** Botão do cartão de pendentes (desenho). */
-export const MENSAGEM_PAGAMENTOS_REGULARIZAR = 'Regularizar →';
 
 // Abas e filtros ----------------------------------------------------------------
 
@@ -110,29 +111,29 @@ export function mensagemAbaPagos(quantidade: number | null): string {
 
 export const MENSAGEM_PAGAMENTOS_PERIODO_ROTULO = 'Período das cobranças';
 
-/** Rótulo de cada período do seletor (desenho; "Ano Atual" leva o ano). */
+/** Rótulo de cada período do seletor (protótipo; "Ano atual" leva o ano). */
 export function mensagemPeriodo(periodo: PeriodoPagamentosCliente, ano: number): string {
   switch (periodo) {
     case 'DOZE_MESES':
       return 'Últimos 12 meses';
     case 'ANO_ATUAL':
-      return `Ano Atual (${ano})`;
+      return `Ano atual (${ano})`;
     case 'SEIS_MESES':
       return 'Últimos 6 meses';
     case 'TUDO':
-      return 'Histórico Completo';
+      return 'Histórico completo';
   }
 }
 
 // Tabela -------------------------------------------------------------------------
 
 export const MENSAGEM_PAGAMENTOS_LEGENDA_TABELA = 'Cobranças do cliente';
-export const MENSAGEM_PAGAMENTOS_CABECALHO_DESCRICAO = 'Descrição & Serviço';
-export const MENSAGEM_PAGAMENTOS_CABECALHO_LOCACAO = 'Locação Relacionada';
+export const MENSAGEM_PAGAMENTOS_CABECALHO_DESCRICAO = 'Descrição e serviço';
+export const MENSAGEM_PAGAMENTOS_CABECALHO_LOCACAO = 'Locação relacionada';
 export const MENSAGEM_PAGAMENTOS_CABECALHO_VENCIMENTO = 'Vencimento';
-export const MENSAGEM_PAGAMENTOS_CABECALHO_VALOR = 'Valor Total';
+export const MENSAGEM_PAGAMENTOS_CABECALHO_VALOR = 'Valor total';
 export const MENSAGEM_PAGAMENTOS_CABECALHO_STATUS = 'Status';
-export const MENSAGEM_PAGAMENTOS_CABECALHO_ACOES = 'Ações Rápidas';
+export const MENSAGEM_PAGAMENTOS_CABECALHO_ACOES = 'Ações rápidas';
 
 /** Número da cobrança, embaixo do tipo (ajustado: decisão 12). */
 export function mensagemCobrancaNumero(idPagamento: number): string {

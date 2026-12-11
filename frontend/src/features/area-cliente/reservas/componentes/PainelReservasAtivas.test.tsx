@@ -75,12 +75,11 @@ describe('PainelReservasAtivas', () => {
     expect(html).toContain('role="alert"');
   });
 
-  it('cartão: código, marca e modelo, placa formatada, datas sem hora, valor e o botão Cancelar reserva', () => {
-    // O Intl põe espaço não separável entre "R$" e o valor; a tela mostra isso assim, e o teste normaliza.
+  it('cartão: código, marca e modelo, datas sem hora, valor e o botão Cancelar reserva', () => {
+    // O Intl põe espaço não separável (U+00A0) entre "R$" e o valor; o teste normaliza para espaço comum.
     const html = renderizar({ dados: COM_DADOS }).replace(/ /g, ' ');
     expect(html).toContain('AV-00042');
     expect(html).toContain('Jeep Renegade Longitude');
-    expect(html).toContain('BRA2E19');
     expect(html).toContain('14/11/2026');
     expect(html).toContain('18/11/2026');
     expect(html).not.toMatch(/14\/11\/2026 às/);
@@ -96,7 +95,7 @@ describe('PainelReservasAtivas', () => {
     expect(html).toContain('Confirmada');
   });
 
-  it('o rodapé de paginação resume as reservas da aba', () => {
+  it('a paginação de 5 em 5 resume as reservas da aba', () => {
     const html = renderizar({ dados: COM_DADOS });
     expect(html).toContain('Paginação');
     expect(html).toContain('reservas');

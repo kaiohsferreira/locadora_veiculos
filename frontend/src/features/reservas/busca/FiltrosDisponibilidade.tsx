@@ -18,6 +18,13 @@ const FAIXAS_DIARIA = [
   { campo: 'valorDiariaMax', rotulo: texto.diariaMax, rotuloControle: texto.sliderMax, placeholder: texto.semLimite },
 ] as const;
 
+/** Legenda de grupo da lateral (`.fl` do protótipo): 14 px, peso 700. */
+const CLASSE_LEGENDA = 'text-corpo-denso font-bold text-preto';
+
+/**
+ * Lateral de filtros (Busca.html). No celular, o painel começa recolhido atrás do botão "Filtros" e abre sozinho quando surge
+ * um erro. Em telas largas, o painel fica sempre aberto. O botão "Aplicar filtros" aparece em todas as larguras.
+ */
 export function FiltrosDisponibilidade({ rascunho, erros, aoAlterar, aoLimpar, aoAplicar }: FiltrosDisponibilidadeProps) {
   const categorias = useCategoriasVeiculos();
   const idPainel = useId();
@@ -48,26 +55,29 @@ export function FiltrosDisponibilidade({ rascunho, erros, aoAlterar, aoLimpar, a
           aria-expanded={painelAberto}
           aria-controls={idPainel}
           onClick={() => definirPainelAberto((aberto) => !aberto)}
-          className="flex min-h-11 w-full items-center gap-2 rounded-md border border-borda bg-branco px-3 text-left text-corpo-denso font-semibold text-navy"
+          className="flex min-h-11 w-full items-center gap-2 rounded-controle border border-linha bg-branco px-3 text-left text-corpo-denso font-semibold text-preto focus-visible:outline-acento"
         >
           <Icone nome="tune" /> {texto.tituloFiltros}
           <Icone nome={painelAberto ? 'expand_less' : 'expand_more'} className="ml-auto" />
         </button>
       </h2>
       <div id={idPainel} className={painelAberto ? 'mt-3 lg:mt-0' : 'hidden lg:block'}>
-        <div className="mb-3 flex items-center justify-end gap-2 lg:justify-between">
-          <h2 className="hidden items-center gap-2 text-nome-veiculo text-navy lg:flex">
-            <Icone nome="tune" tamanho={20} /> {texto.tituloFiltros}
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <h2 className="hidden items-center gap-2 text-titulo-secao text-preto lg:flex">
+            {texto.tituloFiltros}
           </h2>
-          <button type="button" onClick={aoLimpar} className="min-h-11 text-rotulo font-semibold text-frota-oficina hover:underline lg:min-h-10">
+          <button type="button" onClick={aoLimpar} className="inline-flex min-h-11 items-center text-corpo-denso font-semibold text-preto underline underline-offset-[3px]">
             {texto.limparFiltros}
           </button>
         </div>
-        <div className="space-y-6 rounded-cartao border border-borda bg-branco p-4 shadow-cartao">
+        <div className="space-y-6 rounded-painel border border-linha bg-branco p-5">
           <fieldset aria-describedby={erros.idCategoria ? 'erro-categoria-busca' : undefined} className="min-w-0 space-y-1">
-            <legend className="mb-2 text-rotulo uppercase text-navy">{texto.categoriaVeiculo}</legend>
+            <legend className={`mb-2 ${CLASSE_LEGENDA}`}>{texto.categoriaVeiculo}</legend>
             {opcoes.map(({ valor, nome }) => (
-              <label key={valor} className="flex min-h-11 cursor-pointer items-center gap-2 rounded p-2 text-corpo-denso text-navy hover:bg-steel-fundo has-[:checked]:bg-steel-suave has-[:checked]:font-semibold lg:min-h-10">
+              <label
+                key={valor}
+                className="flex min-h-11 cursor-pointer items-center gap-2 rounded-controle px-2 text-corpo-denso text-preto hover:bg-cinza-claro has-[:checked]:bg-cinza-medio has-[:checked]:font-semibold"
+              >
                 <input
                   type="radio"
                   name="idCategoria"
@@ -77,22 +87,22 @@ export function FiltrosDisponibilidade({ rascunho, erros, aoAlterar, aoLimpar, a
                     aoAlterar('idCategoria', valor);
                     aoAplicar({ idCategoria: valor });
                   }}
-                  className="shrink-0 accent-navy"
+                  className="h-4 w-4 shrink-0 accent-preto"
                 />
                 <span className="min-w-0 break-words">{nome}</span>
               </label>
             ))}
-            {erros.idCategoria && <p id="erro-categoria-busca" role="alert" className="text-legenda text-status-perigo">{erros.idCategoria}</p>}
-            {categorias.isPending && <output className="block text-legenda text-texto-apoio">{texto.carregandoCategorias}</output>}
+            {erros.idCategoria && <p id="erro-categoria-busca" role="alert" className="text-corpo-denso text-erro-texto">{erros.idCategoria}</p>}
+            {categorias.isPending && <output className="block text-corpo-denso text-texto-secundario">{texto.carregandoCategorias}</output>}
             {categorias.isError && (
               <EstadoErro titulo={texto.erroCategorias} aoTentarNovamente={() => void categorias.refetch()} tentando={categorias.isFetching} />
             )}
           </fieldset>
-          <fieldset className="grid min-w-0 grid-cols-2 gap-3 border-t border-borda pt-2">
-            <legend className="col-span-2 flex w-full items-center justify-between gap-2 max-sm:flex-wrap max-sm:[&>span:last-child]:break-all">
-              <span className="text-rotulo uppercase text-navy">{texto.faixaDiaria}</span>
+          <fieldset className="grid min-w-0 grid-cols-2 gap-3 border-t border-linha pt-5">
+            <legend className="col-span-2 mb-1 flex w-full items-center justify-between gap-2 max-sm:flex-wrap max-sm:[&>span:last-child]:break-all">
+              <span className={CLASSE_LEGENDA}>{texto.faixaDiaria}</span>
               {/* Só visual: a faixa já está nos campos de mínimo e máximo, e o nome do grupo fica só com o título. */}
-              <span className="text-dado-tabular font-bold text-frota-oficina" aria-hidden="true">
+              <span className="text-corpo-denso font-bold tabular-nums text-preto" aria-hidden="true">
                 {montarLeituraFaixaDiaria(rascunho)}
               </span>
             </legend>
@@ -102,7 +112,7 @@ export function FiltrosDisponibilidade({ rascunho, erros, aoAlterar, aoLimpar, a
                   type="range"
                   aria-label={rotuloControle}
                   aria-valuetext={campo === 'valorDiariaMax' && !rascunho[campo] ? texto.semLimite : undefined}
-                  className="mb-2 min-h-11 w-full cursor-pointer accent-navy lg:min-h-6"
+                  className="mb-2 min-h-11 w-full cursor-pointer accent-preto lg:min-h-6"
                   min="0"
                   max={limiteControle}
                   step="1"
@@ -139,7 +149,7 @@ export function FiltrosDisponibilidade({ rascunho, erros, aoAlterar, aoLimpar, a
           <Botao
             type="button"
             larguraTotal
-            className="min-h-11 !text-navy lg:hidden"
+            variante="secundario"
             onClick={() => {
               if (aoAplicar()) {
                 botaoFiltros.current?.focus();

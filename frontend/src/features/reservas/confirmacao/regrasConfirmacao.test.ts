@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ehReservaAtiva, iniciaisDoNome, lerCodigoDoEstado } from './regrasConfirmacao';
+import { ehReservaAtiva, lerCodigoDoEstado } from './regrasConfirmacao';
 
 describe('lerCodigoDoEstado', () => {
   it('lê o código no formato AV-n do estado da navegação', () => {
@@ -25,17 +25,5 @@ describe('ehReservaAtiva', () => {
     expect(ehReservaAtiva('CONFIRMADA')).toBe(true);
     expect(ehReservaAtiva('CANCELADA')).toBe(false);
     expect(ehReservaAtiva('CONCLUIDA')).toBe(false);
-  });
-});
-
-describe('iniciaisDoNome', () => {
-  it.each([
-    ['João Pereira', 'JP'],
-    ['Maria', 'M'],
-    ['  ana  maria   silva ', 'AS'],
-    ['', ''],
-    ['   ', ''],
-  ])('"%s" vira "%s"', (nome, iniciais) => {
-    expect(iniciaisDoNome(nome)).toBe(iniciais);
   });
 });

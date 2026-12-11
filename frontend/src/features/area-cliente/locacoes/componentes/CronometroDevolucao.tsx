@@ -6,10 +6,11 @@ import {
 } from '@/features/area-cliente/locacoes/regrasLocacoes';
 import { VALOR_AUSENTE } from '@/lib/formatters';
 import {
-  mensagemLocacoesDentroDoPrazo,
   mensagemLocacoesFaltam,
   mensagemLocacoesProgresso,
+  mensagemLocacoesTolerancia,
   MENSAGEM_LOCACOES_CRONOMETRO_TITULO,
+  MENSAGEM_LOCACOES_DENTRO_DO_PRAZO,
   MENSAGEM_LOCACOES_PRAZO_VENCIDO,
   MENSAGEM_LOCACOES_UNIDADES_CRONOMETRO,
 } from '@/lib/mensagensLocacoesCliente';
@@ -33,9 +34,10 @@ interface BlocoCronometro {
 }
 
 /**
- * Cronômetro da devolução (desenho 27): quatro blocos (dias, horas, minutos, segundos) e a barra de progresso. No
- * celular os rótulos são curtos (Dias, Hrs, Min, Seg). Quando o prazo passa, os blocos ficam em zero e a faixa avisa
- * que o atraso pode gerar cobrança extra. Não há aria-live: o tempo restante é lido só como texto único.
+ * Painel escuro do cronômetro da devolução (Locacoes.html, coluna da direita do cartão): título, os quatro números (dias,
+ * horas, minutos, segundos), a barra de progresso com o texto visível e, embaixo, o status do prazo com a tolerância. Com
+ * o prazo vencido, os números ficam em zero e o aviso diz que o atraso pode gerar cobrança extra. O tempo restante é lido
+ * só como texto único, sem aria-live.
  */
 export function CronometroDevolucao({
   devolucaoPrevistaEfetiva,
@@ -46,6 +48,7 @@ export function CronometroDevolucao({
 }: CronometroDevolucaoProps) {
   const contagem = calcularContagemRegressiva(devolucaoPrevistaEfetiva, agora);
   const atrasada = locacaoEstaAtrasada(atrasadaServidor, contagem);
+  const tolerancia = mensagemLocacoesTolerancia(toleranciaAtrasoMinutos);
 
   const blocos: BlocoCronometro[] = contagem === null
     ? (['dias', 'horas', 'minutos', 'segundos'] as const).map((chave) => ({ chave, valor: VALOR_AUSENTE }))
@@ -61,48 +64,20 @@ export function CronometroDevolucao({
     : mensagemLocacoesFaltam(contagem.dias, contagem.horas, contagem.minutos);
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl bg-navy-profundo p-4 text-branco shadow-lg lg:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Icone nome="alarm" tamanho={20} className="text-orange-acao" />
-          <span className="text-corpo-denso font-semibold uppercase tracking-wide text-steel-alto">
-            {MENSAGEM_LOCACOES_CRONOMETRO_TITULO}
-          </span>
-        </div>
-        {atrasada ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-status-perigo-fundo px-2.5 py-1 text-legenda font-semibold text-status-perigo">
-            <Icone nome="warning" tamanho={14} />
-            {MENSAGEM_LOCACOES_PRAZO_VENCIDO}
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-steel-alto/20 px-2.5 py-1 text-legenda text-branco">
-            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-pagamento-sucesso-ponto" />
-            {mensagemLocacoesDentroDoPrazo(toleranciaAtrasoMinutos)}
-          </span>
-        )}
-      </div>
+    <div className="flex min-w-0 flex-[1_1_380px] flex-col gap-5 bg-preto p-6 text-sobre-preto lg:p-7">
+      <h3 className="text-corpo font-semibold text-sobre-preto-secundario">{MENSAGEM_LOCACOES_CRONOMETRO_TITULO}</h3>
 
       {textoLeitor !== null && <p className="sr-only">{textoLeitor}</p>}
 
-      <div className="my-1 grid grid-cols-4 gap-2 text-center sm:gap-2">
+      <div className="grid grid-cols-4 gap-2">
         {blocos.map(({ chave, valor }) => {
           const unidade = MENSAGEM_LOCACOES_UNIDADES_CRONOMETRO[chave];
-          const segundos = chave === 'segundos';
           return (
-            <div
-              key={chave}
-              className={`flex flex-col items-center rounded-lg p-1.5 sm:p-3 ${
-                segundos ? 'bg-navy/80 ring-1 ring-orange-acao/40' : 'bg-navy'
-              }`}
-            >
-              <span
-                className={`text-titulo-hero font-bold leading-none tracking-tight ${
-                  segundos ? 'text-orange-acao' : 'text-branco'
-                }`}
-              >
+            <div key={chave} className="flex min-w-0 flex-col">
+              <span className="largura-125 block text-numero-cronometro tabular-nums">
                 {valor}
               </span>
-              <span className="mt-1 text-micro font-semibold uppercase text-steel-apagado">
+              <span className="mt-1.5 text-corpo-denso text-sobre-preto-apagado">
                 <span className="sm:hidden">{unidade.curto}</span>
                 <span className="hidden sm:inline">{unidade.longo}</span>
               </span>
@@ -112,13 +87,29 @@ export function CronometroDevolucao({
       </div>
 
       {progresso !== null && (
-        <>
-          <p className="sr-only">{mensagemLocacoesProgresso(progresso)}</p>
-          <div aria-hidden="true" className="h-1.5 w-full overflow-hidden rounded-full bg-steel-linha/20">
-            <div className="h-full rounded-full bg-orange-acao" style={{ width: `${progresso}%` }} />
+        <div className="flex flex-col gap-2">
+          <div aria-hidden="true" className="h-2 w-full overflow-hidden rounded-full bg-preto-superficie-alta">
+            <div className="h-full rounded-full bg-sobre-preto" style={{ width: `${progresso}%` }} />
           </div>
-        </>
+          <p className="text-corpo-denso text-sobre-preto-secundario">{mensagemLocacoesProgresso(progresso)}</p>
+        </div>
       )}
+
+      <div className="mt-auto flex items-start gap-3 rounded-bloco bg-preto-superficie px-4 py-3">
+        {atrasada ? (
+          <Icone nome="warning" tamanho={20} className="mt-0.5 shrink-0 text-acento-foco-sobre-preto" />
+        ) : (
+          <Icone nome="check" tamanho={20} className="mt-0.5 shrink-0 text-sucesso-sobre-preto" />
+        )}
+        {atrasada ? (
+          <p className="text-apoio-leitura">{MENSAGEM_LOCACOES_PRAZO_VENCIDO}</p>
+        ) : (
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <p className="text-apoio-leitura font-semibold">{MENSAGEM_LOCACOES_DENTRO_DO_PRAZO}</p>
+            {tolerancia !== null && <p className="text-corpo-denso text-sobre-preto-secundario">{tolerancia}</p>}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

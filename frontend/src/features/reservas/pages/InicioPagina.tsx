@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { BotaoLink, EstadoErro, Icone } from '@/components/ui';
+import inicioCarro from '@/assets/redesign/inicio-carro.jpg';
+import { EstadoErro, Icone, LinkAcao } from '@/components/ui';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { aoFalharFotoCapa, criarControleNovaConsultaFoto, primeiraMensagemErroFotoCapa, urlImagemExibida } from '@/lib/fotosVeiculo';
 import { MENSAGENS_BUSCA as texto } from '@/lib/mensagensBusca';
@@ -9,7 +10,13 @@ import { CamposPeriodoBusca } from '../busca/CamposPeriodoBusca';
 import { BUSCA_VAZIA, hojeLocal, montarParametrosBusca, validarBusca, type ErrosBusca, type RascunhoBusca } from '../busca/parametrosBusca';
 import { useCategoriasVeiculos } from '../hooks/useVeiculosDisponiveis';
 
-/** P3-FE-01 · Pesquisa de aluguel e acesso ao catálogo de seminovos. */
+/** Aba do protótipo (`.tb`): 52 px de altura e sublinhado preto de 3 px na aba ativa. */
+const CLASSE_ABA =
+  '-mb-px inline-flex min-h-[52px] items-center border-b-[3px] font-semibold text-texto-secundario transition-colors motion-reduce:transition-none hover:text-preto';
+const CLASSE_ABA_ATIVA = `${CLASSE_ABA} border-preto text-preto`;
+const CLASSE_ABA_INATIVA = `${CLASSE_ABA} border-transparent`;
+
+/** P3-FE-01 · Pesquisa de aluguel e acesso ao catálogo de seminovos (desenho Main.html). */
 export default function InicioPagina() {
   useTituloDocumento(texto.tituloInicio);
   const navegar = useNavigate();
@@ -41,63 +48,66 @@ export default function InicioPagina() {
   }
 
   return (
-    <div className="bg-offwhite">
+    <div className="bg-branco">
       {/* O protótipo também traz horários, mapa, selos, modelos, vantagens e indicadores comerciais sem suporte nos
           dados da página. O preço inicial por categoria segue em decisão. */}
-      <section aria-labelledby="titulo-inicio" className="bg-gradient-to-br from-navy-escuro via-navy to-navy-claro pb-6 pt-5 sm:pb-24 sm:pt-16 lg:pb-32">
-        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-          <h1 id="titulo-inicio" className="max-w-xl break-words text-titulo text-branco sm:text-titulo-hero">{texto.tituloInicio}</h1>
+      <section aria-labelledby="titulo-inicio" className="flex flex-wrap bg-preto text-sobre-preto">
+        <div className="flex min-w-0 flex-[1_1_520px] flex-col justify-center gap-5 pb-[72px] pl-[clamp(20px,5vw,72px)] pr-12 pt-[72px] sm:pb-[128px]">
+          <h1 id="titulo-inicio" className="max-w-xl break-words text-titulo-inicio largura-125 text-balance text-sobre-preto">
+            {texto.tituloInicio}
+          </h1>
+          <p className="max-w-[440px] text-apoio-hero text-sobre-preto-secundario">{texto.subtituloInicio}</p>
+        </div>
+        <div className="relative min-h-[280px] flex-[1_1_480px] bg-preto sm:min-h-[460px]">
+          <img src={inicioCarro} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
         </div>
       </section>
 
-      <div className="mx-auto w-full max-w-7xl px-4 pt-3 sm:-mt-12 sm:px-6 sm:pt-0 lg:px-8">
-        <div className="overflow-hidden rounded-cartao bg-branco shadow-elevado">
-          <nav aria-label={texto.modalidade} className="hidden flex-wrap gap-2 bg-steel-fundo px-4 pt-2 md:flex">
-            <span aria-current="page" className="inline-flex items-center gap-2 rounded-t-cartao bg-branco px-4 py-3 text-corpo-denso font-semibold text-navy">
-              <Icone nome="car_rental" tamanho={18} className="text-frota-oficina" /> {texto.alugar}
-            </span>
-            <Link to={CAMINHOS.seminovos} className="inline-flex items-center gap-2 rounded-t-cartao px-4 py-3 text-corpo-denso font-semibold text-navy hover:bg-steel-suave">
-              <Icone nome="sell" tamanho={18} /> {texto.comprar}
-            </Link>
+      <section aria-label={texto.buscarVeiculos} className="relative mx-auto -mt-[64px] w-full max-w-[1440px] px-[clamp(20px,5vw,72px)]">
+        <div className="flex flex-col gap-5 rounded-painel border border-linha bg-branco px-6 pb-6 pt-2 shadow-painel-busca">
+          <nav aria-label={texto.modalidade} className="flex flex-wrap gap-x-7 border-b border-linha">
+            <span aria-current="page" className={CLASSE_ABA_ATIVA}>{texto.alugar}</span>
+            <Link to={CAMINHOS.seminovos} className={CLASSE_ABA_INATIVA}>{texto.comprar}</Link>
           </nav>
-          <form noValidate onSubmit={enviar} className="p-3 sm:p-6">
+          <form noValidate onSubmit={enviar}>
             <CamposPeriodoBusca rascunho={rascunho} hoje={hoje} erros={erros} aoAlterar={alterar} textoBotao={texto.buscarVeiculos} />
           </form>
         </div>
-      </div>
+      </section>
 
-      <section aria-labelledby="titulo-categorias" className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-12 lg:px-8">
-        <h2 id="titulo-categorias" className="mb-6 text-titulo-acesso text-navy">{texto.categorias}</h2>
+      <section
+        aria-labelledby="titulo-categorias"
+        className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-[clamp(20px,5vw,72px)] pb-24 pt-20"
+      >
+        <h2 id="titulo-categorias" className="text-titulo-lista text-preto">{texto.categorias}</h2>
         {categorias.isPending ? (
-          <output className="block text-corpo-denso text-texto-apoio">{texto.carregandoCategorias}</output>
+          <output className="block text-corpo-denso text-texto-apoio-escuro">{texto.carregandoCategorias}</output>
         ) : categorias.isError ? (
           <EstadoErro titulo={texto.erroCategorias} aoTentarNovamente={() => void categorias.refetch()} tentando={categorias.isFetching} />
         ) : categorias.data.itens.length === 0 ? (
-          <p className="text-corpo-denso text-texto-apoio">{texto.semCategorias}</p>
+          <p className="text-corpo-denso text-texto-apoio-escuro">{texto.semCategorias}</p>
         ) : (
           <>
             {erroFotoCategorias !== null && <AvisoFotoCategorias mensagem={erroFotoCategorias} />}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(250px,100%),1fr))] gap-x-6 gap-y-8">
               {categorias.data.itens.map((categoria) => {
                 const parametros = montarParametrosBusca(rascunho);
                 parametros.set('idCategoria', String(categoria.idCategoria));
                 return (
-                  <article key={categoria.idCategoria} className="group flex min-w-0 flex-col overflow-hidden rounded-cartao border border-borda bg-branco shadow-cartao">
-                    <div className="relative flex h-44 w-full items-center justify-center overflow-hidden bg-steel-fundo">
+                  <article key={categoria.idCategoria} className="group flex min-w-0 flex-col gap-3.5">
+                    <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-painel bg-cinza-medio">
                       <FotoCategoria url={categoria.fotoCategoria?.url ?? null} aoFalhar={aoFalharFotoCategoria} />
                     </div>
-                    <div className="flex flex-1 flex-col gap-3 p-4">
-                      <h3 className="break-words text-titulo-md font-bold text-navy">{categoria.nome}</h3>
-                      {categoria.descricao && <p className="break-words text-apoio text-texto-apoio">{categoria.descricao}</p>}
-                      <BotaoLink
+                    <div className="flex flex-1 flex-col gap-1">
+                      <h3 className="break-words text-nome-categoria text-preto">{categoria.nome}</h3>
+                      {categoria.descricao && <p className="break-words text-corpo text-texto-secundario">{categoria.descricao}</p>}
+                      <LinkAcao
                         to={{ pathname: CAMINHOS.resultadosBusca, search: parametros.toString() }}
-                        variante="secundario"
-                        iconeDireita="chevron_right"
-                        className="mt-auto max-sm:min-h-11 max-sm:whitespace-normal"
                         aria-label={texto.verCategoriaNome(categoria.nome)}
+                        className="self-start"
                       >
                         {texto.verCategoria}
-                      </BotaoLink>
+                      </LinkAcao>
                     </div>
                   </article>
                 );
@@ -114,7 +124,7 @@ export default function InicioPagina() {
 function FotoCategoria({ url, aoFalhar }: { url: string | null; aoFalhar: () => void }) {
   const [urlComFalha, definirUrlComFalha] = useState<string | null>(null);
   const exibida = urlImagemExibida(url, urlComFalha);
-  if (exibida === null) return <Icone nome="directions_car" tamanho={48} className="text-navy" />;
+  if (exibida === null) return <Icone nome="directions_car" tamanho={48} className="text-texto-secundario" />;
   return (
     <img
       src={exibida}
@@ -126,7 +136,7 @@ function FotoCategoria({ url, aoFalhar }: { url: string | null; aoFalhar: () => 
         definirUrlComFalha(exibida);
         aoFalhar();
       }}
-      className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-105"
+      className="h-full w-full object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.04]"
     />
   );
 }
@@ -134,7 +144,7 @@ function FotoCategoria({ url, aoFalhar }: { url: string | null; aoFalhar: () => 
 /** Aviso único acima dos cartões quando alguma foto de categoria veio com erro. Mesmo padrão dos avisos de foto. */
 function AvisoFotoCategorias({ mensagem }: { mensagem: string }) {
   return (
-    <output className="mb-6 flex items-center gap-2 rounded-cartao bg-status-pendente-fundo px-4 py-3 text-corpo-denso text-status-pendente">
+    <output className="flex items-center gap-2 rounded-controle bg-situacao-pendente-fundo px-4 py-3 text-corpo-denso text-situacao-pendente-texto">
       <Icone nome="image_not_supported" tamanho={18} />
       <span>{mensagem}</span>
     </output>

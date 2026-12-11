@@ -12,7 +12,7 @@ import {
 } from './camposSimulacao';
 import { ConfirmacaoProposta } from './ConfirmacaoProposta';
 import { SimuladorProposta, type SimuladorPropostaProps } from './SimuladorProposta';
-import { lerIdVeiculo, separarCentavos, textoAnos, textoCidadeUf, textoReaisInteiros } from './textosProposta';
+import { lerIdVeiculo, textoAnos, textoCidadeUf, textoReaisInteiros } from './textosProposta';
 
 // Textos como o servidor manda (StaticMethods.FormateToMonetary): a tela mostra estes, sem formatar de novo.
 const PROPOSTA: PropostaCompra = {
@@ -98,11 +98,6 @@ describe('textosProposta', () => {
     expect(lerIdVeiculo(undefined)).toBeNull();
   });
 
-  it('separa os centavos do texto do servidor para o preço grande', () => {
-    expect(separarCentavos('R$ 104.500,00')).toEqual({ inteiro: 'R$ 104.500', centavos: ',00' });
-    expect(separarCentavos('R$ 0')).toEqual({ inteiro: 'R$ 0', centavos: '' });
-  });
-
   it('reais sem centavos para os atalhos da entrada', () => {
     expect(textoReaisInteiros(10450)).toBe('R$ 10.450');
     expect(textoReaisInteiros(0)).toBe('R$ 0');
@@ -164,7 +159,8 @@ describe('SimuladorProposta', () => {
   it('mostra o valor negociado travado com o texto do servidor', () => {
     const html = renderizar();
 
-    expect(html).toContain('Valor Negociado do Veículo');
+    expect(html).toContain('Valor negociado do veículo');
+    expect(html).toContain('Valor do anúncio, não muda na simulação');
     expect(html).toMatch(/id="proposta-valor-negociado"[^>]*readonly=""[^>]*value="R\$ 104\.500,00"/);
   });
 
@@ -183,9 +179,9 @@ describe('SimuladorProposta', () => {
 
     expect(html).toContain('type="range"');
     expect(html).toContain('max="104400"');
-    expect(html).toContain('R$ 0 (Sem entrada)');
+    expect(html).toContain('R$ 0 (sem entrada)');
     expect(html).toContain('R$ 31.350 (30%)');
-    expect(html).toContain('R$ 104.400 (Máx)');
+    expect(html).toContain('R$ 104.400 (máx.)');
   });
 
   it('os cartões vão de 12x a 60x e o das parcelas atuais fica marcado', () => {
@@ -201,12 +197,13 @@ describe('SimuladorProposta', () => {
   it('o resultado usa os textos do servidor, com o destaque "Nx de R$ ..." e a última parcela diferente', () => {
     const html = renderizar();
 
-    expect(html).toContain('Resultado da Simulação');
-    expect(html).toContain('Saldo Financiado');
+    expect(html).toContain('Resultado da simulação');
+    expect(html).toContain('Saldo financiado');
     expect(html).toContain('R$ 10.000,00');
     expect(html).toContain('12x de R$ 833,33');
     expect(html).toContain('Última parcela: R$ 833,37');
-    expect(html).toContain('text-orange');
+    expect(html).toContain('data-testid="resultado-simulacao"');
+    expect(html).toMatch(/class="[^"]*\bbg-preto\b[^"]*"[^>]*data-testid="resultado-simulacao"/);
   });
 
   it('não tem os blocos de juros do desenho', () => {
@@ -220,7 +217,7 @@ describe('SimuladorProposta', () => {
 
     expect(html).toContain('Calculando…');
     expect(html).not.toContain('R$ 833,33');
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>.*Enviar Proposta de Compra/s);
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>.*Enviar proposta de compra/s);
   });
 
   it('com erro, mostra a mensagem num alerta', () => {

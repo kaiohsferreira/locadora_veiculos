@@ -72,9 +72,10 @@ describe('DetalheVeiculoPagina', () => {
     expect(html).toContain('Ano de fabricação');
     expect(html).toContain('Locadora Paulista');
     expect(html).toContain('src="https://fotos.example/principal"');
-    expect(html).toContain('src="https://fotos.example/thumb"');
+    // A foto principal usa a imagem inteira, não a miniatura: a miniatura só aparece nas fotos das laterais.
+    expect(html).not.toContain('src="https://fotos.example/thumb"');
     expect(html).toContain('src="https://fotos.example/lateral"');
-    expect(html).toContain('aria-label="Exibir foto 2" aria-pressed="false"');
+    expect(html).toContain('aria-label="Exibir foto 2"');
     expect(html).toContain('Disponível no período selecionado.');
     expect(html).toContain('Diária (4x R$ 229,00)');
     expect(html).toMatch(/R\$\s916,00/);
@@ -82,32 +83,28 @@ describe('DetalheVeiculoPagina', () => {
     expect(html).toContain(`href="/veiculos?${CONSULTA.replaceAll('&', '&amp;')}"`);
   });
 
-  it('monta os itens do desenho: trilha, selos, passo, quadro de retirada e devolução e o ícone da ficha', () => {
+  it('monta os itens do desenho: trilha, faixa com a descrição, passo, campos de retirada e devolução e a locadora', () => {
     const html = renderizar();
     expect(html).toContain('aria-label="Trilha de navegação"');
-    expect(html).toContain('Aluguel de Carros');
+    expect(html).toContain('Aluguel de carros');
     expect(html).toContain('aria-current="page"');
-    expect(trechoEntre(html, 'aria-label="Trilha de navegação"', '</nav>')).toContain('car_rental');
-    expect(html).toContain('Frota 2024');
-    expect(html).toContain('verified');
-    expect(html).toContain('Grupo <strong');
-    expect(trechoEntre(html, 'Passo 1 de 3', 'Retirada')).toContain('calendar_today');
+    expect(html).toContain('SUVs, frota 2024');
+    expect(html).toContain('Passo 1 de 3');
     expect(html).toContain('Retirada');
-    expect(html).toContain('Devolução (4 diárias)');
+    expect(html).toContain('(4 diárias)');
     expect(html).toContain('São Paulo – SP');
     expect(html).toContain('value="2099-06-10"');
     expect(html).toContain('value="2099-06-14"');
-    expect(trechoEntre(html, 'aria-labelledby="titulo-ficha"', '</section>')).toContain('place');
-    expect(trechoEntre(html, 'aria-labelledby="titulo-ficha"', '</section>')).toContain('calendar_today');
-    expect(html).toContain('lg:sticky lg:top-20');
+    expect(trechoEntre(html, 'aria-labelledby="titulo-ficha"', '</section>')).toContain('Ano de fabricação');
+    expect(trechoEntre(html, 'aria-labelledby="titulo-locadora"', '</section>')).toContain('Retirada em São Paulo – SP');
+    expect(html).toContain('lg:sticky lg:top-24');
     expect(html).not.toContain('Voltar à busca');
   });
 
-  it('usa os tokens do desenho na ficha e na trilha, e tira a borda do cabeçalho do resumo', () => {
+  it('usa só tokens do desenho nas classes da página (sem as cores e os nomes antigos)', () => {
     const html = renderizar();
-    expect(html).toContain('hover:bg-steel-suave');
-    expect(html).not.toContain('hover:bg-steel-alto');
-    expect(html).toContain('text-contorno-suave');
+    expect(html).toContain('text-sobre-preto-trilha');
+    expect(html).not.toMatch(/class="[^"]*\b(navy|steel|orange|offwhite|frota-oficina|texto-apoio|contorno-suave)/);
     expect(html).not.toContain('border-b border-borda');
     expect(html).toContain('min-h-11');
   });
@@ -252,5 +249,22 @@ describe('DetalheVeiculoPagina', () => {
     vi.mocked(useDetalheVeiculo).mockClear();
     expect(renderizar('', '2147483648')).toContain('Veículo indisponível para locação');
     expect(useDetalheVeiculo).not.toHaveBeenCalled();
+  });
+
+  it('mostra duas miniaturas seguintes à foto atual e o selo com o total quando há mais de três fotos', () => {
+    const fotos = [1, 2, 3, 4].map((numero) => ({
+      url: `https://fotos.example/${numero}`, urlMiniatura: null, expiraEm: '2099-06-10T10:00:00Z',
+    }));
+    simularConsulta({ data: { ...VEICULO, fotos } });
+    const html = renderizar();
+    expect(html).toContain('aria-label="Exibir foto 2"');
+    expect(html).toContain('aria-label="Exibir foto 3"');
+    expect(html).not.toContain('aria-label="Exibir foto 4"');
+    expect(html).toContain('Ver as 4 fotos');
+  });
+
+  it('não mostra o selo de total com três fotos ou menos', () => {
+    const html = renderizar();
+    expect(html).not.toContain('Ver as ');
   });
 });

@@ -45,22 +45,63 @@ function renderizar(parcial: Partial<PainelHistoricoLocacoesProps['estado']>, pa
   );
 }
 
+/** Trecho da tabela do histórico (computador). */
+function tabelaDe(html: string): string {
+  return html.match(/<table\b[^>]*>([\s\S]*?)<\/table>/)?.[1] ?? '';
+}
+
+/** Trecho dos cartões do celular (lista sem tabela). */
+function cartoesDe(html: string): string {
+  return html.match(/<ul[^>]*aria-label="Locações encerradas e canceladas"[^>]*>([\s\S]*?)<\/ul>/)?.[1] ?? '';
+}
+
 describe('PainelHistoricoLocacoes (aba Histórico)', () => {
-  it('lista as locações finalizadas com o número, a situação e o valor total', () => {
+  it('tem o título "Histórico" e a descrição aprovada', () => {
     const html = renderizar({ dados: respostaComItens([LOCACAO_FINALIZADA], 1) });
     expect(html).toContain('Histórico</h2>');
-    expect(html).toContain('Locação nº 9');
-    expect(html).toContain('Finalizada');
-    expect(html).toContain('R$ 780,00');
-    expect(html).not.toContain('line-through');
+    expect(html).toContain('Suas últimas locações encerradas ou canceladas.');
   });
 
-  it('cancelada: valor riscado, 85% de opacidade e o chip vermelho com ícone', () => {
-    const html = renderizar({ dados: respostaComItens([LOCACAO_CANCELADA], 1) });
-    expect(html).toContain('line-through');
-    expect(html).toContain('opacity-85');
-    expect(html).toContain('bg-manutencao-alerta-trilho text-manutencao-alerta-escuro');
-    expect(html).toContain('>cancel</span>');
+  it('a tabela tem as cinco colunas (Veículo, Retirada, Devolução, Valor total e Situação)', () => {
+    const tabela = tabelaDe(renderizar({ dados: respostaComItens([LOCACAO_FINALIZADA], 1) }));
+    expect(tabela.match(/<th /g)?.length).toBe(5);
+    expect(tabela).toContain('Veículo');
+    expect(tabela).toContain('Retirada');
+    expect(tabela).toContain('Devolução');
+    expect(tabela).toContain('Valor total');
+    expect(tabela).toContain('Situação');
+  });
+
+  it('a linha mostra o número da locação, as datas, o valor total e a situação', () => {
+    const tabela = tabelaDe(renderizar({ dados: respostaComItens([LOCACAO_FINALIZADA], 1) }));
+    expect(tabela).toContain('Locação nº 9');
+    expect(tabela).toContain(LOCACAO_FINALIZADA.dataRetiradaStr);
+    expect(tabela).toContain('Finalizada');
+    expect(tabela).toContain('R$ 780,00');
+  });
+
+  it('locação finalizada não tem valor riscado no cartão do celular', () => {
+    const cartoes = cartoesDe(renderizar({ dados: respostaComItens([LOCACAO_FINALIZADA], 1) }));
+    expect(cartoes).toContain('Finalizada');
+    expect(cartoes).not.toContain('line-through');
+  });
+
+  it('cancelada: o valor do cartão fica riscado e em cinza, e a situação usa o chip vermelho com o texto', () => {
+    const cartoes = cartoesDe(renderizar({ dados: respostaComItens([LOCACAO_CANCELADA], 1) }));
+    expect(cartoes).toContain('line-through');
+    expect(cartoes).toContain('Cancelada');
+    expect(cartoes).toContain('bg-situacao-atraso-fundo');
+  });
+
+  it('locação sem valor total (em andamento ou cancelada) mostra "Sem valor"', () => {
+    const semValor: LocacaoCliente = { ...LOCACAO_CANCELADA, valorTotal: null, valorTotalStr: null };
+    const tabela = tabelaDe(renderizar({ dados: respostaComItens([semValor], 1) }));
+    expect(tabela).toContain('Sem valor');
+  });
+
+  it('a tabela fica numa caixa que rola na horizontal (sem rolar a página)', () => {
+    const html = renderizar({ dados: respostaComItens([LOCACAO_FINALIZADA], 1) });
+    expect(html).toMatch(/<div class="[^"]*overflow-x-auto[^"]*"><table/);
   });
 
   it('sem histórico: o título e a descrição aprovados de vazio, sem lista', () => {

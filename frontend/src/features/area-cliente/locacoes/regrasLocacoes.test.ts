@@ -14,7 +14,8 @@ import {
 import { MENSAGEM_ERRO_SERVIDOR, MENSAGEM_SESSAO_EXPIRADA } from '@/lib/mensagens';
 import {
   mensagemLocacoesCombustivel,
-  mensagemLocacoesDentroDoPrazo,
+  mensagemLocacoesTolerancia,
+  MENSAGEM_LOCACOES_DENTRO_DO_PRAZO,
   MENSAGEM_LOCACOES_ERRO_LISTA,
 } from '@/lib/mensagensLocacoesCliente';
 import { ErroApi } from '@/types/api';
@@ -168,12 +169,17 @@ describe('combustível na retirada', () => {
 });
 
 describe('textos do cronômetro', () => {
-  it('com tolerância, mostra o número de minutos', () => {
-    expect(mensagemLocacoesDentroDoPrazo(59)).toBe('Dentro do prazo • Tolerância: 59 min');
+  it('a linha de tolerância mostra o número de minutos, em frase própria', () => {
+    expect(mensagemLocacoesTolerancia(59)).toBe('Tolerância: 59 min');
   });
 
-  it('sem tolerância da categoria, mostra só "Dentro do prazo"', () => {
-    expect(mensagemLocacoesDentroDoPrazo(null)).toBe('Dentro do prazo');
+  it('sem tolerância da categoria (nula ou ausente), não há linha de tolerância', () => {
+    expect(mensagemLocacoesTolerancia(null)).toBeNull();
+    expect(mensagemLocacoesTolerancia(undefined as unknown as number)).toBeNull();
+  });
+
+  it('o status do prazo dentro do limite é "Dentro do prazo", sem o separador antigo', () => {
+    expect(MENSAGEM_LOCACOES_DENTRO_DO_PRAZO).toBe('Dentro do prazo');
   });
 });
 

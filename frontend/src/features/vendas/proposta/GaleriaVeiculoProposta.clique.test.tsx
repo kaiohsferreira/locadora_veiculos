@@ -13,16 +13,25 @@ function foto(numero: string): FotoCapaVeiculo {
 
 const TRES = [foto('a'), foto('b'), foto('c')];
 
-/** Imagem da foto grande: a única que não está dentro de um botão da grade. */
-function fotoGrande(): HTMLImageElement {
-  const grade = screen.getByRole('group', { name: 'Fotos do veículo' });
-  const imagens = Array.from(document.querySelectorAll('img'));
-  const grande = imagens.find((img) => !grade.contains(img));
-  if (!grande) throw new Error('foto grande não encontrada');
-  return grande;
+/** O slide ativo (o único que não está com aria-hidden). */
+function slideAtivo(): HTMLElement {
+  const ativo = document.querySelector('[aria-roledescription="slide"][aria-hidden="false"]');
+  if (!(ativo instanceof HTMLElement)) throw new Error('slide ativo não encontrado');
+  return ativo;
 }
 
-function botaoFoto(numero: number): HTMLElement {
+/** Imagem do slide ativo. */
+function imagemAtiva(): HTMLImageElement {
+  const img = slideAtivo().querySelector('img');
+  if (!img) throw new Error('imagem do slide ativo não encontrada');
+  return img;
+}
+
+function contador(): string | null {
+  return screen.getByText(/^\d \/ \d$/).textContent;
+}
+
+function botaoIndicador(numero: number): HTMLElement {
   return screen.getByRole('button', { name: `Exibir foto ${numero}` });
 }
 
@@ -30,101 +39,150 @@ afterEach(() => {
   cleanup();
 });
 
-describe('GaleriaVeiculoProposta: clique e teclado', () => {
-  it('clique numa miniatura troca a foto grande e o aria-pressed', async () => {
+describe('GaleriaVeiculoProposta: setas, contador e indicadores', () => {
+  it('a próxima avança a foto e o contador diz a posição', async () => {
     const usuario = userEvent.setup();
     render(<GaleriaVeiculoProposta fotos={TRES} titulo={TITULO} erro={null} aoFalharFoto={vi.fn()} />);
 
-    expect(fotoGrande().getAttribute('src')).toBe('https://arquivo.test/a.jpg');
+    expect(contador()).toBe('1 / 3');
+    await usuario.click(screen.getByRole('button', { name: 'Próxima foto' }));
 
-    await usuario.click(botaoFoto(2));
-
-    expect(fotoGrande().getAttribute('src')).toBe('https://arquivo.test/b.jpg');
-    expect(botaoFoto(2).getAttribute('aria-pressed')).toBe('true');
-    expect(botaoFoto(1).getAttribute('aria-pressed')).toBe('false');
+    expect(contador()).toBe('2 / 3');
+    expect(imagemAtiva().getAttribute('src')).toBe('https://arquivo.test/b.jpg');
+    expect(botaoIndicador(2).getAttribute('aria-current')).toBe('true');
   });
 
-  it('pelo teclado, Tab leva às miniaturas e Enter e Espaço trocam a foto grande', async () => {
+  it('a anterior na primeira foto volta para a última (a volta dá a roda nos dois sentidos)', async () => {
     const usuario = userEvent.setup();
     render(<GaleriaVeiculoProposta fotos={TRES} titulo={TITULO} erro={null} aoFalharFoto={vi.fn()} />);
 
-    await usuario.tab();
-    expect(document.activeElement).toBe(botaoFoto(1));
+    await usuario.click(screen.getByRole('button', { name: 'Foto anterior' }));
 
+    expect(contador()).toBe('3 / 3');
+    expect(imagemAtiva().getAttribute('src')).toBe('https://arquivo.test/c.jpg');
+  });
+
+  it('a próxima na última foto volta para a primeira', async () => {
+    const usuario = userEvent.setup();
+    render(<GaleriaVeiculoProposta fotos={TRES} titulo={TITULO} erro={null} aoFalharFoto={vi.fn()} />);
+
+    await usuario.click(botaoIndicador(3));
+    await usuario.click(screen.getByRole('button', { name: 'Próxima foto' }));
+
+    expect(contador()).toBe('1 / 3');
+    expect(imagemAtiva().getAttribute('src')).toBe('https://arquivo.test/a.jpg');
+  });
+
+  it('um indicador leva direto à foto dele', async () => {
+    const usuario = userEvent.setup();
+    render(<GaleriaVeiculoProposta fotos={TRES} titulo={TITULO} erro={null} aoFalharFoto={vi.fn()} />);
+
+    await usuario.click(botaoIndicador(3));
+
+    expect(contador()).toBe('3 / 3');
+    expect(botaoIndicador(3).getAttribute('aria-current')).toBe('true');
+    expect(botaoIndicador(1).getAttribute('aria-current')).toBeNull();
+  });
+
+  it('pelo teclado, Tab chega às setas e aos indicadores, e Enter na próxima avança', async () => {
+    const usuario = userEvent.setup();
+    render(<GaleriaVeiculoProposta fotos={TRES} titulo={TITULO} erro={null} aoFalharFoto={vi.fn()} />);
+
+    // Ordem da linha de controles: indicadores (1 a 3) à esquerda; anterior e próxima à direita.
     await usuario.tab();
-    expect(document.activeElement).toBe(botaoFoto(2));
+    expect(document.activeElement).toBe(botaoIndicador(1));
+    await usuario.tab();
+    expect(document.activeElement).toBe(botaoIndicador(2));
+    await usuario.tab();
+    expect(document.activeElement).toBe(botaoIndicador(3));
+    await usuario.tab();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Foto anterior' }));
+    await usuario.tab();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Próxima foto' }));
+
     await usuario.keyboard('{Enter}');
-    expect(fotoGrande().getAttribute('src')).toBe('https://arquivo.test/b.jpg');
-
-    await usuario.tab();
-    expect(document.activeElement).toBe(botaoFoto(3));
-    await usuario.keyboard(' ');
-    expect(fotoGrande().getAttribute('src')).toBe('https://arquivo.test/c.jpg');
-    expect(botaoFoto(3).getAttribute('aria-pressed')).toBe('true');
+    expect(contador()).toBe('2 / 3');
   });
+});
 
-  it('falha da foto grande chama aoFalharFoto e mostra o texto de falha', () => {
+describe('GaleriaVeiculoProposta: falha de imagem', () => {
+  it('falha da foto ativa chama aoFalharFoto e mostra o texto de falha', () => {
     const aoFalharFoto = vi.fn();
     render(<GaleriaVeiculoProposta fotos={TRES} titulo={TITULO} erro={null} aoFalharFoto={aoFalharFoto} />);
 
-    fireEvent.error(fotoGrande());
+    fireEvent.error(imagemAtiva());
 
     expect(aoFalharFoto).toHaveBeenCalledTimes(1);
     expect(screen.getByText('Não foi possível carregar esta foto.')).toBeTruthy();
   });
 
-  it('falha de uma miniatura chama aoFalharFoto', () => {
+  it('a mensagem some quando a pessoa passa para uma foto que carregou', async () => {
+    const usuario = userEvent.setup();
+    render(<GaleriaVeiculoProposta fotos={TRES} titulo={TITULO} erro={null} aoFalharFoto={vi.fn()} />);
+    fireEvent.error(imagemAtiva());
+
+    await usuario.click(screen.getByRole('button', { name: 'Próxima foto' }));
+
+    expect(screen.queryByText('Não foi possível carregar esta foto.')).toBeNull();
+  });
+
+  it('falha numa foto que não está ativa não mostra a mensagem agora', () => {
     const aoFalharFoto = vi.fn();
     render(<GaleriaVeiculoProposta fotos={TRES} titulo={TITULO} erro={null} aoFalharFoto={aoFalharFoto} />);
 
-    const miniatura = botaoFoto(2).querySelector('img');
-    if (!miniatura) throw new Error('miniatura não encontrada');
-    fireEvent.error(miniatura);
+    const inativa = document.querySelectorAll('[aria-roledescription="slide"] img')[1];
+    if (!(inativa instanceof HTMLImageElement)) throw new Error('imagem inativa não encontrada');
+    fireEvent.error(inativa);
 
     expect(aoFalharFoto).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Não foi possível carregar esta foto.')).toBeNull();
   });
+});
 
+describe('GaleriaVeiculoProposta: troca da lista de fotos', () => {
   it('o índice escolhido sobrevive a um rerender com lista nova do mesmo tamanho', async () => {
     const usuario = userEvent.setup();
     const { rerender } = render(<GaleriaVeiculoProposta fotos={TRES} titulo={TITULO} erro={null} aoFalharFoto={vi.fn()} />);
-    await usuario.click(botaoFoto(2));
+    await usuario.click(botaoIndicador(2));
 
     const novas = [foto('x'), foto('y'), foto('z')];
     rerender(<GaleriaVeiculoProposta fotos={novas} titulo={TITULO} erro={null} aoFalharFoto={vi.fn()} />);
 
-    expect(fotoGrande().getAttribute('src')).toBe('https://arquivo.test/y.jpg');
-    expect(botaoFoto(2).getAttribute('aria-pressed')).toBe('true');
+    expect(contador()).toBe('2 / 3');
+    expect(imagemAtiva().getAttribute('src')).toBe('https://arquivo.test/y.jpg');
   });
 
   it('se a lista encolher e o índice ficar fora dela, volta para a primeira foto', async () => {
     const usuario = userEvent.setup();
     const { rerender } = render(<GaleriaVeiculoProposta fotos={TRES} titulo={TITULO} erro={null} aoFalharFoto={vi.fn()} />);
-    await usuario.click(botaoFoto(3));
-    expect(fotoGrande().getAttribute('src')).toBe('https://arquivo.test/c.jpg');
+    await usuario.click(botaoIndicador(3));
+    expect(contador()).toBe('3 / 3');
 
     rerender(<GaleriaVeiculoProposta fotos={[foto('a'), foto('b')]} titulo={TITULO} erro={null} aoFalharFoto={vi.fn()} />);
 
-    expect(fotoGrande().getAttribute('src')).toBe('https://arquivo.test/a.jpg');
-    expect(botaoFoto(1).getAttribute('aria-pressed')).toBe('true');
+    expect(contador()).toBe('1 / 2');
+    expect(imagemAtiva().getAttribute('src')).toBe('https://arquivo.test/a.jpg');
     expect(screen.queryByRole('button', { name: 'Exibir foto 3' })).toBeNull();
   });
 
-  it('escolhida a foto 3, a lista encolhe para 1 e volta a 3: a foto grande volta à primeira e só ela fica marcada', async () => {
-    const usuario = userEvent.setup();
-    const { rerender } = render(<GaleriaVeiculoProposta fotos={TRES} titulo={TITULO} erro={null} aoFalharFoto={vi.fn()} />);
-    await usuario.click(botaoFoto(3));
-    expect(fotoGrande().getAttribute('src')).toBe('https://arquivo.test/c.jpg');
+  it('depois de falha, a mesma lista com URL renovada tira o texto de falha e mostra a imagem nova', async () => {
+    const aoFalharFoto = vi.fn();
+    const { rerender } = render(<GaleriaVeiculoProposta fotos={TRES} titulo={TITULO} erro={null} aoFalharFoto={aoFalharFoto} />);
 
-    rerender(<GaleriaVeiculoProposta fotos={[foto('a')]} titulo={TITULO} erro={null} aoFalharFoto={vi.fn()} />);
-    rerender(<GaleriaVeiculoProposta fotos={TRES} titulo={TITULO} erro={null} aoFalharFoto={vi.fn()} />);
+    fireEvent.error(imagemAtiva());
+    expect(screen.getByText('Não foi possível carregar esta foto.')).toBeTruthy();
 
-    expect(fotoGrande().getAttribute('src')).toBe('https://arquivo.test/a.jpg');
-    expect(botaoFoto(1).getAttribute('aria-pressed')).toBe('true');
-    expect(botaoFoto(2).getAttribute('aria-pressed')).toBe('false');
-    expect(botaoFoto(3).getAttribute('aria-pressed')).toBe('false');
+    const renovada = [{ ...TRES[0], url: 'https://arquivo.test/a-renovada.jpg' }, TRES[1], TRES[2]];
+    rerender(<GaleriaVeiculoProposta fotos={renovada} titulo={TITULO} erro={null} aoFalharFoto={aoFalharFoto} />);
+
+    await waitFor(() => expect(screen.queryByText('Não foi possível carregar esta foto.')).toBeNull());
+    expect(imagemAtiva().getAttribute('src')).toBe('https://arquivo.test/a-renovada.jpg');
+    expect(aoFalharFoto).toHaveBeenCalledTimes(1);
   });
+});
 
-  it('o sobreFoto fica dentro do envoltório relative da foto grande e fora do fieldset das miniaturas', () => {
+describe('GaleriaVeiculoProposta: sobreFoto', () => {
+  it('o conteúdo de sobreFoto fica dentro do palco, fora do grupo de slides', () => {
     render(
       <GaleriaVeiculoProposta
         fotos={TRES}
@@ -136,29 +194,10 @@ describe('GaleriaVeiculoProposta: clique e teclado', () => {
     );
 
     const sobre = screen.getByTestId('km-sobre-foto');
-    const envoltorio = sobre.parentElement;
-    const grade = screen.getByRole('group', { name: 'Fotos do veículo' });
+    const palco = sobre.parentElement;
 
-    expect(envoltorio).not.toBeNull();
-    expect(envoltorio?.classList.contains('relative')).toBe(true);
-    expect(envoltorio?.contains(fotoGrande())).toBe(true);
-    expect(grade.contains(sobre)).toBe(false);
-    expect(envoltorio?.contains(grade)).toBe(false);
-  });
-
-  it('depois de falha da foto grande, a mesma lista com URL renovada tira o texto de falha e mostra a imagem nova', async () => {
-    const aoFalharFoto = vi.fn();
-    const { rerender } = render(<GaleriaVeiculoProposta fotos={TRES} titulo={TITULO} erro={null} aoFalharFoto={aoFalharFoto} />);
-
-    fireEvent.error(fotoGrande());
-    expect(screen.getByText('Não foi possível carregar esta foto.')).toBeTruthy();
-    expect(aoFalharFoto).toHaveBeenCalledTimes(1);
-
-    const renovada = [{ ...TRES[0], url: 'https://arquivo.test/a-renovada.jpg' }, TRES[1], TRES[2]];
-    rerender(<GaleriaVeiculoProposta fotos={renovada} titulo={TITULO} erro={null} aoFalharFoto={aoFalharFoto} />);
-
-    await waitFor(() => expect(screen.queryByText('Não foi possível carregar esta foto.')).toBeNull());
-    expect(fotoGrande().getAttribute('src')).toBe('https://arquivo.test/a-renovada.jpg');
-    expect(aoFalharFoto).toHaveBeenCalledTimes(1);
+    expect(palco?.classList.contains('rounded-palco')).toBe(true);
+    expect(palco?.contains(slideAtivo())).toBe(true);
+    expect(slideAtivo().contains(sobre)).toBe(false);
   });
 });

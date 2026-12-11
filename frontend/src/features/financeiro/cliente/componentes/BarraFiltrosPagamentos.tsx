@@ -32,7 +32,7 @@ interface AbaPagamentos {
   id: string;
 }
 
-/** Abas Todos, Pendentes (n) e Pagos (n), na ordem do desenho. */
+/** Abas Todos, Pendentes (n) e Pagos (n), na ordem do protótipo. */
 function montarAbas(quantidadePendentes: number | null, quantidadePagos: number | null): readonly AbaPagamentos[] {
   return [
     { aba: 'TODOS', rotulo: MENSAGEM_PAGAMENTOS_ABA_TODOS, id: ID_ABA_PAGAMENTOS_TODOS },
@@ -41,12 +41,9 @@ function montarAbas(quantidadePendentes: number | null, quantidadePagos: number 
   ];
 }
 
-const CLASSES_ABA =
-  'rounded-sm px-3 py-1.5 text-rotulo font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-acao';
-
 /**
- * Barra do desenho: abas de situação à esquerda e seletor de período à direita. A busca do desenho não entra (decisão 21).
- * Setas, Home e End trocam de aba pelo teclado (padrão de tablist).
+ * Barra do protótipo: abas de texto com sublinhado preto de 3 px na ativa, à esquerda, e o seletor de período à direita,
+ * com o rótulo visível. Setas, Home e End trocam de aba pelo teclado (padrão de tablist).
  */
 export function BarraFiltrosPagamentos({
   aba,
@@ -73,12 +70,8 @@ export function BarraFiltrosPagamentos({
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-cartao bg-branco p-4 shadow-sm lg:flex-row lg:items-center lg:justify-between">
-      <div
-        role="tablist"
-        aria-label={MENSAGEM_PAGAMENTOS_NAVEGACAO_ABAS}
-        className="flex flex-wrap items-center gap-1 rounded-sm bg-superficie p-1 text-apoio"
-      >
+    <div className="flex flex-col gap-4 border-b border-linha lg:flex-row lg:items-center lg:justify-between">
+      <div role="tablist" aria-label={MENSAGEM_PAGAMENTOS_NAVEGACAO_ABAS} className="flex flex-wrap gap-x-7">
         {abas.map((item, indice) => {
           const ativa = item.aba === aba;
           return (
@@ -95,10 +88,8 @@ export function BarraFiltrosPagamentos({
               tabIndex={ativa ? 0 : -1}
               onClick={() => aoMudarAba(item.aba)}
               onKeyDown={(evento) => aoTeclar(evento, indice)}
-              className={`${CLASSES_ABA} ${
-                ativa
-                  ? 'bg-branco text-navy-profundo shadow-sm'
-                  : 'text-texto-apoio hover:bg-steel-suave hover:text-texto-desenho'
+              className={`-mb-px inline-flex min-h-12 items-center border-b-[3px] font-semibold transition-colors motion-reduce:transition-none ${
+                ativa ? 'border-preto text-preto' : 'border-transparent text-texto-secundario hover:text-preto'
               }`}
             >
               {item.rotulo}
@@ -107,27 +98,29 @@ export function BarraFiltrosPagamentos({
         })}
       </div>
 
-      <div className="relative">
-        <label htmlFor="pagamentos-periodo" className="sr-only">
+      <div className="flex flex-wrap items-center gap-3 pb-2 lg:pb-0">
+        <label htmlFor="pagamentos-periodo" className="text-corpo-denso text-texto-secundario">
           {MENSAGEM_PAGAMENTOS_PERIODO_ROTULO}
         </label>
-        <select
-          id="pagamentos-periodo"
-          value={periodo}
-          onChange={(evento) => aoMudarPeriodo(evento.target.value as PeriodoPagamentosCliente)}
-          className="h-10 w-full cursor-pointer appearance-none rounded-sm bg-superficie pl-3 pr-8 text-apoio font-medium text-texto-desenho focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-acao lg:w-auto"
-        >
-          {opcoesPeriodo.map((opcao) => (
-            <option key={opcao.valor} value={opcao.valor}>
-              {opcao.rotulo}
-            </option>
-          ))}
-        </select>
-        <Icone
-          nome="expand_more"
-          tamanho={18}
-          className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-texto-apoio"
-        />
+        <div className="relative">
+          <select
+            id="pagamentos-periodo"
+            value={periodo}
+            onChange={(evento) => aoMudarPeriodo(evento.target.value as PeriodoPagamentosCliente)}
+            className="h-11 w-full cursor-pointer appearance-none rounded-controle border-[1.5px] border-borda-campo bg-branco pl-3 pr-9 text-corpo-denso text-preto hover:border-preto lg:w-auto"
+          >
+            {opcoesPeriodo.map((opcao) => (
+              <option key={opcao.valor} value={opcao.valor}>
+                {opcao.rotulo}
+              </option>
+            ))}
+          </select>
+          <Icone
+            nome="expand_more"
+            tamanho={18}
+            className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-preto"
+          />
+        </div>
       </div>
     </div>
   );

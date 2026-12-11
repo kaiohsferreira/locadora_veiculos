@@ -29,9 +29,9 @@ import type { ErroApi } from '@/types/api';
 import type { ReservaCliente, RespostaReservas, SituacaoReserva } from '@/types/reservas';
 
 /**
- * T-FE-03 · T-FE-04 · Minhas reservas (RF-46): tela 28 no celular e tela 29 no computador (a troca é pelo CSS, abaixo
- * e a partir de md). Mostra só as reservas do próprio cliente (o servidor decide quais), em duas abas: Ativas e
- * Próximas, e Histórico. Cancelar uma reserva ativa pede confirmação; o cancelamento atualiza as abas.
+ * T-FE-03 · T-FE-04 · Minhas reservas (RF-46), no layout do Reservas.html (um desenho só, que se adapta ao celular e ao
+ * computador pelo CSS). Mostra só as reservas do próprio cliente (o servidor decide quais), em duas abas: Ativas e
+ * próximas, e Histórico de locações. Cancelar uma reserva ativa pede confirmação; o cancelamento atualiza as abas.
  */
 export default function MinhasReservasPagina() {
   useTituloDocumento(MENSAGEM_RESERVAS_TITULO_PAGINA);
@@ -133,20 +133,10 @@ export default function MinhasReservasPagina() {
     HISTORICO: contagemDe(totalHistorico.data, totalHistorico.isError),
   };
 
-  // overflow-clip (não overflow-hidden): os círculos decorativos passam da largura do celular, e overflow-hidden ainda
-  // deixa a página rolar de lado quando uma aba ganha foco (a página saía uns 70 px para a esquerda em 360 e 375 px).
+  // overflow-clip (não overflow-hidden): a página não pode rolar de lado quando uma aba ganha foco, nem em 375 px.
   return (
-    <div className="relative overflow-clip">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-32 right-1/4 h-[500px] w-[500px] rounded-full bg-orange/5 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-10 top-48 h-[420px] w-[420px] rounded-full bg-steel-alto/60 blur-3xl"
-      />
-
-      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-8 sm:px-6 lg:px-8">
+    <div className="overflow-clip">
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-7 px-[clamp(20px,5vw,72px)] pb-[88px] pt-9">
         <CabecalhoReservas nome={nomeCondutor} />
 
         <AbasReservas

@@ -1,44 +1,30 @@
-import { Icone } from '@/components/ui';
-import { MENSAGENS_BUSCA } from '@/lib/mensagensBusca';
 import { MENSAGENS_DETALHE_VEICULO as texto } from '@/lib/mensagensDetalheVeiculo';
 import type { VeiculoLocacao } from '@/types/veiculos';
 
 interface CampoFicha {
   rotulo: string;
   valor: string | number | null;
-  /** Ícone Material Symbols do desenho 26 (ou o mais próximo, quando o desenho não tem um para o campo). */
-  icone: string;
 }
 
+/** Ficha do veículo (Veiculo.html): seis campos em grade de linhas finas de 1 px. A locadora fica no bloco próprio. */
 export function FichaVeiculo({ veiculo }: { veiculo: VeiculoLocacao }) {
-  const cidadeUf = MENSAGENS_BUSCA.cidadeUf(veiculo.locadoraCidade, veiculo.locadoraUf);
   const campos: CampoFicha[] = [
-    { rotulo: texto.marca, valor: veiculo.marca, icone: 'directions_car' },
-    { rotulo: texto.modelo, valor: veiculo.modelo, icone: 'directions_car' },
-    { rotulo: texto.anoFabricacao, valor: veiculo.anoFabricacao, icone: 'calendar_today' },
-    { rotulo: texto.anoModelo, valor: veiculo.anoModelo, icone: 'calendar_today' },
-    { rotulo: texto.cor, valor: veiculo.cor, icone: 'directions_car' },
-    { rotulo: texto.categoria, valor: veiculo.categoriaNome, icone: 'car_rental' },
-    {
-      rotulo: texto.locadora,
-      valor: [veiculo.locadoraNomeFantasia, cidadeUf].filter(Boolean).join(' · '),
-      icone: 'place',
-    },
+    { rotulo: texto.marca, valor: veiculo.marca },
+    { rotulo: texto.modelo, valor: veiculo.modelo },
+    { rotulo: texto.anoFabricacao, valor: veiculo.anoFabricacao },
+    { rotulo: texto.anoModelo, valor: veiculo.anoModelo },
+    { rotulo: texto.cor, valor: veiculo.cor },
+    { rotulo: texto.categoria, valor: veiculo.categoriaNome },
   ];
 
   return (
-    <section aria-labelledby="titulo-ficha" className="rounded-cartao border border-borda bg-branco p-4 shadow-cartao sm:p-6">
-      <h2 id="titulo-ficha" className="text-marca text-navy">{texto.ficha}</h2>
-      <dl className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 md:grid-cols-3">
+    <section aria-labelledby="titulo-ficha" className="flex flex-col gap-5">
+      <h2 id="titulo-ficha" className="text-titulo-bloco text-preto">{texto.ficha}</h2>
+      <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(240px,100%),1fr))] gap-px overflow-hidden rounded-painel border border-linha bg-linha">
         {campos.map((campo) => campo.valor && (
-          <div key={campo.rotulo} className="flex min-w-0 items-start gap-2 rounded-cartao bg-steel-fundo p-3 transition-colors hover:bg-steel-suave">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-cartao bg-navy/10 text-navy-profundo">
-              <Icone nome={campo.icone} tamanho={24} />
-            </span>
-            <div className="flex min-w-0 flex-col">
-              <dt className="text-micro text-texto-apoio">{campo.rotulo}</dt>
-              <dd className="break-words text-corpo-denso font-semibold text-navy-profundo">{campo.valor}</dd>
-            </div>
+          <div key={campo.rotulo} className="flex min-w-0 flex-col gap-1 bg-branco px-5 py-[18px]">
+            <dt className="text-corpo-denso text-texto-secundario">{campo.rotulo}</dt>
+            <dd className="break-words text-valor-ficha text-preto">{campo.valor}</dd>
           </div>
         ))}
       </dl>

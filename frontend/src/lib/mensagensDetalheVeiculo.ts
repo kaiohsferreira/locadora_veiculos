@@ -4,7 +4,13 @@ export const MENSAGENS_DETALHE_VEICULO = {
   titulo: 'Detalhes do veículo',
   voltar: 'Voltar à busca',
   trilha: 'Trilha de navegação',
-  aluguel: 'Aluguel de Carros',
+  aluguel: 'Aluguel de carros',
+  /** Faixa preta do veículo: "SUV Compacto, frota 2025" (categoria e ano de fabricação). */
+  faixaDescricao: (categoria: string, anoFabricacao: number) => `${categoria}, frota ${anoFabricacao}`,
+  /** Linha da locadora no bloco "Locadora": "Retirada em São Paulo – SP". */
+  retiradaEm: (cidadeUf: string) => `Retirada em ${cidadeUf}`,
+  /** Selo sobre a foto do veículo quando há mais de três fotos: "Ver as 4 fotos". */
+  verFotos: (total: number) => `Ver as ${total} fotos`,
   separadorTrilha: '/',
   frota: 'Frota',
   grupo: 'Grupo',

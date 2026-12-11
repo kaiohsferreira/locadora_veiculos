@@ -293,12 +293,12 @@ describe('mudança de filtro', () => {
 });
 
 describe('seletor de período e paginação', () => {
-  it('opções na ordem do desenho, com o ano no Ano Atual', () => {
+  it('opções na ordem do protótipo, com o ano no rótulo "Ano atual"', () => {
     expect(opcoesPeriodo(2026)).toEqual([
       { valor: 'DOZE_MESES', rotulo: 'Últimos 12 meses' },
-      { valor: 'ANO_ATUAL', rotulo: 'Ano Atual (2026)' },
+      { valor: 'ANO_ATUAL', rotulo: 'Ano atual (2026)' },
       { valor: 'SEIS_MESES', rotulo: 'Últimos 6 meses' },
-      { valor: 'TUDO', rotulo: 'Histórico Completo' },
+      { valor: 'TUDO', rotulo: 'Histórico completo' },
     ]);
   });
 

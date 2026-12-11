@@ -2,45 +2,59 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { AbasReservas, type ContagemAba } from '@/features/area-cliente/reservas/componentes/AbasReservas';
 
-function renderizar(contagens: Record<'ATIVAS' | 'HISTORICO', ContagemAba>, situacao: 'ATIVAS' | 'HISTORICO' = 'ATIVAS'): string {
+interface OpcoesAbas {
+  situacao?: 'ATIVAS' | 'HISTORICO';
+  atualizacao?: string | null;
+  atualizando?: boolean;
+}
+
+function renderizar(contagens: Record<'ATIVAS' | 'HISTORICO', ContagemAba>, opcoes: OpcoesAbas = {}): string {
   return renderToStaticMarkup(
     <AbasReservas
-      situacao={situacao}
+      situacao={opcoes.situacao ?? 'ATIVAS'}
       aoMudar={vi.fn()}
       contagens={contagens}
-      atualizacao={null}
-      atualizando={false}
+      atualizacao={opcoes.atualizacao ?? null}
+      atualizando={opcoes.atualizando ?? false}
     />,
   );
 }
 
-/** Classes do contador (o span com o número) da aba cujo número é `numero`. */
-function classesDoContador(html: string, numero: string): string[] {
-  const achado = html.match(new RegExp(`<span class="([^"]*)">${numero}</span>`));
-  return achado ? achado[1].split(' ') : [];
-}
-
-describe('AbasReservas: contador da aba ativa (desenho 28 no celular, desenho 29 no computador)', () => {
-  it('aba ativa no celular: laranja exato do desenho 28 (frota-oficina) com texto branco', () => {
-    const classes = classesDoContador(renderizar({ ATIVAS: 2, HISTORICO: 3 }), '2');
-    expect(classes).toEqual(expect.arrayContaining(['bg-frota-oficina', 'text-branco', 'font-bold']));
+describe('AbasReservas (Reservas.html)', () => {
+  it('duas abas com os rótulos aprovados e a ativa marcada com aria-selected', () => {
+    const html = renderizar({ ATIVAS: 2, HISTORICO: 3 });
+    expect(html).toContain('role="tablist"');
+    expect(html).toContain('Ativas e próximas');
+    expect(html).toContain('Histórico de locações');
+    expect(html).toMatch(/role="tab"[^>]*aria-selected="true"[^>]*>/);
   });
 
-  it('aba ativa no computador: o laranja do desenho 29 (md:bg-orange-acao, #FE6A34), com texto branco', () => {
-    const classes = classesDoContador(renderizar({ ATIVAS: 2, HISTORICO: 3 }), '2');
-    expect(classes).toEqual(expect.arrayContaining(['md:bg-orange-acao', 'text-branco']));
-    expect(classes).not.toContain('md:bg-orange');
-    expect(classes).not.toContain('bg-orange');
+  it('o contador de cada aba mostra o número da situação', () => {
+    const html = renderizar({ ATIVAS: 2, HISTORICO: 3 });
+    expect(html).toMatch(/Ativas e próximas<\/span><span[^>]*>2<\/span>/);
+    expect(html).toMatch(/Histórico de locações<\/span><span[^>]*>3<\/span>/);
   });
 
-  it('aba inativa segue com o fundo steel-alto e o texto de apoio, sem o laranja', () => {
-    const classes = classesDoContador(renderizar({ ATIVAS: 2, HISTORICO: 3 }), '3');
-    expect(classes).toEqual(expect.arrayContaining(['bg-steel-alto', 'font-medium', 'text-status-neutro']));
-    expect(classes).not.toContain('bg-frota-oficina');
+  it('contador indisponível: a aba sai sem número, e o rótulo continua', () => {
+    const html = renderizar({ ATIVAS: 2, HISTORICO: 'indisponivel' });
+    expect(html).toMatch(/Histórico de locações<\/span><\/button>/);
   });
 
-  it('quando a aba Histórico está ativa, o laranja do celular vai para ela', () => {
-    const classes = classesDoContador(renderizar({ ATIVAS: 2, HISTORICO: 3 }, 'HISTORICO'), '3');
-    expect(classes).toEqual(expect.arrayContaining(['bg-frota-oficina', 'md:bg-orange-acao']));
+  it('contador carregando: aparece um marcador sem número, escondido do leitor de tela', () => {
+    const html = renderizar({ ATIVAS: 'carregando', HISTORICO: 3 });
+    expect(html).toContain('aria-hidden="true"');
+    expect(html).not.toMatch(/Ativas e próximas<\/span><span[^>]*>\d<\/span>/);
+  });
+
+  it('a faixa "Atualizado hoje às ..." aparece quando há texto e some quando não há', () => {
+    const com = renderizar({ ATIVAS: 2, HISTORICO: 3 }, { atualizacao: 'Atualizado hoje às 10:32' });
+    expect(com).toContain('Atualizado hoje às 10:32');
+    const sem = renderizar({ ATIVAS: 2, HISTORICO: 3 }, { atualizacao: null });
+    expect(sem).not.toContain('Atualizado');
+  });
+
+  it('a aba Histórico ativa muda o aria-selected para ela', () => {
+    const html = renderizar({ ATIVAS: 2, HISTORICO: 3 }, { situacao: 'HISTORICO' });
+    expect(html).toMatch(/Histórico de locações<\/span>[\s\S]*?aria-selected="true"|aria-selected="true"[^>]*>[\s\S]*?Histórico de locações/);
   });
 });

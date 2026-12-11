@@ -26,6 +26,6 @@ describe('termosCortadosPresentes (detector dos cortes da P4)', () => {
   });
 
   it('marcação limpa não tem termos cortados', () => {
-    expect(termosCortadosPresentes('<h2>Pagamento Seguro AutoVia</h2><p>Escaneie com o app do seu Banco</p>')).toEqual([]);
+    expect(termosCortadosPresentes('<h2>Pagamento seguro AutoVia</h2><p>Escaneie com o app do seu Banco</p>')).toEqual([]);
   });
 });

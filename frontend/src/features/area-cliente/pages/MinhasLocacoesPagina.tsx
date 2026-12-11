@@ -66,20 +66,10 @@ export default function MinhasLocacoesPagina() {
     HISTORICO: contagemDe(totalHistorico.data, totalHistorico.isError),
   };
 
-  // overflow-clip (não overflow-hidden): os círculos decorativos passam da largura do celular, e overflow-hidden ainda
-  // deixa a página rolar de lado quando uma aba ganha foco (mesmo ajuste da tela 28).
+  // overflow-clip (não overflow-hidden): a página não pode rolar de lado quando uma aba ganha foco, nem em 375 px.
   return (
-    <div className="relative overflow-clip">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-32 right-1/4 h-[500px] w-[500px] rounded-full bg-orange/5 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-10 top-48 h-[420px] w-[420px] rounded-full bg-steel-alto/60 blur-3xl"
-      />
-
-      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-8 sm:px-6 lg:px-8">
+    <div className="overflow-clip">
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-7 px-[clamp(20px,5vw,72px)] pb-[88px] pt-9">
         <CabecalhoLocacoes />
 
         <AbasLocacoes

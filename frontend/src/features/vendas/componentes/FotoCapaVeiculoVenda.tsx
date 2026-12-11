@@ -20,6 +20,11 @@ export interface FotoCapaVeiculoVendaProps {
    * está ao lado (a miniatura da tabela da gestão de vendas).
    */
   alt?: string;
+  /**
+   * Cor de fundo da caixa, como classe de token (ex.: "bg-cinza-medio"). Padrão: o fundo de sempre (telas que ainda não
+   * foram redesenhadas). A proposta e o catálogo passam o token novo.
+   */
+  classeFundo?: string;
 }
 
 /**
@@ -34,14 +39,16 @@ export function FotoCapaVeiculoVenda({
   aoFalhar,
   compacta = false,
   alt,
+  classeFundo,
 }: FotoCapaVeiculoVendaProps) {
   return (
-    <div className="bg-offwhite">
+    <div className={classeFundo ?? 'bg-offwhite'}>
       <ImagemVeiculo
         url={veiculo.fotoCapa ? urlDaImagem(veiculo.fotoCapa) : null}
         alt={alt ?? `${veiculo.marca} ${veiculo.modelo}`}
         ajuste="cover"
         className={className}
+        classeFundo={classeFundo}
         tamanhoIcone={tamanhoIcone}
         aoFalhar={aoFalhar}
       />

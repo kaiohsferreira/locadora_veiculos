@@ -25,16 +25,16 @@ import { obterMensagemErro } from '@/lib/erros';
 import {
   CATALOGO_BOTAO_BUSCAR,
   CATALOGO_BOTAO_FILTROS,
+  CATALOGO_BOTAO_LIMPAR,
   CATALOGO_BUSCA_MARCA,
   CATALOGO_BUSCA_MARCA_EXEMPLO,
-  CATALOGO_BOTAO_LIMPAR,
-  CATALOGO_ORDEM_MENOR_PRECO,
-  CATALOGO_ORDENADO_POR,
+  CATALOGO_ORDENACAO_PRECO,
   CATALOGO_ROTULO_ESTOQUE,
   CATALOGO_ROTULO_ITENS,
   CATALOGO_ROTULO_LISTA,
   CATALOGO_SUBTITULO,
   CATALOGO_TITULO_DOCUMENTO,
+  CATALOGO_TITULO_FILTROS,
   CATALOGO_TITULO_LISTA_CELULAR,
   CATALOGO_TITULO_PAGINA,
   CATALOGO_VAZIO_FILTRADO_TEXTO,
@@ -50,48 +50,48 @@ import type { FiltroCatalogo } from '@/types/vendas';
 /** Quantos cartões cinzas aparecem enquanto a página carrega. */
 const CARTOES_CARREGANDO = 6;
 
-/** Classes da grade do desenho: 1 cartão por linha no celular, 2 em tela média e 3 em tela larga. */
-const CLASSES_GRADE = 'grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3';
+/**
+ * Grade da lista: 1 cartão por linha no celular, 2 a partir de 640px e 3 a partir de 1280px. Até 1279px a grade divide a
+ * coluna ao lado da coluna de filtros (240px), por isso o terceiro cartão só entra na tela larga.
+ */
+const CLASSES_GRADE = 'grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3';
 
-/** Id do painel dos filtros, para o botão "Filtros Avançados" dizer o que abre. */
-const ID_PAINEL_FILTROS = 'catalogo-filtros-avancados';
-
-/** Grade de cartões cinzas enquanto a página carrega. */
+/** Grade de cartões cinzas enquanto a página carrega. Mesma proporção de foto do cartão real. */
 function GradeCarregando() {
   return (
     <div className={CLASSES_GRADE} aria-busy="true">
       {Array.from({ length: CARTOES_CARREGANDO }, (_, indice) => (
-        <div key={indice} className="flex flex-col gap-3 rounded-cartao bg-branco p-4 shadow-cartao">
-          <Esqueleto className="h-48 w-full md:h-56" />
-          <Esqueleto className="h-5 w-3/4" />
-          <Esqueleto className="h-4 w-1/2" />
-          <Esqueleto className="h-9 w-full" />
+        <div key={indice} className="flex flex-col overflow-hidden rounded-painel border border-linha bg-branco">
+          <Esqueleto className="aspect-[4/3] w-full rounded-none" />
+          <div className="flex flex-col gap-3 p-5">
+            <Esqueleto className="h-5 w-3/4" />
+            <Esqueleto className="h-7 w-1/2" />
+            <Esqueleto className="h-12 w-full" />
+          </div>
         </div>
       ))}
     </div>
   );
 }
 
-/** Faixa de destaque do desenho 24: título, subtítulo e o total de veículos à venda. */
+/** Faixa escura do topo (protótipo): título, subtítulo e o total de veículos à venda. */
 function FaixaDestaque({ total }: { total: number | undefined }) {
   return (
-    <section className="w-full bg-navy">
-      <div className="mx-auto flex min-h-[200px] w-full max-w-7xl flex-col justify-center gap-3 px-4 pb-10 pt-6 sm:px-6 md:min-h-[280px] md:gap-4 md:pb-12 md:pt-8 lg:px-8">
-        <div className="flex max-w-2xl flex-col gap-2">
-          <h1 className="text-secao font-bold tracking-tight text-branco md:text-titulo">{CATALOGO_TITULO_PAGINA}</h1>
-          <p className="text-corpo-denso text-steel-palido md:text-corpo">{CATALOGO_SUBTITULO}</p>
+    <section className="w-full bg-preto">
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-[clamp(20px,5vw,72px)] py-10 md:flex-row md:items-end md:justify-between">
+        <div className="flex max-w-2xl flex-col gap-3">
+          <h1 className="largura-125 text-titulo-pagina text-branco">{CATALOGO_TITULO_PAGINA}</h1>
+          <p className="text-corpo text-sobre-preto-secundario">{CATALOGO_SUBTITULO}</p>
         </div>
-        <div className="grid max-w-2xl grid-cols-3 gap-4 pt-1">
-          <div className="rounded-lg bg-navy-claro p-2">
-            {total === undefined ? (
-              <Esqueleto className="h-7 w-16" />
-            ) : (
-              <p className="text-secao font-bold text-branco tabular-nums" data-testid="total-estoque">
-                {textoTotalEstoque(total)}
-              </p>
-            )}
-            <p className="text-legenda uppercase text-steel-neblina">{CATALOGO_ROTULO_ESTOQUE}</p>
-          </div>
+        <div className="flex items-baseline gap-3 border-l-2 border-sobre-preto-apagado pl-4">
+          {total === undefined ? (
+            <Esqueleto className="h-10 w-16" />
+          ) : (
+            <p className="text-numero-grande tabular-nums text-branco" data-testid="total-estoque">
+              {textoTotalEstoque(total)}
+            </p>
+          )}
+          <p className="text-corpo-denso text-sobre-preto-rotulo">{CATALOGO_ROTULO_ESTOQUE}</p>
         </div>
       </div>
     </section>
@@ -99,16 +99,15 @@ function FaixaDestaque({ total }: { total: number | undefined }) {
 }
 
 /**
- * P6-FE-01 · Catálogo de seminovos (RF-26), desenho 24_cat_logo_de_seminovos_web_desktop. Faixa de destaque com o total,
- * barra com "Filtros Avançados" (marca, preço, ano e km), "N veículos em destaque · Ordenado por: Menor Preço", grade de
- * 3 colunas e paginação do servidor (20 por página). Os filtros e a página ficam no endereço; página além da última volta
- * para a última. Cada cartão leva à proposta de compra.
+ * P6-FE-01 · Catálogo de seminovos (RF-26), protótipo 1360 px. Faixa escura com o total; no computador (a partir de 1024px)
+ * uma coluna de 240px com os filtros sempre visíveis e a lista ao lado, em 3 colunas de cartões; a partir de 640px os
+ * cartões ficam em 2 colunas. Paginação do servidor (20 por página). Os filtros e a página ficam no endereço; página além da
+ * última volta para a última. Cada cartão leva à proposta de compra.
  *
- * P6-FE-04 · No celular (desenho 23_cat_logo_de_seminovos, a partir de 375px): faixa compacta, busca rápida por marca com
- * o botão que abre todos os filtros numa janela, título "Veículos disponíveis" e cartões em uma coluna. A barra de
- * navegação de baixo do desenho é do layout do site, não desta tela, e fica para a tarefa do layout.
+ * P6-FE-04 · Abaixo de 1024px, a busca rápida por marca fica no topo da lista, com o botão que abre todos os filtros numa
+ * janela, e a lista sai em uma coluna no celular.
  *
- * Fora do desenho por não existirem no sistema: faixa de promoções, selos da faixa de destaque, "Itens inspecionados" e
+ * Fora do protótipo por não existirem no sistema: faixa de promoções, selos da faixa de destaque, "Itens inspecionados" e
  * "Histórico de sinistro", busca por modelo ou placa, pátio, pílulas de categoria com contagem, faixa do pátio, "Vantagens
  * Exclusivas", avaliação do usado e o cartão do showroom.
  */
@@ -124,7 +123,6 @@ export default function CatalogoSeminovosPagina() {
   });
 
   const [campos, setCampos] = useState<CamposFiltro>(() => filtroParaCampos(filtro));
-  const [painelAberto, setPainelAberto] = useState(false);
   const [janelaAberta, setJanelaAberta] = useState(false);
   const topoDaLista = useRef<HTMLElement>(null);
 
@@ -183,11 +181,6 @@ export default function CatalogoSeminovosPagina() {
     setJanelaAberta(false);
   }
 
-  function alternarPainel() {
-    if (!painelAberto) setCampos(filtroParaCampos(filtro));
-    setPainelAberto(!painelAberto);
-  }
-
   function mudarPagina(pagina: number) {
     irPara({ ...filtro, pagina });
     topoDaLista.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -224,7 +217,7 @@ export default function CatalogoSeminovosPagina() {
     lista = (
       <div className="flex flex-col gap-8">
         <ul
-          className={`${CLASSES_GRADE} transition-opacity ${consulta.isPlaceholderData ? 'opacity-60' : ''}`}
+          className={`${CLASSES_GRADE} transition-opacity motion-reduce:transition-none ${consulta.isPlaceholderData ? 'opacity-60' : ''}`}
           aria-busy={consulta.isPlaceholderData}
           aria-label={CATALOGO_ROTULO_LISTA}
         >
@@ -234,7 +227,7 @@ export default function CatalogoSeminovosPagina() {
             </li>
           ))}
         </ul>
-        <div className="rounded-cartao bg-branco shadow-cartao">
+        <div className="border-t border-linha pt-6">
           <Paginacao
             pagina={dados.pagina}
             tamanhoPagina={dados.tamanhoPagina}
@@ -254,14 +247,18 @@ export default function CatalogoSeminovosPagina() {
     <div className="flex w-full flex-col">
       <FaixaDestaque total={consulta.isError ? undefined : dados?.total} />
 
-      <div className="mx-auto -mt-6 flex w-full max-w-7xl flex-col gap-6 px-4 pb-8 sm:px-6 md:gap-8 lg:px-8">
-        <section className="relative rounded-cartao bg-branco p-4 shadow-elevado md:p-6" aria-label={CATALOGO_BOTAO_FILTROS}>
-          <form className="flex items-center gap-2 md:hidden" aria-label={CATALOGO_BUSCA_MARCA} onSubmit={buscarPorMarca}>
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-[clamp(20px,5vw,72px)] py-9 lg:flex-row lg:items-start lg:gap-8">
+        <aside className="flex w-full flex-col gap-5 lg:sticky lg:top-6 lg:w-60 lg:shrink-0" aria-label={CATALOGO_TITULO_FILTROS}>
+          <form className="flex items-center gap-2 lg:hidden" aria-label={CATALOGO_BUSCA_MARCA} onSubmit={buscarPorMarca}>
             <label htmlFor="catalogo-busca-marca" className="sr-only">
               {CATALOGO_BUSCA_MARCA}
             </label>
             <div className="relative min-w-0 flex-1">
-              <Icone nome="search" tamanho={20} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-contorno" />
+              <Icone
+                nome="search"
+                tamanho={20}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-texto-secundario"
+              />
               <input
                 id="catalogo-busca-marca"
                 type="search"
@@ -271,7 +268,7 @@ export default function CatalogoSeminovosPagina() {
                 placeholder={CATALOGO_BUSCA_MARCA_EXEMPLO}
                 value={campos.marca}
                 onChange={(evento) => mudarCampo('marca', evento.target.value)}
-                className="h-11 w-full rounded-lg bg-steel-fundo pl-10 pr-3 text-corpo-denso text-texto placeholder:text-contorno focus:outline-none focus:ring-2 focus:ring-orange"
+                className="h-11 w-full rounded-controle border-[1.5px] border-borda-campo bg-branco pl-10 pr-3 text-corpo-denso text-preto placeholder:text-texto-secundario focus:border-preto"
               />
             </div>
             <button type="submit" className="sr-only">
@@ -282,54 +279,47 @@ export default function CatalogoSeminovosPagina() {
               onClick={abrirJanela}
               aria-haspopup="dialog"
               aria-label={textoAbrirFiltros(filtrosAtivos)}
-              className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-navy-claro text-branco hover:bg-navy"
+              className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-controle bg-preto text-branco transition-colors hover:bg-preto-superficie-alta motion-reduce:transition-none"
               data-testid="abrir-filtros-celular"
             >
               <Icone nome="tune" tamanho={20} />
               {filtrosAtivos > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-orange px-1 text-micro text-branco">
+                <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-pilula bg-branco px-1 text-micro font-semibold text-preto">
                   {filtrosAtivos}
                 </span>
               )}
             </button>
           </form>
-          {erros.marca && <p className="mt-1 text-legenda text-status-perigo md:hidden">{erros.marca}</p>}
+          {erros.marca && <p className="-mt-3 text-corpo-denso text-erro-texto lg:hidden">{erros.marca}</p>}
 
-          <div className="hidden flex-col items-stretch gap-4 md:flex lg:flex-row lg:items-center lg:justify-end">
-            <button
-              type="button"
-              onClick={alternarPainel}
-              aria-expanded={painelAberto}
-              aria-controls={ID_PAINEL_FILTROS}
-              className="flex h-11 items-center justify-center gap-2 rounded-lg bg-navy-claro px-6 text-corpo-denso font-semibold text-branco hover:bg-navy"
-            >
-              <Icone nome="tune" tamanho={18} />
-              {filtrosAtivos > 0 ? `${CATALOGO_BOTAO_FILTROS} (${filtrosAtivos})` : CATALOGO_BOTAO_FILTROS}
-            </button>
+          <div className="hidden flex-col gap-5 rounded-painel border border-linha bg-branco p-5 lg:flex">
+            <h2 className="text-titulo-secao text-preto">{CATALOGO_TITULO_FILTROS}</h2>
+            <FormularioFiltros
+              idBase="filtro"
+              campos={campos}
+              erros={erros}
+              aoMudar={mudarCampo}
+              aoAplicar={aplicar}
+              aoLimpar={limpar}
+              disposicao="lateral"
+            />
           </div>
+        </aside>
 
-          <div id={ID_PAINEL_FILTROS} className={painelAberto ? 'mt-6 hidden border-t border-borda pt-6 md:block' : 'hidden'}>
-            <FormularioFiltros idBase="filtro" campos={campos} erros={erros} aoMudar={mudarCampo} aoAplicar={aplicar} aoLimpar={limpar} />
-          </div>
-
-          <div className="-mx-4 -mb-4 mt-4 flex flex-wrap items-center justify-between gap-2 rounded-b-cartao bg-steel-fundo px-4 py-2 md:-mx-6 md:-mb-6 md:px-6">
-            <EtiquetasFiltros etiquetas={etiquetas} aoRemover={(chave) => irPara(removerFiltro(filtro, chave))} />
+        <section ref={topoDaLista} className="flex min-w-0 flex-1 scroll-mt-24 flex-col gap-5" aria-label={CATALOGO_ROTULO_LISTA}>
+          <div className="flex flex-col gap-3 border-b border-linha pb-4 sm:flex-row sm:items-center sm:justify-between">
+            <h2 className="text-titulo-secao text-preto lg:hidden">{CATALOGO_TITULO_LISTA_CELULAR}</h2>
             {mostrarResumo && (
-              <p className="ml-auto flex items-center gap-2 text-corpo-denso text-contorno" aria-live="polite">
-                <span className="font-semibold text-texto" data-testid="em-destaque">
+              <p className="text-corpo-denso text-texto-secundario" aria-live="polite">
+                <span className="font-semibold text-preto" data-testid="em-destaque">
                   {textoEmDestaque(dados.itens.length)}
                 </span>
-                <span className="h-1 w-1 rounded-full bg-contorno-suave" aria-hidden="true" />
-                <span>
-                  {CATALOGO_ORDENADO_POR} <strong className="font-semibold text-texto">{CATALOGO_ORDEM_MENOR_PRECO}</strong>
-                </span>
+                {', '}
+                {CATALOGO_ORDENACAO_PRECO}
               </p>
             )}
           </div>
-        </section>
-
-        <section ref={topoDaLista} className="flex min-w-0 scroll-mt-24 flex-col gap-4" aria-label={CATALOGO_ROTULO_LISTA}>
-          <h2 className="text-legenda font-semibold uppercase tracking-wide text-texto-suave md:hidden">{CATALOGO_TITULO_LISTA_CELULAR}</h2>
+          <EtiquetasFiltros etiquetas={etiquetas} aoRemover={(chave) => irPara(removerFiltro(filtro, chave))} />
           {lista}
         </section>
       </div>

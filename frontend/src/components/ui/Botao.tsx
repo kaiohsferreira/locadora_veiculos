@@ -19,7 +19,11 @@ export type VarianteBotao =
  * ignoram `tamanho`. Só existem para essa tela: as variantes de `VarianteBotao` seguem iguais.
  */
 export type VarianteBotaoDesenho = 'cinzaAzulado' | 'azulMarinho' | 'laranjaAcao' | 'azulProfundo';
-export type TamanhoBotao = 'pequeno' | 'medio' | 'grande';
+/**
+ * `garagem` (52 px, texto de 17 px): botão principal das telas de acesso sobre a garagem (protótipo `.bw`). Acrescentado
+ * em 11/12/2026; os outros tamanhos seguem iguais.
+ */
+export type TamanhoBotao = 'pequeno' | 'medio' | 'grande' | 'garagem';
 
 interface PropsVisuaisBotao {
   /**
@@ -102,6 +106,7 @@ const CLASSES_TAMANHO: Readonly<Record<TamanhoBotao, string>> = {
   pequeno: 'min-h-10 px-3 text-corpo-denso',
   medio: 'min-h-11 px-4 text-apoio-leitura',
   grande: 'min-h-12 px-6 text-corpo',
+  garagem: 'min-h-[52px] px-6 text-botao-garagem',
 };
 
 /** Base das variantes do desenho: 40px, canto de 2px, texto semibold e anel de foco do próprio botão. */
@@ -130,6 +135,7 @@ const TAMANHO_ICONE: Readonly<Record<TamanhoBotao, number>> = {
   pequeno: 16,
   medio: 18,
   grande: 20,
+  garagem: 20,
 };
 
 /** Altura padrão: 48 px na principal (`.bp`), 44 px nas demais. */

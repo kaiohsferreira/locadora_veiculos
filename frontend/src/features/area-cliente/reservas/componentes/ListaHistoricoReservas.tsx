@@ -39,27 +39,23 @@ const COLUNAS: readonly ColunaHistorico[] = [
   { campo: 'locadora', titulo: MENSAGEM_RESERVAS_COLUNA_LOCADORA, alinhamento: 'text-left' },
   { campo: 'periodo', titulo: MENSAGEM_RESERVAS_COLUNA_PERIODO, alinhamento: 'text-left' },
   { campo: 'valor', titulo: MENSAGEM_RESERVAS_COLUNA_VALOR, alinhamento: 'text-right' },
-  { campo: 'status', titulo: MENSAGEM_RESERVAS_COLUNA_STATUS, alinhamento: 'text-center' },
+  { campo: 'status', titulo: MENSAGEM_RESERVAS_COLUNA_STATUS, alinhamento: 'text-left' },
 ];
 
 const LINHAS_ESQUELETO = 5;
 
 /**
- * Histórico da tela Minhas reservas (desenho 29 na tabela, desenho 28 em cartões). Abaixo de md, cartões; a partir
- * de md, a tabela de 6 colunas. Os dois são renderizados e o CSS escolhe qual aparece.
+ * Histórico das reservas (Minhas reservas, aba Histórico de locações). Abaixo de md, uma lista de cartões compactos; a
+ * partir de md, uma tabela com seis colunas que rola dentro da própria caixa quando não cabe. As duas são renderizadas e
+ * o CSS escolhe qual aparece.
  */
 export function ListaHistoricoReservas({ itens, carregando, aoFalharFotoCapa }: ListaHistoricoReservasProps) {
-  const registros = itens.map((reserva) => ({
-    id: reserva.idReserva,
-    campos: apresentarCamposHistorico(reserva),
-  }));
-
   return (
     <>
       <ul
         aria-label={MENSAGEM_RESERVAS_TABELA_LEGENDA}
         aria-hidden={carregando || undefined}
-        className="list-disc divide-y divide-borda [overflow-wrap:anywhere] marker:text-transparent md:hidden"
+        className="divide-y divide-linha-clara [overflow-wrap:anywhere] md:hidden"
       >
         {carregando
           ? Array.from({ length: LINHAS_ESQUELETO }, (_, indice) => (
@@ -76,52 +72,52 @@ export function ListaHistoricoReservas({ itens, carregando, aoFalharFotoCapa }: 
             ))}
       </ul>
 
-      <table className="hidden w-full text-left [overflow-wrap:anywhere] md:table">
-        <caption className="sr-only">{MENSAGEM_RESERVAS_TABELA_LEGENDA}</caption>
-        <thead className="bg-steel-fundo">
-          <tr>
-            {COLUNAS.map(({ campo, titulo, alinhamento }) => (
-              <th
-                key={campo}
-                scope="col"
-                className={`px-4 py-2 text-micro font-semibold uppercase tracking-wider text-texto-suave ${alinhamento}`}
-              >
-                {titulo}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-borda">
-          {carregando
-            ? Array.from({ length: LINHAS_ESQUELETO }, (_, indice) => (
-                <tr key={indice} aria-hidden="true">
-                  {COLUNAS.map(({ campo }) => (
-                    <td key={campo} className="px-4 py-4">
-                      <Esqueleto className="h-4 w-full max-w-32" />
-                    </td>
-                  ))}
-                </tr>
-              ))
-            : registros.map(({ id, campos }) => (
-                <tr key={id} className="hover:bg-steel-fundo/40">
-                  {COLUNAS.map(({ campo, alinhamento }) => (
-                    <td key={campo} className={`px-4 py-4 align-middle ${alinhamento}`}>
-                      {campos[campo]}
-                    </td>
-                  ))}
-                </tr>
+      <div className="hidden overflow-x-auto md:block">
+        <table className="w-full min-w-[760px] text-left [overflow-wrap:anywhere]">
+          <caption className="sr-only">{MENSAGEM_RESERVAS_TABELA_LEGENDA}</caption>
+          <thead>
+            <tr className="border-b border-preto">
+              {COLUNAS.map(({ campo, titulo, alinhamento }) => (
+                <th key={campo} scope="col" className={`px-3 pb-3 text-corpo-denso font-semibold text-texto-secundario ${alinhamento}`}>
+                  {titulo}
+                </th>
               ))}
-        </tbody>
-      </table>
+            </tr>
+          </thead>
+          <tbody>
+            {carregando
+              ? Array.from({ length: LINHAS_ESQUELETO }, (_, indice) => (
+                  <tr key={indice} aria-hidden="true" className="border-b border-linha-clara">
+                    {COLUNAS.map(({ campo }) => (
+                      <td key={campo} className="px-3 py-4">
+                        <Esqueleto className="h-4 w-full max-w-32" />
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              : itens.map((reserva) => {
+                  const campos = apresentarCamposHistorico(reserva);
+                  return (
+                    <tr key={reserva.idReserva} className="border-b border-linha-clara last:border-b-0">
+                      {COLUNAS.map(({ campo, alinhamento }) => (
+                        <td key={campo} className={`px-3 py-4 align-middle text-corpo-denso ${alinhamento}`}>
+                          {campos[campo]}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+          </tbody>
+        </table>
+      </div>
     </>
   );
 }
 
 /**
- * Cartão do histórico no celular (desenho 28): situação, código (cinza, pequeno) e valor na primeira linha; foto
- * miniatura com o nome, o período e a última linha "cidade • Placa XXX" (sem cidade: "Placa XXX"; sem placa: "N
- * diárias"). Reserva cancelada: 85% de opacidade e valor riscado, pequeno e cinza (11 px, texto-apoio), como no
- * desenho 28. Locadora e diárias ficam de fora do celular, como no desenho.
+ * Cartão do histórico no celular: situação, código e valor na primeira linha; foto miniatura com o nome, o período e a
+ * última linha "cidade - UF • Placa XXX" (sem cidade: "Placa XXX"; sem placa: "N diárias"). Reserva cancelada: valor
+ * riscado e em cinza.
  */
 function CartaoHistoricoReserva({
   reserva,
@@ -137,15 +133,15 @@ function CartaoHistoricoReserva({
   const cancelada = reserva.status === 'CANCELADA';
 
   return (
-    <div className={cancelada ? 'space-y-2 opacity-85' : 'space-y-2'}>
+    <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <ChipSituacaoReserva status={reserva.status} variante="celular" />
-        <span className="text-micro text-texto-apoio">{reserva.codigo}</span>
+        <ChipSituacaoReserva status={reserva.status} />
+        <span className="text-corpo-denso text-texto-secundario">{reserva.codigo}</span>
         <span
           className={
             cancelada
-              ? 'ml-auto text-micro font-medium tabular-nums text-texto-apoio line-through'
-              : 'ml-auto text-corpo-denso font-bold tabular-nums text-navy'
+              ? 'ml-auto text-corpo-denso tabular-nums text-texto-secundario line-through'
+              : 'ml-auto text-corpo-denso font-semibold tabular-nums text-preto'
           }
         >
           {reserva.valorEstimadoStr || VALOR_AUSENTE}
@@ -156,16 +152,18 @@ function CartaoHistoricoReserva({
           url={reserva.fotoCapa ? urlDaImagem(reserva.fotoCapa) : null}
           alt=""
           ajuste="cover"
-          className="h-12 w-16 shrink-0 rounded-sm"
+          className="h-12 w-16 shrink-0 rounded-miudo"
           tamanhoIcone={24}
           aoFalhar={aoFalharFotoCapa}
         />
         <div className="min-w-0">
-          <p className="text-corpo-denso font-semibold text-navy">{reserva.marca} {reserva.modelo}</p>
-          <p className="text-legenda text-texto-suave">
+          <p className="text-corpo-denso font-semibold text-preto">
+            {reserva.marca} {reserva.modelo}
+          </p>
+          <p className="text-corpo-denso text-texto-secundario">
             {mensagemReservasPeriodoDatas(reserva.dataRetiradaStr, reserva.dataDevolucaoStr)}
           </p>
-          <p className="text-micro text-texto-suave">{localOuDiarias}</p>
+          <p className="text-corpo-denso text-texto-secundario">{localOuDiarias}</p>
         </div>
       </div>
     </div>
@@ -178,41 +176,33 @@ function apresentarCamposHistorico(reserva: ReservaCliente): Record<CampoHistori
   return {
     reserva: (
       <>
-        <span className="block text-corpo-denso font-bold tabular-nums text-navy">{reserva.codigo}</span>
-        <span className="block text-legenda text-texto-suave">
+        <span className="block font-semibold tabular-nums text-preto">{reserva.codigo}</span>
+        <span className="block text-corpo-denso text-texto-secundario">
           {mensagemReservasPeriodoDatas(reserva.dataRetiradaStr, reserva.dataDevolucaoStr)}
         </span>
       </>
     ),
     veiculo: (
       <div className="flex items-center gap-2">
-        <div className="flex h-7 w-10 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-steel-fundo">
-          <Icone nome="directions_car" tamanho={20} className="text-texto-suave" />
+        <div className="flex h-8 w-11 shrink-0 items-center justify-center rounded-miudo bg-cinza-medio">
+          <Icone nome="directions_car" tamanho={20} className="text-texto-secundario" />
         </div>
         <div className="min-w-0">
-          <p className="text-corpo-denso font-semibold text-navy">
+          <p className="font-semibold text-preto">
             {reserva.marca} {reserva.modelo}
           </p>
-          <p className="text-micro text-texto-suave">{reserva.categoriaNome}</p>
+          <p className="text-corpo-denso text-texto-secundario">{reserva.categoriaNome}</p>
         </div>
       </div>
     ),
     locadora: (
       <>
-        <p className="text-corpo-denso text-texto">{reserva.locadoraNomeFantasia}</p>
-        {cidadeUf && <p className="text-micro text-texto-suave">{cidadeUf}</p>}
+        <p className="text-preto">{reserva.locadoraNomeFantasia}</p>
+        {cidadeUf && <p className="text-corpo-denso text-texto-secundario">{cidadeUf}</p>}
       </>
     ),
-    periodo: (
-      <span className="text-corpo-denso font-medium tabular-nums text-navy">
-        {mensagemReservasDiarias(diarias)}
-      </span>
-    ),
-    valor: (
-      <span className="text-corpo font-bold tabular-nums text-navy">
-        {reserva.valorEstimadoStr || VALOR_AUSENTE}
-      </span>
-    ),
-    status: <ChipSituacaoReserva status={reserva.status} variante="tabela" />,
+    periodo: <span className="font-medium tabular-nums text-preto">{mensagemReservasDiarias(diarias)}</span>,
+    valor: <span className="font-semibold tabular-nums text-preto">{reserva.valorEstimadoStr || VALOR_AUSENTE}</span>,
+    status: <ChipSituacaoReserva status={reserva.status} />,
   };
 }
