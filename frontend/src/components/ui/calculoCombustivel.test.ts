@@ -26,13 +26,13 @@ describe('descreverNivelCombustivel', () => {
     expect(descreverNivelCombustivel(1)).toEqual({
       oitavos: 8,
       percentual: 100,
-      nome: 'Tanque Cheio',
-      texto: '8/8 • Tanque Cheio (100%)',
+      nome: 'tanque cheio',
+      texto: '8/8, tanque cheio (100%)',
     });
-    expect(descreverNivelCombustivel(0.75).texto).toBe('6/8 • 3/4 de Tanque (75%)');
-    expect(descreverNivelCombustivel(0.5).texto).toBe('4/8 • 1/2 Tanque (50%)');
-    expect(descreverNivelCombustivel(0.25).texto).toBe('2/8 • 1/4 de Tanque (25%)');
-    expect(descreverNivelCombustivel(0).texto).toBe('0/8 • Tanque Vazio (0%)');
+    expect(descreverNivelCombustivel(0.75).texto).toBe('6/8, 3/4 de tanque (75%)');
+    expect(descreverNivelCombustivel(0.5).texto).toBe('4/8, 1/2 tanque (50%)');
+    expect(descreverNivelCombustivel(0.25).texto).toBe('2/8, 1/4 de tanque (25%)');
+    expect(descreverNivelCombustivel(0).texto).toBe('0/8, tanque vazio (0%)');
   });
 
   it('oitavos sem nome mostram só a fração e o percentual', () => {
@@ -43,11 +43,16 @@ describe('descreverNivelCombustivel', () => {
   });
 
   it('o percentual vem do valor exato, mesmo quando o oitavo é outro', () => {
-    expect(descreverNivelCombustivel(0.99)).toMatchObject({ oitavos: 8, percentual: 99, texto: '8/8 • Tanque Cheio (99%)' });
+    expect(descreverNivelCombustivel(0.99)).toMatchObject({ oitavos: 8, percentual: 99, texto: '8/8, tanque cheio (99%)' });
   });
 
-  it('aceita o separador da tela 06', () => {
-    expect(descreverNivelCombustivel(1, ' - ').texto).toBe('8/8 - Tanque Cheio (100%)');
+  it('o separador padrão é vírgula, sem símbolo', () => {
+    expect(descreverNivelCombustivel(1).texto).not.toContain('•');
+    expect(descreverNivelCombustivel(1).texto).toContain('8/8, tanque cheio');
+  });
+
+  it('aceita um separador explícito (o sistema usa o padrão)', () => {
+    expect(descreverNivelCombustivel(1, ' - ').texto).toBe('8/8 - tanque cheio (100%)');
   });
 
   it('valor fora da faixa é limitado antes de descrever', () => {

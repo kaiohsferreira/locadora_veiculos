@@ -166,8 +166,10 @@ describe('tela 06: cabeçalho e estados (anexo, tela 06)', () => {
     const html = renderizar();
     expect(html).toContain(M.colunaRetirada);
     expect(html).toContain(M.colunaDevolucao);
-    expect(html).toContain(M.operador('18/11/2026 09:00', 'Marina C.'));
-    expect(html).toContain(M.operador('18/11/2026 10:15', 'Carlos M.'));
+    expect(html).toContain('18/11/2026 09:00');
+    expect(html).toContain('18/11/2026 10:15');
+    expect(html).toContain(M.tabela.operador('Marina C.'));
+    expect(html).toContain(M.tabela.operador('Carlos M.'));
     expect(html).toContain(M.cobrancasTitulo);
     expect(html).toContain(M.calculoAutomatico);
     expect(html).toContain(M.encerrarBotao);
@@ -186,20 +188,21 @@ describe('tela 06: cabeçalho e estados (anexo, tela 06)', () => {
     expect(html).toContain(M.avariasTitulo);
     expect(html).toContain(M.atrasoApoio('18/11/2026 10:15', 15));
     expect(html).toContain(M.divergencia(4));
-    expect(html).toContain(M.franquiaContratada('100 km no total'));
-    expect(html).toContain(M.cobrancaExcedente(formatarMoeda(0)));
+    expect(html).toContain(M.tabela.franquiaContratada('100 km no total'));
+    expect(html).toContain(M.tabela.cobrancaExcedente(formatarMoeda(0)));
   });
 
   it('rodados com a franquia quando a simulação está disponível (920 km = 1.920 - 1.000)', () => {
     const html = renderizar();
-    expect(html).toContain(M.rodados('920', '100 km no total'));
+    expect(html).toContain(M.tabela.kmRodados('920'));
+    expect(html).toContain(M.tabela.franquiaContratada('100 km no total'));
   });
 
   it('rodados sem a franquia quando a simulação não está disponível para o cargo: fica só "Rodados: n km"', () => {
     const html = renderizar({ simulacao: { data: undefined } });
     expect(html).toContain(M.rodadosSemFranquia('920'));
     expect(html).not.toContain('Franquia: ');
-    expect(html).not.toContain(M.franquiaContratada('100 km no total'));
+    expect(html).not.toContain(M.tabela.franquiaContratada('100 km no total'));
   });
 
   it('locação atrasada: o selo do estado continua e o selo "Atrasada" aparece junto', () => {

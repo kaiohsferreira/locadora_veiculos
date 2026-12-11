@@ -1,4 +1,5 @@
 import { useParams } from 'react-router-dom';
+import { ConteudoBackOffice } from '@/components/backoffice';
 import { EstadoErro } from '@/components/ui';
 import { CarregandoPagina } from '@/components/CarregandoPagina';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
@@ -17,7 +18,7 @@ export default function CheckoutDevolucaoPagina() {
   useTituloDocumento(M.titulo);
   const contexto = consulta.data ?? null;
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
+    <ConteudoBackOffice>
       <CabecalhoDevolucao contexto={id === null ? null : contexto} />
       {/* Erro só troca a tela quando não há dados. Com dados já carregados (ex.: a atualização falhou depois de um 409), a caixa e a mensagem ficam. */}
       {id === null ? <EstadoErro mensagem={M.idInvalido} />
@@ -25,10 +26,10 @@ export default function CheckoutDevolucaoPagina() {
           : consulta.isError && contexto === null ? <EstadoErro mensagem={obterMensagemErro(consulta.error)} aoTentarNovamente={() => { void consulta.refetch(); }} tentando={consulta.isFetching} />
             : contexto && (
               <>
-                {consulta.isError && <p role="alert" className="text-corpo-denso text-status-perigo">{obterMensagemErro(consulta.error)}</p>}
+                {consulta.isError && <p role="alert" className="text-corpo-denso text-erro-texto">{obterMensagemErro(consulta.error)}</p>}
                 <ConteudoDevolucao key={id} contexto={contexto} atualizando={consulta.isFetching} />
               </>
             )}
-    </div>
+    </ConteudoBackOffice>
   );
 }

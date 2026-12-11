@@ -7,7 +7,7 @@ import { AutenticacaoContexto, type AutenticacaoContextoValor } from '@/routes/a
 import type { UsuarioSessao } from '@/types/autenticacao';
 import { CabecalhoFrota } from './CabecalhoFrota';
 
-// O cabeçalho só lê a locadora da URL e a equipe da sessão; a rede não entra neste teste de classe (o cliente usa `window`).
+// O cabeçalho só lê a locadora da URL e a equipe da sessão; a rede não entra neste teste (o cliente usa `window`).
 vi.mock('@/api/client', () => ({ api: {} }));
 
 const ADMINISTRADOR: UsuarioSessao = { nome: 'Marina Costa', perfil: 'funcionario', cargo: 'ADMINISTRADOR' };
@@ -36,24 +36,16 @@ function renderizar(podeCadastrar: boolean): string {
   );
 }
 
-/** Lista de classes do primeiro elemento `<div>` que tem `self-start` (o grupo do topo, à direita). */
-function classesDoGrupoDoTopo(html: string): string[] {
-  const achou = /<div class="([^"]*self-start[^"]*)"/.exec(html);
-  return (achou?.[1] ?? '').split(' ').filter(Boolean);
-}
+describe('CabecalhoFrota: o botão de cadastrar segue a permissão', () => {
+  it('com podeCadastrar, o botão primário "Cadastrar novo veículo" aparece', () => {
+    const html = renderizar(true);
 
-describe('CabecalhoFrota no celular: o grupo do topo quebra de linha quando não cabe', () => {
-  it('com podeCadastrar, o grupo tem flex-wrap e mantém as classes de antes', () => {
-    const classes = classesDoGrupoDoTopo(renderizar(true));
-
-    expect(classes).toEqual(expect.arrayContaining(['flex', 'flex-wrap', 'shrink-0', 'items-center', 'gap-2', 'self-start', 'md:self-auto']));
+    expect(html).toContain(MENSAGEM_FROTA_BOTAO_CADASTRAR);
+    expect(html).toMatch(/<a[^>]*class="[^"]*bg-preto[^"]*"[^>]*>(?:(?!<\/a>)[\s\S])*Cadastrar novo veículo<\/a>/);
   });
 
-  it('sem podeCadastrar, o botão não existe e o grupo tem as mesmas classes', () => {
-    const html = renderizar(false);
-
-    expect(html).not.toContain(MENSAGEM_FROTA_BOTAO_CADASTRAR);
-    expect(classesDoGrupoDoTopo(html)).toEqual(classesDoGrupoDoTopo(renderizar(true)));
+  it('sem podeCadastrar, o botão não existe', () => {
+    expect(renderizar(false)).not.toContain(MENSAGEM_FROTA_BOTAO_CADASTRAR);
   });
 
   it('com podeCadastrar, o botão vem depois da alternância no HTML', () => {

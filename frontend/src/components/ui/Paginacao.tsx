@@ -5,10 +5,11 @@ import type { Pagina } from '@/types/api';
 import { Icone } from './Icone';
 
 /**
- * `padrao`: a paginação de todas as listas. `frota`: o rodapé da tela 11 (Gestão de Frota), com fundo azul claro, cores
- * e botões quadrados do desenho. Só muda o visual; a lógica é a mesma.
+ * `padrao`: a paginação de todas as listas. `textual` (acrescentada em 11/12/2026): o rodapé do protótipo do back office,
+ * com o resumo "Exibindo 1 a 5 de 5 títulos" e os botões "Anterior" e "Próxima" de 44 px, sem números de página. Só muda o
+ * visual; a lógica é a mesma.
  */
-export type VariantePaginacao = 'padrao' | 'frota';
+export type VariantePaginacao = 'padrao' | 'textual';
 
 export interface PaginacaoProps extends Pick<Pagina<unknown>, 'pagina' | 'tamanhoPagina' | 'total'> {
   /** Chamado com o número da nova página (começa em 1). */
@@ -51,18 +52,14 @@ const CLASSES_BOTAO_PADRAO =
   'inline-flex h-11 w-11 items-center justify-center rounded-controle text-apoio-leitura font-medium transition-colors motion-reduce:transition-none ' +
   'disabled:cursor-not-allowed disabled:opacity-50';
 
-/** Botões do rodapé da tela 11: quadrados de 32px e canto de 2px, em seminegrito, como no desenho. */
-const CLASSES_BOTAO_FROTA =
-  'inline-flex h-8 w-8 items-center justify-center rounded-sm text-corpo-denso font-semibold transition-colors ' +
-  'disabled:cursor-not-allowed disabled:opacity-40';
+/** Botão "Anterior" e "Próxima" da variante textual: contornado de 44 px (alvo de clique), como o `.bs` do protótipo (sem número de página). */
+const CLASSES_BOTAO_TEXTUAL =
+  'inline-flex h-11 items-center justify-center rounded-controle border-[1.5px] border-preto bg-branco px-4 text-corpo-denso font-semibold text-preto ' +
+  'transition-colors motion-reduce:transition-none enabled:hover:bg-preto enabled:hover:text-branco ' +
+  'disabled:cursor-not-allowed disabled:border-linha disabled:bg-cinza-faixa disabled:text-texto-secundario';
 
-/** Classes de um botão de página, conforme a variante e se é a página atual. */
-function classesBotao(frota: boolean, ativo: boolean): string {
-  if (frota) {
-    return ativo
-      ? `${CLASSES_BOTAO_FROTA} bg-navy text-branco shadow-sm`
-      : `${CLASSES_BOTAO_FROTA} bg-branco text-texto-desenho enabled:hover:bg-steel-suave`;
-  }
+/** Classes de um botão de página da variante padrão, conforme seja a página atual. */
+function classesBotao(ativo: boolean): string {
   return ativo
     ? `${CLASSES_BOTAO_PADRAO} bg-preto font-semibold text-branco`
     : `${CLASSES_BOTAO_PADRAO} text-preto enabled:hover:bg-cinza-medio`;
@@ -70,7 +67,7 @@ function classesBotao(frota: boolean, ativo: boolean): string {
 
 /**
  * Paginação do backend no formato `Pagina<T>`. Para que serve: trocar de página em uma lista. Classe do protótipo: os botões
- * de página e o resumo "Exibindo 1–10 de 57" (a variante `frota` é o rodapé da tela 11, ainda no visual antigo).
+ * de página e o resumo "Exibindo 1–10 de 57".
  *
  * Uso: `<Paginacao pagina={dados.pagina} tamanhoPagina={dados.tamanhoPagina} total={dados.total} aoMudarPagina={setPagina} />`.
  */
@@ -85,14 +82,13 @@ export function Paginacao({
   centro,
   variante = 'padrao',
 }: PaginacaoProps) {
-  const frota = variante === 'frota';
+  const textual = variante === 'textual';
   const totalPaginas = Math.max(1, Math.ceil(total / Math.max(1, tamanhoPagina)));
   const paginaAtual = Math.min(Math.max(1, pagina), totalPaginas);
   const inicio = total === 0 ? 0 : (paginaAtual - 1) * tamanhoPagina + 1;
   const fim = Math.min(paginaAtual * tamanhoPagina, total);
-  const separadorIntervalo = frota ? ' – ' : '–';
-  const classesDestaque = frota ? 'font-bold text-texto-desenho' : 'font-semibold text-preto';
-  const tamanhoIcone = frota ? 18 : undefined;
+  const separadorIntervalo = textual ? ' a ' : '–';
+  const classesDestaque = 'font-semibold text-preto';
 
   function irPara(destino: number) {
     if (!desabilitada && destino !== paginaAtual && destino >= 1 && destino <= totalPaginas) {
@@ -100,10 +96,8 @@ export function Paginacao({
     }
   }
 
-  // Na variante da frota, com total zero, a tabela já mostra o estado vazio: o rodapé não repete a mensagem.
-  const mostrarResumo = !(frota && total === 0);
   const resumo = (
-    <p className={frota ? 'text-rotulo text-texto-apoio' : 'text-apoio-leitura text-texto-secundario'}>
+    <p className={textual ? 'text-corpo-denso text-texto-secundario' : 'text-apoio-leitura text-texto-secundario'}>
       {total === 0 ? (
         MENSAGEM_LISTA_VAZIA
       ) : (
@@ -120,58 +114,79 @@ export function Paginacao({
     </p>
   );
 
+  if (textual) {
+    // Rodapé textual: resumo e complemento à esquerda, centro no meio e os dois botões de texto à direita (alvo de 40 px).
+    return (
+      <nav aria-label="Paginação" className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          {resumo}
+          {complemento}
+        </div>
+        {centro}
+        <ul className="flex items-center gap-2">
+          <li>
+            <button
+              type="button"
+              className={CLASSES_BOTAO_TEXTUAL}
+              onClick={() => irPara(paginaAtual - 1)}
+              disabled={desabilitada || paginaAtual <= 1}
+              aria-label="Página anterior"
+            >
+              Anterior
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              className={CLASSES_BOTAO_TEXTUAL}
+              onClick={() => irPara(paginaAtual + 1)}
+              disabled={desabilitada || paginaAtual >= totalPaginas}
+              aria-label="Próxima página"
+            >
+              Próxima
+            </button>
+          </li>
+        </ul>
+      </nav>
+    );
+  }
+
   return (
-    <nav
-      aria-label="Paginação"
-      className={
-        frota
-          ? 'flex flex-col gap-2 bg-steel-fundo px-4 py-2 sm:flex-row sm:items-center sm:justify-between'
-          : 'flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between'
-      }
-    >
+    <nav aria-label="Paginação" className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       {complemento ? (
-        <div className={frota ? 'flex flex-wrap items-center gap-1' : 'flex flex-wrap items-center gap-2'}>
-          {mostrarResumo && resumo}
-          {mostrarResumo && (
-            <span className={frota ? 'text-contorno-suave' : 'text-texto-secundario'} aria-hidden="true">
-              •
-            </span>
-          )}
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          {resumo}
           {complemento}
         </div>
       ) : (
-        mostrarResumo && resumo
+        resumo
       )}
 
       {centro}
 
-      <ul className={frota ? 'flex items-center gap-1 self-center sm:self-auto' : 'flex items-center gap-1'}>
+      <ul className="flex items-center gap-1">
         <li>
           <button
             type="button"
-            className={classesBotao(frota, false)}
+            className={classesBotao(false)}
             onClick={() => irPara(paginaAtual - 1)}
             disabled={desabilitada || paginaAtual <= 1}
             aria-label="Página anterior"
           >
-            <Icone nome="chevron_left" tamanho={tamanhoIcone} />
+            <Icone nome="chevron_left" />
           </button>
         </li>
 
         {calcularItens(paginaAtual, totalPaginas).map((item, indice) =>
           item === 'reticencias' ? (
-            <li
-              key={`reticencias-${indice}`}
-              className={frota ? 'px-1 text-apoio font-semibold text-texto-apoio' : 'px-1 text-texto-secundario'}
-              aria-hidden="true"
-            >
+            <li key={`reticencias-${indice}`} className="px-1 text-texto-secundario" aria-hidden="true">
               …
             </li>
           ) : (
             <li key={item}>
               <button
                 type="button"
-                className={classesBotao(frota, item === paginaAtual)}
+                className={classesBotao(item === paginaAtual)}
                 onClick={() => irPara(item)}
                 disabled={desabilitada}
                 aria-label={`Página ${formatarNumero(item)}`}
@@ -186,12 +201,12 @@ export function Paginacao({
         <li>
           <button
             type="button"
-            className={classesBotao(frota, false)}
+            className={classesBotao(false)}
             onClick={() => irPara(paginaAtual + 1)}
             disabled={desabilitada || paginaAtual >= totalPaginas}
             aria-label="Próxima página"
           >
-            <Icone nome="chevron_right" tamanho={tamanhoIcone} />
+            <Icone nome="chevron_right" />
           </button>
         </li>
       </ul>

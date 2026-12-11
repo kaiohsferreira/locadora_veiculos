@@ -10,26 +10,26 @@ export interface PainelVerificacaoProps {
 }
 
 /**
- * Moldura do painel lateral da tela 18: título "Auditoria Cadastral", nome do cliente, botão de fechar e o conteúdo.
- * Fica fixo ao lado da tabela no desktop.
+ * Moldura do painel lateral da tela 18 (protótipo, cartão "Auditoria cadastral"): título, nome do cliente, botão de fechar e
+ * o conteúdo. Fica fixo ao lado da tabela no desktop. Cartão de borda, sem sombra.
  */
 export function PainelVerificacao({ nomeCliente, aoFechar, children }: PainelVerificacaoProps) {
   return (
     <aside
       aria-label={MENSAGEM_VERIFICACAO_PAINEL_TITULO}
-      className="flex flex-col gap-4 rounded-cartao bg-branco p-4 shadow-cartao xl:sticky xl:top-20"
+      className="flex flex-col gap-5 rounded-painel border border-linha bg-branco p-6 xl:sticky xl:top-20"
     >
-      <header className="flex items-start justify-between gap-2 border-b border-steel-suave pb-3">
-        <div className="flex min-w-0 flex-col">
-          <h2 className="text-nome-veiculo text-navy-profundo">{MENSAGEM_VERIFICACAO_PAINEL_TITULO}</h2>
-          {nomeCliente !== null && <p className="truncate text-corpo-denso text-texto-apoio">{nomeCliente}</p>}
+      <header className="flex items-start justify-between gap-3 border-b border-linha-clara pb-4">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 className="text-titulo-secao text-preto">{MENSAGEM_VERIFICACAO_PAINEL_TITULO}</h2>
+          {nomeCliente !== null && <p className="break-words text-corpo-denso text-texto-secundario">{nomeCliente}</p>}
         </div>
         <button
           type="button"
           onClick={aoFechar}
           aria-label={MENSAGEM_VERIFICACAO_PAINEL_FECHAR}
           title={MENSAGEM_VERIFICACAO_PAINEL_FECHAR}
-          className="shrink-0 rounded-md p-1 text-texto-apoio transition-colors hover:bg-steel-fundo hover:text-navy-profundo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-acao"
+          className="shrink-0 rounded-controle p-1 text-texto-secundario hover:bg-cinza-medio hover:text-preto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento"
         >
           <Icone nome="close" tamanho={20} />
         </button>

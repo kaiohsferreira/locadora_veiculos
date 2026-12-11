@@ -1,20 +1,20 @@
 import { formatarNumero, VALOR_AUSENTE } from '@/lib/formatters';
+import { formatarPercentual } from '@/lib/formatadoresPainel';
 import { MENSAGEM_FROTA_FILTRO_SITUACAO } from '@/lib/mensagens';
 import {
   PILULAS_FROTA,
   type SituacaoPilulaFrota,
 } from '@/features/frota/listagem/parametrosListagemFrota';
 
-/** Cor da contagem de cada pílula, como no desenho 11. Todos e Locados usam o neutro; as outras têm a cor do status. */
-const CHIP_PILULA: Readonly<Record<SituacaoPilulaFrota, string>> = {
-  '': 'bg-steel-suave text-texto-apoio',
-  DISPONIVEL: 'bg-frota-disponivel-fundo font-bold text-frota-disponivel',
-  LOCADO: 'bg-steel-suave text-navy',
-  MANUTENCAO: 'bg-frota-oficina-fundo font-bold text-frota-oficina',
-  RESERVADO: 'bg-steel-alto font-bold text-navy',
-  VENDIDO: 'bg-steel-suave text-texto-apoio',
-  BAIXADO: 'bg-steel-suave text-texto-apoio',
-};
+/** Situações da frota em operação: a base dos percentuais (o total da barra de distribuição). */
+const SITUACOES_EM_OPERACAO: readonly SituacaoPilulaFrota[] = ['LOCADO', 'DISPONIVEL', 'RESERVADO', 'MANUTENCAO'];
+
+/** Percentual de uma situação sobre a frota em operação, com uma casa decimal ("68,5%"). Nulo para "Todos" e sem dado. */
+function percentualDaPilula(contagens: Record<SituacaoPilulaFrota, number>, valor: SituacaoPilulaFrota): string | null {
+  if (valor === '') return null;
+  const base = SITUACOES_EM_OPERACAO.reduce((soma, situacao) => soma + contagens[situacao], 0);
+  return formatarPercentual(base > 0 ? (contagens[valor] / base) * 100 : 0, 1);
+}
 
 export interface PilulasStatusFrotaProps {
   /** Pílula escolhida ("" = todos). */
@@ -24,28 +24,37 @@ export interface PilulasStatusFrotaProps {
   aoEscolher: (valor: SituacaoPilulaFrota) => void;
 }
 
-/** Pílulas de situação com a contagem. A escolhida filtra a tabela; o botão marcado usa `aria-pressed`. */
+/**
+ * Pílulas de situação com a contagem (`.fl` do protótipo): borda cinza, a escolhida em preto. A escolhida filtra a tabela;
+ * o botão marcado usa `aria-pressed`.
+ */
 export function PilulasStatusFrota({ valorSelecionado, contagens, aoEscolher }: PilulasStatusFrotaProps) {
   return (
-    <fieldset className="flex min-w-0 max-w-full items-center gap-1.5 self-start overflow-x-auto rounded bg-steel-fundo p-1">
+    <fieldset className="flex min-w-0 max-w-full flex-wrap items-center gap-2 self-start">
       <legend className="sr-only">{MENSAGEM_FROTA_FILTRO_SITUACAO}</legend>
       {PILULAS_FROTA.map((pilula) => {
         const selecionada = pilula.valor === valorSelecionado;
         const contagem = contagens === null ? VALOR_AUSENTE : formatarNumero(contagens[pilula.valor]);
+        const percentual = contagens === null ? null : percentualDaPilula(contagens, pilula.valor);
         return (
           <button
             key={pilula.valor === '' ? 'todos' : pilula.valor}
             type="button"
             aria-pressed={selecionada}
             onClick={() => aoEscolher(pilula.valor)}
-            className={`flex shrink-0 items-center gap-1.5 rounded px-4 py-1.5 text-corpo-denso transition-colors ${
+            className={`flex min-h-11 shrink-0 items-center gap-2 rounded-controle border-[1.5px] px-4 text-corpo-denso transition-colors focus-visible:outline-acento ${
               selecionada
-                ? 'bg-branco font-semibold text-texto-desenho shadow-sm'
-                : 'font-medium text-texto-apoio hover:bg-steel-suave hover:text-texto-desenho'
+                ? 'border-preto bg-preto font-semibold text-branco'
+                : 'border-linha-cinza bg-branco font-medium text-preto hover:border-preto'
             }`}
           >
             <span>{pilula.rotulo}</span>
-            <span className={`rounded-full px-1.5 py-0.5 text-micro ${CHIP_PILULA[pilula.valor]}`}>{contagem}</span>
+            <span
+              className={`rounded-pilula px-2 py-0.5 text-micro ${selecionada ? 'bg-branco text-preto' : 'bg-cinza-medio text-texto-secundario'}`}
+            >
+              {contagem}
+            </span>
+            {percentual !== null && <span className="text-micro text-texto-secundario">{percentual}</span>}
           </button>
         );
       })}

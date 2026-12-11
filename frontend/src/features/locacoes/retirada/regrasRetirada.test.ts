@@ -9,9 +9,7 @@ import {
   contarConferidos,
   linhaDeEnvio,
   mostrarTotalPrevisto,
-  passosDaRetirada,
   prontoParaDespacho,
-  selodaSituacaoEscuro,
   subtituloDaRetirada,
   textoAvisoCnhVencida,
   textoDiarias,
@@ -180,24 +178,6 @@ describe('complemento do erro da abertura', () => {
   });
 });
 
-describe('passo a passo', () => {
-  it('tem quatro etapas com os nomes do desenho', () => {
-    expect(passosDaRetirada(true).map((passo) => passo.nome)).toEqual(['Conferência', 'Vistoria', 'Contrato', 'Entrega']);
-  });
-  it('com a retirada disponível, só a etapa 1 é ativa', () => {
-    expect(passosDaRetirada(true).map((passo) => passo.ativa)).toEqual([true, false, false, false]);
-  });
-  it('com CNH vencida, a etapa 1 continua a única ativa', () => {
-    expect(passosDaRetirada(retiradaDisponivel({ ...contexto, cnhVencida: true })).map((passo) => passo.ativa)).toEqual([true, false, false, false]);
-  });
-  it('sem a retirada disponível, nenhuma etapa é ativa (locação existente, reserva CANCELADA ou CONCLUIDA, veículo diferente de RESERVADO)', () => {
-    expect(passosDaRetirada(retiradaDisponivel({ ...contexto, idLocacaoExistente: 42 })).some((passo) => passo.ativa)).toBe(false);
-    expect(passosDaRetirada(retiradaDisponivel({ ...contexto, statusReserva: 'CANCELADA' })).some((passo) => passo.ativa)).toBe(false);
-    expect(passosDaRetirada(retiradaDisponivel({ ...contexto, statusReserva: 'CONCLUIDA' })).some((passo) => passo.ativa)).toBe(false);
-    expect(passosDaRetirada(retiradaDisponivel({ ...contexto, statusVeiculo: 'LOCADO' })).some((passo) => passo.ativa)).toBe(false);
-  });
-});
-
 describe('aviso de CNH vencida', () => {
   it('mostra a data quando a CNH está vencida', () => {
     expect(textoAvisoCnhVencida({ ...contexto, cnhVencida: true, cnhValidadeStr: '17/11/2026' }))
@@ -210,16 +190,10 @@ describe('aviso de CNH vencida', () => {
 
 describe('situação da reserva', () => {
   it('mostra o rótulo real de cada status', () => {
-    expect(textoSituacaoReserva('ATIVA')).toBe('Reserva Ativa');
-    expect(textoSituacaoReserva('CONFIRMADA')).toBe('Reserva Confirmada');
-    expect(textoSituacaoReserva('CANCELADA')).toBe('Reserva Cancelada');
-    expect(textoSituacaoReserva('CONCLUIDA')).toBe('Reserva Concluída');
-  });
-  it('usa o selo escuro só para ATIVA e CONFIRMADA', () => {
-    expect(selodaSituacaoEscuro('ATIVA')).toBe(true);
-    expect(selodaSituacaoEscuro('CONFIRMADA')).toBe(true);
-    expect(selodaSituacaoEscuro('CANCELADA')).toBe(false);
-    expect(selodaSituacaoEscuro('CONCLUIDA')).toBe(false);
+    expect(textoSituacaoReserva('ATIVA')).toBe('Reserva ativa');
+    expect(textoSituacaoReserva('CONFIRMADA')).toBe('Reserva confirmada');
+    expect(textoSituacaoReserva('CANCELADA')).toBe('Reserva cancelada');
+    expect(textoSituacaoReserva('CONCLUIDA')).toBe('Reserva concluída');
   });
 });
 

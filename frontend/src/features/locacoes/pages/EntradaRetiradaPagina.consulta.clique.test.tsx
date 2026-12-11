@@ -219,7 +219,7 @@ describe('EntradaRetiradaPagina (tela de entrada da retirada): visão da equipe 
     expect(chaves).toContainEqual(['devolucoes-pendentes', { status: 'EM_ANDAMENTO', pagina: 1, tamanhoPagina: TAMANHO_PAGINA, idLocadora: null }]);
   });
 
-  it('equipe: a coluna Locadora entra logo depois de Reserva (retiradas) e de Locação (devoluções)', async () => {
+  it('equipe: a coluna Locadora entra logo depois de Reserva (retiradas) e a devolução mostra a locadora depois da Locação', async () => {
     rota(CAMINHO_HOJE, () => PAINEL);
     rota(CAMINHO_PENDENTES, () => pagina(1, 1));
     rota(CAMINHO_OPCOES, () => OPCOES);
@@ -227,13 +227,23 @@ describe('EntradaRetiradaPagina (tela de entrada da retirada): visão da equipe 
     await screen.findByText('Ana Souza');
     await screen.findByText('Cliente pagina 1');
 
+    // Retiradas continuam em tabela: a coluna Locadora vem logo depois de Reserva.
     const cabecalhosRetiradas = cabecalhosDaTabela(0);
     expect(cabecalhosRetiradas[0]).toBe(MENSAGENS_RETIRADA.entradaColunaReserva);
     expect(cabecalhosRetiradas[1]).toBe(MENSAGEM_CONSULTA_ROTULO_LOCADORA);
-    const cabecalhosDevolucoes = cabecalhosDaTabela(1);
-    expect(cabecalhosDevolucoes[0]).toBe(MENSAGENS_DEVOLUCAO.pendentes.colunas.locacao);
-    expect(cabecalhosDevolucoes[1]).toBe(MENSAGEM_CONSULTA_ROTULO_LOCADORA);
     expect(within(screen.getByText('Ana Souza').closest('tr') as HTMLElement).getByText('Norte Rent')).toBeTruthy();
+
+    // Devoluções são uma lista (região com o título, itens). Cada item traz a locação antes da locadora.
+    const devolucoes = screen.getByRole('region', { name: MENSAGENS_DEVOLUCAO.pendentes.titulo });
+    const item = within(devolucoes).getByText('Cliente pagina 1').closest('li') as HTMLElement;
+    // A paginação também usa itens de lista: a conta é só dos itens da lista de devoluções (a ul do item).
+    expect(item.parentElement?.tagName).toBe('UL');
+    expect(item.parentElement?.children).toHaveLength(1);
+    const texto = item.textContent ?? '';
+    expect(texto).toContain('Cliente pagina 1');
+    expect(texto).toContain(MENSAGENS_RETIRADA.locacaoNumero(101));
+    expect(texto).toContain('Sul Car');
+    expect(texto.indexOf(MENSAGENS_RETIRADA.locacaoNumero(101))).toBeLessThan(texto.indexOf('Sul Car'));
   });
 
   it('equipe: "Ver detalhe" da retirada vai para a 16 (reserva) e para a 19 (locação), com aria-describedby para a célula', async () => {
@@ -261,8 +271,8 @@ describe('EntradaRetiradaPagina (tela de entrada da retirada): visão da equipe 
     renderizarTela('ATENDENTE', true, criarClienteTeste());
     await screen.findByText('Cliente pagina 1');
 
-    const linha = screen.getByText('Cliente pagina 1').closest('tr') as HTMLElement;
-    const link = within(linha).getByRole('link', { name: SINISTROS_VER_DETALHE });
+    const item = screen.getByText('Cliente pagina 1').closest('li') as HTMLElement;
+    const link = within(item).getByRole('link', { name: SINISTROS_VER_DETALHE });
     expect(link.getAttribute('href')).toBe('/back-office/locacoes/101/devolucao');
     expect(descricaoDoLink(link)).toContain(MENSAGENS_RETIRADA.locacaoNumero(101));
     expect(screen.queryByRole('link', { name: new RegExp(MENSAGENS_DEVOLUCAO.pendentes.botao) })).toBeNull();

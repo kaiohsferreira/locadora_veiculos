@@ -1,31 +1,28 @@
-import { Etiqueta, Icone, ImagemVeiculo } from '@/components/ui';
-import { formatarQuilometragem } from '@/lib/formatters';
+import { Etiqueta, Icone, ImagemVeiculo, ListaChaveValor, Placa, type ItemChaveValor } from '@/components/ui';
+import { formatarPlaca, formatarQuilometragem } from '@/lib/formatters';
 import { MENSAGENS_RETIRADA as M } from '@/lib/mensagensRetirada';
 import type { ContextoRetirada } from '@/types/retirada';
 import { caucaoPodeSerTentada, mostrarBlocoCaucao } from '../regrasCaucaoRetirada';
-import { mostrarTotalPrevisto, selodaSituacaoEscuro, textoDiarias, textoSituacaoReserva } from '../regrasRetirada';
-import { CartaoRetirada } from './CartaoRetirada';
-import { PlacaRetirada } from './PlacaRetirada';
+import { mostrarTotalPrevisto, textoDiarias, textoSituacaoReserva, tomSituacaoReserva } from '../regrasRetirada';
 
 export interface ResumoReservaRetiradaProps { contexto: ContextoRetirada; }
 
-const ROTULO_BLOCO = 'text-micro font-semibold uppercase tracking-wider text-texto-apoio';
+/** Subtítulo dos blocos do resumo (protótipo BoRetirada, rótulo de seção em caixa normal, sem caixa alta). */
+const TITULO_BLOCO = 'text-subtitulo text-preto';
 
 /**
- * Caixa "Garantia / Caução" do desenho (html :175-185), dentro da Tarifação, depois do "Total previsto". Só com a caução
- * exigida e sem locação já aberta. Na linha de baixo, no lugar de "Pré-autorizado no Mastercard final 4018" (cortado: a
- * tela nunca mostra caução aprovada), a situação: antes do clique ou, curto, indisponível (ajuste A4: o texto inteiro fica
- * só no item da pré-autorização). O cargo da sessão não muda esta caixa.
+ * Caixa "Garantia / caução" (protótipo, dentro da tarifação): o valor e a situação antes do clique, ou, quando indisponível,
+ * a versão curta (o texto inteiro fica só no item da pré-autorização). Não aparece com locação já aberta.
  */
 function GarantiaCaucaoRetirada({ contexto }: ResumoReservaRetiradaProps) {
   const podeSerTentada = caucaoPodeSerTentada(contexto);
   return (
-    <div className="flex flex-col gap-1 rounded bg-branco p-2">
+    <div className="flex flex-col gap-2 rounded-bloco bg-cinza-claro p-4">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-micro font-semibold uppercase text-texto-apoio">{M.caucaoRotulo}</span>
-        <span className="text-corpo-denso font-bold text-texto-desenho">{contexto.valorCaucaoStr}</span>
+        <span className="text-corpo-denso font-semibold text-preto">{M.caucaoRotulo}</span>
+        <span className="text-corpo-denso font-semibold text-preto">{contexto.valorCaucaoStr}</span>
       </div>
-      <span className={`flex items-start gap-1.5 text-micro font-semibold ${podeSerTentada ? 'text-texto-apoio' : 'text-status-perigo'}`}>
+      <span className={`flex items-start gap-1.5 text-legenda font-semibold ${podeSerTentada ? 'text-texto-apoio-escuro' : 'text-erro-texto'}`}>
         <Icone nome={podeSerTentada ? 'schedule' : 'block'} tamanho={16} />
         <span>{podeSerTentada ? M.caucaoSituacaoAoIniciar : M.caucaoIndisponivelCurto}</span>
       </span>
@@ -33,108 +30,92 @@ function GarantiaCaucaoRetirada({ contexto }: ResumoReservaRetiradaProps) {
   );
 }
 
-/** Coluna da esquerda do desenho 16: código e situação, veículo, condutor, período e local, e tarifa. */
+/**
+ * Resumo da reserva (protótipo BoRetirada, coluna da direita, `aside` "Resumo da reserva"): código e situação, veículo com a
+ * placa, condutor, período e local, tarifação e, com a caução exigida, a caixa da garantia. Só mostra o que a tela recebe; nada
+ * de dado inventado (o protótipo tinha a fotografia do CNH e o total de caução cortados).
+ */
 export function ResumoReservaRetirada({ contexto }: ResumoReservaRetiradaProps) {
   const situacao = textoSituacaoReserva(contexto.statusReserva);
-  const escuro = selodaSituacaoEscuro(contexto.statusReserva);
+  const condutor: ItemChaveValor[] = [
+    { chave: 'cpf', rotulo: M.cpf, valor: contexto.clienteCpfMascarado },
+    { chave: 'cnh', rotulo: M.cnh, valor: M.cnhComCategoria(contexto.cnhNumero, contexto.cnhCategoria) },
+    { chave: 'validade', rotulo: M.validade, valor: contexto.cnhValidadeStr },
+    {
+      chave: 'cadastro',
+      rotulo: M.cadastroNaLocadora,
+      valor: contexto.statusCadastroLocadora ? <Etiqueta status={contexto.statusCadastroLocadora} /> : M.semCadastro,
+    },
+  ];
+  const tarifa: ItemChaveValor[] = [
+    { chave: 'diaria', rotulo: M.diaria, valor: contexto.valorDiariaStr },
+    ...(mostrarTotalPrevisto(contexto.valorEstimadoStr)
+      ? [{ chave: 'total', rotulo: M.totalPrevisto, valor: contexto.valorEstimadoStr, total: true }]
+      : []),
+  ];
   return (
-    <CartaoRetirada labelledBy="titulo-resumo-retirada" semEspacamento className="flex flex-col gap-6">
-      <div className="flex items-start justify-between gap-2 bg-steel-fundo/50 p-6 pb-4">
-        <div className="flex flex-col">
-          <span className="text-micro font-semibold uppercase text-texto-apoio">{M.codigoReserva}</span>
-          <span id="titulo-resumo-retirada" className="text-valor-destaque font-bold tracking-tight text-texto-desenho">{`#${contexto.codigoReserva}`}</span>
+    <aside aria-labelledby="titulo-resumo-retirada" className="flex flex-col gap-6 rounded-painel border border-linha bg-branco p-6">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <span className="text-legenda text-texto-apoio-escuro">{M.codigoReserva}</span>
+          <span id="titulo-resumo-retirada" className="text-titulo-md font-semibold tabular-nums text-preto">{`#${contexto.codigoReserva}`}</span>
         </div>
-        {escuro ? (
-          <span className="inline-flex items-center gap-1.5 rounded-sm bg-navy-profundo px-2 py-1 text-rotulo font-semibold tracking-wide text-branco">
-            <Icone nome="verified" tamanho={14} preenchido className="text-retirada-selo-icone" />
-            {situacao}
-          </span>
-        ) : (
-          <Etiqueta status={contexto.statusReserva} rotulo={situacao} />
+        <Etiqueta rotulo={situacao} tom={tomSituacaoReserva(contexto.statusReserva)} />
+      </div>
+
+      <section aria-labelledby="titulo-veiculo-retirada" className="flex flex-col gap-4">
+        <div className="flex items-center justify-between gap-2">
+          <h3 id="titulo-veiculo-retirada" className={TITULO_BLOCO}>{M.veiculoAtribuido}</h3>
+          <span className="text-legenda text-texto-apoio-escuro">{M.grupo(contexto.categoriaNome)}</span>
+        </div>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <ImagemVeiculo
+            url={contexto.fotoCapa?.url ?? null}
+            alt={`${contexto.marca} ${contexto.modelo}`}
+            className="h-20 w-full shrink-0 rounded-bloco sm:w-28"
+          />
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="break-words text-corpo font-semibold text-preto">{`${contexto.marca} ${contexto.modelo}`}</span>
+            <span className="text-corpo-denso text-texto-secundario">
+              {M.anoEKm(contexto.anoModelo, formatarQuilometragem(contexto.kmAtual))}
+            </span>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <Placa placa={formatarPlaca(contexto.placa)} />
+              <Etiqueta status={contexto.statusVeiculo} />
+            </div>
+          </div>
+        </div>
+        {contexto.erroFotoCapa && (
+          <output className="flex items-center gap-2 text-corpo-denso text-situacao-pendente-texto">
+            <Icone nome="image_not_supported" tamanho={18} />
+            <span>{contexto.erroFotoCapa}</span>
+          </output>
         )}
-      </div>
+      </section>
 
-      <div className="flex flex-col gap-6 px-6 pb-6">
-        <div className="flex flex-col gap-4 rounded bg-steel-fundo p-4">
-          <div className="flex items-center justify-between gap-2">
-            <span className={ROTULO_BLOCO}>{M.veiculoAtribuido}</span>
-            <span className="text-micro font-semibold text-orange-acao">{M.grupo(contexto.categoriaNome)}</span>
-          </div>
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            <ImagemVeiculo
-              url={contexto.fotoCapa?.url ?? null}
-              alt={`${contexto.marca} ${contexto.modelo}`}
-              className="h-20 w-full shrink-0 rounded !bg-steel-alto shadow-sm sm:w-28"
-            />
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <h3 className="text-titulo-md font-bold leading-snug text-texto-desenho">{`${contexto.marca} ${contexto.modelo}`}</h3>
-              <span className="text-apoio text-texto-apoio">{contexto.anoModelo}</span>
-              <PlacaRetirada placa={contexto.placa} />
-            </div>
-          </div>
-          {contexto.erroFotoCapa && (
-            <output className="flex items-center gap-2 text-apoio text-status-pendente">
-              <Icone nome="image_not_supported" tamanho={18} />
-              <span>{contexto.erroFotoCapa}</span>
-            </output>
-          )}
-          <div className="flex items-center justify-between gap-2 text-apoio text-texto-apoio">
-            <span>{`${M.quilometragemAtual}: ${formatarQuilometragem(contexto.kmAtual)}`}</span>
-            <Etiqueta status={contexto.statusVeiculo} />
-          </div>
-        </div>
+      <section aria-labelledby="titulo-condutor-retirada" className="flex flex-col gap-2">
+        <h3 id="titulo-condutor-retirada" className={TITULO_BLOCO}>{M.dadosCondutor}</h3>
+        <p className="text-corpo font-semibold text-preto">{contexto.clienteNome}</p>
+        <ListaChaveValor itens={condutor} />
+      </section>
 
-        <div className="flex flex-col gap-1">
-          <span className={ROTULO_BLOCO}>{M.dadosCondutor}</span>
-          <div className="flex flex-col gap-2 rounded bg-steel-fundo p-4">
-            <span className="text-corpo-denso font-bold text-texto-desenho">{contexto.clienteNome}</span>
-            <dl className="grid grid-cols-2 gap-1 text-apoio text-texto-apoio">
-              <div><dt className="inline text-contorno">{M.cpf}</dt> <dd className="inline">{contexto.clienteCpfMascarado}</dd></div>
-              <div><dt className="inline text-contorno">{M.cnh}</dt> <dd className="inline">{contexto.cnhNumero}</dd></div>
-              <div><dt className="inline text-contorno">{M.categoria}</dt> <dd className="inline">{contexto.cnhCategoria}</dd></div>
-              <div><dt className="inline text-contorno">{M.validade}</dt> <dd className="inline">{contexto.cnhValidadeStr}</dd></div>
-            </dl>
-            <div className="flex items-center justify-between gap-2 pt-1 text-apoio text-texto-apoio">
-              <span>{M.cadastroNaLocadora}</span>
-              {contexto.statusCadastroLocadora ? <Etiqueta status={contexto.statusCadastroLocadora} /> : <span>{M.semCadastro}</span>}
-            </div>
-          </div>
+      <section aria-labelledby="titulo-periodo-retirada" className="flex flex-col gap-2">
+        <h3 id="titulo-periodo-retirada" className={TITULO_BLOCO}>{M.periodo}</h3>
+        <div className="flex flex-col gap-1 text-apoio-leitura">
+          <span className="font-semibold text-preto">
+            {M.periodoDeAte(contexto.dataRetiradaPrevistaStr, contexto.dataDevolucaoPrevistaStr)}
+          </span>
+          <span className="text-corpo-denso text-texto-secundario">{textoDiarias(contexto.diariasPrevistas)}</span>
+          <span className="pt-2 font-semibold text-preto">{contexto.localRetiradaNome}</span>
+          <span className="text-corpo-denso text-texto-secundario">{contexto.localRetiradaEndereco}</span>
         </div>
+      </section>
 
-        <div className="flex flex-col gap-1">
-          <span className={ROTULO_BLOCO}>{M.periodo}</span>
-          <div className="flex flex-col gap-2 rounded bg-steel-fundo p-4">
-            <div className="flex items-start gap-2">
-              <Icone nome="calendar_today" tamanho={20} className="mt-0.5 text-frota-oficina" />
-              <div className="flex flex-col">
-                <span className="text-corpo-denso font-semibold text-texto-desenho">{`${contexto.dataRetiradaPrevistaStr} → ${contexto.dataDevolucaoPrevistaStr}`}</span>
-                <span className="text-apoio text-texto-apoio">{textoDiarias(contexto.diariasPrevistas)}</span>
-              </div>
-            </div>
-            <div className="flex items-start gap-2">
-              <Icone nome="location_on" tamanho={20} className="mt-0.5 text-navy-profundo" />
-              <div className="flex flex-col">
-                <span className="text-corpo-denso font-semibold text-texto-desenho">{contexto.localRetiradaNome}</span>
-                <span className="text-apoio text-texto-apoio">{contexto.localRetiradaEndereco}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-2 rounded bg-steel-fundo p-4">
-          <div className="flex items-center justify-between gap-2 pb-1">
-            <span className={ROTULO_BLOCO}>{M.tarifacao}</span>
-            <span className="text-apoio text-texto-apoio">{M.diaria} <strong className="text-texto-desenho">{contexto.valorDiariaStr}</strong></span>
-          </div>
-          {mostrarTotalPrevisto(contexto.valorEstimadoStr) && (
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-corpo-denso font-medium text-texto-desenho">{M.totalPrevisto}</span>
-              <span className="text-valor-destaque font-bold text-navy-profundo">{contexto.valorEstimadoStr}</span>
-            </div>
-          )}
-          {mostrarBlocoCaucao(contexto) && <GarantiaCaucaoRetirada contexto={contexto} />}
-        </div>
-      </div>
-    </CartaoRetirada>
+      <section aria-labelledby="titulo-tarifacao-retirada" className="flex flex-col gap-2">
+        <h3 id="titulo-tarifacao-retirada" className={TITULO_BLOCO}>{M.tarifacao}</h3>
+        <ListaChaveValor itens={tarifa} />
+        {mostrarBlocoCaucao(contexto) && <GarantiaCaucaoRetirada contexto={contexto} />}
+      </section>
+    </aside>
   );
 }

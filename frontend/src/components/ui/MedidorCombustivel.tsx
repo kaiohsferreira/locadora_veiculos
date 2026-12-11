@@ -3,7 +3,7 @@ import { SEGMENTOS_COMBUSTIVEL, SEPARADOR_COMBUSTIVEL_PADRAO, descreverNivelComb
 export interface MedidorCombustivelProps {
   /** Nível exato de 0 a 1 (o valor gravado). O medidor mostra o oitavo mais próximo. */
   nivel: number;
-  /** Separador entre o oitavo e o nome do ponto: ' • ' (tela 19, padrão) ou ' - ' (tela 06). */
+  /** Separador entre o oitavo e o nome do ponto. Padrão: ", " (protótipo, "8/8, tanque cheio"). Nenhum chamador do sistema troca. */
   separador?: string;
   className?: string;
 }

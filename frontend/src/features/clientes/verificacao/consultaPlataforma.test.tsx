@@ -117,7 +117,7 @@ describe('TabelaFilaVerificacao: coluna "Locadora" só para a equipe', () => {
     expect(marcado).not.toContain('aria-describedby');
   });
 
-  it('equipe: a coluna Locadora entra logo depois do CPF e antes de data, status e ação', () => {
+  it('equipe: a coluna Locadora entra logo depois do CPF e antes de data e status', () => {
     const marcado = tabela({ comLocadora: true, opcoesLocadoras: RESPOSTA.itens });
     const posicao = (titulo: string) => marcado.indexOf(`>${titulo}<`);
 
@@ -125,7 +125,6 @@ describe('TabelaFilaVerificacao: coluna "Locadora" só para a equipe', () => {
     expect(posicao('CPF')).toBeLessThan(posicao('Locadora'));
     expect(posicao('Locadora')).toBeLessThan(posicao('Data do cadastro'));
     expect(posicao('Data do cadastro')).toBeLessThan(posicao('Status'));
-    expect(posicao('Status')).toBeLessThan(posicao('Ação'));
   });
 
   it('equipe: a célula mostra o nome da linha com cidade e UF das opções', () => {
@@ -186,8 +185,8 @@ describe('TabelaFilaVerificacao: coluna "Locadora" só para a equipe', () => {
     const linhas = marcado.split('<tr').filter((trecho) => trecho.includes('Mariana'));
 
     expect(linhas).toHaveLength(2);
-    expect(linhas.filter((trecho) => trecho.includes('aria-selected="true"'))).toHaveLength(1);
-    expect(linhas.find((trecho) => trecho.includes('aria-selected="true"'))).toContain('Velha Frota');
+    expect(linhas.filter((trecho) => trecho.includes('aria-current="true"'))).toHaveLength(1);
+    expect(linhas.find((trecho) => trecho.includes('aria-current="true"'))).toContain('Velha Frota');
   });
 });
 
@@ -211,14 +210,14 @@ describe('DecisaoVerificacao: a equipe não decide', () => {
     const marcado = decisao({ somenteConsulta: true });
 
     expect(marcado).toBe('');
-    expect(marcado).not.toContain('Aprovar Cadastro');
+    expect(marcado).not.toContain('Aprovar cadastro');
     expect(marcado).not.toContain('<textarea');
   });
 
   it('sem somenteConsulta (fora da equipe), a decisão segue com os botões', () => {
     const marcado = decisao();
 
-    expect(marcado).toContain('Aprovar Cadastro');
+    expect(marcado).toContain('Aprovar cadastro');
     expect(marcado).toContain('Recusar');
   });
 });

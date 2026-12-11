@@ -47,11 +47,11 @@ describe('caixa de confirmação do encerramento (decisão D1, anexo tela 06)', 
     expect(html).toContain(M.caixa.cancelar);
   });
 
-  it('o botão de confirmar desligado parece desligado: opacidade e cursor de desabilitado', () => {
+  it('o botão de confirmar desligado parece desligado: cor de desabilitado e cursor de desabilitado', () => {
     const html = renderizar();
     const botao = html.match(new RegExp(`<button[^>]*>(?:(?!</button>).)*${M.caixa.confirmar}`))?.[0] ?? '';
     expect(botao).toContain('disabled=""');
-    expect(botao).toContain('disabled:opacity-60');
+    expect(botao).toContain('disabled:bg-desabilitado-fundo');
     expect(botao).toContain('disabled:cursor-not-allowed');
   });
 

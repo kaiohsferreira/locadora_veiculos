@@ -21,8 +21,6 @@ export function SeletorStatusInicialVeiculo({ statusAtual }: SeletorStatusInicia
     const opcaoAtual = { valor: statusAtual, rotulo: ROTULO_STATUS_VEICULO[statusAtual] };
     return (
       <Select
-        variante="desenho"
-        destaque
         name="statusAtual"
         rotulo={MENSAGEM_VEICULO_ROTULO_STATUS_ATUAL}
         opcoes={[opcaoAtual]}
@@ -35,8 +33,6 @@ export function SeletorStatusInicialVeiculo({ statusAtual }: SeletorStatusInicia
   }
   return (
     <Select
-      variante="desenho"
-      destaque
       name="statusInicial"
       rotulo={MENSAGEM_VEICULO_ROTULO_STATUS_INICIAL}
       opcoes={[STATUS_INICIAL_VEICULO_TRAVADO]}

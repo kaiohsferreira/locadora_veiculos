@@ -114,11 +114,11 @@ export function CartaoSeguroRetirada({ idReserva, bloqueado, aoPronto, aoConfigu
   }, [erro, carregando, validos, nome, documento, metodo, emissor, emissores]);
 
   return <section aria-label={M.cartaoTitulo} className="mt-3 space-y-3">
-    <p className="text-apoio">{M.cartaoAviso}</p>
-    {carregando && <output>{M.cartaoCarregando}</output>}
-    {erro && <div role="alert"><p>{M.cartaoErro}</p><Botao type="button" variante="contorno" disabled={bloqueado} onClick={() => { setCarregando(true); setErro(false); setMetodo(null); setValidos({}); callback.current.aoPronto(null); setVersao((n) => n + 1); }}>{M.cartaoRecarregar}</Botao></div>}
+    <p className="text-corpo-denso text-texto-apoio-escuro">{M.cartaoAviso}</p>
+    {carregando && <output className="block text-corpo-denso text-texto-secundario">{M.cartaoCarregando}</output>}
+    {erro && <div role="alert" className="space-y-3 rounded-bloco bg-erro-fundo p-4 text-corpo-denso text-erro-texto"><p>{M.cartaoErro}</p><Botao type="button" variante="contorno" tamanho="medio" disabled={bloqueado} onClick={() => { setCarregando(true); setErro(false); setMetodo(null); setValidos({}); callback.current.aoPronto(null); setVersao((n) => n + 1); }}>{M.cartaoRecarregar}</Botao></div>}
     <div ref={(elemento) => { if (elemento) elemento.inert = bloqueado; }} aria-disabled={bloqueado} className={bloqueado ? 'pointer-events-none opacity-60' : ''}>
-      {TIPOS_CAMPOS.map((tipo, indice) => <div key={tipo} className="mb-3"><label htmlFor={`${prefixo}-${tipo}`}>{ROTULOS_CAMPOS[indice]} *</label><div id={`${prefixo}-${tipo}`} className="h-12 rounded border border-contorno-suave bg-branco p-2" /></div>)}
+      {TIPOS_CAMPOS.map((tipo, indice) => <div key={tipo} className="mb-3"><label className="mb-1.5 block text-corpo-denso font-semibold text-preto" htmlFor={`${prefixo}-${tipo}`}>{ROTULOS_CAMPOS[indice]} *</label><div id={`${prefixo}-${tipo}`} className="h-14 rounded-controle border border-borda-campo bg-branco p-2" /></div>)}
       <Campo rotulo={M.cartaoTitular} obrigatorio required autoComplete="off" maxLength={100} value={nome} onChange={(e) => setNome(e.target.value)} />
       <Campo rotulo={M.cartaoDocumento} obrigatorio required autoComplete="off" inputMode="numeric" maxLength={14} mascara={formatarCpf} value={formatarCpf(documento)} onChange={(e) => setDocumento(e.target.value.replace(/\D/g, ''))} />
       {metodo?.additional_info_needed?.includes('issuer_id') && <Select rotulo={M.cartaoEmissor} obrigatorio required value={emissor} onChange={(e) => setEmissor(e.target.value)} opcaoVazia={M.cartaoSelecionarEmissor} opcoes={emissores.map((item) => ({ valor: String(item.id), rotulo: item.name }))} />}

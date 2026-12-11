@@ -111,11 +111,12 @@ describe('LayoutBackOffice: menu por cargo', () => {
     }
   });
 
-  it('o ícone de Visão geral é grid_view, como na tela 39 do desenho', () => {
+  it('o menu não tem ícones: o protótipo do cabeçalho (VisaoGeral.html) só traz texto nos módulos', () => {
     const marcado = renderizarLayout(ADMINISTRADOR);
+    const menu = marcado.slice(marcado.indexOf('aria-label="Módulos do sistema"'), marcado.indexOf('aria-label="Administração"'));
 
-    expect(marcado).toContain('>grid_view</span>');
-    expect(marcado).not.toContain('>dashboard</span>');
+    expect(menu).not.toContain('material-symbols');
+    expect(menu).not.toContain('>grid_view<');
   });
 });
 
@@ -135,18 +136,21 @@ describe('LayoutBackOffice: modo de desenvolvimento sem autenticação', () => {
 });
 
 describe('LayoutBackOffice: rodapé e cabeçalho com a locadora', () => {
-  it('rodapé mostra "cargo · nome fantasia" quando há locadora', () => {
+  it('a pessoa mostra o nome e, embaixo, só o cargo, mesmo com locadora (o nome da locadora fica à esquerda)', () => {
     const marcado = renderizarLayout(ADMINISTRADOR);
 
-    expect(marcado).toContain('Marina Costa');
-    expect(marcado).toContain('Administrador · Rota Sul Locadora');
-  });
-
-  it('rodapé mostra só o cargo quando não há locadora', () => {
-    const marcado = renderizarLayout({ nome: 'Marina Costa', perfil: 'funcionario', cargo: 'ADMINISTRADOR' });
-
+    expect(marcado).toContain('>Marina Costa</p>');
     expect(marcado).toContain('>Administrador</p>');
     expect(marcado).not.toContain('Administrador ·');
+    expect(marcado).not.toContain('Administrador · Rota Sul Locadora');
+  });
+
+  it('o nome longo é cortado (truncate) com o nome inteiro no title', () => {
+    const nome = 'Maria Fernanda Albuquerque de Vasconcelos Sobrinho';
+    const marcado = renderizarLayout({ ...ADMINISTRADOR, nome });
+
+    expect(marcado).toContain(`title="${nome}"`);
+    expect(marcado).toMatch(/<p class="truncate text-corpo-denso font-semibold text-sobre-preto" title="[^"]+">/);
   });
 
   it('rodapé mostra o texto de antes quando não há cargo nem locadora', () => {
@@ -168,18 +172,19 @@ describe('LayoutBackOffice: rodapé e cabeçalho com a locadora', () => {
   });
 });
 
-describe('LayoutBackOffice: legenda do rodapé (cargo e locadora)', () => {
-  it('funcionário sem cargo e com locadora mostra "Funcionário · <nome fantasia>"', () => {
+describe('LayoutBackOffice: legenda da pessoa (só o cargo)', () => {
+  it('funcionário sem cargo e com locadora mostra "Funcionário", sem o nome da locadora', () => {
     const marcado = renderizarLayout({
       nome: 'Dani Reis',
       perfil: 'funcionario',
       empresaNomeFantasia: 'Rota Sul Locadora',
     });
 
-    expect(marcado).toContain('>Funcionário · Rota Sul Locadora</p>');
+    expect(marcado).toContain('>Funcionário</p>');
+    expect(marcado).not.toContain('Funcionário · Rota Sul Locadora');
   });
 
-  it('com cargo e locadora mostra "cargo · nome fantasia"', () => {
+  it('com cargo e locadora mostra só o cargo', () => {
     const marcado = renderizarLayout({
       nome: 'Bia Lima',
       perfil: 'funcionario',
@@ -187,7 +192,8 @@ describe('LayoutBackOffice: legenda do rodapé (cargo e locadora)', () => {
       empresaNomeFantasia: 'Rota Sul Locadora',
     });
 
-    expect(marcado).toContain('>Financeiro · Rota Sul Locadora</p>');
+    expect(marcado).toContain('>Financeiro</p>');
+    expect(marcado).not.toContain('Financeiro · Rota Sul Locadora');
   });
 
   it('com cargo e sem locadora mostra só o cargo', () => {

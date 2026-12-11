@@ -153,6 +153,18 @@ function renderizar(
   );
 }
 
+describe('ListagemFrotaPagina: estrutura da página do back office', () => {
+  it('a raiz é o ConteudoBackOffice (margem de página e respiro no topo), como o cadastro de veículo', () => {
+    vi.mocked(useListarVeiculos).mockReset();
+    vi.mocked(usePainelVisaoGeral).mockReset();
+    vi.mocked(useCategorias).mockReset();
+    const marcado = renderizar({ data: LISTA }, { data: PAINEL });
+
+    expect(marcado).toMatch(/^<div class="[^"]*px-margem-pagina[^"]*pb-\[4\.5rem\][^"]*pt-9[^"]*"/);
+    expect(marcado.indexOf('px-margem-pagina')).toBeLessThan(marcado.indexOf('<h1'));
+  });
+});
+
 describe('ListagemFrotaPagina: cabeçalho com a alternância', () => {
   beforeEach(() => {
     vi.mocked(useListarVeiculos).mockReset();
@@ -164,10 +176,10 @@ describe('ListagemFrotaPagina: cabeçalho com a alternância', () => {
     const marcado = renderizar({ data: LISTA });
 
     expect(marcado).toContain('<h1');
-    expect(marcado).toContain('Gestão de Frota');
+    expect(marcado).toContain('Gestão de frota');
     expect(marcado).toContain('Controle geral de veículos, status operacional, manutenções e disponibilidade.');
     expect(marcado).toContain('href="/back-office/frota/veiculos/novo"');
-    expect(marcado).toContain('Cadastrar Novo Veículo');
+    expect(marcado).toContain('Cadastrar novo veículo');
   });
 
   it('na Lista, a opção Lista vem marcada (aria-current) e Painel leva à tela 11', () => {
@@ -180,49 +192,29 @@ describe('ListagemFrotaPagina: cabeçalho com a alternância', () => {
   });
 });
 
-describe('ListagemFrotaPagina: cartões do desenho 12', () => {
+describe('ListagemFrotaPagina: sem cartões de resumo (a tela 12 do protótipo mostra a lista direto)', () => {
   beforeEach(() => {
     vi.mocked(useListarVeiculos).mockReset();
     vi.mocked(usePainelVisaoGeral).mockReset();
     vi.mocked(useCategorias).mockReset();
   });
 
-  it('quatro cartões com os números da visão geral, "Contratos vigentes" e a taxa com uma casa decimal', () => {
-    const marcado = renderizar({ data: LISTA });
+  it('a Lista não mostra cartões de resumo, nem com o resumo carregado nem com erro', () => {
+    const comResumo = renderizar({ data: LISTA });
+    const comErro = renderizar({ data: LISTA }, { data: undefined, isPending: false, isError: true });
 
-    for (const titulo of ['Veículos Disponíveis', 'Locados', 'Em Manutenção', 'Taxa de Ocupação']) {
-      expect(marcado).toContain(titulo);
+    for (const marcado of [comResumo, comErro]) {
+      expect(marcado).not.toContain('Veículos Disponíveis');
+      expect(marcado).not.toContain('Taxa de Ocupação');
+      expect(marcado).not.toContain('Carregando o resumo da frota');
     }
-    expect(marcado).toContain('>9</p>');
-    expect(marcado).toContain('>34</p>');
-    expect(marcado).toContain('>4</p>');
-    expect(marcado).toContain('68,0%');
-    expect(marcado).toContain('Contratos vigentes');
-    expect(marcado).toContain('5 encerram hoje');
   });
 
-  it('situação ausente na lista: o cartão mostra zero', () => {
-    const marcado = renderizar(
-      { data: LISTA },
-      { data: { ...PAINEL, frotaPorSituacao: [{ situacao: 'LOCADO', quantidade: 2 }] } },
-    );
+  it('com erro no resumo, a Lista mostra só o aviso (sem números), e a lista de veículos segue', () => {
+    const comErro = renderizar({ data: LISTA }, { data: undefined, isPending: false, isError: true });
 
-    expect(marcado).toContain('>0</p>');
-  });
-
-  it('resumo carregando: esqueletos com o nome de carregamento', () => {
-    const marcado = renderizar({ data: LISTA }, { data: undefined, isPending: true });
-
-    expect(marcado).toContain('Carregando o resumo da frota');
-  });
-
-  it('resumo com erro: aviso com Tentar novamente acima dos cartões, e os números como valor ausente', () => {
-    const marcado = renderizar({ data: LISTA }, { data: undefined, isPending: false, isError: true });
-
-    expect(marcado).toContain('Não foi possível carregar o resumo da frota.');
-    expect(marcado).toContain('Tentar novamente');
-    expect(marcado.indexOf('Não foi possível carregar o resumo da frota.')).toBeLessThan(marcado.indexOf('Veículos Disponíveis'));
-    expect(marcado).toContain('>—</p>');
+    expect(comErro).toContain('Não foi possível carregar o resumo da frota.');
+    expect(comErro).toContain('Fiat Argo Drive 1.0');
   });
 
   it('nenhum termo que o desenho traz e a tela não tem: exportar, telemetria, patrimonial, flex, laudo, meta, pátio, recall, apólices, check-in', () => {
@@ -259,15 +251,15 @@ describe('ListagemFrotaPagina: barra de filtros e tabela', () => {
     vi.mocked(useCategorias).mockReset();
   });
 
-  it('busca com o mesmo rótulo da tela 11, categoria e status (Todos os Status, quatro situações)', () => {
+  it('busca, categoria e as pílulas de situação, com "Todos" marcado no começo', () => {
     const marcado = renderizar({ data: LISTA });
 
     expect(marcado).toContain('Buscar veículo');
-    expect(marcado).toContain('Todas as Categorias (Grupos)');
+    expect(marcado).toContain('Todas as categorias (grupos)');
     expect(marcado).toContain('Grupo B - Hatch Compacto 1.0');
-    expect(marcado).toContain('Todos os Status');
-    expect(marcado).toContain('Status do veículo');
-    expect(marcado).toContain('Em manutenção');
+    expect(marcado).toContain('Oficina / revisão');
+    expect(marcado).toMatch(/aria-pressed="true"[^>]*>(<span>Todos<\/span>)/);
+    expect(marcado).not.toContain('Todos os Status');
   });
 
   it('Limpar aparece e fica desligado quando não há filtro', () => {
@@ -282,7 +274,7 @@ describe('ListagemFrotaPagina: barra de filtros e tabela', () => {
 
     expect(marcado).toContain('Fiat Argo Drive 1.0');
     expect(marcado).toContain('href="/back-office/frota/veiculos/7/editar"');
-    expect(marcado).toContain('2024 • Chassi: 9BD12...9102');
+    expect(marcado).toContain('2024');
     expect(marcado).not.toContain('>visibility<');
   });
 
@@ -297,6 +289,15 @@ describe('ListagemFrotaPagina: barra de filtros e tabela', () => {
   it('GESTOR_FROTA vê o menu de três pontos; atendente não vê', () => {
     expect(renderizar({ data: LISTA }, {}, 'GESTOR_FROTA')).toContain('Menu operacional do veículo BRA2E19');
     expect(renderizar({ data: LISTA }, {}, 'ATENDENTE')).not.toContain('Menu operacional do veículo');
+  });
+
+  it('VENDEDOR e FINANCEIRO não veem o menu de três pontos nem o botão Cadastrar novo veículo', () => {
+    for (const cargo of ['VENDEDOR', 'FINANCEIRO'] as const) {
+      const marcado = renderizar({ data: LISTA }, {}, cargo);
+
+      expect(marcado, cargo).not.toContain('Menu operacional do veículo');
+      expect(marcado, cargo).not.toContain('Cadastrar novo veículo');
+    }
   });
 
   it('vazio sem filtro: convida a cadastrar', () => {

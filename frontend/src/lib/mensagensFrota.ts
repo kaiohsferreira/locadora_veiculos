@@ -8,82 +8,52 @@
 
 // Cabeçalho ------------------------------------------------------------------
 
-export const MENSAGEM_FROTA_TITULO_PAGINA = 'Gestão de Frota';
-/** Texto pequeno acima do título (sem o local: a tela não mostra pátio). */
-export const MENSAGEM_FROTA_KICKER = 'Ativos Operacionais';
+export const MENSAGEM_FROTA_TITULO_PAGINA = 'Gestão de frota';
 export const MENSAGEM_FROTA_DESCRICAO =
   'Controle geral de veículos, status operacional, manutenções e disponibilidade.';
 /** Sem o "+" do desenho (que estava duplicado no botão): o ícone de mais já aparece à esquerda. */
-export const MENSAGEM_FROTA_BOTAO_CADASTRAR = 'Cadastrar Novo Veículo';
+export const MENSAGEM_FROTA_BOTAO_CADASTRAR = 'Cadastrar novo veículo';
 
-// Cartões --------------------------------------------------------------------
-
-export const MENSAGEM_FROTA_CARREGANDO_RESUMO = 'Carregando o resumo da frota';
-export const MENSAGEM_FROTA_CARTAO_TOTAL = 'Total da Frota';
-export const MENSAGEM_FROTA_CARTAO_DISPONIVEIS = 'Disponíveis';
-export const MENSAGEM_FROTA_CARTAO_LOCADOS = 'Locados em Trânsito';
-export const MENSAGEM_FROTA_CARTAO_OFICINA = 'Oficina / Revisão';
-export const MENSAGEM_FROTA_CARTAO_RESERVADOS = 'Reservados';
-
-export const MENSAGEM_FROTA_UNIDADES = 'unidades';
-export const MENSAGEM_FROTA_VEICULOS = 'veículos';
-export const MENSAGEM_FROTA_EM_USO = 'em uso';
-export const MENSAGEM_FROTA_ATIVOS = 'ativos';
+/** Texto ao lado do total de veículos novos ("+14 novos neste mês"). */
 export const MENSAGEM_FROTA_NOVOS_NO_MES = 'novos neste mês';
-
-/** "63,6% de disponibilidade". O percentual já vem formatado. */
-export function mensagemFrotaDisponibilidade(percentual: string): string {
-  return `${percentual} de disponibilidade`;
-}
-
-/** "28,9% taxa ocupação" (texto do desenho). */
-export function mensagemFrotaTaxaOcupacao(percentual: string): string {
-  return `${percentual} taxa ocupação`;
-}
-
-/** "5,0% em serviço" (texto do desenho). */
-export function mensagemFrotaEmServico(percentual: string): string {
-  return `${percentual} em serviço`;
-}
-
-/** "2,5% em reserva" (de interface: o cartão de reservados não existe no desenho). */
-export function mensagemFrotaEmReserva(percentual: string): string {
-  return `${percentual} em reserva`;
-}
-
-/** Chips dos cartões, com os textos do desenho (o de reservados é de interface). */
-export const MENSAGEM_FROTA_CHIP_DISPONIVEL = 'Disponível';
-export const MENSAGEM_FROTA_CHIP_LOCADO = 'Em Contrato';
-export const MENSAGEM_FROTA_CHIP_OFICINA = 'Em Revisão';
-export const MENSAGEM_FROTA_CHIP_RESERVADO = 'Reservado';
 
 // Situação (pílulas) ---------------------------------------------------------
 
 export const MENSAGEM_FROTA_FILTRO_SITUACAO = 'Filtrar por situação';
 export const MENSAGEM_FROTA_PILULA_TODOS = 'Todos';
 export const MENSAGEM_FROTA_PILULA_DISPONIVEIS = 'Disponíveis';
-export const MENSAGEM_FROTA_PILULA_LOCADOS = 'Locados';
-export const MENSAGEM_FROTA_PILULA_MANUTENCAO = 'Manutenção';
+export const MENSAGEM_FROTA_PILULA_LOCADOS = 'Locados em trânsito';
+/** Pílula de MANUTENCAO no protótipo (desenho "Oficina / revisão"). */
+export const MENSAGEM_FROTA_PILULA_MANUTENCAO = 'Oficina / revisão';
+/** Rótulo curto do status na etiqueta de linha (protótipo: "Em manutenção"). */
+export const MENSAGEM_FROTA_ETIQUETA_MANUTENCAO = 'Em manutenção';
+export const MENSAGEM_FROTA_ETIQUETA_LOCADO = 'Locado';
+export const MENSAGEM_FROTA_ETIQUETA_DISPONIVEL = 'Disponível';
+export const MENSAGEM_FROTA_ETIQUETA_RESERVADO = 'Reservado';
 export const MENSAGEM_FROTA_PILULA_RESERVADOS = 'Reservados';
+export const MENSAGEM_FROTA_GRAFICO_ROTULO = 'Distribuição da frota por situação';
+export const MENSAGEM_FROTA_DETALHE_VAZIO = 'Selecione um veículo na tabela para ver os detalhes.';
 
 // Busca e categoria ----------------------------------------------------------
 
 /** Rótulo para leitor de tela (o campo mostra só o ícone e o texto de exemplo). */
 export const MENSAGEM_FROTA_BUSCA_ROTULO = 'Buscar veículo';
 /** Texto de exemplo: a busca vale para placa, chassi, modelo e marca (o desenho dizia só placa, chassi ou modelo). */
-export const MENSAGEM_FROTA_BUSCA_PLACEHOLDER = 'Filtrar por placa, chassi, modelo ou marca...';
+export const MENSAGEM_FROTA_BUSCA_PLACEHOLDER = 'Filtrar por placa, chassi, modelo ou marca';
 export const MENSAGEM_FROTA_CATEGORIA_ROTULO = 'Categoria de veículo';
-export const MENSAGEM_FROTA_CATEGORIA_TODAS = 'Todas as Categorias (Grupos)';
+export const MENSAGEM_FROTA_CATEGORIA_TODAS = 'Todas as categorias (grupos)';
 
 // Tabela ---------------------------------------------------------------------
 
 export const MENSAGEM_FROTA_TABELA_LEGENDA = 'Veículos da frota';
-export const MENSAGEM_FROTA_COLUNA_VEICULO = 'Veículo & Grupo';
-export const MENSAGEM_FROTA_COLUNA_PLACA = 'Placa Mercosul';
-export const MENSAGEM_FROTA_COLUNA_CHASSI = 'Chassi & Ano';
-/** Sem "& Motor": câmbio e motor entram quando o cadastro tiver esses campos. */
-export const MENSAGEM_FROTA_COLUNA_KM = 'Km Atual';
-export const MENSAGEM_FROTA_COLUNA_STATUS = 'Status Operacional';
+export const MENSAGEM_FROTA_COLUNA_VEICULO = 'Veículo e grupo';
+export const MENSAGEM_FROTA_COLUNA_PLACA = 'Placa';
+export const MENSAGEM_FROTA_COLUNA_CHASSI = 'Chassi e ano';
+/** Sem câmbio nem motor: esses campos não existem no cadastro. */
+export const MENSAGEM_FROTA_COLUNA_KM = 'Km atual';
+export const MENSAGEM_FROTA_COLUNA_STATUS = 'Status';
+/** Coluna de situação da listagem (protótipo BoFrotaLista). */
+export const MENSAGEM_FROTA_LISTAGEM_COLUNA_STATUS = 'Status operacional';
 export const MENSAGEM_FROTA_COLUNA_ACOES = 'Ações';
 export const MENSAGEM_FROTA_BOTAO_DETALHES = 'Detalhes';
 /** Nome acessível do botão Detalhes: o texto visível é igual em todas as linhas. */
@@ -174,10 +144,12 @@ export const MENSAGEM_FROTA_LIMPAR_BOTAO = 'Limpar';
 export const MENSAGEM_FROTA_LIMPAR_TITULO = 'Limpar Filtros';
 
 /** Colunas da tela 12 (as de status e ações reaproveitam as constantes da tela 11). */
-export const MENSAGEM_FROTA_LISTAGEM_COLUNA_PLACA = 'Identificação / Placa';
-export const MENSAGEM_FROTA_LISTAGEM_COLUNA_MODELO = 'Modelo & Especificação';
+export const MENSAGEM_FROTA_LISTAGEM_COLUNA_PLACA = 'Placa';
+export const MENSAGEM_FROTA_LISTAGEM_COLUNA_MODELO = 'Modelo e especificação';
 export const MENSAGEM_FROTA_LISTAGEM_COLUNA_CATEGORIA = 'Categoria';
 export const MENSAGEM_FROTA_LISTAGEM_COLUNA_ODOMETRO = 'Odômetro';
+/** Coluna com o chassi e o ano (protótipo BoFrotaLista: "Chassi e ano"). */
+export const MENSAGEM_FROTA_LISTAGEM_COLUNA_CHASSI = 'Chassi e ano';
 
 export const MENSAGEM_FROTA_CHASSI_ROTULO = 'Chassi:';
 /** "2024 • Chassi: 9BR58...7821" (linha de baixo do modelo; o chassi já vem abreviado). */

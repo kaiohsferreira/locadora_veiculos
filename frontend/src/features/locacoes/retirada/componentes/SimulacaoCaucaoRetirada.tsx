@@ -19,37 +19,35 @@ export interface SimulacaoCaucaoRetiradaProps {
 export function SimulacaoCaucaoRetirada({ escolha, aoEscolher }: SimulacaoCaucaoRetiradaProps) {
   const nomeGrupo = useId();
   return (
-    <fieldset className="mt-2 min-w-0">
-      <legend className="text-micro font-semibold uppercase text-texto-apoio">{M.simulacaoTitulo}</legend>
-      <div className="mt-2 flex flex-col gap-2">
-        <p className="flex items-start gap-2 text-apoio text-texto-apoio">
-          <Icone nome="info" tamanho={16} />
-          <span>{M.simulacaoAviso}</span>
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {OPCOES_SIMULACAO_CAUCAO.map((opcao) => {
-            const marcada = escolha === opcao.valor;
-            return (
-              <label
-                key={opcao.valor}
-                className={`flex cursor-pointer items-center gap-1.5 rounded px-3 py-1.5 text-rotulo font-semibold transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-orange-acao has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 ${
-                  marcada ? 'bg-navy-profundo text-branco' : 'bg-steel-alto text-texto-desenho'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name={nomeGrupo}
-                  value={opcao.valor}
-                  checked={marcada}
-                  onChange={() => aoEscolher(opcao.valor)}
-                  className="sr-only"
-                />
-                <Icone nome={marcada ? 'radio_button_checked' : 'radio_button_unchecked'} tamanho={16} />
-                <span>{opcao.rotulo}</span>
-              </label>
-            );
-          })}
-        </div>
+    <fieldset className="flex min-w-0 flex-col gap-3 rounded-bloco border border-linha bg-branco p-4">
+      <legend className="text-corpo-denso font-semibold text-preto">{M.simulacaoTitulo}</legend>
+      <p className="flex items-start gap-2 text-corpo-denso text-texto-secundario">
+        <Icone nome="info" tamanho={16} />
+        <span>{M.simulacaoAviso}</span>
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {OPCOES_SIMULACAO_CAUCAO.map((opcao) => {
+          const marcada = escolha === opcao.valor;
+          return (
+            <label
+              key={opcao.valor}
+              className={`flex cursor-pointer items-center gap-1.5 rounded-controle px-3.5 py-2 text-corpo-denso font-semibold transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-acento-foco has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 motion-reduce:transition-none ${
+                marcada ? 'bg-preto text-branco' : 'bg-cinza-claro text-preto'
+              }`}
+            >
+              <input
+                type="radio"
+                name={nomeGrupo}
+                value={opcao.valor}
+                checked={marcada}
+                onChange={() => aoEscolher(opcao.valor)}
+                className="sr-only"
+              />
+              <Icone nome={marcada ? 'radio_button_checked' : 'radio_button_unchecked'} tamanho={16} />
+              <span>{opcao.rotulo}</span>
+            </label>
+          );
+        })}
       </div>
     </fieldset>
   );

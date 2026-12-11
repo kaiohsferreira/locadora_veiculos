@@ -114,14 +114,14 @@ describe('BlocoFotosVeiculo: cadastro (sem id do veículo)', () => {
   it('mostra o bloco do desenho 05 com o contador zerado, a zona de envio e o botão de adicionar', () => {
     const html = renderizar({ idVeiculo: null, consulta: consultaCom({ data: undefined, isPending: true, isSuccess: false }) });
 
-    expect(html).toContain('Fotos do Veículo');
+    expect(html).toContain('Fotos do veículo');
     expect(html).toContain('0/15 Fotos');
     expect(html).toContain('Arraste fotos aqui');
     expect(html).toContain('ou clique para selecionar do computador');
     expect(html).toContain('JPG ou PNG até 10MB por arquivo');
     expect(html).toContain('Nenhuma foto adicionada.');
-    expect(html).toContain('Fotos Selecionadas');
-    expect(html).toContain('+ Adicionar Mais Fotos');
+    expect(html).toContain('Fotos selecionadas');
+    expect(html).toContain('+ Adicionar mais fotos');
     expect(html).toContain('aria-label="Carregar fotos do veículo"');
     expect(html).toMatch(ZONA_HABILITADA);
     expect(html).not.toContain('Carregando...');
@@ -150,7 +150,7 @@ describe('BlocoFotosVeiculo: edição (com id do veículo)', () => {
     remocaoMock.mockReset();
   });
 
-  it('lista as fotos gravadas na ordem de exibição, com o selo "Foto Principal" só na primeira', () => {
+  it('lista as fotos gravadas na ordem de exibição, com o selo "Foto principal" só na primeira', () => {
     const html = renderizar({
       idVeiculo: 7,
       consulta: consultaCom({ data: [foto(30, 3), foto(10, 1), foto(20, 2)] }),
@@ -158,7 +158,7 @@ describe('BlocoFotosVeiculo: edição (com id do veículo)', () => {
 
     expect(html.indexOf('https://a/10')).toBeLessThan(html.indexOf('https://a/20'));
     expect(html.indexOf('https://a/20')).toBeLessThan(html.indexOf('https://a/30'));
-    expect(contagem(html, 'Foto Principal')).toBe(1);
+    expect(contagem(html, 'Foto principal')).toBe(1);
     expect(html).toContain('3/15 Fotos');
     expect(html).toContain('aria-label="Remover imagem 1"');
     expect(html).toContain('aria-label="Remover imagem 3"');
@@ -172,34 +172,35 @@ describe('BlocoFotosVeiculo: edição (com id do veículo)', () => {
     expect(html).not.toContain('Tentar de novo');
   });
 
-  it('segue o desenho 05 no tom do selo, do ícone, do título e do zoom da foto no hover', () => {
+  it('o selo "Foto principal" é preto, o título é de seção e a foto dá zoom no hover (sem movimento com reduced motion)', () => {
     const html = renderizar({ idVeiculo: 7, consulta: consultaCom({ data: [foto(10, 1)] }) });
 
-    expect(html).toContain('bg-status-pendente');
-    expect(html).toContain('text-status-pendente');
+    // O selo tem um ícone dentro do próprio span: a expressão atravessa o span interno até o texto do selo.
+    expect(html).toMatch(/<span class="[^"]*bg-preto[^"]*"[^>]*>(?:(?!Foto principal)[\s\S])*Foto principal<\/span>/);
+    expect(html).not.toContain('bg-status-pendente');
     expect(html).not.toContain('bg-orange');
     expect(html).not.toContain('text-orange');
-    expect(html).toMatch(/<h2 id="[^"]+" class="text-nome-veiculo[^"]*">Fotos do Veículo<\/h2>/);
+    expect(html).toMatch(/<h2 id="[^"]+" class="text-titulo-secao[^"]*">Fotos do veículo<\/h2>/);
     expect(html).toContain('group-hover:scale-105');
     expect(html).toContain('duration-300');
+    expect(html).toContain('motion-reduce:transition-none');
   });
 
-  it('a zona de envio usa o contorno tracejado e o laranja de ação do desenho (zona e apoio)', () => {
+  it('a zona de envio é tracejada com borda preta no hover, e o botão de adicionar é contornado do protótipo', () => {
     const html = renderizar({ idVeiculo: 7, consulta: consultaCom({ data: [foto(10, 1)] }) });
 
-    expect(html).toContain('outline-contorno-suave');
-    expect(html).toContain('hover:outline-orange-acao');
-    expect(html).not.toContain('outline-borda-forte');
-    expect(html).toMatch(/<p id="[^"]+" class="text-micro font-semibold uppercase tracking-wider text-contorno">Fotos Selecionadas<\/p>/);
-    expect(html).toMatch(/<button[^>]*class="[^"]*text-texto-desenho[^"]*"[^>]*>(?:(?!<\/button>)[\s\S])*\+ Adicionar Mais Fotos<\/button>/);
+    expect(html).toContain('border-dashed');
+    expect(html).toContain('hover:border-preto');
+    expect(html).not.toContain('outline-orange-acao');
+    expect(html).toMatch(/<p id="[^"]+" class="text-micro font-semibold text-texto-secundario">Fotos selecionadas<\/p>/);
+    expect(html).toMatch(/<button[^>]*class="[^"]*text-preto[^"]*"[^>]*>(?:(?!<\/button>)[\s\S])*\+ Adicionar mais fotos<\/button>/);
   });
 
-  it('o degradê é azul-marinho profundo: /80 na foto principal e /70 nas demais, como no desenho', () => {
+  it('a foto não tem degradê azul sobre a imagem (o protótipo não tem esse efeito)', () => {
     const html = renderizar({ idVeiculo: 7, consulta: consultaCom({ data: [foto(10, 1), foto(11, 2)] }) });
 
-    expect(html).toContain('from-navy-profundo/80');
-    expect(html).toContain('from-navy-profundo/70');
-    expect(html).not.toContain('from-navy/');
+    expect(html).not.toContain('from-navy');
+    expect(html).not.toContain('bg-gradient-to-t');
   });
 
   it('com a lista carregando, mostra "Carregando..." e não libera o envio', () => {
@@ -244,7 +245,7 @@ describe('BlocoFotosVeiculo: limite de 15 fotos', () => {
     expect(html).toContain('15/15 Fotos');
     expect(html).toContain('Limite de 15 fotos atingido. Remova uma foto para adicionar outra.');
     expect(html).toMatch(ZONA_DESABILITADA);
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>)[\s\S])*\+ Adicionar Mais Fotos<\/button>/);
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>)[\s\S])*\+ Adicionar mais fotos<\/button>/);
   });
 
   it('foto já gravada no lote, ainda fora da lista, conta no limite: 14 na lista mais 1 concluída bloqueiam', () => {
@@ -256,7 +257,7 @@ describe('BlocoFotosVeiculo: limite de 15 fotos', () => {
 
     expect(html).toContain('15/15 Fotos');
     expect(html).toMatch(ZONA_DESABILITADA);
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>)[\s\S])*\+ Adicionar Mais Fotos<\/button>/);
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>)[\s\S])*\+ Adicionar mais fotos<\/button>/);
   });
 
   it('a fila conta no limite: 14 gravadas com 1 na fila também bloqueiam', () => {
@@ -394,7 +395,7 @@ describe('BlocoFotosVeiculo: acessibilidade', () => {
     const html = renderizar({ idVeiculo: 7, consulta: consultaCom({ data: fotos(1) }) });
 
     expect(html).toMatch(/<section aria-labelledby="[^"]+"/);
-    expect(html).toMatch(/<h2 id="[^"]+"[^>]*>Fotos do Veículo<\/h2>/);
+    expect(html).toMatch(/<h2 id="[^"]+"[^>]*>Fotos do veículo<\/h2>/);
     expect(html).toMatch(ZONA_HABILITADA);
   });
 
@@ -428,7 +429,7 @@ describe('BlocoFotosVeiculo: largura e prévia do envio (1280 px com barra de ro
   it('o selo do contador fica numa linha só: sem quebra e sem encolher', () => {
     const html = renderizar({ idVeiculo: 7, consulta: consultaCom({ data: fotos(3) }) });
 
-    expect(html).toMatch(/<span class="[^"]*shrink-0 whitespace-nowrap[^"]*rounded-full[^"]*">3\/15 Fotos<\/span>/);
+    expect(html).toMatch(/<span class="[^"]*shrink-0 whitespace-nowrap[^"]*rounded-pilula[^"]*">3\/15 Fotos<\/span>/);
   });
 
   it('a foto enviada mostra a prévia local por cima da imagem do servidor até ela carregar', () => {
@@ -489,14 +490,14 @@ describe('BlocoFotosVeiculo: foto gravada sem arquivo (erro no item, sem Tentar 
     expect(html).toMatch(ZONA_HABILITADA);
   });
 
-  it('primeira foto sem arquivo: continua sendo a principal, com o selo "Foto Principal"', () => {
+  it('primeira foto sem arquivo: continua sendo a principal, com o selo "Foto principal"', () => {
     const html = renderizar({
       idVeiculo: 7,
       consulta: consultaCom({ data: [fotoSemArquivo(1, 1, TEXTO_FOTO_SEM_ARQUIVO), foto(2, 2)] }),
     });
 
-    expect(contagem(html, 'Foto Principal')).toBe(1);
-    expect(html.indexOf('Foto Principal')).toBeLessThan(html.indexOf(TEXTO_FOTO_SEM_ARQUIVO));
+    expect(contagem(html, 'Foto principal')).toBe(1);
+    expect(html.indexOf('Foto principal')).toBeLessThan(html.indexOf(TEXTO_FOTO_SEM_ARQUIVO));
     expect(html).toContain('aria-label="Remover imagem 1"');
   });
 
@@ -508,7 +509,7 @@ describe('BlocoFotosVeiculo: foto gravada sem arquivo (erro no item, sem Tentar 
 
     expect(html).toContain('15/15 Fotos');
     expect(html).toMatch(ZONA_DESABILITADA);
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>)[\s\S])*\+ Adicionar Mais Fotos<\/button>/);
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>)[\s\S])*\+ Adicionar mais fotos<\/button>/);
   });
 
   it('foto sem arquivo e sem erroFoto: mostra o texto de lista que já existe, no item', () => {

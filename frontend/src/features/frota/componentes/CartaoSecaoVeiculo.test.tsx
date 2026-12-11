@@ -3,41 +3,39 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { CartaoSecaoVeiculo } from './CartaoSecaoVeiculo';
 
 describe('CartaoSecaoVeiculo', () => {
-  it('mostra o título com o número, a etiqueta à direita e o conteúdo, sem linha divisória no cabeçalho', () => {
+  it('mostra o título com o número, a etiqueta e o conteúdo, numa seção separada por uma linha fina (sem caixa)', () => {
     const html = renderToStaticMarkup(
-      <CartaoSecaoVeiculo icone="badge" titulo="1. Identificação Técnica do Veículo" etiqueta="Dados Obrigatórios">
+      <CartaoSecaoVeiculo titulo="1. Identificação técnica do veículo" etiqueta="Dados obrigatórios">
         <p>conteúdo</p>
       </CartaoSecaoVeiculo>,
     );
 
     expect(html).toContain('<h2');
-    expect(html).toContain('1. Identificação Técnica do Veículo');
-    expect(html).toContain('Dados Obrigatórios');
+    expect(html).toContain('1. Identificação técnica do veículo');
+    expect(html).toContain('Dados obrigatórios');
     expect(html).toContain('<p>conteúdo</p>');
-    expect(html).toContain('rounded-cartao');
-    expect(html).toContain('bg-steel-alto');
-    expect(html).not.toContain('border-b');
+    expect(html).toContain('border-t');
+    expect(html).not.toContain('rounded-cartao');
+    expect(html).not.toContain('bg-steel-alto');
   });
 
-  it('o ícone da caixa é decorativo (sem rótulo para leitor de tela)', () => {
+  it('usa o id informado na seção, para o índice de seções apontar para ela', () => {
     const html = renderToStaticMarkup(
-      <CartaoSecaoVeiculo icone="badge" titulo="T" etiqueta="E">
+      <CartaoSecaoVeiculo id="secao-tarifacao" titulo="T" etiqueta="E">
         <span />
       </CartaoSecaoVeiculo>,
     );
 
-    expect(html).toContain('aria-hidden="true"');
-    expect(html).toContain('>badge</span>');
+    expect(html).toContain('id="secao-tarifacao"');
   });
 
-  it('o cabeçalho quebra de linha em telas estreitas (sem rolagem lateral), sem mudar o desenho largo', () => {
+  it('a etiqueta fica no cabeçalho da seção, em texto apagado', () => {
     const html = renderToStaticMarkup(
-      <CartaoSecaoVeiculo icone="badge" titulo="T" etiqueta="Auditoria Contábil">
+      <CartaoSecaoVeiculo titulo="T" etiqueta="Auditoria contábil">
         <span />
       </CartaoSecaoVeiculo>,
     );
 
-    expect(html).toMatch(/<header class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-1">/);
-    expect(html).toMatch(/<span class="text-micro[^"]*">Auditoria Contábil<\/span>/);
+    expect(html).toMatch(/<span class="[^"]*text-texto-secundario[^"]*">Auditoria contábil<\/span>/);
   });
 });

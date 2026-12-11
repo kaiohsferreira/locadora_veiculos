@@ -45,28 +45,26 @@ function resposta(): RespostaPainelOperacionalHoje {
 
 /** A grade da fila e das devoluções: a primeira com as classes `grid gap-6` (a mesma que o teste antigo acha). */
 function grade(): Element | null {
-  return document.querySelector('.grid.gap-6');
+  return document.querySelector('.flex.flex-wrap.gap-x-14');
 }
 
 describe('tela 15 no celular: a grade tem uma coluna abaixo de 1280 px', () => {
-  it('a grade tem grid-cols-1 (uma coluna) e xl:grid-cols-12 (duas colunas a partir de xl)', async () => {
+  it('a divisão é por quebra de linha (flex-wrap): a fila e as devoluções empilham sem grade fixa de doze colunas', async () => {
     definirRota('GET', CAMINHO_HOJE, respondeCom(resposta()));
     renderizarComoFuncionario(<PainelReservasPagina />, { cargo: 'ATENDENTE', rota: CAMINHOS.reservas });
     await screen.findByText('Ana Pereira');
 
     const alvo = grade();
     expect(alvo).not.toBeNull();
-    expect(alvo?.classList.contains('grid-cols-1')).toBe(true);
-    expect(alvo?.classList.contains('xl:grid-cols-12')).toBe(true);
+    expect(alvo?.classList.contains('flex-wrap')).toBe(true);
+    expect(document.querySelector('.xl\\:grid-cols-12')).toBeNull();
   });
 
-  it('a grade não tem lg:grid-cols-12: a divisão em duas colunas não começa em lg', async () => {
+  it('não há grade de doze colunas a partir de lg: a divisão lado a lado depende só da largura que sobra', async () => {
     definirRota('GET', CAMINHO_HOJE, respondeCom(resposta()));
     renderizarComoFuncionario(<PainelReservasPagina />, { cargo: 'ATENDENTE', rota: CAMINHOS.reservas });
     await screen.findByText('Ana Pereira');
 
-    const alvo = grade();
-    expect(alvo).not.toBeNull();
-    expect(alvo?.classList.contains('lg:grid-cols-12')).toBe(false);
+    expect(document.querySelector('.lg\\:grid-cols-12')).toBeNull();
   });
 });

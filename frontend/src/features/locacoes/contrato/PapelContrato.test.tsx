@@ -6,13 +6,13 @@ import { CSS_IMPRESSAO_CONTRATO, EstiloImpressaoContrato, PapelContrato } from '
 describe('PapelContrato', () => {
   it('mostra o documento pendente com o cabeçalho, o veículo e as cláusulas do servidor', () => {
     const html = renderToStaticMarkup(<PapelContrato contrato={CONTRATO_PENDENTE} />);
-    expect(html).toContain('CONTRATO DE LOCAÇÃO DE VEÍCULOS Nº 15');
+    expect(html).toContain('Contrato de locação de veículos nº 15');
     expect(html).toContain('AUTOVIA LOCADORA DE VEÍCULOS S.A.');
     expect(html).toContain('Jeep Renegade Longitude 1.3T');
     expect(html).toContain('BRA2E19');
-    expect(html).toContain('Placa:');
-    expect(html).toContain('CLÁUSULA 1ª – Objeto da locação');
-    expect(html).toContain('CLÁUSULA 8ª – Natureza do registro');
+    expect(html).toContain('Placa');
+    expect(html).toContain('Cláusula 1ª – Objeto da locação');
+    expect(html).toContain('Cláusula 8ª – Natureza do registro');
     expect(html).toContain('id="documento-contrato"');
     expect(html).toContain('Imprimir contrato');
   });
@@ -47,10 +47,10 @@ describe('PapelContrato', () => {
     expect(html).toContain('Não tem certificação ICP-Brasil.');
   });
 
-  it('mostra o título da cláusula em caixa alta e a cláusula 1 no fundo próprio', () => {
+  it('mostra o título da cláusula em frase (sem caixa alta), como no protótipo', () => {
     const html = renderToStaticMarkup(<PapelContrato contrato={CONTRATO_PENDENTE} />);
-    expect(html).toContain('uppercase text-navy-profundo">CLÁUSULA 1ª – Objeto da locação');
-    expect(html).toContain('rounded-lg bg-steel-fundo/50 p-2');
+    expect(html).toContain('<h3 class="mt-3 font-bold text-preto">Cláusula 1ª – Objeto da locação</h3>');
+    expect(html).not.toContain('uppercase');
   });
 
   it('mostra o quadro de valores previstos dentro da cláusula de valores, com a frase das extras', () => {
@@ -59,8 +59,8 @@ describe('PapelContrato', () => {
     expect(html).toContain('4 diárias × R$ 229,00');
     expect(html).toContain('Total previsto');
     expect(html).toContain('não estão incluídas no total previsto.');
-    expect(html.indexOf('O valor previsto')).toBeGreaterThan(html.indexOf('CLÁUSULA 3ª – Valores'));
-    expect(html.indexOf('O valor previsto')).toBeLessThan(html.indexOf('CLÁUSULA 4ª'));
+    expect(html.indexOf('O valor previsto')).toBeGreaterThan(html.indexOf('Cláusula 3ª – Valores'));
+    expect(html.indexOf('O valor previsto')).toBeLessThan(html.indexOf('Cláusula 4ª'));
   });
 
   it('mostra o quadro com uma diária no singular', () => {
@@ -79,8 +79,9 @@ describe('PapelContrato', () => {
   it('quebra o chassi e o renavam dentro da célula, sem mudar a grade', () => {
     const html = renderToStaticMarkup(<PapelContrato contrato={CONTRATO_PENDENTE} />);
     expect(html).toContain('min-w-0');
-    expect(html).toContain('break-all text-dado-tabular font-semibold text-texto-desenho">9883569X7M483921');
-    expect(html).toContain('sm:grid-cols-4');
+    expect(html).toContain('break-all font-semibold text-preto">9883569X7M483921');
+    // Grade que se ajusta à largura do papel (375 px a 1360 px), sem quatro colunas fixas.
+    expect(html).toContain('grid-cols-[repeat(auto-fit,minmax(min(130px,100%),1fr))]');
   });
 
   it('o quadro de valores fica dentro do papel, então a impressão do papel o inclui', () => {

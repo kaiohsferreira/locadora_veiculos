@@ -7,25 +7,18 @@ import { MENSAGEM_AVARIA_ENVIANDO, MENSAGEM_AVARIA_FOTO_PENDENTE } from '@/lib/m
 export const ROTULO_ANGULO: Readonly<Record<AnguloAvaria, string>> = {
   FRENTE: 'Frente',
   TRASEIRA: 'Traseira',
-  LATERAL_ESQUERDA: 'Lateral Esquerda',
-  LATERAL_DIREITA: 'Lateral Direita',
+  LATERAL_ESQUERDA: 'Lateral esquerda',
+  LATERAL_DIREITA: 'Lateral direita',
 };
 
-/** Título do quadrante, como no desenho 19. */
+/** Título do quadrante, como no protótipo BoVistoria.html (frase em minúsculas, sem numeração). */
 export const NOME_QUADRANTE: Readonly<Record<AnguloAvaria, string>> = {
-  FRENTE: '1. Vista Frontal (Frente)',
-  TRASEIRA: '2. Vista Traseira (Traseira)',
-  LATERAL_ESQUERDA: '3. Lateral Esquerda (Motorista)',
-  LATERAL_DIREITA: '4. Lateral Direita (Passageiro)',
+  FRENTE: 'Frente',
+  TRASEIRA: 'Traseira',
+  LATERAL_ESQUERDA: 'Lateral esquerda',
+  LATERAL_DIREITA: 'Lateral direita',
 };
 
-/** Legenda embaixo de cada quadrante, como no desenho 19. */
-export const LEGENDA_QUADRANTE: Readonly<Record<AnguloAvaria, string>> = {
-  FRENTE: 'Eixo Frontal • Para-choque & Capô',
-  TRASEIRA: 'Eixo Traseiro • Tampa & Lanternas',
-  LATERAL_ESQUERDA: 'Portas, Caixas de Roda e Retrovisor Esquerdo',
-  LATERAL_DIREITA: 'Porta Dianteira/Traseira e Estribo Direito',
-};
 
 /** Contagem de avarias por ângulo (quadrantes). Avaria sem ângulo não entra em nenhum quadrante. */
 export function contarPorAngulo(avarias: readonly { angulo: AnguloAvaria | null }[]): Record<AnguloAvaria, number> {

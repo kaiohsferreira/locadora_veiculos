@@ -39,17 +39,17 @@ interface LinhaCobrancaProps {
 
 function LinhaCobranca({ titulo, apoio, valor, destaque }: LinhaCobrancaProps) {
   return (
-    <li className="flex items-start justify-between gap-3">
+    <li className="flex items-start justify-between gap-4 border-t border-linha py-3">
       <div className="flex min-w-0 flex-col">
-        <span className="text-corpo-denso font-medium text-navy-profundo">{titulo}</span>
-        <span className={`text-apoio break-words ${destaque ? 'text-frota-oficina' : 'text-texto-apoio'}`}>{apoio}</span>
+        <span className="text-corpo-denso text-texto-secundario">{titulo}</span>
+        <span className={`text-corpo-denso break-words ${destaque ? 'font-semibold text-situacao-pendente-texto' : 'text-texto-secundario'}`}>{apoio}</span>
       </div>
-      <span className="shrink-0 text-dado-tabular font-semibold text-navy-profundo">{valor}</span>
+      <span className="shrink-0 whitespace-nowrap text-corpo font-semibold text-preto">{valor}</span>
     </li>
   );
 }
 
-/** Apoio do item de combustível em oitavos, como na coluna da tela 06. Falta positiva menor que um oitavo tem texto próprio. */
+/** Apoio do item de combustível em oitavos, como na tabela de comparação. Falta positiva menor que um oitavo tem texto próprio. */
 function apoioCombustivel(combustivel: CalculoCobrancasExtras['combustivel']): string {
   const valorTanque = formatarMoeda(combustivel.valorTanqueCompleto);
   const oitavos = oitavosDoNivel(combustivel.fracaoFaltante);
@@ -57,7 +57,7 @@ function apoioCombustivel(combustivel: CalculoCobrancasExtras['combustivel']): s
   return M.combustivelApoio(oitavos, valorTanque);
 }
 
-/** Linhas do detalhamento, na ordem do desenho (km, combustível, atraso e avarias), vindas da memória do servidor. */
+/** Linhas do detalhamento, na ordem do protótipo (km, combustível, atraso e avarias), vindas da memória do servidor. */
 function LinhasDetalhamento({ calculo }: { calculo: CalculoCobrancasExtras }) {
   const { quilometragem, combustivel, atraso, avarias } = calculo;
   return (
@@ -91,8 +91,9 @@ function LinhasDetalhamento({ calculo }: { calculo: CalculoCobrancasExtras }) {
 }
 
 /**
- * Cartão "Cobranças Extras" da tela 06 (anexo, tela 06; desenho 06). Mostra o cálculo automático, a caução pelo caso e o total
- * que o servidor confirma. O encerramento só acontece depois da caixa de confirmação. Só para quem pode encerrar.
+ * Cartão "Cobranças extras" da tela de devolução (protótipo BoDevolucao.html, caixa de resumo fixa). Mostra o cálculo
+ * automático, a caução pelo caso e o total que o servidor confirma. O encerramento só acontece depois da caixa de
+ * confirmação. Só para quem pode encerrar.
  */
 export function CartaoCobrancasExtras({ contexto, simulacao, encerramento, desfecho }: CartaoCobrancasExtrasProps) {
   const [caixaAberta, setCaixaAberta] = useState(false);
@@ -125,62 +126,61 @@ export function CartaoCobrancasExtras({ contexto, simulacao, encerramento, desfe
   }
 
   return (
-    <section aria-labelledby="cobrancas-extras" aria-busy={ocupado} className="flex min-w-0 flex-col gap-4 rounded-cartao bg-branco p-6 shadow-md">
-      <header className="flex flex-wrap items-center justify-between gap-2 pb-2">
-        <div className="flex items-center gap-2">
-          <Icone nome="receipt_long" tamanho={22} className="text-orange-acao" />
-          <h2 id="cobrancas-extras" className="text-valor-destaque font-bold text-navy-profundo">{M.cobrancasTitulo}</h2>
-        </div>
-        <span className="rounded-sm bg-steel-alto px-2 py-0.5 text-micro font-semibold text-navy-profundo">{memoria && !memoria.provisorio ? M.calculoRegistrado : M.calculoAutomatico}</span>
+    <section aria-labelledby="cobrancas-extras" aria-busy={ocupado} className="flex min-w-0 flex-col gap-4 rounded-painel border border-linha bg-branco p-6 shadow-resumo-fixo">
+      <header className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="cobrancas-extras" className="text-titulo-secao text-preto">{M.cobrancasTitulo}</h2>
+        <span className="text-corpo-denso text-texto-secundario">{memoria && !memoria.provisorio ? M.calculoRegistrado : M.calculoAutomatico}</span>
       </header>
 
-      {(simulacao.isPending || simulacao.isFetching) && <output className="block text-apoio text-texto-apoio">{M.calculando}</output>}
+      {(simulacao.isPending || simulacao.isFetching) && <output className="block text-corpo-denso text-texto-secundario">{M.calculando}</output>}
       {simulacao.isError && (
         <EstadoErro mensagem={obterMensagemErro(simulacao.error)} aoTentarNovamente={() => { void simulacao.refetch(); }} tentando={simulacao.isFetching} />
       )}
       {memoria && (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col">
           <LinhasDetalhamento calculo={memoria} />
         </ul>
       )}
 
-      <div className="flex items-center justify-between gap-3 rounded bg-steel-fundo p-4">
-        <span className="text-corpo-denso font-semibold text-navy-profundo">{M.subtotal}</span>
-        <span className="text-titulo-md font-bold text-navy-profundo">{contexto.totalExtrasStr ?? VALOR_AUSENTE}</span>
-      </div>
-
       {desfecho !== null && (desfecho.temCaucao ? (
-        <div className="flex flex-col gap-2 rounded bg-steel-linha p-4">
+        <div className="flex flex-col gap-2 rounded-bloco bg-cinza-medio p-4">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-micro font-bold uppercase tracking-wider text-navy-profundo">{M.caucaoTitulo}</span>
-            <span className="text-dado-tabular font-bold text-navy-profundo">{formatarMoeda(contexto.locacao.valorCaucao)}</span>
+            <span className="text-corpo-denso font-semibold text-preto">{M.caucaoTitulo}</span>
+            <span className="whitespace-nowrap text-corpo-denso font-semibold text-preto">{formatarMoeda(contexto.locacao.valorCaucao)}</span>
           </div>
           {desfecho.retido > 0 && (
-            <div className="flex items-center justify-between gap-2 text-apoio text-texto-apoio">
+            <div className="flex items-center justify-between gap-2 text-corpo-denso text-texto-secundario">
               <span>{M.retencaoExtras}</span>
-              <span className="text-dado-tabular font-semibold text-frota-oficina">{M.retencaoValor(formatarMoeda(desfecho.retido))}</span>
+              <span className="whitespace-nowrap font-semibold text-situacao-pendente-texto">{M.retencaoValor(formatarMoeda(desfecho.retido))}</span>
             </div>
           )}
-          <div className="flex items-center justify-between gap-2 text-corpo-denso font-semibold text-navy-profundo">
+          <div className="flex items-center justify-between gap-2 text-corpo-denso font-semibold text-preto">
             <span>{M.caucaoLiberadaAoCliente}</span>
-            <span className="text-dado-tabular font-bold">{formatarMoeda(desfecho.liberado)}</span>
+            <span className="whitespace-nowrap">{formatarMoeda(desfecho.liberado)}</span>
           </div>
-          {desfecho.frase !== '' && <p className="text-apoio text-texto-apoio">{desfecho.frase}</p>}
+          {desfecho.frase !== '' && <p className="text-corpo-denso text-texto-secundario">{desfecho.frase}</p>}
         </div>
       ) : (
-        desfecho.frase !== '' && <p className="rounded bg-steel-fundo p-4 text-apoio text-texto-apoio">{desfecho.frase}</p>
+        desfecho.frase !== '' && (
+          <p className="flex items-start gap-2 rounded-bloco bg-cinza-medio p-3 text-apoio-leitura text-texto-apoio-escuro">
+            <Icone nome="info" tamanho={18} className="mt-0.5 shrink-0" />
+            <span>{desfecho.frase}</span>
+          </p>
+        )
       ))}
 
-      <div className="flex flex-col gap-1 pt-2">
-        <span className="text-micro font-bold uppercase tracking-wider text-texto-apoio">{M.totalTitulo}</span>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-titulo-hero font-bold tracking-tight text-navy-profundo">{contexto.totalExtrasStr ?? VALOR_AUSENTE}</span>
-          {desfecho !== null && <span className="rounded-sm bg-steel-suave px-2 py-0.5 text-micro font-bold uppercase text-navy-profundo">{rotuloSeloTotal(desfecho.selo)}</span>}
+      <div className="flex flex-col gap-2 border-t border-preto pt-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <span className="font-semibold text-preto">{M.totalTitulo}</span>
+          <span className="whitespace-nowrap text-valor-total largura-125 text-preto">{contexto.totalExtrasStr ?? VALOR_AUSENTE}</span>
         </div>
+        {desfecho !== null && (
+          <span className="self-end rounded-pilula bg-situacao-neutra-fundo px-3 py-1 text-corpo-denso font-semibold text-situacao-neutra-texto">{rotuloSeloTotal(desfecho.selo)}</span>
+        )}
       </div>
 
       {dados === null || desfecho === null ? (
-        <p className="text-apoio text-texto-apoio">{M.semPolitica}</p>
+        <p className="text-corpo-denso text-texto-secundario">{M.semPolitica}</p>
       ) : caixaAberta ? (
         <CaixaConfirmacaoEncerramento
           contexto={contexto}
@@ -192,18 +192,17 @@ export function CartaoCobrancasExtras({ contexto, simulacao, encerramento, desfe
         />
       ) : (
         <div className="flex flex-col gap-2">
-          {/* Altura, texto e canto do desenho 06 (h-12, title-md, rounded-lg = rounded, shadow-md). O "!" garante que vence a base da variante laranjaAcao (h-10). Ícone de 22px como filho, porque o `icone` da Botao é de 18px. */}
+          {/* Tamanho garagem do Botao (52 px, texto de destaque), como o `.bp` de 52 px do protótipo. */}
           <Botao
             ref={botaoEncerrarRef}
-            variante="laranjaAcao"
+            tamanho="garagem"
             larguraTotal
-            className="!h-12 !rounded !text-titulo-md !font-bold !shadow-md hover:!shadow-lg"
+            icone="check_circle"
             onClick={() => setCaixaAberta(true)}
           >
-            <Icone nome="check_circle" tamanho={22} />
             {M.encerrarBotao}
           </Botao>
-          <p className="text-center text-apoio text-texto-apoio">{M.encerrarNota}</p>
+          <p className="text-corpo-denso text-texto-secundario">{M.encerrarNota}</p>
         </div>
       )}
     </section>

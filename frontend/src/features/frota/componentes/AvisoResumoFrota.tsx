@@ -10,7 +10,7 @@ export interface AvisoResumoFrotaProps {
 /** Aviso acima dos cartões quando o resumo da frota (visão geral) não carrega. Igual nas telas 11 e 12. */
 export function AvisoResumoFrota({ carregando, aoTentarNovamente }: AvisoResumoFrotaProps) {
   return (
-    <output className="flex flex-wrap items-center justify-between gap-2 rounded-cartao bg-status-perigo-fundo px-4 py-3 text-corpo-denso text-status-perigo">
+    <output className="flex flex-wrap items-center justify-between gap-2 rounded-bloco bg-erro-fundo px-4 py-3 text-corpo-denso text-erro-texto">
       <span className="flex items-center gap-2">
         <Icone nome="error" tamanho={18} />
         <span>{MENSAGEM_FROTA_ERRO_RESUMO}</span>

@@ -6,6 +6,9 @@ import { renderizarComoFuncionario } from '@/test/clique';
 import {
   MENSAGEM_RESERVAS_PAINEL_VISTORIA_PENDENTE,
   MENSAGEM_RESERVAS_PAINEL_VISTORIA_REGISTRADA,
+  MENSAGEM_RESERVAS_PAINEL_SEPARADOR_CODIGO_CPF,
+  mensagemReservasPainelSubtituloDevolucoes,
+  mensagemReservasPainelSubtituloRetiradas,
 } from '@/lib/mensagens';
 import { CAMINHOS } from '@/routes/caminhos';
 import type { ItemPainelOperacional, RespostaPainelOperacionalHoje } from '@/types/painelOperacional';
@@ -98,40 +101,17 @@ function abrirPainel(resp: RespostaPainelOperacionalHoje): void {
   renderizarComoFuncionario(<PainelReservasPagina />, { cargo: 'ATENDENTE', rota: CAMINHOS.reservas });
 }
 
-/** Cartão de resumo pelo nome acessível (a seção tem o rótulo como nome). */
-function cartao(rotulo: string): HTMLElement {
-  return screen.getByRole('region', { name: rotulo });
-}
-
 /** Linha (item) da fila pelo nome do cliente. */
 function linhaDoCliente(nome: string): HTMLElement {
   return screen.getByText(nome).closest('li') as HTMLElement;
 }
 
-/** Barra decorativa (o primeiro bloco escondido do cartão) e a largura que ela pinta. */
-function larguraDaBarra(rotulo: string): string {
-  const barra = cartao(rotulo).querySelector<HTMLElement>('[aria-hidden="true"] > div');
-  return barra?.style.width ?? '';
-}
-
-describe('tela 15, lote 4: ocupação da frota (faixa, lado direito)', () => {
-  it('mostra o percentual com vírgula e o texto acessível com a base, e o anel fica escondido', async () => {
+describe('tela 15, lote 4: ocupação da frota (linha abaixo da frase)', () => {
+  it('mostra o percentual com vírgula e os veículos locados com o total', async () => {
     abrirPainel(resposta({ taxaOcupacaoPercentual: 81.8, veiculosLocados: 9, totalVeiculos: 11, retiradas: [RESERVA_COM_CPF] }));
     await screen.findByText('Ana Pereira');
 
-    const ocupacao = cartao('Ocupação da Frota');
-    expect(ocupacao.textContent).toContain('81,8%');
-    expect(ocupacao.textContent).toContain('9 de 11 veículos locados');
-    expect(ocupacao.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
-  });
-
-  it('o anel tem 40 px (w-10) dentro de um quadro de 48 px (w-12), como o desenho', async () => {
-    abrirPainel(resposta({ taxaOcupacaoPercentual: 50, veiculosLocados: 5, totalVeiculos: 10, retiradas: [RESERVA_COM_CPF] }));
-    await screen.findByText('Ana Pereira');
-
-    const anel = cartao('Ocupação da Frota').querySelector('svg');
-    expect(anel?.getAttribute('class')).toContain('h-10 w-10');
-    expect(anel?.parentElement?.className).toContain('h-12 w-12');
+    expect(screen.getByText('Ocupação da frota: 81,8% (9 de 11 veículos locados).')).toBeTruthy();
   });
 
   it('não usa o rótulo "Ocupação do Pátio", que não existe no sistema', async () => {
@@ -147,40 +127,39 @@ describe('tela 15, lote 4: frase da faixa com vistorias', () => {
     abrirPainel(resposta({ retiradas: [RESERVA_COM_CPF], vistoriasPendentes: 0 }));
     await screen.findByText('Ana Pereira');
 
-    const paragrafo = screen.getByText(/programad/).closest('p');
+    const paragrafo = screen.getByText(/programada para hoje/).closest('p');
     expect(paragrafo?.textContent).toContain('e 0 vistorias pendentes.');
   });
 
-  it('a palavra "vistoria" sai na cor do laranja escuro da faixa (token frota.oficina)', async () => {
+  it('a palavra "vistoria" sai com o tom de vistoria pendente (token situacao-pendente-texto)', async () => {
     abrirPainel(resposta({ retiradas: [RESERVA_COM_CPF], vistoriasPendentes: 2 }));
     await screen.findByText('Ana Pereira');
 
     const destaque = screen.getByText('2 vistorias');
-    expect(destaque.className).toContain('text-frota-oficina');
+    expect(destaque.className).toContain('text-situacao-pendente-texto');
   });
 });
 
-describe('tela 15, lote 4: cartão de devoluções concluídas e barra', () => {
-  it('zero concluídas: o texto exato é "0 concluídas" (plural no zero)', async () => {
+describe('tela 15, lote 4: devoluções previstas (subtítulo com concluídas e atraso)', () => {
+  it('zero concluídas: o subtítulo diz "0 concluídas hoje" (plural no zero)', async () => {
     abrirPainel(resposta({ devolucoesConcluidasHoje: 0 }));
-    await screen.findByText('Devoluções de Hoje');
-    expect(screen.getByText('0 concluídas')).toBeTruthy();
+    await screen.findByText('Devoluções previstas');
+    expect(screen.getByText(mensagemReservasPainelSubtituloDevolucoes(0, 0, 0))).toBeTruthy();
   });
 
-  it('uma concluída: o texto exato é "1 concluída" (singular, sem o s)', async () => {
+  it('uma concluída: o subtítulo diz "1 concluída hoje" (singular, sem o s)', async () => {
     abrirPainel(resposta({ devolucoesConcluidasHoje: 1 }));
-    await screen.findByText('Devoluções de Hoje');
-    expect(screen.getByText('1 concluída')).toBeTruthy();
-    expect(screen.queryByText('1 concluídas')).toBeNull();
+    await screen.findByText('Devoluções previstas');
+    expect(screen.getByText('0 previstas, 0 com atraso. 1 concluída hoje.')).toBeTruthy();
   });
 
-  it('duas ou mais concluídas: o texto exato é "18 concluídas" (plural)', async () => {
+  it('duas ou mais concluídas: o subtítulo diz "18 concluídas hoje" (plural)', async () => {
     abrirPainel(resposta({ devolucoesConcluidasHoje: 18 }));
-    await screen.findByText('Devoluções de Hoje');
-    expect(screen.getByText('18 concluídas')).toBeTruthy();
+    await screen.findByText('Devoluções previstas');
+    expect(screen.getByText('0 previstas, 0 com atraso. 18 concluídas hoje.')).toBeTruthy();
   });
 
-  it('18 concluídas e 2 com atraso aparecem juntas no rodapé (duas locações atrasadas, como o rótulo diz)', async () => {
+  it('18 concluídas e 2 com atraso: o subtítulo traz as duas contagens e a frase traz o atraso', async () => {
     abrirPainel(
       resposta({
         devolucoesConcluidasHoje: 18,
@@ -190,67 +169,40 @@ describe('tela 15, lote 4: cartão de devoluções concluídas e barra', () => {
         ],
       }),
     );
-    await screen.findByText('Devoluções de Hoje');
+    await screen.findByText('Devoluções previstas');
 
-    expect(screen.getByText('18 concluídas')).toBeTruthy();
-    expect(screen.getByText('2 c/ atraso')).toBeTruthy();
-  });
-
-  it('o anel da ocupação é medido: o arco (stroke-dasharray) segue a taxa de 81,8%', async () => {
-    abrirPainel(resposta({ taxaOcupacaoPercentual: 81.8, veiculosLocados: 9, totalVeiculos: 11, retiradas: [RESERVA_COM_CPF] }));
-    await screen.findByText('Ana Pereira');
-
-    const arco = cartao('Ocupação da Frota').querySelectorAll('path')[1];
-    expect(arco?.getAttribute('stroke-dasharray')).toBe('81.8, 100');
-  });
-
-  it('a barra é concluídas ÷ (concluídas + previstas em aberto): 2 concluídas e 1 prevista dá 67%', async () => {
-    abrirPainel(resposta({ devolucoesConcluidasHoje: 2, devolucoes: [item({ origem: 'LOCACAO', idLocacao: 7 })] }));
-    await screen.findByText('Devoluções de Hoje');
-
-    expect(larguraDaBarra('Devoluções de Hoje')).toBe('67%');
-  });
-
-  it('sem nada no dia, a barra de devoluções fica em zero (sem divisão por zero)', async () => {
-    abrirPainel(resposta({}));
-    await screen.findByText('Devoluções de Hoje');
-
-    expect(larguraDaBarra('Devoluções de Hoje')).toBe('0%');
+    expect(screen.getByText('2 previstas, 2 com atraso. 18 concluídas hoje.')).toBeTruthy();
+    expect(screen.getByText('2 devoluções com atraso.')).toBeTruthy();
   });
 });
 
-describe('tela 15, lote 4: cartão de vistorias pendentes', () => {
-  it('mostra o número, "requerem ação" na cor de erro, "N entregues hoje" e a barra sobre as entregues', async () => {
+describe('tela 15, lote 4: vistorias e entregues na fila', () => {
+  it('o subtítulo conta as retiradas e as entregues hoje, e a frase traz a vistoria pendente', async () => {
     abrirPainel(resposta({ retiradas: [LOCACAO_PENDENTE, LOCACAO_REGISTRADA], vistoriasPendentes: 1 }));
-    await screen.findByText('Vistorias Pendentes');
+    await screen.findByText('Dora Registrada');
 
-    const cartaoVistorias = cartao('Vistorias Pendentes');
-    expect(cartaoVistorias.textContent).toContain('1');
-    expect(cartaoVistorias.textContent).toContain('requer ação');
-    expect(cartaoVistorias.textContent).toContain('2 entregues hoje');
-    expect(screen.getByText('requer ação').className).toContain('text-status-perigo');
-    expect(larguraDaBarra('Vistorias Pendentes')).toBe('50%');
+    expect(screen.getByText(mensagemReservasPainelSubtituloRetiradas(2, 2))).toBeTruthy();
+    expect(screen.getByText('1 vistoria')).toBeTruthy();
   });
 
-  it('no singular e no zero: "1 entregue hoje" e "requerem ação" com zero; barra em zero sem entregue', async () => {
+  it('no singular e no zero: "1 agendada, 0 entregues hoje" com a reserva sozinha', async () => {
     abrirPainel(resposta({ retiradas: [RESERVA_COM_CPF], vistoriasPendentes: 0 }));
     await screen.findByText('Ana Pereira');
 
-    expect(cartao('Vistorias Pendentes').textContent).toContain('requerem ação');
-    expect(cartao('Vistorias Pendentes').textContent).toContain('0 entregues hoje');
-    expect(larguraDaBarra('Vistorias Pendentes')).toBe('0%');
+    expect(screen.getByText('1 agendada, 0 entregues hoje. Pendentes primeiro.')).toBeTruthy();
   });
 
   it('um entregue hoje sai no singular', async () => {
     abrirPainel(resposta({ retiradas: [LOCACAO_PENDENTE], vistoriasPendentes: 1 }));
-    await screen.findByText('Vistorias Pendentes');
+    await screen.findByText('Bruno Lima');
 
-    expect(cartao('Vistorias Pendentes').textContent).toContain('1 entregue hoje');
+    expect(screen.getByText(mensagemReservasPainelSubtituloRetiradas(1, 1))).toBeTruthy();
+    expect(screen.getByText('1 entregue hoje.', { exact: false })).toBeTruthy();
   });
 
   it('não traz "Assinatura digital" nem "Pátio Box": o desenho tem esses textos, o sistema não', async () => {
     abrirPainel(resposta({ retiradas: [LOCACAO_PENDENTE], vistoriasPendentes: 1 }));
-    await screen.findByText('Vistorias Pendentes');
+    await screen.findByText('Bruno Lima');
 
     expect(document.body.textContent).not.toContain('Assinatura digital');
     expect(document.body.textContent).not.toContain('Pátio Box');
@@ -266,8 +218,8 @@ describe('tela 15, lote 4: CPF mascarado na linha do código', () => {
     const textoDaLinha = linha.textContent ?? '';
     expect(textoDaLinha).toContain('#AV-00042');
     expect(textoDaLinha).toContain(`CPF: ${CPF_MASCARADO}`);
-    // O separador é um span escondido de leitor de tela: entre o código e o CPF, nesta ordem.
-    const separador = screen.getByText('•', { selector: '[aria-hidden="true"]' });
+    // O separador (vírgula, como no protótipo) é um span escondido de leitor de tela: entre o código e o CPF, nesta ordem.
+    const separador = screen.getByText(MENSAGEM_RESERVAS_PAINEL_SEPARADOR_CODIGO_CPF, { selector: '[aria-hidden="true"]' });
     expect(separador.compareDocumentPosition(screen.getByText(`CPF: ${CPF_MASCARADO}`)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(linha.contains(separador)).toBe(true);
   });
@@ -279,7 +231,7 @@ describe('tela 15, lote 4: CPF mascarado na linha do código', () => {
     const linha = linhaDoCliente('Bia Sem Documento').textContent ?? '';
     expect(linha).toContain('#AV-00043');
     expect(linha).not.toContain('CPF');
-    expect(linha).not.toContain('•');
+    expect(linha).not.toContain(MENSAGEM_RESERVAS_PAINEL_SEPARADOR_CODIGO_CPF);
   });
 
   it('sem código e com CPF: só o CPF, sem separador', async () => {
@@ -288,7 +240,7 @@ describe('tela 15, lote 4: CPF mascarado na linha do código', () => {
 
     const linha = linhaDoCliente('Caio Só CPF').textContent ?? '';
     expect(linha).toContain(`CPF: ${CPF_MASCARADO}`);
-    expect(linha).not.toContain('•');
+    expect(linha).not.toContain(MENSAGEM_RESERVAS_PAINEL_SEPARADOR_CODIGO_CPF);
   });
 
   it('o CPF inteiro nunca aparece na tela, mesmo que a resposta traga um campo extra com ele', async () => {
@@ -306,20 +258,20 @@ describe('tela 15, lote 4: CPF mascarado na linha do código', () => {
 });
 
 describe('tela 15, lote 4: largura e quebra de linha (conferidas por classe; o navegador prova o resto)', () => {
-  it('a divisão em duas colunas (fila e devoluções) só começa em xl (1280 px), não em lg', async () => {
+  it('a divisão das colunas é por quebra de linha: não há grade fixa de doze colunas em lg nem em xl', async () => {
     abrirPainel(resposta({ retiradas: [RESERVA_COM_CPF] }));
     await screen.findByText('Ana Pereira');
 
-    const grade = document.querySelector('.grid.gap-6');
-    expect(grade?.className).toContain('xl:grid-cols-12');
-    expect(grade?.className).not.toContain('lg:grid-cols-12');
+    expect(document.querySelector('.lg\\:grid-cols-12')).toBeNull();
+    expect(document.querySelector('.xl\\:grid-cols-12')).toBeNull();
+    expect(document.querySelector('.flex-wrap.gap-x-14')).not.toBeNull();
   });
 
-  it('abaixo de sm o código e o CPF ficam em linhas separadas e sem o ponto; o CPF não quebra no meio', async () => {
+  it('abaixo de sm o código e o CPF ficam em linhas separadas e sem a vírgula; o CPF não quebra no meio', async () => {
     abrirPainel(resposta({ retiradas: [RESERVA_COM_CPF] }));
     await screen.findByText('Ana Pereira');
 
-    const separador = screen.getByText('•', { selector: '[aria-hidden="true"]' });
+    const separador = screen.getByText(MENSAGEM_RESERVAS_PAINEL_SEPARADOR_CODIGO_CPF, { selector: '[aria-hidden="true"]' });
     expect(separador.className).toContain('hidden');
     expect(separador.className).toContain('sm:inline');
     const cpf = screen.getByText(`CPF: ${CPF_MASCARADO}`);
@@ -329,8 +281,8 @@ describe('tela 15, lote 4: largura e quebra de linha (conferidas por classe; o n
   });
 });
 
-describe('tela 15, lote 4: categoria do veículo no cartão da fila', () => {
-  it('a categoria entra como terceira linha da coluna Veículo', async () => {
+describe('tela 15, lote 4: categoria do veículo na fila', () => {
+  it('a categoria aparece na coluna do veículo', async () => {
     abrirPainel(resposta({ retiradas: [RESERVA_COM_CPF] }));
     await screen.findByText('Ana Pereira');
 
@@ -359,9 +311,9 @@ describe('tela 15, lote 4: servidor anterior à v4', () => {
     expect(texto).not.toContain('undefined');
     expect(texto).not.toContain('NaN');
     expect(texto).not.toContain('CPF:');
-    expect(texto).toContain('0 concluídas');
-    expect(texto).toContain('0 vistorias pendentes');
-    expect(cartao('Ocupação da Frota').textContent).toContain('0,0%');
+    expect(screen.getByText(mensagemReservasPainelSubtituloDevolucoes(0, 0, 0))).toBeTruthy();
+    expect(texto).toContain('e 0 vistorias pendentes.');
+    expect(screen.getByText('Ocupação da frota: 0,0% (0 de 0 veículos locados).')).toBeTruthy();
     expect(screen.queryByText(MENSAGEM_RESERVAS_PAINEL_VISTORIA_PENDENTE)).toBeNull();
   });
 });
@@ -374,9 +326,8 @@ describe('tela 15, lote 4: aviso de vistoria de entrada (só locação)', () => 
     const aviso = screen.getByText(MENSAGEM_RESERVAS_PAINEL_VISTORIA_PENDENTE).parentElement;
     const icone = aviso?.querySelector('.material-symbols-outlined');
     expect(icone?.textContent).toBe('warning');
-    // Alerta usa o laranja escuro do desenho (frota.oficina), não a cor de erro.
-    expect(icone?.className).toContain('text-frota-oficina');
-    expect(icone?.className).not.toContain('text-orange');
+    // Alerta usa o tom de pendente (token situacao-pendente-texto), não a cor de erro.
+    expect(aviso?.className).toContain('text-situacao-pendente-texto');
     expect(screen.queryByText(MENSAGEM_RESERVAS_PAINEL_VISTORIA_REGISTRADA)).toBeNull();
   });
 
@@ -387,9 +338,7 @@ describe('tela 15, lote 4: aviso de vistoria de entrada (só locação)', () => 
     const aviso = screen.getByText(MENSAGEM_RESERVAS_PAINEL_VISTORIA_REGISTRADA).parentElement;
     const icone = aviso?.querySelector('.material-symbols-outlined');
     expect(icone?.textContent).toBe('verified');
-    // Confirmação segue laranja (text-orange), diferente do alerta: a cor distingue os dois estados.
-    expect(icone?.className).toContain('text-orange');
-    expect(icone?.className).not.toContain('text-frota-oficina');
+    expect(aviso?.className).toContain('text-situacao-disponivel-texto');
     expect(screen.queryByText(MENSAGEM_RESERVAS_PAINEL_VISTORIA_PENDENTE)).toBeNull();
   });
 

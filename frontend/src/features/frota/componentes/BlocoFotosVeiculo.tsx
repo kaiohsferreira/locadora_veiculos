@@ -62,9 +62,9 @@ export interface BlocoFotosVeiculoProps {
 }
 
 /**
- * Bloco "Fotos do Veículo" do desenho 05. Dois usos: no cadastro (sem id, as fotos ficam na fila até o veículo
- * existir) e na edição (com id: carrega as gravadas, envia ao escolher e remove com confirmação). O servidor decide
- * o limite; aqui ele só evita pedidos que já sabemos que serão recusados.
+ * Bloco "Fotos do veículo" (seção 4 da tela 05, no protótipo sem desenho próprio). Dois usos: no cadastro (sem id, as fotos
+ * ficam na fila até o veículo existir) e na edição (com id: carrega as gravadas, envia ao escolher e remove com
+ * confirmação). O servidor decide o limite; aqui ele só evita pedidos que já sabemos que serão recusados.
  */
 export function BlocoFotosVeiculo({ idVeiculo, descricaoVeiculo, aoFimDoLote, somenteLeitura = false }: BlocoFotosVeiculoProps) {
   const aviso = useAviso();
@@ -184,10 +184,7 @@ export function BlocoFotosVeiculo({ idVeiculo, descricaoVeiculo, aoFimDoLote, so
   }
 
   return (
-    <section
-      aria-labelledby={idTitulo}
-      className="flex flex-col gap-4 rounded-cartao bg-branco p-6 shadow-sm"
-    >
+    <section aria-labelledby={idTitulo} className="flex min-w-0 flex-col gap-4">
       {!somenteLeitura && (
         <input
           ref={refEntrada}
@@ -202,53 +199,50 @@ export function BlocoFotosVeiculo({ idVeiculo, descricaoVeiculo, aoFimDoLote, so
         />
       )}
 
-      <div className="flex items-center justify-between gap-x-4 pb-1">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-steel-alto text-navy-profundo">
-            <Icone nome="photo_library" tamanho={18} />
-          </span>
-          <h2 id={idTitulo} className="text-nome-veiculo font-bold tracking-tight text-texto-desenho">
-            {MENSAGEM_FOTOS_TITULO}
-          </h2>
-        </div>
+      <div className="flex items-center justify-between gap-x-4">
+        <h2 id={idTitulo} className="text-titulo-secao text-preto">
+          {MENSAGEM_FOTOS_TITULO}
+        </h2>
         {contadorConhecido && (
-          <span className="shrink-0 whitespace-nowrap rounded-full bg-steel-suave px-2 py-0.5 text-micro font-bold text-texto-apoio">
+          <span className="shrink-0 whitespace-nowrap rounded-pilula bg-cinza-medio px-2.5 py-0.5 text-micro font-semibold text-texto-secundario">
             {formatarContadorFotos(total)}
           </span>
         )}
       </div>
 
-      {!somenteLeitura && <p className="text-apoio text-texto-apoio">{MENSAGEM_FOTOS_APOIO}</p>}
+      {!somenteLeitura && <p className="text-corpo-denso text-texto-secundario">{MENSAGEM_FOTOS_APOIO}</p>}
 
       {!somenteLeitura && (
-      <button
-        type="button"
-        disabled={zonaBloqueada}
-        aria-label={MENSAGEM_FOTOS_ZONA_ROTULO}
-        onClick={abrirSeletor}
-        onDragOver={aoArrastarSobre}
-        onDragLeave={() => setArrastando(false)}
-        onDrop={aoSoltar}
-        className={`group flex w-full flex-col items-center justify-center rounded-cartao p-6 text-center outline-dashed outline-2 outline-contorno-suave focus-visible:outline-orange-acao ${
-          zonaBloqueada
-            ? 'cursor-not-allowed opacity-60'
-            : 'cursor-pointer hover:bg-steel-suave hover:outline-orange-acao'
-        } ${arrastando ? 'bg-steel-suave outline-orange-acao' : 'bg-steel-fundo'}`}
-      >
-        <span className="mb-2 flex h-12 w-12 items-center justify-center rounded-xl bg-branco text-status-pendente shadow-sm transition-transform group-hover:scale-110">
-          <Icone nome="cloud_upload" tamanho={28} />
-        </span>
-        <span className="text-corpo-denso font-semibold text-texto-desenho">{MENSAGEM_FOTOS_ARRASTE}</span>
-        <span className="mt-0.5 text-legenda text-texto-apoio">{MENSAGEM_FOTOS_CLIQUE}</span>
-        <span className="mt-2 flex items-center gap-1 text-micro text-texto-apoio">
-          <Icone nome="info" tamanho={14} />
-          <span>{MENSAGEM_FOTOS_FORMATO}</span>
-        </span>
-      </button>
+        <button
+          type="button"
+          disabled={zonaBloqueada}
+          aria-label={MENSAGEM_FOTOS_ZONA_ROTULO}
+          onClick={abrirSeletor}
+          onDragOver={aoArrastarSobre}
+          onDragLeave={() => setArrastando(false)}
+          onDrop={aoSoltar}
+          className={`group flex w-full flex-col items-center justify-center rounded-zona border-[1.5px] border-dashed p-6 text-center focus-visible:outline-acento ${
+            arrastando ? 'border-preto bg-cinza-faixa' : 'border-borda-campo bg-branco'
+          } ${
+            zonaBloqueada
+              ? 'cursor-not-allowed opacity-60'
+              : 'cursor-pointer hover:border-preto hover:bg-cinza-faixa'
+          }`}
+        >
+          <span className="mb-2 flex h-12 w-12 items-center justify-center rounded-bloco bg-cinza-medio text-preto transition-transform group-hover:scale-110 motion-reduce:transition-none">
+            <Icone nome="cloud_upload" tamanho={28} />
+          </span>
+          <span className="text-corpo-denso font-semibold text-preto">{MENSAGEM_FOTOS_ARRASTE}</span>
+          <span className="mt-0.5 text-legenda text-texto-secundario">{MENSAGEM_FOTOS_CLIQUE}</span>
+          <span className="mt-2 flex items-center gap-1 text-micro text-texto-secundario">
+            <Icone nome="info" tamanho={14} />
+            <span>{MENSAGEM_FOTOS_FORMATO}</span>
+          </span>
+        </button>
       )}
 
       {recusas.length > 0 && (
-        <ul role="alert" className="flex flex-col gap-1 rounded bg-status-perigo-fundo p-2 text-legenda text-status-perigo">
+        <ul role="alert" className="flex flex-col gap-1 rounded-miudo bg-erro-fundo p-2 text-legenda text-erro-texto">
           {recusas.map((recusa, indice) => (
             <li key={`${recusa.nome}-${indice}`} className="break-words">
               <span className="font-semibold">{recusa.nome}</span> {recusa.mensagem}
@@ -258,16 +252,16 @@ export function BlocoFotosVeiculo({ idVeiculo, descricaoVeiculo, aoFimDoLote, so
       )}
 
       <div className="flex flex-col gap-2 pt-1">
-        <p id={idSelecionadas} className="text-micro font-semibold uppercase tracking-wider text-contorno">
+        <p id={idSelecionadas} className="text-micro font-semibold text-texto-secundario">
           {MENSAGEM_FOTOS_SELECIONADAS}
         </p>
 
-        {listaCarregando && <p className="text-corpo-denso text-texto-suave">{MENSAGEM_CARREGANDO}</p>}
+        {listaCarregando && <p className="text-corpo-denso text-texto-secundario">{MENSAGEM_CARREGANDO}</p>}
 
         {listaComErro && (
           <div role="alert" className="flex flex-col items-start gap-2">
-            <p className="text-corpo-denso font-semibold text-status-perigo">{MENSAGEM_FOTOS_ERRO_CARREGAR}</p>
-            <p className="text-legenda text-texto-suave">{obterMensagemErro(consulta.error)}</p>
+            <p className="text-corpo-denso font-semibold text-erro-texto">{MENSAGEM_FOTOS_ERRO_CARREGAR}</p>
+            <p className="text-legenda text-texto-secundario">{obterMensagemErro(consulta.error)}</p>
             <Botao
               variante="contorno"
               tamanho="pequeno"
@@ -281,11 +275,11 @@ export function BlocoFotosVeiculo({ idVeiculo, descricaoVeiculo, aoFimDoLote, so
         )}
 
         {!listaCarregando && !listaComErro && !temItens && (
-          <p className="text-corpo-denso text-texto-suave">{MENSAGEM_FOTOS_VAZIO}</p>
+          <p className="text-corpo-denso text-texto-secundario">{MENSAGEM_FOTOS_VAZIO}</p>
         )}
 
         {!listaCarregando && !listaComErro && temItens && (
-          <ul aria-labelledby={idSelecionadas} className="grid grid-cols-2 gap-2">
+          <ul aria-labelledby={idSelecionadas} className="flex flex-col gap-3">
             {gravadas.map((foto, indice) => {
               // Foto gravada sem arquivo nesta máquina: o item fica no lugar dele, em erro, com o texto do servidor e remover.
               const erroDaFoto = erroDaFotoGravada(foto);
@@ -334,7 +328,7 @@ export function BlocoFotosVeiculo({ idVeiculo, descricaoVeiculo, aoFimDoLote, so
         )}
       </div>
 
-      <output aria-live="polite" className="block min-h-4 text-legenda text-texto-suave">
+      <output aria-live="polite" className="block min-h-4 text-legenda text-texto-secundario">
         {textoStatus}
       </output>
 
@@ -343,7 +337,7 @@ export function BlocoFotosVeiculo({ idVeiculo, descricaoVeiculo, aoFimDoLote, so
           type="button"
           onClick={abrirSeletor}
           disabled={zonaBloqueada}
-          className="mt-1 flex h-10 w-full items-center justify-center gap-1 rounded bg-steel-suave text-corpo-denso font-semibold text-texto-desenho transition-colors hover:bg-steel-alto disabled:cursor-not-allowed disabled:opacity-60"
+          className="mt-1 flex min-h-11 w-full items-center justify-center gap-1 rounded-controle border-[1.5px] border-preto bg-branco text-corpo-denso font-semibold text-preto transition-colors hover:bg-preto hover:text-branco disabled:cursor-not-allowed disabled:opacity-60"
         >
           <Icone nome="add_photo_alternate" tamanho={18} />
           {MENSAGEM_FOTOS_ADICIONAR_MAIS}
@@ -367,7 +361,7 @@ export function BlocoFotosVeiculo({ idVeiculo, descricaoVeiculo, aoFimDoLote, so
           </>
         }
       >
-        {remocao.isError && <p role="alert" className="text-corpo-denso text-status-perigo">{MENSAGEM_FOTOS_ERRO_REMOVER}</p>}
+        {remocao.isError && <p role="alert" className="text-corpo-denso text-erro-texto">{MENSAGEM_FOTOS_ERRO_REMOVER}</p>}
       </Modal>
     </section>
   );

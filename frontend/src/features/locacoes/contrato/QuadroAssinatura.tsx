@@ -1,5 +1,4 @@
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { Botao } from '@/components/ui';
+import { forwardRef, useImperativeHandle, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { MENSAGENS_CONTRATO_LOCACAO as M } from '@/lib/mensagensContratoLocacao';
 import { ALTURA_MAXIMA_ASSINATURA, LARGURA_MAXIMA_ASSINATURA, dimensoesAssinatura } from './regrasContrato';
 
@@ -20,6 +19,11 @@ interface PropsQuadroAssinatura {
   /** Recebe o PNG em base64 (sem o prefixo data:) ao terminar cada traço; null quando o quadro é limpo. */
   aoMudar: (assinaturaBase64: string | null) => void;
   desabilitado?: boolean;
+}
+
+/** Comando do quadro exposto à área de assinatura: limpa o desenho (e avisa com null, como o botão antigo fazia). */
+export interface QuadroAssinaturaHandle {
+  limpar(): void;
 }
 
 interface PontoQuadro {
@@ -43,9 +47,12 @@ function exportarAssinatura(canvas: HTMLCanvasElement): string {
 
 /**
  * Quadro de assinatura desenhado com Pointer Events (mouse, caneta e toque). `touch-none` impede que a página role
- * enquanto a pessoa assina. A cor do traço é a do token de texto do quadro (text-navy-profundo), lida no navegador.
+ * enquanto a pessoa assina. A cor do traço é a do token de texto do quadro (text-preto), lida no navegador.
  */
-export function QuadroAssinatura({ aoMudar, desabilitado = false }: PropsQuadroAssinatura) {
+export const QuadroAssinatura = forwardRef<QuadroAssinaturaHandle, PropsQuadroAssinatura>(function QuadroAssinatura(
+  { aoMudar, desabilitado = false },
+  ref,
+) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pontoAnterior = useRef<PontoQuadro | null>(null);
   const temTracoRef = useRef(false);
@@ -107,25 +114,24 @@ export function QuadroAssinatura({ aoMudar, desabilitado = false }: PropsQuadroA
     aoMudar(null);
   }
 
+  // O botão Limpar assinatura fica na linha de botões da área (ao lado de Assinar): a área chama a limpeza por aqui.
+  useImperativeHandle(ref, () => ({ limpar }));
+
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3">
+      {/* Quadro do protótipo (`.sig`): área tracejada de altura fixa; o traço fica na linha de base. */}
       <canvas
         ref={canvasRef}
         width={LARGURA_MAXIMA_ASSINATURA}
         height={ALTURA_MAXIMA_ASSINATURA}
         aria-label={M.quadroNomeAcessivel}
-        className="block h-28 w-full touch-none select-none rounded-lg border-b border-dashed border-contorno-suave bg-branco text-navy-profundo"
+        className="block h-altura-quadro-assinatura w-full touch-none select-none rounded-bloco border-[1.5px] border-dashed border-borda-campo bg-branco text-preto"
         onPointerDown={aoIniciar}
         onPointerMove={aoMover}
         onPointerUp={aoSoltar}
         onPointerCancel={aoSoltar}
       />
-      {!temTraco && <p className="text-apoio text-texto-apoio">{M.quadroDica}</p>}
-      <div className="flex items-center justify-between gap-2">
-        <Botao variante="cinzaAzulado" icone="restart_alt" onClick={limpar} disabled={desabilitado}>
-          {M.limparAssinatura}
-        </Botao>
-      </div>
+      {!temTraco && <p className="text-corpo-denso text-texto-secundario">{M.quadroDica}</p>}
     </div>
   );
-}
+});

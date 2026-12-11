@@ -7,13 +7,17 @@ import {
 import { CAMINHOS } from '@/routes/caminhos';
 import { PARAMETRO_LOCADORA_CONSULTA, useConsultaPlataforma } from '@/features/consulta-plataforma/hooks/useConsultaPlataforma';
 
-/** Opção do controle: a marcada tem fundo claro e `aria-current="page"` (o NavLink põe o atributo sozinho). */
+/** Opção do controle segmentado (`.sgm` do protótipo): a marcada fica preta; `aria-current="page"` vem do NavLink. */
 const CLASSES_OPCAO =
-  'inline-flex h-8 items-center rounded px-4 text-corpo-denso transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-acao';
+  'inline-flex min-h-11 items-center rounded-miudo px-4 text-corpo-denso transition-colors focus-visible:outline-acento';
+
+function classesOpcao(ativa: boolean): string {
+  return `${CLASSES_OPCAO} ${ativa ? 'bg-preto font-semibold text-branco' : 'font-medium text-preto hover:bg-cinza-medio'}`;
+}
 
 /**
- * Alternância "Painel | Lista" do cabeçalho das telas 11 e 12, no lugar do "Exportar Relatório" do desenho. Cada opção é
- * um link de rota; a troca mantém os filtros (ver ProvedorFiltrosFrota).
+ * Alternância "Painel | Lista" do cabeçalho das telas da frota, no estilo do controle segmentado do protótipo. Cada opção
+ * é um link de rota; a troca mantém os filtros (ver ProvedorFiltrosFrota).
  */
 export function AlternanciaVisaoFrota() {
   // Com a locadora escolhida pela equipe, Painel e Lista levam ?locadora=ID (a mesma escolha da tela). Fora da equipe, ou
@@ -24,24 +28,12 @@ export function AlternanciaVisaoFrota() {
       ? `?${PARAMETRO_LOCADORA_CONSULTA}=${consultaLocadora.idLocadora}`
       : '';
   return (
-    <fieldset className="inline-flex h-10 items-center gap-1 rounded bg-steel-fundo p-1">
+    <fieldset className="inline-flex items-center gap-1 rounded-bloco border-[1.5px] border-preto bg-branco p-1">
       <legend className="sr-only">{MENSAGEM_FROTA_ALTERNANCIA_GRUPO}</legend>
-      <NavLink
-        to={`${CAMINHOS.frota}${sufixoLocadora}`}
-        end
-        className={({ isActive }) =>
-          `${CLASSES_OPCAO} ${isActive ? 'bg-branco font-semibold text-texto-desenho shadow-sm' : 'font-medium text-texto-apoio hover:bg-steel-suave hover:text-texto-desenho'}`
-        }
-      >
+      <NavLink to={`${CAMINHOS.frota}${sufixoLocadora}`} end className={({ isActive }) => classesOpcao(isActive)}>
         {MENSAGEM_FROTA_ALTERNANCIA_PAINEL}
       </NavLink>
-      <NavLink
-        to={`${CAMINHOS.frotaVeiculos}${sufixoLocadora}`}
-        end
-        className={({ isActive }) =>
-          `${CLASSES_OPCAO} ${isActive ? 'bg-branco font-semibold text-texto-desenho shadow-sm' : 'font-medium text-texto-apoio hover:bg-steel-suave hover:text-texto-desenho'}`
-        }
-      >
+      <NavLink to={`${CAMINHOS.frotaVeiculos}${sufixoLocadora}`} end className={({ isActive }) => classesOpcao(isActive)}>
         {MENSAGEM_FROTA_ALTERNANCIA_LISTA}
       </NavLink>
     </fieldset>

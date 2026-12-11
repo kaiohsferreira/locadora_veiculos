@@ -270,14 +270,14 @@ describe('ultimaPaginaFrota', () => {
 });
 
 describe('constantes da listagem', () => {
-  it('as pílulas seguem a ordem do desenho, com Reservados no lugar de Aguardando Laudo', () => {
-    expect(PILULAS_FROTA.map((pilula) => pilula.valor)).toEqual(['', 'DISPONIVEL', 'LOCADO', 'MANUTENCAO', 'RESERVADO']);
+  it('as pílulas seguem a ordem do protótipo (Locados, Disponíveis, Reservados, Oficina), com Reservados no lugar de Aguardando Laudo', () => {
+    expect(PILULAS_FROTA.map((pilula) => pilula.valor)).toEqual(['', 'LOCADO', 'DISPONIVEL', 'RESERVADO', 'MANUTENCAO']);
     expect(PILULAS_FROTA.map((pilula) => pilula.rotulo)).toEqual([
       'Todos',
+      'Locados em trânsito',
       'Disponíveis',
-      'Locados',
-      'Manutenção',
       'Reservados',
+      'Oficina / revisão',
     ]);
   });
 

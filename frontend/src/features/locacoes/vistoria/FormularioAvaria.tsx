@@ -44,8 +44,8 @@ function textoPosicao(valor: number | null): string {
 }
 
 /**
- * Formulário "Adicionar Avaria" (sem desenho na tela 19). A avaria fica local até o registro da vistoria: a foto é
- * obrigatória (o servidor a exige no POST) e a posição vem em tudo ou nada com o ângulo.
+ * Formulário "Adicionar avaria" (protótipo: o botão do cartão de avarias). A avaria fica local até o registro da vistoria: a
+ * foto é obrigatória (o servidor a exige no POST) e a posição vem em tudo ou nada com o ângulo.
  */
 export function FormularioAvaria({ marcacao, aoAdicionar, aoCancelar }: FormularioAvariaProps) {
   const { register, handleSubmit, setValue, reset, formState: { errors } } = useForm<CamposAvaria>({
@@ -77,8 +77,8 @@ export function FormularioAvaria({ marcacao, aoAdicionar, aoCancelar }: Formular
   const aoEnviar = handleSubmit(enviar);
 
   return (
-    <section aria-labelledby="titulo-formulario-avaria" className="flex flex-col gap-4 rounded-lg bg-steel-fundo p-4">
-      <h3 id="titulo-formulario-avaria" className="text-titulo-md font-bold text-texto-desenho">{MENSAGEM_FORM_AVARIA_TITULO}</h3>
+    <section aria-labelledby="titulo-formulario-avaria" className="flex flex-col gap-4 rounded-bloco bg-cinza-claro p-4">
+      <h3 id="titulo-formulario-avaria" className="text-subtitulo text-preto">{MENSAGEM_FORM_AVARIA_TITULO}</h3>
       <form noValidate onSubmit={aoEnviar} className="flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Select
@@ -97,8 +97,8 @@ export function FormularioAvaria({ marcacao, aoAdicionar, aoCancelar }: Formular
             {...register('gravidade')}
           />
         </div>
-        <div className="space-y-2">
-          <label htmlFor="avaria-descricao" className="block text-corpo-denso font-semibold text-texto">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="avaria-descricao" className="text-corpo-denso font-semibold text-preto">
             {MENSAGEM_FORM_AVARIA_DESCRICAO} <span aria-hidden="true">*</span>
           </label>
           <textarea
@@ -108,10 +108,10 @@ export function FormularioAvaria({ marcacao, aoAdicionar, aoCancelar }: Formular
             aria-required="true"
             aria-invalid={errors.descricao ? true : undefined}
             aria-describedby={errors.descricao ? 'avaria-descricao-erro' : undefined}
-            className="w-full rounded-lg border border-borda bg-branco p-3 text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy"
+            className="w-full rounded-controle border-[1.5px] border-borda-campo bg-branco p-3 text-corpo text-preto"
             {...register('descricao')}
           />
-          {errors.descricao && <p id="avaria-descricao-erro" role="alert" className="text-apoio text-status-perigo">{errors.descricao.message}</p>}
+          {errors.descricao && <p id="avaria-descricao-erro" role="alert" className="text-corpo-denso text-erro-texto">{errors.descricao.message}</p>}
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
           <Campo rotulo={MENSAGEM_FORM_AVARIA_VALOR} inputMode="decimal" erro={errors.valorEstimado?.message} {...register('valorEstimado')} />
@@ -124,8 +124,8 @@ export function FormularioAvaria({ marcacao, aoAdicionar, aoCancelar }: Formular
           />
           <Campo rotulo={MENSAGEM_FORM_AVARIA_POSICAO_Y} inputMode="decimal" erro={errors.posY?.message} {...register('posY')} />
         </div>
-        <div className="space-y-2">
-          <label htmlFor="avaria-foto" className="block text-corpo-denso font-semibold text-texto">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="avaria-foto" className="text-corpo-denso font-semibold text-preto">
             {MENSAGEM_FORM_AVARIA_FOTO} <span aria-hidden="true">*</span>
           </label>
           <input
@@ -141,13 +141,13 @@ export function FormularioAvaria({ marcacao, aoAdicionar, aoCancelar }: Formular
               setFoto(evento.target.files?.[0] ?? null);
               setErroFoto(null);
             }}
-            className="block w-full text-apoio text-texto-apoio file:mr-3 file:rounded file:border-0 file:bg-steel-alto file:px-3 file:py-2 file:text-corpo-denso file:font-semibold"
+            className="block w-full text-corpo-denso text-texto-secundario file:mr-3 file:rounded-controle file:border-0 file:bg-linha file:px-3 file:py-2 file:text-corpo-denso file:font-semibold file:text-preto"
           />
-          {erroFoto && <p id="avaria-foto-erro" role="alert" className="text-apoio text-status-perigo">{erroFoto}</p>}
+          {erroFoto && <p id="avaria-foto-erro" role="alert" className="text-corpo-denso text-erro-texto">{erroFoto}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Botao type="submit">{MENSAGEM_FORM_AVARIA_ENVIAR}</Botao>
-          <Botao type="button" variante="contorno" onClick={aoCancelar}>{MENSAGEM_FORM_AVARIA_CANCELAR}</Botao>
+          <Botao type="button" variante="secundario" onClick={aoCancelar}>{MENSAGEM_FORM_AVARIA_CANCELAR}</Botao>
         </div>
       </form>
     </section>

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Botao, Cartao, Etiqueta, Paginacao, Tabela, type ColunaTabela } from '@/components/ui';
+import { Botao, Etiqueta, Paginacao, Tabela, type ColunaTabela } from '@/components/ui';
 import { formatarMoeda, VALOR_AUSENTE } from '@/lib/formatters';
 import { obterMensagemErro } from '@/lib/erros';
 import { MENSAGENS_MULTAS_LOCACAO as M } from '@/lib/mensagensMultasLocacao';
@@ -44,6 +44,7 @@ interface ConteudoMultasProps extends BlocoMultasLocacaoProps {
   somenteConsulta: boolean;
 }
 
+/** Multas de trânsito da locação (protótipo BoDevolucao.html, seção "Multas de trânsito"). Só ATENDENTE e ADMINISTRADOR. */
 export function BlocoMultasLocacao(props: BlocoMultasLocacaoProps) {
   const { cargo, somenteConsulta } = usePermissoes();
   if (cargo !== 'ATENDENTE' && cargo !== 'ADMINISTRADOR') return null;
@@ -104,51 +105,59 @@ function ConteudoMultas({ contexto, atualizando, somenteConsulta }: ConteudoMult
   }
 
   return (
-    <Cartao titulo={M.titulo} descricao={M.descricao}>
-      <div className="space-y-4" aria-busy={consulta.isPending || historico.isFetching}>
-        <p className="text-corpo-denso text-texto-suave">{M.periodo}</p>
-        {habilitada && !somenteConsulta ? (
-          <>
-            <Botao ref={botaoConsultarRef} variante="contorno" carregando={consulta.isPending} disabled={ocupada} onClick={abrirConfirmacao}>
-              {consulta.isPending ? M.consultando : M.consultar}
-            </Botao>
-            {caixaVisivel && (
-              <CaixaConfirmacaoMultas podeConfirmar={podeConfirmar} podeCancelar={podeCancelar} consultando={consultandoCaixa} aoConfirmar={confirmarConsulta} aoCancelar={cancelarConfirmacao} />
-            )}
-          </>
-        ) : somenteConsulta && aberta ? null : <p className="text-corpo-denso">{aberta ? M.semSaida : M.somenteHistorico}</p>}
-        {consulta.isError && <p role="alert" className="text-corpo-denso text-status-perigo">{M.falhaConsulta} {obterMensagemErro(consulta.error)}</p>}
-        {resultado && (
-          <div aria-live="polite" aria-atomic="true" className="space-y-2 rounded-md bg-offwhite p-4 text-corpo-denso">
-            {resultado.simulacao && <Etiqueta rotulo={M.simulacao} tom="pendente" />}
-            <p>{M.contexto(resultado.placa, resultado.inicioStr, resultado.fimStr)}</p>
-            <p>{M.resumo(resultado.quantidadeConsultada, resultado.quantidadeLancada, resultado.quantidadeJaLancada)}</p>
-            <p>{M.totalLancado(resultado.totalLancadoStr)}</p>
-          </div>
-        )}
-        {historico.isPending && <output className="block">{M.carregando}</output>}
-        {historico.isError && (
-          <div className="space-y-2">
-            <p role="alert" className="text-corpo-denso text-status-perigo">{M.falhaHistorico} {obterMensagemErro(historico.error)}</p>
-            <Botao variante="contorno" disabled={ocupada} carregando={historico.isFetching} onClick={() => { void historico.refetch(); }}>{M.atualizar}</Botao>
-          </div>
-        )}
-        {dados && !historico.isError && (
-          <>
-            {dados.itens.length === 0 ? <output className="block">{dados.total === 0 ? M.vazio : M.paginaVazia}</output> : (
-              <>
-                <Tabela colunas={colunas} dados={dados.itens} obterChave={multa => multa.idCobranca} legenda={M.titulo} />
-                <p className="font-semibold text-navy">{M.subtotal}: {formatarMoeda(dados.itens.reduce((total, multa) => total + multa.valor, 0))}</p>
-                <p className="text-corpo-denso text-texto-suave">{M.notaSubtotal}</p>
-              </>
-            )}
-            {/* Sem multa nenhuma, o aviso de vazio basta; com multas em outra página, a paginação segue para a pessoa voltar. */}
-            {dados.total > 0 && (
-              <Paginacao pagina={dados.pagina} tamanhoPagina={dados.tamanhoPagina} total={dados.total} aoMudarPagina={definirPagina} desabilitada={ocupada || historico.isFetching} rotuloItens={M.rotuloItens} />
-            )}
-          </>
+    <section aria-labelledby="titulo-multas" aria-busy={consulta.isPending || historico.isFetching} className="flex flex-col gap-4 border-t border-linha pt-7">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 id="titulo-multas" className="text-titulo-secao text-preto">{M.titulo}</h2>
+          <p className="text-apoio-leitura text-texto-secundario">{M.descricao}</p>
+        </div>
+        {habilitada && !somenteConsulta && (
+          <Botao ref={botaoConsultarRef} variante="secundario" carregando={consulta.isPending} disabled={ocupada} onClick={abrirConfirmacao}>
+            {consulta.isPending ? M.consultando : M.consultar}
+          </Botao>
         )}
       </div>
-    </Cartao>
+      <p className="text-corpo-denso text-texto-secundario">{M.periodo}</p>
+      {habilitada && !somenteConsulta ? (
+        caixaVisivel && (
+          <CaixaConfirmacaoMultas podeConfirmar={podeConfirmar} podeCancelar={podeCancelar} consultando={consultandoCaixa} aoConfirmar={confirmarConsulta} aoCancelar={cancelarConfirmacao} />
+        )
+      ) : somenteConsulta && aberta ? null : <p className="text-corpo-denso text-texto-apoio-escuro">{aberta ? M.semSaida : M.somenteHistorico}</p>}
+      {consulta.isError && <p role="alert" className="text-corpo-denso text-erro-texto">{M.falhaConsulta} {obterMensagemErro(consulta.error)}</p>}
+      {resultado && (
+        <div aria-live="polite" aria-atomic="true" className="flex flex-col gap-2 rounded-bloco bg-cinza-claro p-4 text-corpo-denso text-preto">
+          {resultado.simulacao && <Etiqueta rotulo={M.simulacao} tom="pendente" />}
+          <p>{M.contexto(resultado.placa, resultado.inicioStr, resultado.fimStr)}</p>
+          <p>{M.resumo(resultado.quantidadeConsultada, resultado.quantidadeLancada, resultado.quantidadeJaLancada)}</p>
+          <p>{M.totalLancado(resultado.totalLancadoStr)}</p>
+        </div>
+      )}
+      {historico.isPending && <output className="block text-corpo-denso text-texto-secundario">{M.carregando}</output>}
+      {historico.isError && (
+        <div className="flex flex-col items-start gap-2">
+          <p role="alert" className="text-corpo-denso text-erro-texto">{M.falhaHistorico} {obterMensagemErro(historico.error)}</p>
+          <Botao variante="contorno" disabled={ocupada} carregando={historico.isFetching} onClick={() => { void historico.refetch(); }}>{M.atualizar}</Botao>
+        </div>
+      )}
+      {dados && !historico.isError && (
+        <>
+          {dados.itens.length === 0 ? (
+            <p className="flex items-start gap-2 rounded-bloco bg-cinza-medio p-3 text-apoio-leitura text-texto-apoio-escuro">
+              {dados.total === 0 ? M.vazio : M.paginaVazia}
+            </p>
+          ) : (
+            <>
+              <Tabela colunas={colunas} dados={dados.itens} obterChave={multa => multa.idCobranca} legenda={M.titulo} />
+              <p className="font-semibold text-preto">{M.subtotal}: {formatarMoeda(dados.itens.reduce((total, multa) => total + multa.valor, 0))}</p>
+              <p className="text-corpo-denso text-texto-secundario">{M.notaSubtotal}</p>
+            </>
+          )}
+          {/* Sem multa nenhuma, o aviso de vazio basta; com multas em outra página, a paginação segue para a pessoa voltar. */}
+          {dados.total > 0 && (
+            <Paginacao pagina={dados.pagina} tamanhoPagina={dados.tamanhoPagina} total={dados.total} aoMudarPagina={definirPagina} desabilitada={ocupada || historico.isFetching} rotuloItens={M.rotuloItens} />
+          )}
+        </>
+      )}
+    </section>
   );
 }

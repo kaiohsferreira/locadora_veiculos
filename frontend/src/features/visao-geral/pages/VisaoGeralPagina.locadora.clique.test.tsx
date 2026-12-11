@@ -8,7 +8,8 @@ import { AutenticacaoContexto, type AutenticacaoContextoValor } from '@/routes/a
 import { chamadasDe, definirRota, falhaCom, respondeCom } from '@/test/apiDeMentira';
 import { renderizarComoFuncionario, type ResultadoRenderizacao } from '@/test/clique';
 import { MENSAGEM_CONSULTA_ROTULO_LOCADORA } from '@/lib/mensagensConsultaPlataforma';
-import { MENSAGEM_PAINEL_BOTAO_CADASTRAR_CABECALHO, MENSAGEM_PAINEL_FROTA_TITULO } from '@/lib/mensagensPainel';
+import { MENSAGEM_PAINEL_FROTA_TITULO } from '@/lib/mensagens';
+import { MENSAGEM_VISAO_BOTAO_CADASTRAR } from '@/lib/mensagensPainel';
 import type { RespostaOpcoesLocadorasConsulta } from '@/types/consultaPlataforma';
 import type { RespostaVisaoGeral } from '@/types/painel';
 import { PERIODO_PADRAO_VISAO_GERAL } from '@/types/painel';
@@ -118,7 +119,8 @@ describe('Visão geral (tela 39) fora da equipe da plataforma: nada muda', () =>
     prepararRespostas();
     renderizarVisao({ equipe: false });
 
-    expect(await screen.findByText(MENSAGEM_PAINEL_BOTAO_CADASTRAR_CABECALHO)).toBeTruthy();
+    // O ícone do botão é decorativo: o nome do link é só o texto.
+    expect(await screen.findByRole('link', { name: MENSAGEM_VISAO_BOTAO_CADASTRAR })).toBeTruthy();
   });
 });
 

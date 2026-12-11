@@ -22,14 +22,12 @@ import {
   MENSAGEM_RESERVAS_PAINEL_BOTAO_REGISTRAR_DEVOLUCAO,
   MENSAGEM_RESERVAS_PAINEL_BOTAO_VISTORIA,
   MENSAGEM_RESERVAS_PAINEL_CARREGANDO,
-  MENSAGEM_RESERVAS_PAINEL_CARTAO_DEVOLUCOES,
-  MENSAGEM_RESERVAS_PAINEL_CARTAO_RETIRADAS,
   MENSAGEM_RESERVAS_PAINEL_VAZIO_DEVOLUCOES,
   MENSAGEM_RESERVAS_PAINEL_VAZIO_RETIRADAS,
   mensagemReservasPainelAcao,
-  mensagemReservasPainelEntregues,
-  mensagemReservasPainelPendentes,
   mensagemReservasPainelResumoDoDia,
+  mensagemReservasPainelSubtituloDevolucoes,
+  mensagemReservasPainelSubtituloRetiradas,
 } from '@/lib/mensagens';
 import { CAMINHOS } from '@/routes/caminhos';
 import type { CargoFuncionario } from '@/types/enums';
@@ -115,11 +113,6 @@ function resposta(parcial: Partial<RespostaPainelOperacionalHoje> = {}): Respost
   return { data: '2026-11-30', dataStr: DATA_STR, retiradas: [RESERVA, LOCACAO], devolucoes: [DEVOLUCAO_ATRASADA], taxaOcupacaoPercentual: 0, veiculosLocados: 0, totalVeiculos: 0, devolucoesConcluidasHoje: 0, vistoriasPendentes: 0, ...parcial };
 }
 
-/** Cartão de resumo pelo nome acessível (a seção tem o rótulo como nome). */
-function cartao(rotulo: string): HTMLElement {
-  return screen.getByRole('region', { name: rotulo });
-}
-
 /** Linha (item) da fila pelo nome do cliente. */
 function linhaDoCliente(nome: string): HTMLElement {
   return screen.getByText(nome).closest('li') as HTMLElement;
@@ -179,7 +172,7 @@ describe('PainelReservasPagina (tela 15) em clique', () => {
       const { unmount } = renderizarComoFuncionario(<PainelReservasPagina />, { cargo, rota: CAMINHOS.reservas });
 
       expect(await screen.findByText('Bruno Lima')).toBeTruthy();
-      expect(screen.queryByRole('link', { name: /Emitir Contrato/ })).toBeNull();
+      expect(screen.queryByRole('link', { name: /Emitir contrato/ })).toBeNull();
       unmount();
     }
   });
@@ -250,21 +243,18 @@ describe('PainelReservasPagina (tela 15) em clique', () => {
     renderizarComoFuncionario(<PainelReservasPagina />, { cargo: 'ADMINISTRADOR', rota: CAMINHOS.reservas });
     await screen.findByText('Carla Dias');
 
-    const devolucoes = cartao(MENSAGEM_RESERVAS_PAINEL_CARTAO_DEVOLUCOES);
-    // Duas de locação (uma atrasada, uma no prazo): total 2 e "1 c/ atraso". A de reserva atrasada fica de fora.
-    expect(within(devolucoes).getByText('2')).toBeTruthy();
-    expect(within(devolucoes).getByText('1 c/ atraso')).toBeTruthy();
-    expect(within(devolucoes).queryByText('2 c/ atraso')).toBeNull();
+    // Duas de locação (uma atrasada, uma no prazo): "2 previstas" e "1 com atraso". A de reserva atrasada fica de fora.
+    expect(screen.getByText(mensagemReservasPainelSubtituloDevolucoes(2, 1, 0))).toBeTruthy();
+    expect(screen.getByText('1 devolução com atraso.')).toBeTruthy();
+    expect(screen.queryByText('2 devoluções com atraso.')).toBeNull();
   });
 
   it('contagens da faixa e dos cartões batem com as listas', async () => {
     definirRota('GET', CAMINHO_HOJE, respondeCom(resposta({ retiradas: [RESERVA, LOCACAO], devolucoes: [DEVOLUCAO_ATRASADA, DEVOLUCAO_SO_RESERVA] })));
     renderizarComoFuncionario(<PainelReservasPagina />, { cargo: 'ADMINISTRADOR', rota: CAMINHOS.reservas });
 
-    expect(await screen.findByText(mensagemReservasPainelEntregues(1))).toBeTruthy();
-    // "1 pendente" aparece duas vezes de propósito: no cartão de retiradas e na pílula da fila.
-    expect(screen.getAllByText(mensagemReservasPainelPendentes(1))).toHaveLength(2);
-    expect(screen.getByText('1 c/ atraso')).toBeTruthy();
+    expect(await screen.findByText(mensagemReservasPainelSubtituloRetiradas(2, 1))).toBeTruthy();
+    expect(screen.getByText('1 devolução com atraso.')).toBeTruthy();
   });
 
   it('número grande e palavra de cada cartão, uma vez cada (a devolução de reserva não conta)', async () => {
@@ -272,14 +262,9 @@ describe('PainelReservasPagina (tela 15) em clique', () => {
     renderizarComoFuncionario(<PainelReservasPagina />, { cargo: 'ADMINISTRADOR', rota: CAMINHOS.reservas });
     await screen.findByText('Ana Pereira');
 
-    const retiradas = cartao(MENSAGEM_RESERVAS_PAINEL_CARTAO_RETIRADAS);
-    expect(within(retiradas).getByText('2')).toBeTruthy();
-    expect(within(retiradas).getByText('agendadas')).toBeTruthy();
-
-    // Uma devolução de locação (a de reserva fica de fora): número 1 e a palavra no singular.
-    const devolucoes = cartao(MENSAGEM_RESERVAS_PAINEL_CARTAO_DEVOLUCOES);
-    expect(within(devolucoes).getByText('1')).toBeTruthy();
-    expect(within(devolucoes).getByText('prevista')).toBeTruthy();
+    // Duas retiradas (uma entregue) e uma devolução de locação (a de reserva fica de fora): cada número com a sua palavra.
+    expect(screen.getByText(mensagemReservasPainelSubtituloRetiradas(2, 1))).toBeTruthy();
+    expect(screen.getByText(mensagemReservasPainelSubtituloDevolucoes(1, 1, 0))).toBeTruthy();
   });
 
   it('cartões vazios: 0 e a palavra no plural', async () => {
@@ -287,10 +272,8 @@ describe('PainelReservasPagina (tela 15) em clique', () => {
     renderizarComoFuncionario(<PainelReservasPagina />, { cargo: 'ATENDENTE', rota: CAMINHOS.reservas });
     await screen.findByText(MENSAGEM_RESERVAS_PAINEL_VAZIO_RETIRADAS);
 
-    expect(within(cartao(MENSAGEM_RESERVAS_PAINEL_CARTAO_RETIRADAS)).getByText('0')).toBeTruthy();
-    expect(within(cartao(MENSAGEM_RESERVAS_PAINEL_CARTAO_RETIRADAS)).getByText('agendadas')).toBeTruthy();
-    expect(within(cartao(MENSAGEM_RESERVAS_PAINEL_CARTAO_DEVOLUCOES)).getByText('0')).toBeTruthy();
-    expect(within(cartao(MENSAGEM_RESERVAS_PAINEL_CARTAO_DEVOLUCOES)).getByText('previstas')).toBeTruthy();
+    expect(screen.getByText(mensagemReservasPainelSubtituloRetiradas(0, 0))).toBeTruthy();
+    expect(screen.getByText(mensagemReservasPainelSubtituloDevolucoes(0, 0, 0))).toBeTruthy();
   });
 
   it('um item de cada cartão: a palavra no singular ("agendada" e "prevista")', async () => {
@@ -298,8 +281,8 @@ describe('PainelReservasPagina (tela 15) em clique', () => {
     renderizarComoFuncionario(<PainelReservasPagina />, { cargo: 'ATENDENTE', rota: CAMINHOS.reservas });
     await screen.findByText('Ana Pereira');
 
-    expect(within(cartao(MENSAGEM_RESERVAS_PAINEL_CARTAO_RETIRADAS)).getByText('agendada')).toBeTruthy();
-    expect(within(cartao(MENSAGEM_RESERVAS_PAINEL_CARTAO_DEVOLUCOES)).getByText('prevista')).toBeTruthy();
+    expect(screen.getByText(mensagemReservasPainelSubtituloRetiradas(1, 0))).toBeTruthy();
+    expect(screen.getByText(mensagemReservasPainelSubtituloDevolucoes(1, 1, 0))).toBeTruthy();
   });
 
   it('a frase da faixa concorda com 1 item de cada, inclusive a vistoria: "... 1 devolução prevista e 1 vistoria pendente."', async () => {
@@ -311,10 +294,10 @@ describe('PainelReservasPagina (tela 15) em clique', () => {
     renderizarComoFuncionario(<PainelReservasPagina />, { cargo: 'ATENDENTE', rota: CAMINHOS.reservas });
     await screen.findByText('Ana Pereira');
 
-    const paragrafo = screen.getByText(/programad/).closest('p');
-    expect(paragrafo?.textContent).toBe(mensagemReservasPainelResumoDoDia(1, DATA_STR, 1, 1));
+    const paragrafo = screen.getByText(/programada para hoje/).closest('p');
+    expect(paragrafo?.textContent).toBe(mensagemReservasPainelResumoDoDia(1, DATA_STR, 1, 1, 1));
     expect(paragrafo?.textContent).toBe(
-      '1 retirada programada para hoje (30/11/2026), 1 devolução prevista e 1 vistoria pendente.',
+      '1 retirada programada para hoje (30/11/2026), 1 devolução prevista e 1 vistoria pendente. 1 devolução com atraso.',
     );
   });
 
@@ -362,8 +345,8 @@ describe('PainelReservasPagina (tela 15) em clique', () => {
     await screen.findByText('Sem Código Um');
 
     // Dois botões com nomes diferentes, em vez de dois com o mesmo nome (só "Entregar Veículo").
-    expect(screen.getByRole('link', { name: 'Entregar Veículo Sem Código Um' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Entregar Veículo Sem Código Dois' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: mensagemReservasPainelAcao(MENSAGEM_RESERVAS_PAINEL_BOTAO_ENTREGAR, 'Sem Código Um') })).toBeTruthy();
+    expect(screen.getByRole('link', { name: mensagemReservasPainelAcao(MENSAGEM_RESERVAS_PAINEL_BOTAO_ENTREGAR, 'Sem Código Dois') })).toBeTruthy();
     expect(linhaDoCliente('Sem Código Um').textContent).not.toContain('#');
   });
 

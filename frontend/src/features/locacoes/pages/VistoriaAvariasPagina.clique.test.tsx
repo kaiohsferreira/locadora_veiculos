@@ -91,12 +91,12 @@ describe('VistoriaAvariasPagina em clique: rascunho por locação', () => {
     });
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole('button', { name: 'Adicionar Avaria' }));
+    await user.click(screen.getByRole('button', { name: 'Adicionar avaria' }));
     await user.type(campoDescricao(), 'Amassado na porta da locação 42');
     expect(campoDescricao().value).toBe('Amassado na porta da locação 42');
 
     await user.click(screen.getByRole('button', { name: 'Ir para a locação 43' }));
-    await user.click(screen.getByRole('button', { name: 'Adicionar Avaria' }));
+    await user.click(screen.getByRole('button', { name: 'Adicionar avaria' }));
 
     expect(campoDescricao().value).toBe('');
   });
@@ -109,11 +109,11 @@ describe('VistoriaAvariasPagina em clique: rascunho por locação', () => {
     });
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole('button', { name: 'Adicionar Avaria' }));
+    await user.click(screen.getByRole('button', { name: 'Adicionar avaria' }));
     await user.type(campoDescricao(), 'Amassado na porta da locação 42');
     await user.click(screen.getByRole('button', { name: 'Ir para a locação 43' }));
     await user.click(screen.getByRole('button', { name: 'Voltar à locação 42' }));
-    await user.click(screen.getByRole('button', { name: 'Adicionar Avaria' }));
+    await user.click(screen.getByRole('button', { name: 'Adicionar avaria' }));
 
     expect(campoDescricao().value).toBe('');
   });

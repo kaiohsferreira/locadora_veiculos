@@ -22,6 +22,7 @@ import {
   MENSAGEM_VISTORIA_STATUS_REGISTRADA,
   REGUA_COMBUSTIVEL_VISTORIA,
   mensagemKmAcimaDaRetirada,
+  mensagemNivelCombustivelVistoria,
 } from '@/lib/mensagensVistoriaAvarias';
 import { useRegistrarVistoriaEntrada } from '../hooks/useVistoriaEntrada';
 import { converterVistoriaEntrada, esquemaVistoriaEntrada, kmDigitado, nivelDigitado, type CamposVistoriaEntrada } from './validacaoVistoria';
@@ -36,31 +37,30 @@ interface MedidorVistoriaProps {
 }
 
 /**
- * Medidor da tela 19 (desenho): rótulo em caixa alta, selo verde com "{k}/8 • nome (percentual%)" e barra de oito
- * segmentos laranja. Só visual: a barra é escondida do leitor de tela, que anuncia o selo.
+ * Medidor de combustível (protótipo BoVistoria.html, `.fu`): rótulo, selo com "{k}/8, nome (percentual%)" e oito segmentos
+ * pretos com o mesmo desenho das barras da devolução (raio do token `brilho`). Só visual: a barra é escondida do leitor de
+ * tela, que anuncia o selo.
  */
 function MedidorVistoria({ nivel }: MedidorVistoriaProps) {
   const descricao = descreverNivelCombustivel(nivel);
+  const texto = mensagemNivelCombustivelVistoria(descricao.oitavos, descricao.percentual);
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="flex items-center gap-1 text-micro font-bold uppercase text-texto-apoio">
-          <Icone nome="local_gas_station" tamanho={16} className="text-frota-oficina" />
-          {MENSAGEM_VISTORIA_COMBUSTIVEL_ROTULO}
-        </span>
-        <span className="rounded bg-frota-disponivel-fundo px-2 py-0.5 text-dado-tabular font-bold text-vistoria-conferido">{descricao.texto}</span>
+        <span className="text-corpo-denso font-semibold text-preto">{MENSAGEM_VISTORIA_COMBUSTIVEL_ROTULO}</span>
+        <span className="rounded-pilula bg-situacao-neutra-fundo px-3 py-0.5 text-corpo-denso font-semibold text-situacao-neutra-texto">{texto}</span>
       </div>
-      <div aria-hidden="true" className="grid h-6 w-full grid-cols-8 items-center gap-1.5 rounded-md bg-steel-suave p-1">
+      <div aria-hidden="true" className="grid h-3 w-full grid-cols-8 gap-[3px]">
         {SEGMENTOS.map((indice) => (
           <span
             key={indice}
-            className={`h-full rounded-sm shadow-sm transition-colors motion-reduce:transition-none ${indice < descricao.oitavos ? 'bg-orange-acao' : 'bg-steel-alto'}`}
+            className={`h-full rounded-brilho transition-colors motion-reduce:transition-none ${indice < descricao.oitavos ? 'bg-preto' : 'bg-linha'}`}
           />
         ))}
       </div>
-      <div className="flex justify-between px-1 text-micro text-texto-apoio">
+      <div className="flex justify-between text-corpo-denso text-texto-secundario">
         {REGUA_COMBUSTIVEL_VISTORIA.map((texto) => (
-          <span key={texto} className={texto.startsWith('Cheio') ? 'font-bold text-texto-desenho' : undefined}>{texto}</span>
+          <span key={texto} className={texto.startsWith('Cheio') ? 'font-semibold text-preto' : undefined}>{texto}</span>
         ))}
       </div>
     </div>
@@ -133,54 +133,55 @@ export function FormularioOdometro({ idLocacao, kmSaida, formId, aoRegistrada, a
   const ocupado = atualizando || registro.isPending || isSubmitting;
 
   return (
-    <form id={formId} noValidate onSubmit={aoEnviar} aria-busy={ocupado} className="flex flex-col gap-4">
-      <fieldset disabled={ocupado} className="flex flex-col gap-4">
+    <form id={formId} noValidate onSubmit={aoEnviar} aria-busy={ocupado} className="flex flex-col gap-6">
+      <fieldset disabled={ocupado} className="flex flex-col gap-6">
         <legend className="sr-only">{MENSAGEM_VISTORIA_DADOS_LEGENDA}</legend>
-        <div className="flex flex-col gap-1">
-          <Campo
-            rotulo={MENSAGEM_VISTORIA_ODOMETRO_ROTULO}
-            obrigatorio
-            required
-            inputMode="numeric"
-            iconeInicial="pin"
-            erro={errors.kmRegistrado?.message}
-            {...register('kmRegistrado')}
-          />
-          <span className="flex items-center gap-1 text-apoio text-texto-apoio">
-            {M.kmSaida}: {formatarQuilometragem(kmSaida)}
-          </span>
-          {diferenca !== null && (
-            <span className="flex items-center gap-1 text-apoio font-medium text-vistoria-conferido">
-              <Icone nome="check_circle" tamanho={14} />
-              {mensagemKmAcimaDaRetirada(formatarNumero(diferenca), formatarQuilometragem(kmSaida))}
+        <div className="grid gap-6 sm:grid-cols-2">
+          <div className="flex flex-col gap-2">
+            <Campo
+              rotulo={MENSAGEM_VISTORIA_ODOMETRO_ROTULO}
+              obrigatorio
+              required
+              inputMode="numeric"
+              erro={errors.kmRegistrado?.message}
+              {...register('kmRegistrado')}
+            />
+            <span className="text-corpo-denso text-texto-secundario">
+              {M.kmSaida}: {formatarQuilometragem(kmSaida)}
             </span>
-          )}
+            {diferenca !== null && (
+              <span className="flex items-center gap-1 text-corpo-denso font-medium text-situacao-disponivel-texto">
+                <Icone nome="check_circle" tamanho={14} />
+                {mensagemKmAcimaDaRetirada(formatarNumero(diferenca), formatarQuilometragem(kmSaida))}
+              </span>
+            )}
+          </div>
+          <div className="flex flex-col gap-2">
+            <Campo
+              rotulo={MENSAGEM_VISTORIA_COMBUSTIVEL_CAMPO}
+              obrigatorio
+              required
+              inputMode="decimal"
+              dica={M.combustivelDica}
+              erro={errors.nivelCombustivel?.message}
+              {...register('nivelCombustivel')}
+            />
+            {nivel !== null && <MedidorVistoria nivel={nivel} />}
+          </div>
         </div>
-        <div className="flex flex-col gap-2">
-          <Campo
-            rotulo={MENSAGEM_VISTORIA_COMBUSTIVEL_CAMPO}
-            obrigatorio
-            required
-            inputMode="decimal"
-            dica={M.combustivelDica}
-            erro={errors.nivelCombustivel?.message}
-            {...register('nivelCombustivel')}
-          />
-          {nivel !== null && <MedidorVistoria nivel={nivel} />}
-        </div>
-        <div className="space-y-2">
-          <label htmlFor="vistoria-observacoes" className="block text-corpo-denso font-semibold text-texto">{MENSAGEM_VISTORIA_OBSERVACOES_ROTULO}</label>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="vistoria-observacoes" className="text-corpo-denso font-semibold text-preto">{MENSAGEM_VISTORIA_OBSERVACOES_ROTULO}</label>
           <textarea
             id="vistoria-observacoes"
             rows={3}
             {...register('observacoes')}
             aria-invalid={errors.observacoes ? true : undefined}
             aria-describedby={errors.observacoes ? 'vistoria-observacoes-erro' : undefined}
-            className="w-full rounded-lg border border-borda bg-branco p-3 text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy"
+            className="w-full rounded-controle border-[1.5px] border-borda-campo bg-branco p-3 text-corpo text-preto"
           />
-          {errors.observacoes && <p id="vistoria-observacoes-erro" role="alert" className="text-apoio text-status-perigo">{errors.observacoes.message}</p>}
+          {errors.observacoes && <p id="vistoria-observacoes-erro" role="alert" className="text-corpo-denso text-erro-texto">{errors.observacoes.message}</p>}
         </div>
-        {registro.isError && <p role="alert" className="text-apoio text-status-perigo">{obterMensagemErro(registro.error)}</p>}
+        {registro.isError && <p role="alert" className="text-corpo-denso text-erro-texto">{obterMensagemErro(registro.error)}</p>}
       </fieldset>
     </form>
   );
@@ -194,25 +195,25 @@ export interface LeituraOdometroProps {
 /** Vistoria registrada: leitura dos dados gravados, com o medidor só visual (o valor gravado é o exato). */
 export function LeituraOdometro({ vistoria, kmSaida }: LeituraOdometroProps) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <output className="flex flex-col gap-2">
         <Etiqueta rotulo={MENSAGEM_VISTORIA_STATUS_REGISTRADA} tom="sucesso" />
-        <span className="block text-corpo-denso text-texto-desenho">{M.registrada}</span>
+        <span className="block text-corpo text-preto">{M.registrada}</span>
       </output>
-      <dl className="grid gap-4 text-apoio sm:grid-cols-2">
-        <div><dt className="text-texto-apoio">{MENSAGEM_VISTORIA_REGISTRADA_EM}</dt><dd className="text-corpo-denso text-texto-desenho">{vistoria.dataHoraStr}</dd></div>
+      <dl className="grid gap-4 text-corpo-denso sm:grid-cols-2">
+        <div><dt className="text-texto-secundario">{MENSAGEM_VISTORIA_REGISTRADA_EM}</dt><dd className="text-corpo text-preto">{vistoria.dataHoraStr}</dd></div>
         {vistoria.operadorStr ? (
-          <div><dt className="text-texto-apoio">{MENSAGEM_VISTORIA_FUNCIONARIO}</dt><dd className="text-corpo-denso text-texto-desenho">{vistoria.operadorStr}</dd></div>
+          <div><dt className="text-texto-secundario">{MENSAGEM_VISTORIA_FUNCIONARIO}</dt><dd className="text-corpo text-preto">{vistoria.operadorStr}</dd></div>
         ) : null}
-        <div><dt className="text-texto-apoio">{MENSAGEM_VISTORIA_KM_REGISTRADO}</dt><dd className="text-corpo-denso text-texto-desenho">{formatarQuilometragem(vistoria.kmRegistrado)}</dd></div>
+        <div><dt className="text-texto-secundario">{MENSAGEM_VISTORIA_KM_REGISTRADO}</dt><dd className="text-corpo text-preto">{formatarQuilometragem(vistoria.kmRegistrado)}</dd></div>
         {/* Com nível gravado, o medidor abaixo mostra o valor (sem a linha crua com o número). Sem nível, o medidor não existe: o texto aprovado "Não informado" fica no lugar. */}
         {vistoria.nivelCombustivel === null ? (
-          <div><dt className="text-texto-apoio">{MENSAGEM_VISTORIA_COMBUSTIVEL_ROTULO}</dt><dd className="text-corpo-denso text-texto-desenho">{M.semCombustivel}</dd></div>
+          <div><dt className="text-texto-secundario">{MENSAGEM_VISTORIA_COMBUSTIVEL_ROTULO}</dt><dd className="text-corpo text-preto">{M.semCombustivel}</dd></div>
         ) : null}
-        <div className="sm:col-span-2"><dt className="text-texto-apoio">{MENSAGEM_VISTORIA_OBSERVACOES}</dt><dd className="whitespace-pre-wrap break-words text-corpo-denso text-texto-desenho">{vistoria.observacoes || M.semObservacoes}</dd></div>
+        <div className="sm:col-span-2"><dt className="text-texto-secundario">{MENSAGEM_VISTORIA_OBSERVACOES}</dt><dd className="whitespace-pre-wrap break-words text-corpo text-preto">{vistoria.observacoes || M.semObservacoes}</dd></div>
       </dl>
       {vistoria.nivelCombustivel !== null && <MedidorVistoria nivel={vistoria.nivelCombustivel} />}
-      <span className="text-apoio text-texto-apoio">{M.kmSaida}: {formatarQuilometragem(kmSaida)}</span>
+      <span className="text-corpo-denso text-texto-secundario">{M.kmSaida}: {formatarQuilometragem(kmSaida)}</span>
     </div>
   );
 }

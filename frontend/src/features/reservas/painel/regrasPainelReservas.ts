@@ -2,14 +2,35 @@
  * Regras do painel de reservas e locações (tela 15). Função pura, sem React. O servidor manda a lista de hoje; a tela só
  * conta, ordena, filtra e escolhe os botões de cada item (regras do front sobre o retorno de GET /api/painel-operacional/hoje).
  */
-import { proporcaoAnelFrota } from '@/features/frota/cartoes/cartoesResumoFrota';
 import { podeEncerrarLocacao } from '@/features/devolucao/regras/regrasDevolucao';
 import { podeEmitirContratoLocacao } from '@/features/locacoes/contrato/permissoesContrato';
 import { acaoDaLinha, textoColunaReserva } from '@/features/locacoes/retirada/regrasEntradaRetirada';
 import { formatarPercentual } from '@/lib/formatadoresPainel';
-import { MENSAGEM_RESERVAS_PAINEL_VISTORIA_PENDENTE, MENSAGEM_RESERVAS_PAINEL_VISTORIA_REGISTRADA } from '@/lib/mensagens';
-import type { CargoFuncionario } from '@/types/enums';
+import {
+  MENSAGEM_RESERVAS_PAINEL_VISTORIA_PENDENTE,
+  MENSAGEM_RESERVAS_PAINEL_VISTORIA_REGISTRADA,
+  mensagemReservaNaFila,
+} from '@/lib/mensagensPainelReservas';
+import type { TomEtiqueta } from '@/components/ui/Etiqueta';
+import { ROTULO_STATUS, type CargoFuncionario, type StatusDominio } from '@/types/enums';
 import type { ItemPainelOperacional, RespostaPainelOperacionalHoje } from '@/types/painelOperacional';
+
+/** Rótulo do status de uma linha do painel (ex.: "Em andamento", "Atrasada"); status fora da lista aparece como veio. */
+export function rotuloStatusPainel(status: string): string {
+  return ROTULO_STATUS[status as StatusDominio] ?? status;
+}
+
+/** Rótulo do selo de uma reserva na fila, como no protótipo: "Reserva ativa" (o status da reserva em minúsculas). */
+export function rotuloReservaNaFila(status: string): string {
+  return mensagemReservaNaFila(rotuloStatusPainel(status).toLocaleLowerCase('pt-BR'));
+}
+
+/** Tom do selo de situação: reserva ativa ou confirmada em verde, atrasada em vermelho, o resto em cinza (protótipo). */
+export function tomSituacaoPainel(status: string): TomEtiqueta {
+  if (status === 'ATRASADA') return 'perigo';
+  if (status === 'ATIVA' || status === 'CONFIRMADA') return 'sucesso';
+  return 'neutro';
+}
 
 /** Pendente: a reserva ainda não virou locação (origem RESERVA). */
 export function ehPendente(item: ItemPainelOperacional): boolean {
@@ -52,45 +73,18 @@ export function devolucoesDeLocacao(devolucoes: readonly ItemPainelOperacional[]
   return devolucoes.filter(ehEntregue);
 }
 
-/** Parte sobre total em porcentagem, arredondada e limitada a 0 e 100. Total zero resulta em zero (sem divisão por zero). */
-function porcentagemLimitada(parte: number, total: number): number {
-  if (total <= 0) return 0;
-  return Math.min(100, Math.round((parte * 100) / total));
-}
-
-/**
- * Barra de devoluções: concluídas hoje ÷ (concluídas hoje + previstas ainda em aberto). `devolucoesConcluidasHoje` é o que
- * aconteceu hoje e não é subconjunto da lista, por isso entra inteiro no denominador.
- */
-export function progressoDevolucoes(concluidas: number, previstasEmAberto: number): number {
-  return porcentagemLimitada(concluidas, concluidas + previstasEmAberto);
-}
-
-/** Barra de vistorias: pendentes ÷ entregues hoje (retiradas de locação). Zero quando não há entregue. */
-export function progressoVistorias(pendentes: number, entreguesHoje: number): number {
-  return porcentagemLimitada(pendentes, entreguesHoje);
-}
-
 export interface ResumoPainelReservas {
   retiradasTotal: number;
   entregues: number;
   pendentes: number;
-  /** Entregues em percentual do total, de 0 a 100, para a barra do cartão de retiradas. */
-  progressoRetiradas: number;
   devolucoesTotal: number;
   devolucoesComAtraso: number;
   /** v4: locações finalizadas hoje, "N concluídas". */
   devolucoesConcluidas: number;
-  /** v4: barra de devoluções (ver progressoDevolucoes). */
-  progressoDevolucoes: number;
   /** v4: locações em aberto com retirada hoje e sem vistoria de entrada. */
   vistoriasPendentes: number;
-  /** v4: barra de vistorias (ver progressoVistorias). */
-  progressoVistorias: number;
   /** v4: taxa da frota já formatada com 1 casa e vírgula ("88,4%"), o mesmo formato das telas 11 e 12. */
   taxaOcupacaoTexto: string;
-  /** v4: arco do anel da ocupação, de 0 a 100 (decorativo; o texto acessível diz a taxa e a base). */
-  anelOcupacao: number;
   veiculosLocados: number;
   totalVeiculos: number;
 }
@@ -110,15 +104,11 @@ export function resumirPainelReservas(resposta: RespostaPainelOperacionalHoje): 
     retiradasTotal,
     entregues,
     pendentes: resposta.retiradas.filter(ehPendente).length,
-    progressoRetiradas: retiradasTotal === 0 ? 0 : Math.round((entregues * 100) / retiradasTotal),
     devolucoesTotal: resposta.devolucoesTotal ?? devolucoes.length,
     devolucoesComAtraso: devolucoes.filter(ehComAtraso).length,
     devolucoesConcluidas,
-    progressoDevolucoes: progressoDevolucoes(devolucoesConcluidas, devolucoes.length),
     vistoriasPendentes,
-    progressoVistorias: progressoVistorias(vistoriasPendentes, entregues),
     taxaOcupacaoTexto: formatarPercentual(resposta.taxaOcupacaoPercentual, 1),
-    anelOcupacao: proporcaoAnelFrota(resposta.taxaOcupacaoPercentual),
     veiculosLocados: resposta.veiculosLocados,
     totalVeiculos: resposta.totalVeiculos,
   };

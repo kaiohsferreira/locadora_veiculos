@@ -4,6 +4,7 @@ import {
   MARCAS_VEICULO,
   STATUS_INICIAL_VEICULO_TRAVADO,
   corForaDaListaVeiculo,
+  opcoesCorVeiculo,
   opcoesMarcaVeiculo,
 } from '@/lib/listasVeiculo';
 
@@ -52,11 +53,24 @@ describe('cores (as quatro amostras do desenho)', () => {
   });
 });
 
+describe('opcoesCorVeiculo: as quatro da lista, e a cor gravada fora dela no fim', () => {
+  it('sem cor gravada, são só as quatro (o "Selecione" vem do componente)', () => {
+    expect(opcoesCorVeiculo('').map((opcao) => opcao.valor)).toEqual(CORES_VEICULO.map((cor) => cor.valor));
+  });
+
+  it('cor da lista não repete; cor fora da lista entra no fim, com o próprio texto', () => {
+    expect(opcoesCorVeiculo('Prata Shark')).toHaveLength(4);
+    const comForaDaLista = opcoesCorVeiculo('Azul Marinho');
+    expect(comForaDaLista).toHaveLength(5);
+    expect(comForaDaLista[4]).toEqual({ valor: 'Azul Marinho', rotulo: 'Azul Marinho' });
+  });
+});
+
 describe('status inicial travado', () => {
-  it('é só "Disponível para Locação Imediata", com o valor DISPONIVEL (RF-02)', () => {
+  it('é só "Disponível para locação imediata", com o valor DISPONIVEL (RF-02, texto do protótipo)', () => {
     expect(STATUS_INICIAL_VEICULO_TRAVADO).toEqual({
       valor: 'DISPONIVEL',
-      rotulo: '● Disponível para Locação Imediata',
+      rotulo: 'Disponível para locação imediata',
     });
   });
 });

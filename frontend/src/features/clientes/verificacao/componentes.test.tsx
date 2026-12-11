@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import type { RespostaDocumentoCliente } from '@/types/documentosCliente';
 import type { ClienteFila, ClienteVerificacao } from '@/types/verificacaoCadastros';
-import { CartaoPendentesVerificacao } from './CartaoPendentesVerificacao';
+import { ResumoPendentesVerificacao } from './ResumoPendentesVerificacao';
 import { DadosVerificacao } from './DadosVerificacao';
 import { DecisaoVerificacao } from './DecisaoVerificacao';
 import { DocumentosVerificacao, type EstadoConsultaDocumentos } from './DocumentosVerificacao';
@@ -140,16 +140,17 @@ function encontrar(no: ReactNode, predicado: (elemento: ElementoReact) => boolea
 }
 
 describe('TabelaFilaVerificacao', () => {
-  it('traz as colunas do contrato e nenhuma das removidas (documentos, protocolo, prioridade)', () => {
+  it('traz as colunas do protótipo e nenhuma das removidas (documentos, protocolo, prioridade e ação)', () => {
     const marcado = tabela();
 
-    for (const titulo of ['Cliente', 'CPF', 'Data do cadastro', 'Status', 'Ação']) {
+    for (const titulo of ['Cliente', 'CPF', 'Data do cadastro', 'Status']) {
       expect(marcado).toContain(`>${titulo}<`);
     }
     expect(marcado).not.toContain('>Documentos<');
+    expect(marcado).not.toContain('>Ação<');
   });
 
-  it('linha pendente: nome, CPF formatado, data do pedido, status e botão de abrir com seta', () => {
+  it('linha pendente: nome, CPF formatado, data do pedido, status e o nome como botão de abrir', () => {
     const marcado = tabela();
 
     expect(marcado).toContain('Mariana Ribeiro de Souza');
@@ -158,16 +159,15 @@ describe('TabelaFilaVerificacao', () => {
     expect(marcado).not.toContain('18/11/2026 09:30');
     expect(marcado).toContain('Pendente');
     expect(marcado).toContain('aria-label="Abrir cadastro de Mariana Ribeiro de Souza"');
-    expect(marcado).toContain('>arrow_forward<');
-    expect(marcado).toContain('aria-pressed="false"');
+    expect(marcado).not.toContain('aria-pressed');
   });
 
-  it('linha com painel aberto: destaque, olho e aria-pressed verdadeiro', () => {
+  it('linha com painel aberto: destaque e aria-current verdadeiro, sem botão de olho', () => {
     const marcado = tabela({ idSelecionado: 7 });
 
-    expect(marcado).toContain('>visibility<');
-    expect(marcado).toContain('aria-pressed="true"');
-    expect(marcado).toContain('aria-selected="true"');
+    expect(marcado).toContain('aria-current="true"');
+    expect(marcado).toContain('bg-cinza-medio');
+    expect(marcado).not.toContain('>visibility<');
   });
 
   it('lista vazia mostra o conteúdo de vazio, sem linhas de dados', () => {
@@ -245,26 +245,18 @@ describe('TabelaFilaVerificacao', () => {
   });
 });
 
-describe('CartaoPendentesVerificacao', () => {
-  it('traz o círculo decorativo escondido de leitores de tela, com o cartão recortado', () => {
-    const marcado = renderToStaticMarkup(<CartaoPendentesVerificacao total={14} carregando={false} />);
+describe('ResumoPendentesVerificacao', () => {
+  it('mostra o total de pendentes em negrito, seguido de "solicitações pendentes"', () => {
+    const marcado = renderToStaticMarkup(<ResumoPendentesVerificacao total={14} carregando={false} />);
 
-    expect(marcado).toContain('bg-orange-acao/10');
-    expect(marcado).toContain('aria-hidden="true"');
-    expect(marcado).toContain('overflow-hidden');
-  });
-
-  it('mostra o total de pendentes', () => {
-    const marcado = renderToStaticMarkup(<CartaoPendentesVerificacao total={14} carregando={false} />);
-
-    expect(marcado).toContain('Cadastros Pendentes');
-    expect(marcado).toContain('14');
-    expect(marcado).toContain('solicitações');
+    expect(marcado).toContain('>14<');
+    expect(marcado).toContain('solicitações pendentes');
+    expect(marcado).toContain('font-bold');
   });
 
   it('sem total mostra o traço, e carregando não mostra número', () => {
-    expect(renderToStaticMarkup(<CartaoPendentesVerificacao total={null} carregando={false} />)).toContain('—');
-    expect(renderToStaticMarkup(<CartaoPendentesVerificacao total={14} carregando />)).not.toContain('>14<');
+    expect(renderToStaticMarkup(<ResumoPendentesVerificacao total={null} carregando={false} />)).toContain('—');
+    expect(renderToStaticMarkup(<ResumoPendentesVerificacao total={14} carregando />)).not.toContain('>14<');
   });
 });
 
@@ -274,9 +266,9 @@ describe('FiltrosFilaVerificacao', () => {
       <FiltrosFilaVerificacao busca="" aoMudarBusca={() => undefined} status="" aoMudarStatus={() => undefined} />,
     );
 
-    expect(marcado).toContain('placeholder="Buscar por nome, CPF ou e-mail..."');
+    expect(marcado).toContain('placeholder="Buscar por nome, CPF ou e-mail"');
     expect(marcado).toContain('maxLength="60"');
-    for (const opcao of ['Todos os Status', 'Pendente', 'Aprovado', 'Recusado']) {
+    for (const opcao of ['Todos os status', 'Pendente', 'Aprovado', 'Recusado']) {
       expect(marcado).toContain(`>${opcao}<`);
     }
     expect(marcado).not.toContain('Hoje (14/11)');
@@ -295,6 +287,12 @@ describe('DadosVerificacao', () => {
     expect(marcado).toContain('22/10/2028');
     expect(marcado).toContain('Rua Bela Cintra, 1204, Consolação');
     expect(marcado).toContain('São Paulo / SP');
+  });
+
+  it('pedido na sua locadora: a linha diz "Pedido na sua locadora em" com a data', () => {
+    const marcado = renderToStaticMarkup(<DadosVerificacao cliente={CLIENTE_DETALHE} />);
+
+    expect(marcado).toContain('Pedido na sua locadora em 18/11/2026 09:30');
   });
 
   it('recusado com justificativa mostra o motivo; sem recusa não mostra o motivo', () => {
@@ -323,21 +321,25 @@ describe('DadosVerificacao', () => {
 });
 
 describe('DocumentosVerificacao', () => {
-  it('imagem JPG aparece pelo link, com rel seguro e texto alternativo', () => {
+  it('imagem: cartão com o nome do arquivo, o envio e o botão "Abrir documento" em nova aba, sem pré-visualização', () => {
     const marcado = documentos({ situacao: 'ok', documentos: [CNH_IMAGEM] });
 
-    expect(marcado).toContain('src="https://armazenamento.local/cnh-frente"');
     expect(marcado).toContain('href="https://armazenamento.local/cnh-frente"');
     expect(marcado).toContain('rel="noopener noreferrer"');
-    expect(marcado).toContain('alt="Imagem enviada pelo cliente: CNH"');
+    expect(marcado).toContain('target="_blank"');
+    expect(marcado).toContain('aria-label="Abrir documento (CNH) em nova aba"');
+    expect(marcado).toContain('>Abrir documento<');
+    expect(marcado).toMatch(/<a [^>]*class="[^"]*\bmin-h-11\b[^"]*"[^>]*>Abrir documento<\/a>/);
     expect(marcado).toContain('Enviado em 18/11/2026 09:30');
     expect(marcado).toContain('cnh-frente.jpg');
+    expect(marcado).not.toContain('<img');
   });
 
   it('PDF vira link para baixar, com rel seguro', () => {
     const marcado = documentos({ situacao: 'ok', documentos: [COMPROVANTE_PDF] });
 
     expect(marcado).toContain('Baixar PDF');
+    expect(marcado).toMatch(/<a [^>]*class="[^"]*\bmin-h-11\b[^"]*"[^>]*>.*?Baixar PDF<\/a>/);
     expect(marcado).toContain('href="https://armazenamento.local/enel-nov"');
     expect(marcado).not.toContain('<img');
   });
@@ -373,7 +375,7 @@ describe('DecisaoVerificacao', () => {
     const marcado = decisao();
 
     expect(botaoComTexto(marcado, 'Recusar')).toContain('disabled=""');
-    expect(botaoComTexto(marcado, 'Aprovar Cadastro')).not.toContain('disabled=""');
+    expect(botaoComTexto(marcado, 'Aprovar cadastro')).not.toContain('disabled=""');
     expect(marcado).toContain('A justificativa só é usada na recusa.');
   });
 
@@ -381,21 +383,21 @@ describe('DecisaoVerificacao', () => {
     const marcado = decisao({ status: 'RECUSADO', justificativa: 'Documento vencido' });
 
     expect(botaoComTexto(marcado, 'Recusar')).not.toContain('disabled=""');
-    expect(marcado).toContain('Aprovar Cadastro');
+    expect(marcado).toContain('Aprovar cadastro');
   });
 
-  it('textarea com duas linhas e os dois botões com altura de 44px', () => {
+  it('textarea com três linhas e os dois botões no tamanho grande (48px)', () => {
     const marcado = decisao();
 
-    expect(marcado).toContain('rows="2"');
-    expect(marcado.match(/<button[^>]*class="[^"]*h-11[^"]*"/g)).toHaveLength(2);
+    expect(marcado).toContain('rows="3"');
+    expect(marcado.match(/<button[^>]*class="[^"]*min-h-12[^"]*"/g)).toHaveLength(2);
   });
 
   it('aprovado: sem botões e sem campo, só o aviso', () => {
     const marcado = decisao({ status: 'APROVADO' });
 
     expect(marcado).toContain('Este cadastro já está aprovado.');
-    expect(marcado).not.toContain('Aprovar Cadastro');
+    expect(marcado).not.toContain('Aprovar cadastro');
     expect(marcado).not.toContain('Recusar');
     expect(marcado).not.toContain('<textarea');
   });
@@ -403,7 +405,7 @@ describe('DecisaoVerificacao', () => {
   it('durante o envio os dois botões ficam bloqueados', () => {
     const marcado = decisao({ justificativa: 'Motivo', enviando: true, decisaoEnviada: 'RECUSADO' });
 
-    expect(botaoComTexto(marcado, 'Aprovar Cadastro')).toContain('disabled=""');
+    expect(botaoComTexto(marcado, 'Aprovar cadastro')).toContain('disabled=""');
     expect(botaoComTexto(marcado, 'Recusar')).toContain('disabled=""');
   });
 });
@@ -415,7 +417,7 @@ describe('textos que não podem aparecer na tela 18', () => {
       renderToStaticMarkup(<DadosVerificacao cliente={CLIENTE_DETALHE} />),
       documentos({ situacao: 'ok', documentos: [CNH_IMAGEM, COMPROVANTE_SEM_LINK] }),
       decisao({ justificativa: 'x' }),
-      renderToStaticMarkup(<CartaoPendentesVerificacao total={1} carregando={false} />),
+      renderToStaticMarkup(<ResumoPendentesVerificacao total={1} carregando={false} />),
       renderToStaticMarkup(
         <FiltrosFilaVerificacao busca="" aoMudarBusca={() => undefined} status="" aoMudarStatus={() => undefined} />,
       ),

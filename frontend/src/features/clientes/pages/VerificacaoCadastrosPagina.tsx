@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Botao, EstadoErro, EstadoVazio, Esqueleto, Icone, Paginacao, useAviso } from '@/components/ui';
+import { CabecalhoPaginaBackOffice, ConteudoBackOffice } from '@/components/backoffice';
+import { Botao, EstadoErro, EstadoVazio, Esqueleto, Paginacao, useAviso } from '@/components/ui';
 import { LinhaLocadoraConsulta } from '@/features/consulta-plataforma/componentes/LinhaLocadoraConsulta';
 import { useConsultaPlataforma } from '@/features/consulta-plataforma/hooks/useConsultaPlataforma';
 import type { LocadoraCruaDaLinha } from '@/types/consultaPlataforma';
@@ -10,9 +11,6 @@ import {
   MENSAGEM_VERIFICACAO_DESCRICAO,
   MENSAGEM_VERIFICACAO_DESCRICAO_EQUIPE,
   MENSAGEM_VERIFICACAO_LIMPAR_FILTROS,
-  MENSAGEM_VERIFICACAO_MIGALHA_LEGENDA,
-  MENSAGEM_VERIFICACAO_MIGALHA_MODULO,
-  MENSAGEM_VERIFICACAO_MIGALHA_RAIZ,
   MENSAGEM_VERIFICACAO_PAINEL_CARREGANDO,
   MENSAGEM_VERIFICACAO_PAINEL_ERRO_TITULO,
   MENSAGEM_VERIFICACAO_RODAPE_ITENS,
@@ -38,12 +36,12 @@ import {
   temFiltroFila,
   type EstadoListagemFila,
 } from '@/features/clientes/verificacao/regras';
-import { CartaoPendentesVerificacao } from '@/features/clientes/verificacao/CartaoPendentesVerificacao';
 import { DadosVerificacao } from '@/features/clientes/verificacao/DadosVerificacao';
 import { DecisaoVerificacao } from '@/features/clientes/verificacao/DecisaoVerificacao';
 import { DocumentosVerificacao, type EstadoConsultaDocumentos } from '@/features/clientes/verificacao/DocumentosVerificacao';
 import { FiltrosFilaVerificacao } from '@/features/clientes/verificacao/FiltrosFilaVerificacao';
 import { PainelVerificacao } from '@/features/clientes/verificacao/PainelVerificacao';
+import { ResumoPendentesVerificacao } from '@/features/clientes/verificacao/ResumoPendentesVerificacao';
 import { TabelaFilaVerificacao } from '@/features/clientes/verificacao/TabelaFilaVerificacao';
 import {
   CHAVE_VERIFICACAO,
@@ -56,9 +54,9 @@ import {
 import type { DecisaoVerificacaoCliente } from '@/types/verificacaoCadastros';
 
 /**
- * P2-FE-04 · Verificação de cadastros (tela 18). Fila dos cadastros pedidos na locadora do funcionário, com o total
- * pendente, busca por nome, CPF ou e-mail e filtro de status. Ao abrir um cadastro, o painel mostra os dados, os
- * documentos (pelo link temporário) e a decisão. Só ATENDENTE e ADMINISTRADOR chegam aqui.
+ * P2-FE-04 · Verificação de cadastros (tela 18, protótipo BoClientes.html). Fila dos cadastros pedidos na locadora do
+ * funcionário, com o total pendente, busca por nome, CPF ou e-mail e filtro de status. Ao abrir um cadastro, o painel mostra
+ * os dados, os documentos (pelo link temporário) e a decisão. Só ATENDENTE e ADMINISTRADOR chegam aqui.
  */
 export default function VerificacaoCadastrosPagina() {
   useTituloDocumento(MENSAGEM_VERIFICACAO_TITULO_PAGINA);
@@ -190,42 +188,25 @@ export default function VerificacaoCadastrosPagina() {
         : { situacao: 'ok', documentos: documentos.data ?? [] };
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <nav aria-label={MENSAGEM_VERIFICACAO_MIGALHA_LEGENDA} className="flex flex-wrap items-center gap-1 text-corpo-denso text-texto-apoio">
-          <span className="text-rotulo">{MENSAGEM_VERIFICACAO_MIGALHA_RAIZ}</span>
-          <Icone nome="chevron_right" tamanho={14} />
-          <span className="text-rotulo">{MENSAGEM_VERIFICACAO_MIGALHA_MODULO}</span>
-          <Icone nome="chevron_right" tamanho={14} />
-          <span aria-current="page" className="font-semibold text-frota-oficina">
-            {MENSAGEM_VERIFICACAO_TITULO_PAGINA}
-          </span>
-        </nav>
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div className="flex flex-col">
-            <h1 className="text-titulo-documentos text-navy-profundo">{MENSAGEM_VERIFICACAO_TITULO_PAGINA}</h1>
-            <p className="mt-1 text-corpo-denso text-texto-apoio">
-              {consulta.ativo ? MENSAGEM_VERIFICACAO_DESCRICAO_EQUIPE : MENSAGEM_VERIFICACAO_DESCRICAO}
-            </p>
-          </div>
+    <ConteudoBackOffice>
+      <CabecalhoPaginaBackOffice
+        titulo={MENSAGEM_VERIFICACAO_TITULO_PAGINA}
+        descricao={consulta.ativo ? MENSAGEM_VERIFICACAO_DESCRICAO_EQUIPE : MENSAGEM_VERIFICACAO_DESCRICAO}
+        selo={<ResumoPendentesVerificacao total={pendentes.data?.total ?? null} carregando={pendentes.isPending} />}
+        acoes={
           <Botao
             variante="secundario"
             icone="refresh"
             carregando={fila.isFetching}
             onClick={sincronizarFila}
-            className="self-start md:self-auto"
           >
             {MENSAGEM_VERIFICACAO_BOTAO_SINCRONIZAR}
           </Botao>
-        </div>
-      </div>
+        }
+      />
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
-        <CartaoPendentesVerificacao total={pendentes.data?.total ?? null} carregando={pendentes.isPending} />
-      </div>
-
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
-        <div className={`flex min-w-0 flex-col gap-4 ${comPainel ? 'xl:col-span-7' : 'xl:col-span-12'}`}>
+      <div className="flex flex-wrap items-start gap-x-10 gap-y-8">
+        <div className="flex min-w-0 flex-[999_1_540px] flex-col gap-5">
           <FiltrosFilaVerificacao
             busca={buscaDigitada}
             aoMudarBusca={aoMudarBusca}
@@ -234,40 +215,38 @@ export default function VerificacaoCadastrosPagina() {
             consulta={consulta}
           />
 
-          <section className="flex flex-col overflow-hidden rounded-cartao bg-branco shadow-cartao">
-            {fila.isError ? (
-              <EstadoErro mensagem={mensagemErroVerificacao(fila.error)} aoTentarNovamente={() => void fila.refetch()} />
-            ) : (
-              <>
-                <TabelaFilaVerificacao
-                  itens={dados?.itens ?? []}
-                  carregando={fila.isPending}
-                  vazio={vazio}
-                  idSelecionado={idSelecionado}
-                  aoAbrir={abrirCadastro}
-                  comPainel={comPainel}
-                  comLocadora={consulta.ativo}
-                  opcoesLocadoras={consulta.opcoes.data?.itens}
-                  locadoraSelecionada={locadoraSelecionada?.idLocadora ?? null}
+          {fila.isError ? (
+            <EstadoErro mensagem={mensagemErroVerificacao(fila.error)} aoTentarNovamente={() => void fila.refetch()} />
+          ) : (
+            <section aria-label={MENSAGEM_VERIFICACAO_TITULO_PAGINA} className="flex min-w-0 flex-col gap-4">
+              <TabelaFilaVerificacao
+                itens={dados?.itens ?? []}
+                carregando={fila.isPending}
+                vazio={vazio}
+                idSelecionado={idSelecionado}
+                aoAbrir={abrirCadastro}
+                comPainel={comPainel}
+                comLocadora={consulta.ativo}
+                opcoesLocadoras={consulta.opcoes.data?.itens}
+                locadoraSelecionada={locadoraSelecionada?.idLocadora ?? null}
+              />
+              {dados !== undefined && (
+                <Paginacao
+                  variante="textual"
+                  pagina={estado.pagina}
+                  tamanhoPagina={TAMANHO_PAGINA_FILA}
+                  total={dados.total}
+                  aoMudarPagina={aoMudarPagina}
+                  desabilitada={fila.isFetching}
+                  rotuloItens={MENSAGEM_VERIFICACAO_RODAPE_ITENS}
                 />
-                {dados !== undefined && (
-                  <Paginacao
-                    variante="frota"
-                    pagina={estado.pagina}
-                    tamanhoPagina={TAMANHO_PAGINA_FILA}
-                    total={dados.total}
-                    aoMudarPagina={aoMudarPagina}
-                    desabilitada={fila.isFetching}
-                    rotuloItens={MENSAGEM_VERIFICACAO_RODAPE_ITENS}
-                  />
-                )}
-              </>
-            )}
-          </section>
+              )}
+            </section>
+          )}
         </div>
 
         {comPainel && (
-          <div className="min-w-0 xl:col-span-5">
+          <div className="flex min-w-0 flex-[1_1_380px] max-w-[500px] flex-col">
             <PainelVerificacao nomeCliente={cliente.data?.nome ?? null} aoFechar={fecharPainel}>
               {cliente.isPending && (
                 <output aria-label={MENSAGEM_VERIFICACAO_PAINEL_CARREGANDO} className="flex flex-col gap-3">
@@ -316,6 +295,6 @@ export default function VerificacaoCadastrosPagina() {
           </div>
         )}
       </div>
-    </div>
+    </ConteudoBackOffice>
   );
 }

@@ -44,17 +44,17 @@ describe('botão de volta dos estados de erro da tela 16', () => {
 describe('textos da caução na tela 16 (locacao.contract.json v4, tela_16_v4.textos)', () => {
   it('os textos do desenho que voltam com a caução', () => {
     expect(M.subtituloComCaucao).toBe('Conferência inicial de documentação, garantias e validação de reserva para entrega das chaves.');
-    expect(M.caucaoRotulo).toBe('Garantia / Caução');
+    expect(M.caucaoRotulo).toBe('Garantia / caução');
     expect(M.itens.titularidadeCartao.titulo).toBe('Titularidade do cartão de crédito');
     expect(M.itens.titularidadeCartao.descricao).toBe('Titular do cartão corresponde ao condutor principal ou responsável financeiro com procuração reconhecida.');
     expect(M.preAutorizacaoTitulo('R$ 1.200,00')).toBe('Pré-autorização da caução (R$ 1.200,00)');
   });
 
   it('o contador usa o total da lista: /3 sem caução e /4 com caução', () => {
-    expect(M.contadorConferidos(0, 3)).toBe('0/3 Confirmados');
-    expect(M.contadorConferidos(3, 3)).toBe('3/3 Confirmados');
-    expect(M.contadorConferidos(0, 4)).toBe('0/4 Confirmados');
-    expect(M.contadorConferidos(4, 4)).toBe('4/4 Confirmados');
+    expect(M.contadorConferidos(0, 3)).toBe('0/3 confirmados');
+    expect(M.contadorConferidos(3, 3)).toBe('3/3 confirmados');
+    expect(M.contadorConferidos(0, 4)).toBe('0/4 confirmados');
+    expect(M.contadorConferidos(4, 4)).toBe('4/4 confirmados');
   });
 
   it('os textos novos, aprovados pelo Kaio em 24/11/2026, existem como no contrato', () => {

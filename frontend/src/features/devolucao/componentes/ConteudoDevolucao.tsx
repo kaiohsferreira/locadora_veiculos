@@ -12,7 +12,6 @@ import { useSimulacaoEncerramento } from '../hooks/useSimulacaoEncerramento';
 import {
   desfechoCaucaoPrevisto,
   faseDevolucao,
-  kmRodados,
   podeEncerrarLocacao,
   textoFranquia,
   valorCaucaoPrevista,
@@ -20,10 +19,9 @@ import {
 } from '../regras/regrasDevolucao';
 import { BlocoMultasLocacao } from './BlocoMultasLocacao';
 import { CartaoCobrancasExtras } from './CartaoCobrancasExtras';
-import { ColunaDevolucao, type DivergenciaCombustivel } from './ColunaDevolucao';
-import { ColunaRetirada } from './ColunaRetirada';
 import { EstadoFinalizada } from './EstadoFinalizada';
 import { FormularioSaida } from './FormularioSaida';
+import { TabelaComparacaoDevolucao, type DivergenciaCombustivel } from './TabelaComparacaoDevolucao';
 
 export interface ConteudoDevolucaoProps {
   contexto: ContextoDevolucao;
@@ -42,7 +40,8 @@ function divergenciaDe(calculo: CalculoCobrancasExtras): DivergenciaCombustivel 
 }
 
 /**
- * Corpo da tela 06 conforme o estado da locação (anexo, tela 06, estados A a D). As colunas e o cartão de cobranças são só
+ * Corpo da tela de devolução conforme o estado da locação (anexo, tela 06, estados A a D). À esquerda, a tabela de
+ * comparação e as multas; à direita, o cartão de cobranças extras (ou o estado final). As colunas e o cartão são só
  * exibição: o total e a caução vêm do servidor, e o encerramento passa pela caixa de confirmação.
  */
 export function ConteudoDevolucao({ contexto, atualizando }: ConteudoDevolucaoProps) {
@@ -61,60 +60,75 @@ export function ConteudoDevolucao({ contexto, atualizando }: ConteudoDevolucaoPr
     : desfechoCaucaoPrevisto(valorCaucaoPrevista(locacao.valorCaucao, contexto.caucao.situacao), contexto.totalExtras);
   const saida = comparacao?.saida ?? null;
 
-  // Um só bloco de multas por tela: no meio, depois das colunas, quando elas são desenhadas; senão, como último elemento.
-  const desenhaColunas = Boolean((fase === 'ABERTA' || fase === 'FINALIZADA') && entrada && saida && comparacao);
+  // Um só bloco de multas por tela, sempre no fim da coluna principal.
   const blocoMultas = <BlocoMultasLocacao contexto={contexto} atualizando={atualizando} />;
 
-  return (
-    <div aria-busy={atualizando} className="flex flex-col gap-6">
+  const desenhaTabela = Boolean(entrada && (fase === 'ABERTA' || fase === 'FINALIZADA') && saida && comparacao);
+  const principal = (
+    <>
       {/* Equipe da plataforma: o cartão some inteiro, porque o texto dele é de ação (o adendo manda omitir o cartão). */}
       {fase === 'SEM_ENTRADA' && !somenteConsulta && (
         <Cartao titulo={M.entradaNecessariaTitulo}>
-          <p className="mb-4">{M.semEntrada}</p>
+          <p className="mb-4 text-corpo-denso text-texto-secundario">{M.semEntrada}</p>
           <BotaoLink to={generatePath(CAMINHOS.vistoriaLocacao, { locacaoId: String(locacao.idLocacao) })}>{M.irParaVistoriaEntrada}</BotaoLink>
         </Cartao>
       )}
       {fase === 'CANCELADA' && <EstadoErro mensagem={M.cancelada} />}
       {fase === 'SEM_SAIDA' && entrada && (
         <>
-          {!somenteConsulta && <p className="rounded-lg bg-status-pendente-fundo p-4 text-corpo-denso text-navy-profundo">{M.avisoSemSaida}</p>}
-          <ColunaRetirada entrada={entrada} avarias={contexto.avariasEntrada} franquia={null} />
+          <TabelaComparacaoDevolucao
+            entrada={entrada}
+            saida={null}
+            avariasEntrada={contexto.avariasEntrada}
+            novas={[]}
+            indeterminadas={[]}
+            comparacaoRealizada={false}
+            franquia={null}
+            memoria={null}
+            divergencia={null}
+          />
+          {!somenteConsulta && <p className="rounded-bloco bg-cinza-medio p-4 text-corpo-denso text-texto-apoio-escuro">{M.avisoSemSaida}</p>}
           {!somenteConsulta && <FormularioSaida key={locacao.idLocacao} contexto={contexto} atualizando={atualizando} />}
         </>
       )}
-      {desenhaColunas && entrada && saida && comparacao && (
-        <>
-          <div className="grid gap-6 lg:grid-cols-2">
-            <ColunaRetirada entrada={entrada} avarias={contexto.avariasEntrada} franquia={franquia} />
-            <ColunaDevolucao
-              saida={saida}
-              quantidadeAvariasEntrada={contexto.avariasEntrada.length}
-              novas={comparacao.avariasNovas}
-              indeterminadas={comparacao.avariasIndeterminadas}
-              comparacaoRealizada={comparacao.comparacaoRealizada}
-              rodados={kmRodados(entrada, saida)}
-              franquia={franquia}
-              excedenteStr={memoria ? formatarMoeda(memoria.quilometragem.valor) : null}
-              divergencia={memoria ? divergenciaDe(memoria) : null}
-            />
-          </div>
-          {blocoMultas}
-          {fase === 'ABERTA' && podeEncerrar && (
-            <div className="grid gap-6 lg:grid-cols-12">
-              <div className="min-w-0 lg:col-span-5 lg:col-start-8">
-                <CartaoCobrancasExtras contexto={contexto} simulacao={simulacao} encerramento={encerramento} desfecho={desfecho} />
-              </div>
-            </div>
-          )}
-          {fase === 'ABERTA' && !podeEncerrar && !somenteConsulta && (
-            <div className="grid gap-6 lg:grid-cols-12">
-              <p className="rounded-cartao bg-branco p-6 text-corpo-denso text-navy-profundo shadow-md lg:col-span-5 lg:col-start-8">{M.semPermissaoEncerrar}</p>
-            </div>
-          )}
-          {fase === 'FINALIZADA' && <EstadoFinalizada contexto={contexto} resultado={encerramento.data ?? null} />}
-        </>
+      {desenhaTabela && entrada && (
+        <TabelaComparacaoDevolucao
+          entrada={entrada}
+          saida={saida}
+          avariasEntrada={contexto.avariasEntrada}
+          novas={comparacao?.avariasNovas ?? []}
+          indeterminadas={comparacao?.avariasIndeterminadas ?? []}
+          comparacaoRealizada={comparacao?.comparacaoRealizada ?? false}
+          franquia={franquia}
+          memoria={memoria}
+          divergencia={memoria ? divergenciaDe(memoria) : null}
+        />
       )}
-      {!desenhaColunas && blocoMultas}
+      {blocoMultas}
+    </>
+  );
+
+  // Lateral: as cobranças extras e o estado final da locação, quando a tabela de comparação é desenhada.
+  const lateral = desenhaTabela ? (
+    <>
+      {fase === 'ABERTA' && podeEncerrar && (
+        <CartaoCobrancasExtras contexto={contexto} simulacao={simulacao} encerramento={encerramento} desfecho={desfecho} />
+      )}
+      {fase === 'ABERTA' && !podeEncerrar && !somenteConsulta && (
+        <p className="rounded-painel border border-linha bg-branco p-6 text-corpo-denso text-texto-apoio-escuro">{M.semPermissaoEncerrar}</p>
+      )}
+      {fase === 'FINALIZADA' && <EstadoFinalizada contexto={contexto} resultado={encerramento.data ?? null} />}
+    </>
+  ) : null;
+
+  return (
+    <div aria-busy={atualizando} className="flex flex-wrap items-start gap-x-10 gap-y-8">
+      <div className="flex min-w-0 flex-[999_1_540px] flex-col gap-8">{principal}</div>
+      {lateral !== null && (
+        <aside className="flex min-w-0 flex-[1_1_340px] max-w-[480px] flex-col gap-4">
+          {lateral}
+        </aside>
+      )}
     </div>
   );
 }

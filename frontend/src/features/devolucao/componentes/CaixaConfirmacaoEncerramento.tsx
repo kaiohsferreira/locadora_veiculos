@@ -42,28 +42,28 @@ export function CaixaConfirmacaoEncerramento({ contexto, desfecho, enviando, fal
   const temDados = contexto.valorTotalPrevistoStr !== null;
   const pronto = podeConfirmarEncerramento({ confirmado, enviando, temDados });
   return (
-    <section aria-labelledby="caixa-encerramento" aria-busy={enviando} className="flex flex-col gap-4 rounded-lg border border-orange-acao/40 bg-offwhite p-4">
-      <h3 ref={tituloRef} tabIndex={-1} id="caixa-encerramento" className="text-titulo-md font-bold text-navy-profundo outline-none">{M.caixa.titulo}</h3>
-      <ul className="flex flex-col gap-2 text-corpo-denso text-navy-profundo">
+    <section aria-labelledby="caixa-encerramento" aria-busy={enviando} className="flex flex-col gap-4 rounded-bloco border border-preto bg-cinza-claro p-4">
+      <h3 ref={tituloRef} tabIndex={-1} id="caixa-encerramento" className="text-subtitulo text-preto outline-none">{M.caixa.titulo}</h3>
+      <ul className="flex flex-col gap-2 text-corpo-denso text-preto">
         <li>{M.caixa.diarias(contexto.diariasPrevistas, contexto.valorDiariaStr, contexto.totalDiariasStr)}</li>
         <li>{M.caixa.extras(contexto.totalExtrasStr ?? VALOR_AUSENTE)}</li>
-        <li className="font-bold">{M.caixa.total(contexto.valorTotalPrevistoStr ?? VALOR_AUSENTE)}</li>
+        <li className="font-semibold">{M.caixa.total(contexto.valorTotalPrevistoStr ?? VALOR_AUSENTE)}</li>
       </ul>
-      {desfecho.frase !== '' && <p className="rounded-lg bg-steel-suave p-3 text-apoio text-navy-profundo">{desfecho.frase}</p>}
-      <label className="flex items-start gap-3 text-corpo-denso text-navy-profundo">
+      {desfecho.frase !== '' && <p className="rounded-bloco bg-cinza-medio p-3 text-corpo-denso text-texto-apoio-escuro">{desfecho.frase}</p>}
+      <label className="flex min-h-11 items-start gap-3 text-corpo-denso text-preto">
         <input
           type="checkbox"
           checked={confirmado}
           disabled={enviando}
           aria-required="true"
           onChange={event => setConfirmado(event.target.checked)}
-          className="mt-1 h-4 w-4 shrink-0 accent-navy"
+          className="mt-1 h-5 w-5 shrink-0 accent-preto"
         />
         <span>{M.caixa.confirmo}</span>
       </label>
-      {enviando && <output className="block text-apoio font-semibold text-navy-profundo">{M.encerrando}</output>}
+      {enviando && <output className="block text-corpo-denso font-semibold text-preto">{M.encerrando}</output>}
       {falha && (
-        <div role="alert" className="flex flex-col gap-2 text-corpo-denso text-status-perigo">
+        <div role="alert" className="flex flex-col gap-2 text-corpo-denso text-erro-texto">
           <p>{falha.mensagem}</p>
           {falha.complemento !== null && <p>{falha.complemento}</p>}
           {falha.tentarDeNovo && (
@@ -74,8 +74,7 @@ export function CaixaConfirmacaoEncerramento({ contexto, desfecho, enviando, fal
         </div>
       )}
       <div className="flex flex-wrap gap-3">
-        {/* A variante do desenho (laranjaAcao) não tem opacidade no estado desabilitado: sem isso o botão parece habilitado (mesmo ajuste da tela 16). */}
-        <Botao variante="laranjaAcao" carregando={enviando} disabled={!pronto} onClick={aoConfirmar} className="disabled:opacity-60">{M.caixa.confirmar}</Botao>
+        <Botao carregando={enviando} disabled={!pronto} onClick={aoConfirmar}>{M.caixa.confirmar}</Botao>
         <Botao variante="contorno" disabled={enviando} onClick={aoCancelar}>{M.caixa.cancelar}</Botao>
       </div>
     </section>

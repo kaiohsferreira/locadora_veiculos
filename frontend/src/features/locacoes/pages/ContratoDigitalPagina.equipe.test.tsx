@@ -45,7 +45,7 @@ beforeEach(() => { vi.clearAllMocks(); });
 describe('tela 08 para a equipe da plataforma (só consulta)', () => {
   it('contrato pendente: lê a minuta, mas sem formulário, aceites, quadro nem botão de assinar', () => {
     const html = renderizar(CONTRATO_PENDENTE, true);
-    expect(html).toContain('Emissão de Contrato Digital');
+    expect(html).toContain('Emissão de contrato digital');
     expect(html).toContain('Minuta do contrato');
     expect(html).toContain('Locação nº 15');
     expect(html).not.toContain(M.assinarContrato);

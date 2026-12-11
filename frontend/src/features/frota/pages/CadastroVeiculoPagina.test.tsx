@@ -98,30 +98,30 @@ describe('CadastroVeiculoPagina: cadastro', () => {
     vi.mocked(useRascunhoVeiculo).mockReturnValue(rascunhoSem());
   });
 
-  it('nasce vazia: um único título, todos os rótulos e os botões do desenho', () => {
+  it('nasce vazia: um único título, todos os rótulos e os botões do protótipo', () => {
     const html = renderizar(CAMINHOS.frotaNovoVeiculo);
     expect(html.match(/<h1/g)).toHaveLength(1);
-    expect(html).toContain('Cadastrar Novo Veículo');
+    expect(html).toContain('Cadastrar novo veículo');
     for (const rotulo of [
       'Placa (Mercosul)',
-      'Chassi (VIN - 17 Dígitos)',
-      'Renavam (11 Dígitos)',
-      'Marca Fabricante',
-      'Modelo e Versão Completa',
-      'Ano Fabricação',
-      'Ano Modelo',
-      'Cor Externa / Acabamento',
-      'Grupo Operacional / Categoria',
-      'Valor Base da Diária (Locação)',
-      'Valor Referência Seminovos (Desmobilização)',
-      'Data da Compra',
-      'Odômetro de Entrega',
+      'Chassi (VIN, 17 dígitos)',
+      'Renavam (11 dígitos)',
+      'Marca fabricante',
+      'Modelo e versão completa',
+      'Ano de fabricação',
+      'Ano do modelo',
+      'Cor externa / acabamento',
+      'Grupo operacional / categoria',
+      'Valor base da diária (locação)',
+      'Valor de referência seminovos (desmobilização)',
+      'Data da compra',
+      'Odômetro de entrega',
     ]) {
       expect(html).toContain(rotulo);
     }
-    expect(html).toContain('Salvar e Ativar Veículo');
-    expect(html).toContain('Salvar como Rascunho');
-    expect(html).toContain('Cancelar / Voltar');
+    expect(html).toContain('Salvar e ativar veículo');
+    expect(html).toContain('Salvar como rascunho');
+    expect(html).toContain('Cancelar / voltar');
   });
 
   it('não marca cor nem seleciona marca ou categoria de exemplo', () => {
@@ -185,10 +185,10 @@ describe('CadastroVeiculoPagina: edição', () => {
   it('carregando o veículo: título de edição e aviso de carregamento, sem formulário', () => {
     vi.mocked(useVeiculo).mockReturnValue(veiculoSemDados());
     const html = renderizar(CAMINHOS.frotaEditarVeiculo.replace(':idVeiculo', '12'));
-    expect(html).toContain('Editar Veículo');
+    expect(html).toContain('Editar veículo');
     expect(html).toContain('Atualize os dados técnicos, comerciais e de aquisição do veículo.');
     expect(html).toContain('Carregando...');
-    expect(html).not.toContain('Salvar Alterações');
+    expect(html).not.toContain('Salvar alterações');
     expect(html).not.toContain('Placa (Mercosul)');
   });
 

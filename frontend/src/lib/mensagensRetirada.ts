@@ -39,27 +39,33 @@ export const MENSAGENS_RETIRADA = {
   passos: ['Conferência', 'Vistoria', 'Contrato', 'Entrega'] as const,
   etapa: (numero: number) => `Etapa ${numero}`,
   emAndamento: 'Em andamento',
-  codigoReserva: 'Código da Reserva',
+  codigoReserva: 'Código da reserva',
   /** novo: prefixo do selo da situação; o resto vem do rótulo real do status (Ativa, Confirmada...). */
   situacaoReserva: 'Reserva',
-  veiculoAtribuido: 'Veículo Atribuído',
+  veiculoAtribuido: 'Veículo atribuído',
   grupo: (categoria: string) => `Grupo ${categoria}`,
   quilometragemAtual: 'Quilometragem atual',
-  dadosCondutor: 'Dados do Condutor',
-  cpf: 'CPF:',
-  cnh: 'CNH:',
-  categoria: 'Categoria:',
-  validade: 'Validade:',
+  /** Protótipo (11/12/2026): ano do modelo e quilometragem numa frase, sob o nome do veículo. */
+  anoEKm: (ano: number, km: string) => `${ano}, quilometragem atual ${km}`,
+  dadosCondutor: 'Dados do condutor',
+  cpf: 'CPF',
+  cnh: 'CNH',
+  /** Protótipo: a categoria da CNH sai ao lado do número: "04512378900, categoria B". */
+  cnhComCategoria: (numero: string, categoria: string) => `${numero}, categoria ${categoria}`,
+  categoria: 'Categoria',
+  validade: 'Validade',
   cadastroNaLocadora: 'Cadastro nesta locadora',
   semCadastro: 'Sem cadastro ativo nesta locadora',
-  periodo: 'Período & Itinerário',
+  periodo: 'Período e itinerário',
+  /** Protótipo: o período sai como "11/12/2026 a 15/12/2026". */
+  periodoDeAte: (inicio: string, fim: string) => `${inicio} a ${fim}`,
   diariaSingular: '1 diária completa contratada',
   diarias: (quantidade: number) => `${quantidade} diárias completas contratadas`,
-  tarifacao: 'Tarifação da Reserva',
-  diaria: 'Diária:',
+  tarifacao: 'Tarifação da reserva',
+  diaria: 'Diária',
   totalPrevisto: 'Total previsto',
   /** caução, desenho (html :178): rótulo da caixa da caução, dentro da Tarifação. */
-  caucaoRotulo: 'Garantia / Caução',
+  caucaoRotulo: 'Garantia / caução',
   /** caução, novo, aprovado: situação da caução antes do clique (no lugar de "Pré-autorizado no Mastercard final 4018"). */
   caucaoSituacaoAoIniciar: 'Pré-autorização no cartão do cliente ao iniciar a locação.',
   /**
@@ -69,10 +75,10 @@ export const MENSAGENS_RETIRADA = {
   caucaoIndisponivel: 'Pré-autorização indisponível: o provedor de pagamento não está liberado para a caução. A locação não pode ser iniciada.',
   /** caução, novo, aprovado (ajuste A4): o mesmo estado, curto, só na caixa "Garantia / Caução" da coluna da esquerda. */
   caucaoIndisponivelCurto: 'Pré-autorização indisponível.',
-  checklist: 'Checklist de Verificação Documental e Presencial',
+  checklist: 'Checklist de verificação documental e presencial',
   /** desenho (html :210): o total é 3 sem caução e 4 com a caução exigida. */
-  contadorConferidos: (conferidos: number, total: number) => `${conferidos}/${total} Confirmados`,
-  instrucao: 'Instrução ao operador: Certifique-se de validar todos os itens presencialmente antes de liberar o termo para assinatura do cliente.',
+  contadorConferidos: (conferidos: number, total: number) => `${conferidos}/${total} confirmados`,
+  instrucao: 'Instrução ao operador: certifique-se de validar todos os itens presencialmente antes de liberar o termo para assinatura do cliente.',
   legendaConferencia: 'Documentos apresentados pelo cliente',
   /** novo: aviso de CNH vencida. Só informa; não bloqueia nada. */
   cnhVencida: (validade: string) => `CNH vencida: a validade terminou em ${validade}. O sistema não bloqueia a retirada; confira o documento com o cliente.`,
@@ -129,8 +135,16 @@ export const MENSAGENS_RETIRADA = {
    * complemento do erro 409 com a caução exigida e a retirada ainda disponível.
    */
   caucaoTenteNovamente: 'Escolha de novo o resultado da simulação e tente outra vez.',
-  /** desenho: aparece só com a retirada pronta. */
-  prontoParaDespacho: 'Pronto para despacho de pátio',
+  /** Rodapé da barra com a retirada pronta (protótipo BoRetirada: "pátio" não existe no sistema). */
+  prontoParaDespacho: 'Checklist completo: a retirada pode ser iniciada.',
+  /** Rodapé da barra com itens do checklist sem marcar (protótipo: "Faltam 2 itens do checklist para liberar a retirada."). */
+  faltamItens: (faltam: number) => (faltam === 1
+    ? 'Falta 1 item do checklist para liberar a retirada.'
+    : `Faltam ${faltam} itens do checklist para liberar a retirada.`),
+  /** Descrição das etapas da retirada para leitores de tela (o componente Etapas anuncia a situação de cada uma). */
+  descricoesEtapas: { concluida: 'concluída', atual: 'etapa atual', pendente: 'pendente' } as const,
+  /** Nome da lista de etapas para leitores de tela. */
+  etapasRotulo: 'Etapas da retirada',
   /** Texto de hoje (mantido, aprovado pelo Kaio em 24/11/2026): diz o que o clique faz. */
   botaoPrincipal: 'Iniciar locação e ir para vistoria',
   locacaoJaIniciada: 'Locação já iniciada',
@@ -150,6 +164,8 @@ export const MENSAGENS_RETIRADA = {
   entradaCampoRotulo: 'Código da reserva',
   entradaCampoDica: 'Exemplo: AV-00042 ou 42.',
   entradaCampoBotao: 'Abrir retirada',
+  /** Formato do código de reserva (AV-00042), como no protótipo BoRetiradas. */
+  entradaCampoPlaceholder: 'AV-00042',
   entradaCampoErro: 'Informe um código de reserva válido, como AV-00042.',
   entradaListaTitulo: (dataStr: string) => `Retiradas previstas para hoje (${dataStr})`,
   entradaColunaReserva: 'Reserva',

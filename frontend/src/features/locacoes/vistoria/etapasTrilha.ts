@@ -1,6 +1,3 @@
-import { MENSAGENS_RETIRADA } from '@/lib/mensagensRetirada';
-import { MENSAGEM_VISTORIA_CONCLUIDO, MENSAGEM_VISTORIA_EM_ANDAMENTO } from '@/lib/mensagensVistoriaAvarias';
-
 export type SituacaoEtapa = 'concluida' | 'atual' | 'futura';
 
 export interface EtapaTrilha {
@@ -16,12 +13,4 @@ export function etapasDaTrilha(vistoriaRegistrada: boolean): EtapaTrilha[] {
     { numero: 3, situacao: vistoriaRegistrada ? 'atual' : 'futura' },
     { numero: 4, situacao: 'futura' },
   ];
-}
-
-/** Legenda da etapa: "Etapa 2 • Em Andamento", "Etapa 1 • Concluído" ou só "Etapa 3" quando ainda não começou. */
-export function rotuloDaEtapa(etapa: EtapaTrilha): string {
-  const base = MENSAGENS_RETIRADA.etapa(etapa.numero);
-  if (etapa.situacao === 'concluida') return `${base} • ${MENSAGEM_VISTORIA_CONCLUIDO}`;
-  if (etapa.situacao === 'atual' && etapa.numero === 2) return `${base} • ${MENSAGEM_VISTORIA_EM_ANDAMENTO}`;
-  return base;
 }

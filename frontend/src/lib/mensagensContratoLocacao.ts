@@ -7,16 +7,12 @@
  */
 export const MENSAGENS_CONTRATO_LOCACAO = {
   /** desenho: título da página (mantido). */
-  titulo: 'Emissão de Contrato Digital',
+  titulo: 'Emissão de contrato digital',
   /** desenho: última migalha da trilha. */
-  migalha: 'Contrato Digital',
-  /** TROCAR (anexo tela 08): subtítulo sem "revisão jurídica" e sem "assinatura eletrônica". */
-  subtitulo: 'Revisão das cláusulas de locação, aceite dos termos e coleta da assinatura do cliente.',
-  /** desenho: chip do locatário (mantido). */
-  rotuloLocatario: 'Locatário',
-  /** desenho: chip do número (mantido); o valor vira "Locação nº {id}". */
-  rotuloContrato: 'Contrato',
-  numeroLocacao: (numero: number) => `Locação nº ${numero}`,
+  migalha: 'Contrato digital',
+  /** Protótipo BoContrato.html: o subtítulo traz o locatário e o número do contrato numa frase só (antes eram dois chips). */
+  subtituloComPartes: (nome: string, numero: number): string =>
+    `Revisão das cláusulas de locação, aceite dos termos e coleta da assinatura do cliente. Locatário: ${nome}. Contrato: Locação nº ${numero}.`,
   /** NOVO (anexo tela 08): etapa concluída, sem horário (a locação aberta prova a retirada conferida). */
   etapaConcluida: 'Concluída',
   etapaConcluidaComHora: (hora: string) => `Concluída ${hora}`,
@@ -29,17 +25,17 @@ export const MENSAGENS_CONTRATO_LOCACAO = {
   /** desenho: valor do cabeçalho do documento (CNPJ), sem a inscrição estadual (cortada). */
   cnpj: (cnpj: string) => `CNPJ: ${cnpj}`,
   /** TROCAR (anexo): título do papel, com o número da locação. */
-  tituloContrato: (numero: number) => `CONTRATO DE LOCAÇÃO DE VEÍCULOS Nº ${numero}`,
+  tituloContrato: (numero: number) => `Contrato de locação de veículos nº ${numero}`,
   /** TROCAR (anexo): preâmbulo com as partes reais. */
   preambulo: (razaoSocial: string, cnpj: string, nome: string, cpfMascarado: string, categoria: string) =>
     `Pelo presente instrumento particular, de um lado ${razaoSocial}, CNPJ ${cnpj}, e de outro lado, como locatário(a), ${nome}, CPF ${cpfMascarado}, CNH categoria ${categoria}, celebram o presente contrato sob as cláusulas a seguir:`,
   /** TROCAR (anexo): título do cabeçalho de cada cláusula. */
-  tituloClausula: (numero: number, titulo: string) => `CLÁUSULA ${numero}ª – ${titulo}`,
-  /** Cláusula 1: rótulos dos dados do veículo (Placa é TROCAR: "Placa:"). */
-  veiculoModelo: 'Modelo:',
-  veiculoPlaca: 'Placa:',
-  veiculoChassi: 'Chassi:',
-  veiculoRenavam: 'Renavam:',
+  tituloClausula: (numero: number, titulo: string) => `Cláusula ${numero}ª – ${titulo}`,
+  /** Cláusula 1: rótulos dos dados do veículo, sem dois-pontos (protótipo BoContrato.html). */
+  veiculoModelo: 'Modelo',
+  veiculoPlaca: 'Placa',
+  veiculoChassi: 'Chassi',
+  veiculoRenavam: 'Renavam',
   /** TROCAR (anexo): rótulo do resumo "Valores Fechados". */
   valoresPrevistos: 'Valores previstos',
   /** NOVO (anexo, N12): cartão "Diárias", com o texto "{n} x R$ {valor da diária}". */
@@ -51,7 +47,7 @@ export const MENSAGENS_CONTRATO_LOCACAO = {
   cobrancasForaDoTotal:
     'Cobranças extras (quilometragem excedente, combustível, atraso e avarias) são apuradas na devolução e não estão incluídas no total previsto.',
   /** desenho: título do resumo (mantido). */
-  resumoTitulo: 'Resumo Executivo dos Termos',
+  resumoTitulo: 'Resumo executivo dos termos',
   /** TROCAR (anexo): cartão "Quilometragem" vira "Franquia de km". */
   franquiaRotulo: 'Franquia de km',
   franquiaTotal: (km: string) => `${km} km (total)`,
@@ -64,16 +60,16 @@ export const MENSAGENS_CONTRATO_LOCACAO = {
   caucaoRotulo: 'Caução',
   semCaucao: 'Sem caução',
   /** desenho: bloco dos termos (mantido). */
-  termosTitulo: 'Termos e Condições Obrigatórios',
+  termosTitulo: 'Termos e condições obrigatórios',
   /** desenho: título do primeiro aceite (mantido); o texto vem do contrato (ver aceites). */
-  aceiteCondicoesTitulo: 'Condições Gerais de Locação',
+  aceiteCondicoesTitulo: 'Condições gerais de locação',
   /** desenho: título do segundo aceite (mantido). */
-  aceiteCombustivelTitulo: 'Política de Nível de Combustível',
+  aceiteCombustivelTitulo: 'Política de nível de combustível',
   /** Textos dos aceites aprovados no contrato (aprovacao-eduardo-finalizar-26-11.md, seção 3). */
   aceiteCondicoesTexto: 'Li e aceito as condições gerais deste contrato.',
   aceiteCombustivelTexto: 'Li e aceito a política de combustível deste contrato.',
   /** desenho: título da área de assinatura (mantido). */
-  assinaturaTitulo: 'Área de Assinatura do Cliente',
+  assinaturaTitulo: 'Área de assinatura do cliente',
   /** TROCAR (anexo): rótulo do quadro antes e depois de assinado. */
   assinaturaRotuloAntes: 'Assinatura do cliente',
   assinaturaRotuloDepois: 'Assinatura coletada',
@@ -98,12 +94,12 @@ export const MENSAGENS_CONTRATO_LOCACAO = {
   registroTitulo: 'Registro da assinatura',
   /** Linha do bloco "Registro da assinatura" (anexo tela 08, "Estado assinado"; aprovada pelo Kaio em 26/11/2026). */
   registroLinha: (dataHora: string, nomeAssinante: string, funcionario: string) =>
-    `Assinado em ${dataHora} por ${nomeAssinante} • coletado por ${funcionario}`,
+    `Assinado em ${dataHora} por ${nomeAssinante}, coletado por ${funcionario}`,
   /** Carimbo logo abaixo da imagem da assinatura, só depois de assinado (anexo tela 08, aprovado em 26/11/2026). */
   carimboAssinatura: (dataHora: string, funcionario: string) =>
-    `Assinado na tela em ${dataHora} • Coletado por ${funcionario}.`,
+    `Assinado na tela em ${dataHora}. Coletado por ${funcionario}.`,
   /** desenho: botão de limpar o quadro (mantido). */
-  limparAssinatura: 'Limpar Assinatura',
+  limparAssinatura: 'Limpar assinatura',
   /** TROCAR (anexo): botão principal. */
   assinarContrato: 'Assinar contrato',
   /** NOVO (anexo): botão enquanto envia. */

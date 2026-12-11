@@ -32,51 +32,51 @@ describe('DiagramaAvarias', () => {
       <DiagramaAvarias avarias={[MARCADOR]} aoMarcar={vi.fn()} aoRedefinir={vi.fn()} podeRedefinir />,
     );
     expect(html).toContain('Marcar avaria na Frente');
-    expect(html).toContain('Marcar avaria na Lateral Direita');
-    expect(html).toContain('1 Avaria');
-    expect(html).toContain('Sem Avarias');
-    expect(html).toContain('Redefinir Marcadores');
+    expect(html).toContain('Marcar avaria na Lateral direita');
+    expect(html).toContain('>1 avaria<');
+    expect(html).toContain('>Sem avarias<');
+    expect(html).toContain('Redefinir marcadores');
     expect(html).toContain('Clique sobre o diagrama para posicionar um marcador no ponto da avaria.');
     expect(html).toContain('left:25%;top:60%');
-    // Marcador com nome acessível e balão do desenho 19 (duas linhas), nos dois modos.
+    // Marcador com nome acessível e balão (duas linhas), nos dois modos.
     expect(html).toContain('<span class="sr-only">Avaria 1, Amassado, Média</span>');
-    expect(html).toContain('Avaria 1 • Frente');
-    expect(html).toContain('Amassado · Média');
+    expect(html).toContain('Avaria 1, Frente');
+    expect(html).toContain('Amassado, Média');
     expect(html).not.toContain('title="Avaria 1');
-    // Contagem zero usa o cinza do desenho; com avaria, o laranja suave.
-    expect(html).toContain('rounded px-2 py-0.5 text-micro bg-steel-suave font-medium text-texto-apoio">Sem Avarias');
-    expect(html).toContain('rounded px-2 py-0.5 text-micro bg-orange-acao/10 font-semibold text-frota-oficina">1 Avaria');
+    // Contagem em cinza e peso 400 nos dois casos, como no protótipo (`.dg` com a classe mut).
+    expect(html).toContain('<span class="font-normal text-texto-secundario">Sem avarias</span>');
+    expect(html).toContain('<span class="font-normal text-texto-secundario">1 avaria</span>');
   });
 
   it('edição sem marcador para tirar: Redefinir Marcadores aparece desabilitado', () => {
     const html = renderToStaticMarkup(<DiagramaAvarias avarias={[]} aoMarcar={vi.fn()} aoRedefinir={vi.fn()} podeRedefinir={false} />);
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Redefinir Marcadores<\/button>/s);
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>(?:(?!<\/button>).)*Redefinir marcadores<\/button>/s);
   });
 
-  it('edição com marcador para tirar: Redefinir Marcadores aparece habilitado', () => {
+  it('edição com marcador para tirar: Redefinir marcadores aparece habilitado', () => {
     const html = renderToStaticMarkup(<DiagramaAvarias avarias={[MARCADOR]} aoMarcar={vi.fn()} aoRedefinir={vi.fn()} podeRedefinir />);
-    expect(html).toContain('Redefinir Marcadores');
+    expect(html).toContain('Redefinir marcadores');
     expect(html).not.toContain('disabled=""');
   });
 
   it('leitura: sem botões de marcar nem de redefinir, marcadores com nome acessível', () => {
     const html = renderToStaticMarkup(<DiagramaAvarias avarias={[MARCADOR]} somenteLeitura />);
     expect(html).not.toContain('Marcar avaria na');
-    expect(html).not.toContain('Redefinir Marcadores');
+    expect(html).not.toContain('Redefinir marcadores');
     expect(html).toContain('<span class="sr-only">Avaria 1, Amassado, Média</span>');
   });
 
   it('avaria sem posição fica fora do mapa (só na lista)', () => {
     const html = renderToStaticMarkup(<DiagramaAvarias avarias={[{ ...MARCADOR, posX: null, posY: null }]} somenteLeitura />);
     expect(html).not.toContain('Avaria 1, Amassado');
-    expect(html).toContain('1 Avaria');
+    expect(html).toContain('>1 avaria<');
   });
 });
 
 describe('ListaAvarias', () => {
   it('vazia: texto da edição ou da leitura conforme o modo', () => {
     expect(renderToStaticMarkup(<ListaAvarias linhas={[]} somenteLeitura={false} enviando={false} aoTentarDeNovo={vi.fn()} />))
-      .toContain('Nenhuma avaria mapeada ainda. Clique no diagrama ou use Adicionar Avaria.');
+      .toContain('Nenhuma avaria mapeada ainda. Clique no diagrama ou use Adicionar avaria.');
     expect(renderToStaticMarkup(<ListaAvarias linhas={[]} somenteLeitura enviando={false} aoTentarDeNovo={vi.fn()} />))
       .toContain('Nenhuma avaria registrada nesta vistoria.');
   });
@@ -85,10 +85,10 @@ describe('ListaAvarias', () => {
     const html = renderToStaticMarkup(
       <ListaAvarias linhas={numerarAvarias([SERVIDOR_SEM_FOTO], [])} somenteLeitura enviando={false} aoTentarDeNovo={vi.fn()} />,
     );
-    expect(html).toContain('Lateral Direita');
+    expect(html).toContain('Lateral direita');
     expect(html).toContain('Leve');
     expect(html).toContain('180,00');
-    expect(html).toContain('Custo Estimado Reparo:');
+    expect(html).toContain('Custo estimado do reparo');
     expect(html).toContain('Avarias já registradas não podem ser removidas.');
     expect(html).not.toContain('Tentar de novo');
   });
@@ -150,11 +150,11 @@ describe('GradeFotosAvarias', () => {
 describe('FormularioAvaria', () => {
   it('campos, rótulos e botões do formulário da avaria, com a foto obrigatória', () => {
     const html = renderToStaticMarkup(<FormularioAvaria marcacao={null} aoAdicionar={vi.fn()} aoCancelar={vi.fn()} />);
-    expect(html).toContain('Adicionar Avaria');
+    expect(html).toContain('Adicionar avaria');
     expect(html).toContain('Sem ângulo');
     expect(html).toContain('Gravidade');
     expect(html).toContain('Descrição');
-    expect(html).toContain('Custo Estimado Reparo (R$)');
+    expect(html).toContain('Custo estimado do reparo (R$)');
     expect(html).toContain('Posição X (%)');
     expect(html).toContain('Posição Y (%)');
     expect(html).toContain('Foto da avaria');

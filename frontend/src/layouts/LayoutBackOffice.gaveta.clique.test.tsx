@@ -248,21 +248,49 @@ describe('mesmos links da barra e da gaveta, por perfil', () => {
     { nome: 'autenticação ignorada (desenvolvimento)', usuario: null, ignorada: true },
   ];
 
+  /** Só os links dentro das navs de módulos, na ordem. */
   function linksDe(raiz: ParentNode): string[] {
-    return Array.from(raiz.querySelectorAll('a')).map((link) => `${link.textContent}|${link.getAttribute('href')}`);
+    return Array.from(raiz.querySelectorAll('nav a')).map((link) => `${link.textContent}|${link.getAttribute('href')}`);
+  }
+
+  /** Controles fora das navs que a barra e a gaveta têm em comum: Ver site, o link do outro mundo e Sair. */
+  const TEXTOS_CONTROLES = ['Ver site', 'Back office da locadora', 'Administração da plataforma', 'Sair'];
+  function controlesDe(raiz: ParentNode): string[] {
+    return Array.from(raiz.querySelectorAll('a, button'))
+      .filter((elemento) => TEXTOS_CONTROLES.includes(elemento.textContent?.trim() ?? ''))
+      .map((elemento) => `${elemento.textContent?.trim()}|${elemento.getAttribute('href') ?? ''}`);
   }
 
   for (const perfil of perfis) {
-    it(`para ${perfil.nome}, a gaveta aberta tem os mesmos links, na mesma ordem, da barra fechada`, async () => {
+    it(`para ${perfil.nome}, a gaveta aberta tem os mesmos links de módulo, Ver site, link do outro mundo e Sair da barra`, async () => {
       renderizarLayout(perfil.usuario, { autenticacaoIgnorada: perfil.ignorada ?? false });
-      const daBarra = linksDe(document.querySelector('aside') ?? document.body);
+      const cabecalho = document.querySelector('header') ?? document.body;
+      const daBarra = linksDe(cabecalho);
+      const controlesDaBarra = controlesDe(cabecalho);
 
       const dialogo = await abrirGaveta();
 
       expect(daBarra.length).toBeGreaterThan(1);
       expect(linksDe(dialogo)).toEqual(daBarra);
+      expect(controlesDe(dialogo)).toEqual(controlesDaBarra);
+      expect(controlesDaBarra).toContain(`Ver site|${CAMINHOS.inicio}`);
+      if (perfil.usuario !== null) expect(controlesDaBarra).toContain('Sair|');
     });
   }
+
+  it('o administrador da operadora com a equipe AUTOVIA vê o link para a plataforma na barra e na gaveta', async () => {
+    renderizarLayout({
+      nome: 'Dono',
+      perfil: 'funcionario',
+      cargo: 'ADMINISTRADOR',
+      empresaOperadora: true,
+      equipeSuporteAutovia: true,
+    });
+    const link = `Administração da plataforma|${CAMINHOS.plataformaVisaoGeral}`;
+
+    expect(controlesDe(document.querySelector('header') ?? document.body)).toContain(link);
+    expect(controlesDe(await abrirGaveta())).toContain(link);
+  });
 });
 
 describe('matchMedia (fecha a gaveta ao chegar a 1024 px)', () => {

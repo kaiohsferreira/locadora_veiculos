@@ -44,41 +44,18 @@ export const MARCAS_VEICULO = [
   'Volvo',
 ] as const;
 
-/** Cor da lista: valor enviado, texto da amostra e classe da amostra e do ícone de marcado (tokens do tema). */
+/** Cor da lista: o valor enviado e o texto que aparece na opção. */
 export interface CorVeiculo {
   valor: string;
   rotulo: string;
-  classeAmostra: string;
-  /** Cor do ícone de "marcado" sobre a amostra: branco nas escuras, escura na branca. */
-  classeMarcado: string;
 }
 
-/** As quatro cores do desenho 05. O valor enviado da cinza é "Cinza Silverstone" (o rótulo mostra "Cinza Silver"). */
+/** As quatro cores da lista de cor externa. O valor enviado da cinza é "Cinza Silverstone" (o rótulo mostra "Cinza Silver"). */
 export const CORES_VEICULO: readonly CorVeiculo[] = [
-  {
-    valor: MENSAGEM_VEICULO_COR_PRETO,
-    rotulo: MENSAGEM_VEICULO_COR_PRETO,
-    classeAmostra: 'bg-amostra-preto',
-    classeMarcado: 'text-branco',
-  },
-  {
-    valor: MENSAGEM_VEICULO_COR_BRANCO,
-    rotulo: MENSAGEM_VEICULO_COR_BRANCO,
-    classeAmostra: 'bg-branco',
-    classeMarcado: 'text-texto-desenho',
-  },
-  {
-    valor: MENSAGEM_VEICULO_COR_PRATA,
-    rotulo: MENSAGEM_VEICULO_COR_PRATA,
-    classeAmostra: 'bg-amostra-prata',
-    classeMarcado: 'text-texto-desenho',
-  },
-  {
-    valor: 'Cinza Silverstone',
-    rotulo: MENSAGEM_VEICULO_COR_CINZA,
-    classeAmostra: 'bg-amostra-cinza',
-    classeMarcado: 'text-branco',
-  },
+  { valor: MENSAGEM_VEICULO_COR_PRETO, rotulo: MENSAGEM_VEICULO_COR_PRETO },
+  { valor: MENSAGEM_VEICULO_COR_BRANCO, rotulo: MENSAGEM_VEICULO_COR_BRANCO },
+  { valor: MENSAGEM_VEICULO_COR_PRATA, rotulo: MENSAGEM_VEICULO_COR_PRATA },
+  { valor: 'Cinza Silverstone', rotulo: MENSAGEM_VEICULO_COR_CINZA },
 ];
 
 /** Status inicial travado: a única opção, que é o status que o veículo recebe no cadastro. */
@@ -104,6 +81,17 @@ export function opcoesMarcaVeiculo(valorAtual: string): OpcaoSelect[] {
 export function corForaDaListaVeiculo(valorAtual: string): boolean {
   const atual = valorAtual.trim();
   return atual.length > 0 && !CORES_VEICULO.some((cor) => cor.valor === atual);
+}
+
+/**
+ * Opções da cor externa: as quatro da lista, e o valor atual logo no fim quando ele não está na lista (veículo com cor
+ * gravada por outra via). Vazio não vira opção: a lista mostra "Selecione", que deixa a cor sem valor.
+ */
+export function opcoesCorVeiculo(valorAtual: string): OpcaoSelect[] {
+  const opcoes: OpcaoSelect[] = CORES_VEICULO.map((cor) => ({ valor: cor.valor, rotulo: cor.rotulo }));
+  const atual = valorAtual.trim();
+  if (corForaDaListaVeiculo(atual)) opcoes.push({ valor: atual, rotulo: atual });
+  return opcoes;
 }
 
 /** Categoria gravada no veículo que está sendo editado (pode estar desativada, então não vem na lista de ativas). */

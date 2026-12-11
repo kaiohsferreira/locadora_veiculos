@@ -7,7 +7,7 @@ import { MENSAGENS_CONTRATO_LOCACAO as M } from '@/lib/mensagensContratoLocacao'
 import { CAMINHOS } from '@/routes/caminhos';
 import type { ContratoLocacao } from '@/types/contratoLocacao';
 import { useAssinarContratoLocacao } from './useContratoLocacao';
-import { QuadroAssinatura } from './QuadroAssinatura';
+import { QuadroAssinatura, type QuadroAssinaturaHandle } from './QuadroAssinatura';
 import { criarEsquemaAssinatura, type ValoresAssinatura } from './esquemaAssinatura';
 import {
   aceiteCombustivelAssinado,
@@ -24,8 +24,8 @@ interface PropsAreaAssinatura {
 }
 
 /**
- * Área de assinatura (desenho 08, coluna da direita). Antes de assinar, mostra o formulário com os aceites, o nome e o
- * quadro; depois de assinar, mostra a cópia guardada e não deixa mudar nada. Para a equipe da plataforma, o pendente
+ * Área de assinatura (protótipo BoContrato.html, coluna da direita). Antes de assinar, mostra o formulário com os aceites, o
+ * nome e o quadro; depois de assinar, mostra a cópia guardada e não deixa mudar nada. Para a equipe da plataforma, o pendente
  * não tem área (a leitura do contrato segue na coluna da esquerda).
  */
 export function AreaAssinatura({ contrato, idLocacao, somenteConsulta = false }: PropsAreaAssinatura) {
@@ -43,6 +43,9 @@ export function AreaAssinatura({ contrato, idLocacao, somenteConsulta = false }:
 interface PropsFormularioAssinatura extends PropsAreaAssinatura {
   hashDocumento: string;
 }
+
+/** Cartão de aceite (protótipo `.ck`): a caixa de seleção e o título com o texto do termo, em uma faixa com borda. */
+const CLASSES_CARTAO_ACEITE = 'flex cursor-pointer select-none items-start gap-3 rounded-zona border border-linha p-4 transition-colors motion-reduce:transition-none hover:bg-cinza-claro has-[:checked]:border-situacao-disponivel-bolinha has-[:checked]:bg-sucesso-suave';
 
 function FormularioAssinatura({ contrato, idLocacao, hashDocumento }: PropsFormularioAssinatura) {
   const aviso = useAviso();
@@ -66,6 +69,10 @@ function FormularioAssinatura({ contrato, idLocacao, hashDocumento }: PropsFormu
     defaultValues: { nomeAssinante: locatario.nome, aceiteCondicoesGerais: false, aceitePoliticaCombustivel: false },
   });
   const nomeDigitado = useWatch({ control, name: 'nomeAssinante' });
+  const aceiteGerais = useWatch({ control, name: 'aceiteCondicoesGerais' });
+  const aceiteCombustivel = useWatch({ control, name: 'aceitePoliticaCombustivel' });
+  const aceitesFaltando = !aceiteGerais || (exige && !aceiteCombustivel);
+  const quadroRef = useRef<QuadroAssinaturaHandle>(null);
   const mensagemAceite = errors.aceiteCondicoesGerais?.message ?? errors.aceitePoliticaCombustivel?.message;
 
   const aoEnviar = handleSubmit(async (valores) => {
@@ -111,50 +118,46 @@ function FormularioAssinatura({ contrato, idLocacao, hashDocumento }: PropsFormu
   }
 
   return (
-    <form noValidate onSubmit={aoSubmeter} className="flex flex-col gap-4 rounded-xl bg-branco p-6 shadow-md">
-      <section className="flex flex-col gap-2">
-        <h2 className="flex items-center gap-2 text-titulo-md font-bold text-texto-desenho">
-          <Icone nome="gavel" tamanho={20} className="text-frota-oficina" />
-          {M.termosTitulo}
-        </h2>
-        <label className="flex cursor-pointer select-none items-start gap-2 rounded-lg bg-steel-fundo p-2 transition-colors hover:bg-steel-suave">
-          <input
-            type="checkbox"
-            aria-invalid={errors.aceiteCondicoesGerais !== undefined}
-            className="mt-0.5 h-5 w-5 shrink-0 accent-navy-profundo"
-            {...register('aceiteCondicoesGerais')}
-          />
-          <span className="flex flex-col">
-            <span className="text-corpo-denso font-semibold text-texto-desenho">{M.aceiteCondicoesTitulo}</span>
-            <span className="text-apoio text-texto-apoio">{M.aceiteCondicoesTexto}</span>
-          </span>
-        </label>
-        {exige && (
-          <label className="flex cursor-pointer select-none items-start gap-2 rounded-lg bg-steel-fundo p-2 transition-colors hover:bg-steel-suave">
+    <form noValidate onSubmit={aoSubmeter} className="flex flex-col gap-6 rounded-painel border border-linha p-6">
+      <section aria-labelledby="titulo-assinatura-contrato" className="flex flex-col gap-4">
+        <h2 id="titulo-assinatura-contrato" className="text-titulo-secao text-preto">{M.assinaturaTitulo}</h2>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-subtitulo text-preto">{M.termosTitulo}</h3>
+          <label className={CLASSES_CARTAO_ACEITE}>
             <input
               type="checkbox"
-              aria-invalid={errors.aceitePoliticaCombustivel !== undefined}
-              className="mt-0.5 h-5 w-5 shrink-0 accent-navy-profundo"
-              {...register('aceitePoliticaCombustivel')}
+              aria-invalid={errors.aceiteCondicoesGerais !== undefined}
+              className="mt-0.5 h-[22px] w-[22px] shrink-0 accent-preto"
+              {...register('aceiteCondicoesGerais')}
             />
-            <span className="flex flex-col">
-              <span className="text-corpo-denso font-semibold text-texto-desenho">{M.aceiteCombustivelTitulo}</span>
-              <span className="text-apoio text-texto-apoio">{M.aceiteCombustivelTexto}</span>
+            <span className="flex flex-col gap-1">
+              <span className="text-corpo-denso font-semibold text-preto">{M.aceiteCondicoesTitulo}</span>
+              <span className="text-corpo-denso text-texto-secundario">{M.aceiteCondicoesTexto}</span>
             </span>
           </label>
-        )}
-        {mensagemAceite !== undefined && (
-          <p role="alert" className="text-apoio font-semibold text-status-perigo">
-            {mensagemAceite}
-          </p>
-        )}
+          {exige && (
+            <label className={CLASSES_CARTAO_ACEITE}>
+              <input
+                type="checkbox"
+                aria-invalid={errors.aceitePoliticaCombustivel !== undefined}
+                className="mt-0.5 h-[22px] w-[22px] shrink-0 accent-preto"
+                {...register('aceitePoliticaCombustivel')}
+              />
+              <span className="flex flex-col gap-1">
+                <span className="text-corpo-denso font-semibold text-preto">{M.aceiteCombustivelTitulo}</span>
+                <span className="text-corpo-denso text-texto-secundario">{M.aceiteCombustivelTexto}</span>
+              </span>
+            </label>
+          )}
+          {mensagemAceite !== undefined && (
+            <p role="alert" className="text-corpo-denso font-semibold text-erro-texto">
+              {mensagemAceite}
+            </p>
+          )}
+        </div>
       </section>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="flex items-center gap-2 text-titulo-md font-bold text-texto-desenho">
-          <Icone nome="signature" tamanho={20} className="text-frota-oficina" />
-          {M.assinaturaTitulo}
-        </h2>
+      <section aria-label={M.assinaturaTitulo} className="flex flex-col gap-4">
         <Campo
           rotulo={M.nomeAssinanteRotulo}
           obrigatorio
@@ -162,37 +165,46 @@ function FormularioAssinatura({ contrato, idLocacao, hashDocumento }: PropsFormu
           autoComplete="off"
           {...register('nomeAssinante')}
         />
-        <div className="flex flex-col gap-2 rounded-xl bg-steel-fundo p-3">
-          <span className="text-micro uppercase tracking-wider text-contorno">
-            {M.assinaturaRotuloAntes}
-          </span>
+        <div className="flex flex-col gap-2">
+          <span className="text-corpo-denso font-semibold text-preto">{M.assinaturaRotuloAntes}</span>
           <QuadroAssinatura
+            ref={quadroRef}
             aoMudar={(base64) => {
               setAssinatura(base64);
               setErroAssinatura(null);
             }}
             desabilitado={envio.isPending}
           />
-          <p className="text-apoio text-texto-apoio">
-            {`${nomeDigitado} • ${M.assinanteCpf(locatario.cpfMascarado)}`}
+          <p className="text-corpo-denso text-texto-secundario">
+            {`${nomeDigitado}, ${M.assinanteCpf(locatario.cpfMascarado)}`}
           </p>
         </div>
         {erroAssinatura !== null && (
-          <p role="alert" className="text-apoio font-semibold text-status-perigo">
+          <p role="alert" className="text-corpo-denso font-semibold text-erro-texto">
             {erroAssinatura}
           </p>
         )}
       </section>
 
-      <Botao
-        type="submit"
-        variante="laranjaAcao"
-        larguraTotal
-        icone="lock_person"
-        carregando={envio.isPending}
-      >
-        {envio.isPending ? M.assinando : M.assinarContrato}
-      </Botao>
+      {/* Aviso visível enquanto falta aceite (protótipo: linha de aviso acima dos botões). A regra não muda: o envio ainda confere os aceites. */}
+      {aceitesFaltando && (
+        <p className="flex items-center gap-2 text-corpo-denso font-semibold text-situacao-pendente-texto">
+          <Icone nome="warning" tamanho={18} />
+          {M.aceitesParaAssinar}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-3">
+        <div className="flex-[1_1_150px]">
+          <Botao type="button" variante="secundario" larguraTotal disabled={envio.isPending} onClick={() => quadroRef.current?.limpar()}>
+            {M.limparAssinatura}
+          </Botao>
+        </div>
+        <div className="flex-[1_1_170px]">
+          <Botao type="submit" variante="primario" larguraTotal carregando={envio.isPending}>
+            {envio.isPending ? M.assinando : M.assinarContrato}
+          </Botao>
+        </div>
+      </div>
     </form>
   );
 }
@@ -202,55 +214,43 @@ function AssinaturaRealizada({ contrato }: { contrato: ContratoLocacao }) {
   if (assinatura === null) return null;
   const { locatario } = contrato.documento;
   return (
-    <section className="flex flex-col gap-4 rounded-xl bg-branco p-6 shadow-md">
-      <h2 className="flex items-center gap-2 text-titulo-md font-bold text-texto-desenho">
-        <Icone nome="signature" tamanho={20} className="text-frota-oficina" />
-        {M.assinaturaTitulo}
-      </h2>
-      <div className="flex flex-col gap-2 rounded-xl bg-steel-fundo p-3">
-        <span className="text-micro uppercase tracking-wider text-contorno">{M.assinaturaRotuloDepois}</span>
+    <section aria-labelledby="titulo-assinatura-realizada" className="flex flex-col gap-4 rounded-painel border border-linha p-6">
+      <h2 id="titulo-assinatura-realizada" className="text-titulo-secao text-preto">{M.assinaturaTitulo}</h2>
+      <div className="flex flex-col gap-2 rounded-bloco bg-cinza-claro p-4">
+        <span className="text-corpo-denso font-semibold text-preto">{M.assinaturaRotuloDepois}</span>
         {imagemAssinaturaValida(assinatura.assinaturaPngBase64) ? (
           <img
             src={`data:image/png;base64,${assinatura.assinaturaPngBase64}`}
             alt={M.quadroNomeAcessivel}
-            className="block h-28 w-full rounded-lg bg-branco object-contain"
+            className="block h-altura-quadro-assinatura w-full rounded-bloco border-[1.5px] border-dashed border-borda-campo bg-branco object-contain"
           />
         ) : (
-          <p role="alert" className="flex h-28 items-center justify-center text-apoio font-semibold text-status-perigo">
+          <p role="alert" className="flex h-altura-quadro-assinatura items-center justify-center text-corpo-denso font-semibold text-erro-texto">
             {M.assinaturaIndisponivel}
           </p>
         )}
         {/* Carimbo logo abaixo da imagem (anexo tela 08): fica aqui, não no bloco do registro. */}
-        <p className="text-micro text-contorno">
+        <p className="text-corpo-denso text-texto-secundario">
           {M.carimboAssinatura(assinatura.assinadoEmStr, assinatura.nomeFuncionarioColetor)}
         </p>
-        <p className="text-apoio text-texto-apoio">{`${assinatura.nomeAssinante} • ${M.assinanteCpf(locatario.cpfMascarado)}`}</p>
+        <p className="text-corpo-denso text-texto-secundario">{`${assinatura.nomeAssinante}, ${M.assinanteCpf(locatario.cpfMascarado)}`}</p>
       </div>
-      <div className="flex flex-col gap-1 border-t border-steel-alto pt-3">
-        <span className="flex items-center gap-1 text-rotulo text-texto-desenho">
-          <Icone nome="fingerprint" tamanho={14} className="text-orange-acao" />
-          {M.registroTitulo}
-        </span>
-        <span className="text-micro text-contorno">
+      <div className="flex flex-col gap-1 border-t border-linha pt-3">
+        <span className="text-corpo-denso font-semibold text-preto">{M.registroTitulo}</span>
+        <span className="text-corpo-denso text-texto-secundario">
           {M.registroLinha(assinatura.assinadoEmStr, assinatura.nomeAssinante, assinatura.nomeFuncionarioColetor)}
         </span>
         {contrato.hashSha256 !== null && (
-          <span className="break-all text-dado-tabular text-texto-apoio">{`${M.hashRotulo}: ${contrato.hashSha256}`}</span>
+          <span className="break-all text-corpo-denso text-texto-secundario">{`${M.hashRotulo}: ${contrato.hashSha256}`}</span>
         )}
       </div>
       <ul className="flex flex-col gap-1">
-        <li className="flex items-center gap-2 text-apoio text-texto-apoio">
-          <Icone nome="check_circle" tamanho={16} className="text-navy" />
-          {`${M.aceiteCondicoesTitulo}: ${M.aceito}`}
-        </li>
+        <li className="text-corpo-denso text-texto-secundario">{`${M.aceiteCondicoesTitulo}: ${M.aceito}`}</li>
         {aceiteCombustivelAssinado(assinatura, contrato.documento) && (
-          <li className="flex items-center gap-2 text-apoio text-texto-apoio">
-            <Icone nome="check_circle" tamanho={16} className="text-navy" />
-            {`${M.aceiteCombustivelTitulo}: ${M.aceito}`}
-          </li>
+          <li className="text-corpo-denso text-texto-secundario">{`${M.aceiteCombustivelTitulo}: ${M.aceito}`}</li>
         )}
       </ul>
-      <BotaoLink to={CAMINHOS.locacoes} variante="contorno" icone="arrow_back">
+      <BotaoLink to={CAMINHOS.locacoes} variante="secundario">
         {M.voltarLocacoes}
       </BotaoLink>
     </section>

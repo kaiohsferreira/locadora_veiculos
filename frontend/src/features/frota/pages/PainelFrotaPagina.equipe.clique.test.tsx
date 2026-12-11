@@ -150,11 +150,12 @@ async function esperarListagem(): Promise<void> {
 async function esperarPainelDaEquipeCarregado(placa?: string): Promise<void> {
   await esperarListagem();
   await waitFor(() => expect(chamadasDe('GET', CAMINHO_OPCOES).length).toBeGreaterThan(0));
-  if (placa !== undefined) await screen.findByText(placa);
+  // A placa aparece na tabela e no detalhe ao lado: basta que apareça pelo menos uma vez.
+  if (placa !== undefined) await screen.findAllByText(placa);
 }
 
 describe('Painel da Frota para a equipe da plataforma: sem cadastro (M15)', () => {
-  it('equipe com ADMINISTRADOR (que vê o botão numa locadora): o cabeçalho não mostra Cadastrar Novo Veículo', async () => {
+  it('equipe com ADMINISTRADOR (que vê o botão numa locadora): o cabeçalho não mostra Cadastrar novo veículo', async () => {
     prepararPainel(COM_UM_VEICULO);
     abrirPainel('ADMINISTRADOR', true);
     await esperarPainelDaEquipeCarregado(VEICULO.placa);

@@ -25,13 +25,12 @@ export function CaixaConfirmacaoMultas({ podeConfirmar, podeCancelar, consultand
     tituloRef.current?.focus();
   }, [consultando]);
   return (
-    <section aria-labelledby="caixa-consulta-multas" aria-busy={consultando} className="flex flex-col gap-4 rounded-lg border border-orange-acao/40 bg-offwhite p-4">
-      <h3 ref={tituloRef} tabIndex={-1} id="caixa-consulta-multas" className="text-titulo-md font-bold text-navy-profundo outline-none">{M.confirmarTitulo}</h3>
-      <p className="text-corpo-denso text-navy-profundo">{M.confirmarTexto}</p>
-      {consultando && <output className="block text-apoio font-semibold text-navy-profundo">{M.consultando}</output>}
+    <section aria-labelledby="caixa-consulta-multas" aria-busy={consultando} className="flex flex-col gap-4 rounded-bloco border border-preto bg-cinza-claro p-4">
+      <h3 ref={tituloRef} tabIndex={-1} id="caixa-consulta-multas" className="text-subtitulo text-preto outline-none">{M.confirmarTitulo}</h3>
+      <p className="text-corpo-denso text-preto">{M.confirmarTexto}</p>
+      {consultando && <output className="block text-corpo-denso font-semibold text-preto">{M.consultando}</output>}
       <div className="flex flex-wrap gap-3">
-        {/* Mesmo ajuste da caixa de encerramento: a variante laranjaAcao não tem opacidade no estado desabilitado. */}
-        <Botao variante="laranjaAcao" carregando={consultando} disabled={!podeConfirmar} onClick={aoConfirmar} className="disabled:opacity-60">{M.confirmarAcao}</Botao>
+        <Botao variante="primario" carregando={consultando} disabled={!podeConfirmar} onClick={aoConfirmar}>{M.confirmarAcao}</Botao>
         <Botao variante="contorno" disabled={!podeCancelar} onClick={aoCancelar}>{M.cancelar}</Botao>
       </div>
     </section>

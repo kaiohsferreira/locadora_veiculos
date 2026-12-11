@@ -54,7 +54,7 @@ export const MENSAGENS_DEVOLUCAO = {
     adicionarAvaria: 'Adicionar nova avaria',
     observacoes: 'Observações (opcional)',
     conferenciaTitulo: 'Conferência da comparação',
-    contagem: (existentes: string, novas: string) => `Já existiam: ${existentes} · Novas: ${novas}`,
+    contagem: (existentes: string, novas: string) => `Já existiam: ${existentes}. Novas: ${novas}.`,
     descricaoPendente: 'Descrição pendente',
     conferir: 'Conferi a comparação entre as avarias da entrada e as novas avarias. *',
     registrar: 'Registrar vistoria de saída',
@@ -63,32 +63,51 @@ export const MENSAGENS_DEVOLUCAO = {
   },
 
   /** Colunas da tela 06 (N10, item 1; aprovado). */
-  colunaRetirada: 'Dados da Retirada (Check-in)',
-  colunaDevolucao: 'Dados da Devolução (Check-out)',
-  /** Linha de data e operador: "{dataHoraStr} • Operador: {nome}" (aprovado, anexo). */
-  operador: (dataHora: string, nome: string) => `${dataHora} • Operador: ${nome}`,
+  /** Cabeçalhos das colunas da tabela de comparação (desenho 06, protótipo aprovado em 11/12/2026). */
+  colunaRetirada: 'Retirada (check-in)',
+  colunaDevolucao: 'Devolução (check-out)',
+  /** Tabela "Retirada e devolução, lado a lado" (protótipo BoDevolucao.html, textos aprovados em 11/12/2026). */
+  tabela: {
+    titulo: 'Retirada e devolução, lado a lado',
+    legenda: 'Comparação entre retirada e devolução',
+    item: 'Item',
+    diferenca: 'Diferença',
+    linhaRegistro: 'Registro',
+    linhaOdometro: 'Odômetro',
+    linhaCombustivel: 'Combustível',
+    linhaAvarias: 'Avarias',
+    operador: (nome: string) => `Operador: ${nome}`,
+    franquiaContratada: (franquia: string) => `Franquia contratada: ${franquia}`,
+    kmRodados: (quantidade: string) => `Rodados: ${quantidade} km`,
+    deltaKm: (quantidade: string) => `+${quantidade} km`,
+    cobrancaExcedente: (valor: string) => `Cobrança excedente: ${valor}`,
+    dentroDoPrazo: (minutos: number) => `Dentro do prazo (tolerância de ${minutos} min)`,
+    atrasoDiferenca: (valor: string) => `Atraso: ${valor}`,
+    cobrancaReposicao: (valor: string) => `Cobrança de reposição: ${valor}`,
+    fracaoTanque: (oitavos: number) => `${oitavos}/8`,
+    avariasEntrada: (quantidade: number) => (quantidade === 1 ? '1 registro' : `${quantidade} registros`),
+    avariasEntradaVazio: 'Nenhuma avaria pré-existente',
+    novasAvarias: (quantidade: number) => (quantidade === 1 ? '1 nova' : `${quantidade} novas`),
+    novasAvariasVazio: 'Nenhuma nova avaria',
+    semCobranca: 'Sem cobrança',
+    cobrancaAvarias: (valor: string) => `Cobrança das avarias: ${valor}`,
+    saidaPendente: 'Aguardando vistoria de saída',
+    subtituloLocacao: (numero: number, veiculo: string, placa: string) => `Locação nº ${numero}, ${veiculo}, placa ${placa}.`,
+  },
   odometroInicial: '1. Odômetro Inicial',
   odometroFinal: '1. Odômetro Final Registrado',
   /** Mantido do desenho (sinal e unidade do delta). */
   delta: (quantidade: string) => `Delta: +${quantidade} km`,
   /** Mantido do desenho: a linha de cobrança excedente do odômetro final. */
   cobrancaExcedente: (valor: string) => `Cobrança Excedente: ${valor}`,
-  /** Franquia (aprovado, anexo): mesma redação do ResultadoSimulacao. */
-  franquiaContratada: (franquia: string) => `Franquia contratada: ${franquia}.`,
-  /** Aprovado (anexo, TROCAR): sem ponto final, como no texto aprovado. */
-  rodados: (quantidade: string, franquia: string) => `Rodados: ${quantidade} km • Franquia: ${franquia}`,
   /** Aprovado (26/11/2026): sem a franquia (simulação indisponível para o cargo), fica só "Rodados: {n} km". */
   rodadosSemFranquia: (quantidade: string) => `Rodados: ${quantidade} km`,
   franquia: (franquiaKm: number, baseTotal: boolean) => `${franquiaKm} km ${baseTotal ? 'no total' : 'por diária prevista'}`,
-  combustivelTitulo: '2. Nível de Combustível',
   combustivelDivergenciaTitulo: '2. Nível de Combustível com Divergência',
   /** Aprovado (anexo): "Divergência de {k}/8 de tanque". */
   divergencia: (oitavos: number) => `Divergência de ${oitavos}/8 de tanque`,
   /** Aprovado pelo Kaio em 26/11/2026 ("Aprovo como está"): falta menor que um oitavo. */
   divergenciaAbaixoDeUmOitavo: 'Divergência abaixo de 1/8 de tanque',
-  /** Aprovado (anexo, TROCAR): escala da régua na retirada, "Vazio (0/8)" e "4/8 (50%)". */
-  escalaVazio: 'Vazio (0/8)',
-  escalaMeio: '4/8 (50%)',
   reposicao: (valor: string) => `Cobrança Reposição: ${valor}`,
   avariasEntradaTitulo: '3. Avarias Pré-Existentes (Laudo Inicial)',
   /** Mantido do desenho; o singular "1 Registro" foi aprovado pelo Kaio em 26/11/2026. */
@@ -96,7 +115,7 @@ export const MENSAGENS_DEVOLUCAO = {
   /** Aprovado (anexo, TROCAR): título do item de avaria da entrada. */
   avariaEntrada: (posicao: number, descricao: string) => `Avaria ${posicao}: ${descricao}`,
   /** Aprovado (anexo, CORTAR → "No lugar"): linha de apoio do item. */
-  avariaApoio: (gravidade: string, valor: string) => `${gravidade} · ${valor}`,
+  avariaApoio: (gravidade: string, valor: string) => `${gravidade}, ${valor}`,
   novasTitulo: '3. Novas Avarias Detectadas no Check-out',
   /** Mantido do desenho; o singular "1 Nova Irregularidade" foi aprovado pelo Kaio em 26/11/2026. */
   novasIrregularidades: (quantidade: number) => (quantidade === 1 ? '1 Nova Irregularidade' : `${quantidade} Novas Irregularidades`),
@@ -109,7 +128,7 @@ export const MENSAGENS_DEVOLUCAO = {
   semNovasAvarias: 'Nenhuma nova avaria.',
 
   /** Cartão das cobranças extras. */
-  cobrancasTitulo: 'Cobranças Extras',
+  cobrancasTitulo: 'Cobranças extras',
   /** Aprovado (anexo, TROCAR): substitui "Cálculo em Tempo Real". */
   calculoAutomatico: 'Cálculo automático',
   calculoRegistrado: 'Cobranças registradas',
@@ -141,7 +160,7 @@ export const MENSAGENS_DEVOLUCAO = {
   seloLiquidado: 'Liquidado na Caução',
   seloAcobrarPix: 'A cobrar por PIX',
   seloSemCobrancas: 'Sem cobranças extras',
-  totalTitulo: 'Total a Deduzir / Pagar',
+  totalTitulo: 'Total a pagar',
   calculando: 'Calculando cobranças extras…',
   /** Aprovado (anexo, TROCAR → texto depois da seta): texto do ponto de estado do cabeçalho. */
   estadoAguardandoSaida: 'Aguardando vistoria de saída',
@@ -149,7 +168,7 @@ export const MENSAGENS_DEVOLUCAO = {
   estadoEncerrada: 'Locação encerrada',
   /** Botão e caixa de confirmação (anexo, NOVO aprovado). */
   encerrarBotao: 'Encerrar locação',
-  encerrarNota: 'Ao encerrar, a locação é finalizada, a caução é liberada ou retida, a diária e as cobranças extras são lançadas e o veículo volta a ficar Disponível. Não é possível reabrir.',
+  encerrarNota: 'Ao encerrar, a locação é finalizada, a diária e as cobranças extras são lançadas e o veículo volta a ficar disponível.',
   encerrando: 'Encerrando a locação…',
   semPermissaoEncerrar: 'Só atendente ou administrador apura as cobranças extras e encerra a locação.',
   semPolitica: 'Cadastre uma configuração ativa de cobranças extras para a categoria desta locação.',
@@ -172,7 +191,7 @@ export const MENSAGENS_DEVOLUCAO = {
   finalizadaSelo: 'Locação encerrada',
   finalizadaTitulo: (data: string) => `Locação encerrada em ${data}`,
   valorTotalLocacao: (valor: string) => `Valor total da locação: ${valor}`,
-  veiculoEstado: (disponivel: boolean, km: string) => `Veículo: ${disponivel ? 'Disponível' : 'Reservado'} • Quilometragem atual: ${km}`,
+  veiculoEstado: (disponivel: boolean, km: string) => `Veículo: ${disponivel ? 'Disponível' : 'Reservado'}. Quilometragem atual: ${km}`,
   caucaoLiberadaInteira: 'Caução liberada por inteiro.',
   caucaoRetidaLiberada: (retido: string, liberado: string) => `Caução retida: ${retido}. Liberado ao cliente: ${liberado}.`,
   caucaoLiberadaComPix: (total: string) => `Caução liberada. Cobrança por PIX: ${total}.`,

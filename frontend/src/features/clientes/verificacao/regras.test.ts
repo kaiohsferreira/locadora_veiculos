@@ -245,7 +245,7 @@ describe('apresentação', () => {
   it('endereço: uma linha para a rua e outra para cidade, UF e CEP; campos vazios saem', () => {
     expect(linhasEndereco(CLIENTE)).toEqual([
       'Rua Bela Cintra, 1204, Consolação',
-      'São Paulo / SP · 01415-000',
+      'São Paulo / SP, 01415-000',
     ]);
     expect(
       linhasEndereco({ ...CLIENTE, logradouro: null, numero: null, bairro: null, cidade: null, uf: null, cep: null }),

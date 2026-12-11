@@ -11,7 +11,7 @@ export interface AvisoFotoCapaFrotaProps {
  */
 export function AvisoFotoCapaFrota({ mensagem }: AvisoFotoCapaFrotaProps) {
   return (
-    <output className="flex items-center gap-2 border-b border-borda bg-status-pendente-fundo px-4 py-3 text-corpo-denso text-status-pendente">
+    <output className="flex items-center gap-2 border-b border-linha bg-cinza-faixa px-4 py-3 text-corpo-denso text-preto">
       <Icone nome="image_not_supported" tamanho={18} />
       <span>{mensagem}</span>
     </output>

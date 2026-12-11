@@ -2,8 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
 import { ImagemVeiculo } from '@/components/ui';
+import { MENSAGEM_CONSULTA_ROTULO_LOCADORA } from '@/lib/mensagens';
 import type { VeiculoRetorno } from '@/types/veiculos';
-import { TabelaVeiculos } from './TabelaVeiculos';
+import { TabelaVeiculos, type TabelaVeiculosProps } from './TabelaVeiculos';
 
 // A tabela não chama a API: o cliente HTTP vira dublê (ele lê o navegador ao carregar, que não existe aqui).
 vi.mock('@/api/client', () => ({
@@ -45,11 +46,18 @@ const VEICULO: VeiculoRetorno = {
   erroFotoCapa: null,
 };
 
-/** Padrão: a tabela da tela 11, com a coluna de ações (Detalhes para todos, lote 4). */
-function renderizar(parcial: Partial<Parameters<typeof TabelaVeiculos>[0]> = {}): string {
+/** Padrão: a tabela do painel, com o veículo 7 selecionado e sem ações (elas ficam no painel de detalhe). */
+function renderizar(parcial: Partial<TabelaVeiculosProps> = {}): string {
   return renderToStaticMarkup(
     <MemoryRouter>
-      <TabelaVeiculos itens={[VEICULO]} carregando={false} vazio={<p>vazio da tela</p>} {...parcial} />
+      <TabelaVeiculos
+        itens={[VEICULO]}
+        carregando={false}
+        vazio={<p>vazio da tela</p>}
+        idSelecionado={7}
+        aoSelecionar={() => undefined}
+        {...parcial}
+      />
     </MemoryRouter>,
   );
 }
@@ -68,35 +76,44 @@ function celulasDoCorpo(marcado: string): number[] {
     .map((trecho) => (trecho.match(/<td[\s>]/g) ?? []).length);
 }
 
-describe('TabelaVeiculos: colunas', () => {
-  it('traz as seis colunas do desenho, com os textos trocados pelo contrato', () => {
+describe('TabelaVeiculos: colunas (protótipo Frota, sem ações)', () => {
+  it('traz as cinco colunas: veículo e grupo, placa, chassi e ano, km atual e status', () => {
     const marcado = renderizar();
 
-    for (const titulo of ['Veículo &amp; Grupo', 'Placa Mercosul', 'Chassi &amp; Ano', 'Km Atual', 'Status Operacional', 'Ações']) {
+    for (const titulo of ['Veículo e grupo', 'Placa', 'Chassi e ano', 'Km atual', 'Status']) {
       expect(marcado).toContain(titulo);
     }
-    expect(marcado).not.toContain('Km Atual &amp; Motor');
-    expect(marcado).not.toContain('Pátio Atual');
+    expect(cabecalhos(marcado)).toBe(5);
+    expect(celulasDoCorpo(marcado)).toEqual([5]);
+  });
+
+  it('não tem coluna de ações, nem Detalhes, nem o menu de três pontos (ficam no painel de detalhe)', () => {
+    const marcado = renderizar();
+
+    expect(marcado).not.toContain('>Ações<');
+    expect(marcado).not.toContain('>Detalhes<');
+    expect(marcado).not.toContain('more_vert');
+    expect(marcado).not.toContain('Menu operacional do veículo');
   });
 
   it('o cabeçalho tem escopo de coluna e a tabela tem legenda para leitor de tela', () => {
     const marcado = renderizar();
 
-    expect(marcado.match(/<th[^>]*scope="col"/g)?.length).toBe(6);
+    expect(marcado.match(/<th[^>]*scope="col"/g)?.length).toBe(5);
     expect(marcado).toContain('<caption class="sr-only">Veículos da frota</caption>');
   });
 
-  it('não tem caixa de seleção nem coluna de pátio, câmbio ou motor', () => {
-    const marcado = renderizar();
+  it('com a coluna de locadora (só a equipe da plataforma), ela vem depois da placa e a linha tem uma célula a mais', () => {
+    const marcado = renderizar({ mostrarLocadora: true });
 
-    expect(marcado).not.toContain('check_box_outline_blank');
-    expect(marcado).not.toContain('Pátio');
-    expect(marcado).not.toContain('Km Atual &amp; Motor');
+    expect(marcado).toContain(MENSAGEM_CONSULTA_ROTULO_LOCADORA);
+    expect(celulasDoCorpo(marcado)).toEqual([6]);
+    expect(marcado.indexOf(MENSAGEM_CONSULTA_ROTULO_LOCADORA)).toBeLessThan(marcado.indexOf('Chassi e ano'));
   });
 });
 
 describe('TabelaVeiculos: dados da linha', () => {
-  it('mostra marca e modelo, a categoria, a placa, o chassi com os anos, o km e a situação', () => {
+  it('mostra marca e modelo, a categoria, a placa no componente de placa, o chassi com os anos, o km e a situação', () => {
     const marcado = renderizar();
 
     expect(marcado).toContain('Fiat Argo Drive 1.0');
@@ -108,7 +125,7 @@ describe('TabelaVeiculos: dados da linha', () => {
     expect(marcado).toContain('Disponível');
   });
 
-  it('a descrição da categoria (da lista de categorias) aparece ao lado do grupo, como no desenho', () => {
+  it('a descrição da categoria (da lista de categorias) aparece ao lado do grupo', () => {
     const marcado = renderizar({
       categorias: [
         { idCategoria: 2, nome: 'Grupo B', descricao: 'Hatch Econômico', valorDiariaBase: 150, valorDiariaBaseStr: 'R$ 150,00' },
@@ -125,121 +142,30 @@ describe('TabelaVeiculos: dados da linha', () => {
     expect(marcado).not.toContain('Hatch');
   });
 
-  it('cada título do cabeçalho tem exatamente as classes de rótulo e o alinhamento (o texto pode quebrar linha)', () => {
-    const marcado = renderizar();
-    const cabecalhos = marcado.match(/<th(?=[\s>])[^>]*>/g) ?? [];
-
-    expect(cabecalhos).toHaveLength(6);
-    for (const cabecalho of cabecalhos) {
-      expect(cabecalho).toMatch(
-        /^<th scope="col" class="px-4 py-3 text-micro font-medium uppercase tracking-wider text-texto-apoio (text-left|text-right)">$/,
-      );
-    }
-  });
-
-  it('a placa antiga aparece com o hífen do formato de exibição', () => {
-    const marcado = renderizar({ itens: [{ ...VEICULO, placa: 'ABC1234' }] });
-
-    expect(marcado).toContain('ABC-1234');
-  });
-
-  it('situação em manutenção usa o texto do status do projeto', () => {
+  it('a situação em manutenção usa o rótulo da frota', () => {
     const marcado = renderizar({ itens: [{ ...VEICULO, status: 'MANUTENCAO' }] });
 
     expect(marcado).toContain('Em manutenção');
-    expect(marcado).toContain('text-frota-oficina');
   });
 });
 
-describe('TabelaVeiculos: botão Detalhes (lote 4: para todos, em modo leitura para quem não edita)', () => {
-  it('Detalhes abre o cadastro do veículo (caminho da rota com o id) e tem nome acessível com a placa', () => {
-    const marcado = renderizar();
+describe('TabelaVeiculos: seleção de linha (o nome do veículo é o botão)', () => {
+  it('o nome do veículo é um botão com aria-pressed: marcado quando é o selecionado', () => {
+    const marcado = renderizar({ idSelecionado: 7 });
 
-    expect(marcado).toContain('href="/back-office/frota/veiculos/7/editar"');
-    expect(marcado).toContain('>Detalhes<');
-    expect(marcado).toContain('do veículo BRA2E19');
+    expect(marcado).toMatch(/<button[^>]*aria-pressed="true"[^>]*>Fiat Argo Drive 1\.0<\/button>/);
   });
 
-  it('sem permissão de edição (Z8), o botão Detalhes continua e abre o mesmo caminho (modo leitura)', () => {
-    const marcado = renderizar();
+  it('veículo que não é o selecionado vem com aria-pressed falso', () => {
+    const marcado = renderizar({ idSelecionado: 99 });
 
-    expect(marcado).toContain('href="/back-office/frota/veiculos/7/editar"');
-    expect(marcado).toContain('>Detalhes<');
-    expect(marcado).toContain('BRA2E19');
+    expect(marcado).toMatch(/<button[^>]*aria-pressed="false"[^>]*>Fiat Argo Drive 1\.0<\/button>/);
   });
 
-  it('sem a propriedade acoesStatus (ex.: tela 12), não tem menu de três pontos e o Detalhes segue na linha', () => {
-    const marcado = renderizar();
+  it('a linha selecionada leva o fundo cinza do protótipo', () => {
+    const marcado = renderizar({ idSelecionado: 7 });
 
-    expect(marcado).not.toContain('more_vert');
-    expect(marcado).not.toContain('Menu Operacional');
-    expect(marcado).not.toContain('Menu operacional do veículo');
-    expect(marcado).toContain('>Detalhes<');
-  });
-});
-
-describe('TabelaVeiculos: menu de troca de status (etapa 2)', () => {
-  const ACOES_LIVRES = { idEmAndamento: null, aoEscolher: () => undefined };
-
-  /** Trecho de abertura do botão do menu da linha (a tag inteira). */
-  function botoesDoMenu(marcado: string): string[] {
-    return marcado.match(/<button[^>]*title="Menu Operacional"[^>]*>/g) ?? [];
-  }
-
-  it('com acoesStatus, cada linha tem o botão ao lado do Detalhes, com o título e o nome com a placa', () => {
-    const marcado = renderizar({ acoesStatus: ACOES_LIVRES });
-
-    expect(botoesDoMenu(marcado)).toHaveLength(1);
-    expect(marcado).toContain('aria-label="Menu operacional do veículo BRA2E19"');
-    expect(marcado).toContain('aria-haspopup="menu"');
-    expect(botoesDoMenu(marcado)[0]).toContain('h-8 w-8');
-    expect(marcado).toContain('more_vert');
-    expect(marcado).toContain('font-size:18px');
-    expect(marcado.indexOf('>Detalhes<')).toBeLessThan(marcado.indexOf('Menu Operacional'));
-  });
-
-  it('o botão aparece uma vez por linha (duas linhas, dois botões)', () => {
-    const marcado = renderizar({
-      itens: [VEICULO, { ...VEICULO, idVeiculo: 8, placa: 'ONX9A11', status: 'MANUTENCAO' }],
-      acoesStatus: ACOES_LIVRES,
-    });
-
-    expect(botoesDoMenu(marcado)).toHaveLength(2);
-    expect(marcado).toContain('aria-label="Menu operacional do veículo ONX9A11"');
-  });
-
-  it('a linha com troca em andamento fica com o botão em aria-disabled (sem disabled, para o foco não se perder)', () => {
-    const marcado = renderizar({ acoesStatus: { idEmAndamento: 7, aoEscolher: () => undefined } });
-
-    expect(botoesDoMenu(marcado)[0]).toContain('aria-disabled="true"');
-    expect(botoesDoMenu(marcado)[0]).not.toContain('disabled=""');
-  });
-
-  it('com um pedido em curso em outra linha, o botão desta linha também fica bloqueado (um pedido por vez)', () => {
-    const marcado = renderizar({ acoesStatus: { idEmAndamento: 99, aoEscolher: () => undefined } });
-
-    expect(botoesDoMenu(marcado)[0]).toContain('aria-disabled="true"');
-  });
-
-  it('sem pedido em curso, o botão está habilitado e fechado (aria-expanded false)', () => {
-    const marcado = renderizar({ acoesStatus: ACOES_LIVRES });
-
-    expect(botoesDoMenu(marcado)[0]).not.toContain('aria-disabled');
-    expect(botoesDoMenu(marcado)[0]).toContain('aria-expanded="false"');
-  });
-
-  it('o menu fechado não aparece no HTML (só abre por clique)', () => {
-    const marcado = renderizar({ acoesStatus: ACOES_LIVRES });
-
-    expect(marcado).not.toContain('role="menu"');
-    expect(marcado).not.toContain('Enviar para manutenção');
-  });
-
-  it('linha em RESERVADO ou LOCADO também tem o botão (o menu mostra a frase)', () => {
-    const marcado = renderizar({ itens: [{ ...VEICULO, status: 'LOCADO' }], acoesStatus: ACOES_LIVRES });
-
-    expect(botoesDoMenu(marcado)).toHaveLength(1);
-    expect(botoesDoMenu(marcado)[0]).not.toContain('aria-haspopup');
+    expect(marcado).toMatch(/<tr class="[^"]*bg-cinza-medio[^"]*">/);
   });
 });
 
@@ -272,47 +198,20 @@ describe('TabelaVeiculos: capa com e sem foto', () => {
   });
 });
 
-describe('TabelaVeiculos: coluna de ações (lote 4: existe sempre, com Detalhes para todos)', () => {
-  it('sem permissão nenhuma, o cabeçalho Ações existe e cada linha tem o mesmo número de células que o cabeçalho (6)', () => {
-    const marcado = renderizar();
-
-    expect(marcado).toContain('Ações');
-    expect(cabecalhos(marcado)).toBe(6);
-    expect(celulasDoCorpo(marcado)).toEqual([6]);
-  });
-
-  it('esqueleto e estado vazio acompanham as 6 colunas, também sem permissão', () => {
-    const carregando = renderizar({ itens: [], carregando: true });
-    const vazio = renderizar({ itens: [] });
-
-    expect(celulasDoCorpo(carregando)).toEqual([6, 6, 6, 6, 6]);
-    expect(vazio).toContain('colSpan="6"');
-  });
-
-  it('só com o menu de troca de status (sem permissão de edição), o cabeçalho Ações, o Detalhes e o menu existem', () => {
-    const marcado = renderizar({ acoesStatus: { idEmAndamento: null, aoEscolher: () => undefined } });
-
-    expect(marcado).toContain('Ações');
-    expect(cabecalhos(marcado)).toBe(6);
-    expect(celulasDoCorpo(marcado)).toEqual([6]);
-    expect(marcado).toContain('>Detalhes<');
-    expect(marcado).toContain('title="Menu Operacional"');
-  });
-});
-
 describe('TabelaVeiculos: estados', () => {
-  it('carregando: linhas de esqueleto, sem dados e sem o vazio', () => {
+  it('carregando: linhas de esqueleto nas cinco colunas, sem dados e sem o vazio', () => {
     const marcado = renderizar({ itens: [], carregando: true });
 
     expect(marcado).toContain('aria-busy="true"');
     expect(marcado).not.toContain('vazio da tela');
-    expect(marcado).not.toContain('Detalhes');
-    expect(marcado.match(/animate-pulse/g)?.length).toBe(5 * 6);
+    expect(marcado).not.toContain('Fiat Argo');
+    expect(celulasDoCorpo(marcado)).toEqual([5, 5, 5, 5, 5]);
   });
 
-  it('sem linhas (e sem carregar): mostra o vazio da tela', () => {
+  it('sem linhas (e sem carregar): mostra o vazio da tela, ocupando as cinco colunas', () => {
     const marcado = renderizar({ itens: [] });
 
     expect(marcado).toContain('vazio da tela');
+    expect(marcado).toContain('colSpan="5"');
   });
 });

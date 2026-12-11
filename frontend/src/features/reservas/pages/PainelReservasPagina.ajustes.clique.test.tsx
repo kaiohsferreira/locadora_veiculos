@@ -7,7 +7,7 @@ import { AvisoProvider } from '@/components/ui/aviso/AvisoProvider';
 import { AutenticacaoContexto, type AutenticacaoContextoValor } from '@/routes/autenticacao/AutenticacaoContexto';
 import { definirRota, respondeCom } from '@/test/apiDeMentira';
 import { criarClienteTeste } from '@/test/clique';
-import { MENSAGEM_RESERVAS_PAINEL_BOTAO_BUSCAR, MENSAGEM_RESERVAS_PAINEL_CARTAO_RETIRADAS } from '@/lib/mensagens';
+import { MENSAGEM_RESERVAS_PAINEL_BOTAO_BUSCAR, mensagemReservasPainelSubtituloRetiradas } from '@/lib/mensagens';
 import { CAMINHOS } from '@/routes/caminhos';
 import type { UsuarioSessao } from '@/types/autenticacao';
 import type { RespostaOpcoesLocadorasConsulta } from '@/types/consultaPlataforma';
@@ -68,7 +68,7 @@ describe('PainelReservasPagina (ajuste 3): o botão de buscar reserva por códig
     definirRota('GET', CAMINHO_OPCOES, respondeCom(OPCOES));
     renderizar(EQUIPE);
 
-    await screen.findByText(MENSAGEM_RESERVAS_PAINEL_CARTAO_RETIRADAS);
+    await screen.findByText(mensagemReservasPainelSubtituloRetiradas(0, 0));
     expect(screen.queryByText(MENSAGEM_RESERVAS_PAINEL_BOTAO_BUSCAR)).toBeNull();
   });
 

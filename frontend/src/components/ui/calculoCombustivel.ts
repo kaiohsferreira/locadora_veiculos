@@ -1,16 +1,16 @@
 /** Número de segmentos do medidor (oitavos). */
 export const SEGMENTOS_COMBUSTIVEL = 8;
 
-/** Separador padrão entre o oitavo e o nome do ponto (tela 19). A tela 06 usa ' - '. */
-export const SEPARADOR_COMBUSTIVEL_PADRAO = ' • ';
+/** Separador padrão entre o oitavo e o nome do ponto: vírgula, como no protótipo ("8 de 8, tanque cheio"). */
+export const SEPARADOR_COMBUSTIVEL_PADRAO = ', ';
 
-/** Nomes dos pontos conhecidos, pelo número de oitavos. Os demais pontos mostram só a fração. */
+/** Nomes dos pontos conhecidos, em frase (minúsculas, como no protótipo), pelo número de oitavos. Os demais pontos mostram só a fração. */
 const NOME_POR_OITAVO: Readonly<Record<number, string>> = {
-  8: 'Tanque Cheio',
-  6: '3/4 de Tanque',
-  4: '1/2 Tanque',
-  2: '1/4 de Tanque',
-  0: 'Tanque Vazio',
+  8: 'tanque cheio',
+  6: '3/4 de tanque',
+  4: '1/2 tanque',
+  2: '1/4 de tanque',
+  0: 'tanque vazio',
 };
 
 /** Leitura do nível de combustível para o medidor e para o texto ao lado dele. */
@@ -21,7 +21,7 @@ export interface DescricaoCombustivel {
   percentual: number;
   /** Nome do ponto conhecido, ou undefined quando o oitavo não tem nome. */
   nome: string | undefined;
-  /** Texto pronto: "{k}/8 • Nome (100%)" ou "{k}/8 (50%)" quando não há nome. */
+  /** Texto pronto: "{k}/8, nome (100%)" ou "{k}/8 (50%)" quando não há nome. */
   texto: string;
 }
 

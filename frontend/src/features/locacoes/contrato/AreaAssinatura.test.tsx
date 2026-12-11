@@ -11,8 +11,8 @@ vi.mock('./useContratoLocacao', () => ({
 }));
 
 describe('AreaAssinatura (contrato assinado)', () => {
-  const CARIMBO = 'Assinado na tela em 14/11/2026 14:30 • Coletado por Carlos Mendes.';
-  const LINHA_REGISTRO = 'Assinado em 14/11/2026 14:30 por João Pereira Silva • coletado por Carlos Mendes';
+  const CARIMBO = 'Assinado na tela em 14/11/2026 14:30. Coletado por Carlos Mendes.';
+  const LINHA_REGISTRO = 'Assinado em 14/11/2026 14:30 por João Pereira Silva, coletado por Carlos Mendes';
 
   it('mostra as duas linhas aprovadas, cada uma no seu bloco: o carimbo sob a imagem e a linha no registro', () => {
     const html = renderToStaticMarkup(

@@ -1,11 +1,11 @@
 import type { MouseEvent } from 'react';
 import type { AnguloAvaria } from '@/types/avarias';
+import { Botao } from '@/components/ui';
 import { MENSAGENS_DEVOLUCAO } from '@/lib/mensagensDevolucao';
 import {
   MENSAGEM_DIAGRAMA_DICA,
   MENSAGEM_DIAGRAMA_LEGENDA_ATIVO,
   MENSAGEM_DIAGRAMA_LEGENDA_CONFORME,
-  MENSAGEM_DIAGRAMA_LEGENDA_ROTULO,
   MENSAGEM_DIAGRAMA_LEITURA,
   MENSAGEM_DIAGRAMA_REDEFINIR,
   MENSAGEM_DIAGRAMA_TITULO,
@@ -16,10 +16,9 @@ import {
   mensagemNomeAcessivelAvaria,
 } from '@/lib/mensagensVistoriaAvarias';
 import type { GravidadeAvaria } from '@/types/enums';
-import { Icone } from '@/components/ui';
 import { posicaoNoQuadrante } from './validacaoAvaria';
 import { DesenhoAngulo } from './desenhoCarro';
-import { LEGENDA_QUADRANTE, NOME_QUADRANTE, ORDEM_ANGULOS, ROTULO_ANGULO, contarPorAngulo } from './avariasVistoria';
+import { NOME_QUADRANTE, ORDEM_ANGULOS, ROTULO_ANGULO, contarPorAngulo } from './avariasVistoria';
 
 /** Avaria como o diagrama precisa dela: número na lista, ângulo e posição (quando existem). */
 export interface MarcadorDiagrama {
@@ -44,7 +43,7 @@ export interface DiagramaAvariasProps {
   somenteLeitura?: boolean;
   aoMarcar?: (marcacao: MarcacaoDiagrama) => void;
   aoRedefinir?: () => void;
-  /** Na edição o botão Redefinir Marcadores fica visível; sem marcador para tirar, fica desabilitado (como no desenho 19). */
+  /** Na edição o botão Redefinir marcadores fica visível; sem marcador para tirar, fica desabilitado (como no protótipo). */
   podeRedefinir?: boolean;
 }
 
@@ -64,10 +63,12 @@ interface QuadranteProps {
   aoMarcar?: (marcacao: MarcacaoDiagrama) => void;
 }
 
+/**
+ * Cartão de um lado do veículo (protótipo `.dg`): nome e contagem em cima, desenho embaixo. O clique no desenho marca a
+ * avaria no ponto clicado; a área é um botão para o teclado (ângulo, sem ponto).
+ */
 function Quadrante({ angulo, quantidade, marcadores, somenteLeitura, aoMarcar }: QuadranteProps) {
   const rotulo = ROTULO_ANGULO[angulo];
-  // Contagem zero usa o cinza do desenho ("Sem Avarias"); com avarias, o laranja suave.
-  const estiloContagem = quantidade === 0 ? 'bg-steel-suave font-medium text-texto-apoio' : 'bg-orange-acao/10 font-semibold text-frota-oficina';
 
   function marcarComClique(evento: MouseEvent<HTMLButtonElement>): void {
     const retangulo = evento.currentTarget.getBoundingClientRect();
@@ -81,75 +82,63 @@ function Quadrante({ angulo, quantidade, marcadores, somenteLeitura, aoMarcar }:
   }
 
   return (
-    <div className="relative flex flex-col rounded-lg bg-branco p-4 shadow-sm">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="text-rotulo font-bold uppercase tracking-wide text-texto-desenho">{NOME_QUADRANTE[angulo]}</span>
-        <span className={`rounded px-2 py-0.5 text-micro ${estiloContagem}`}>
-          {mensagemContagemQuadrante(quantidade)}
-        </span>
-      </div>
-      <div className="relative flex h-48 w-full items-center justify-center rounded bg-steel-fundo/40">
-        {/* Grade técnica do desenho: o raio do ponto usa o token contorno-suave. */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 rounded opacity-40 bg-[radial-gradient(theme(colors.contorno-suave)_1px,transparent_1px)] [background-size:12px_12px]"
-        />
+    <div className="flex flex-col gap-2 rounded-zona border border-linha bg-cinza-claro p-3">
+      <p className="flex items-center justify-between gap-2 text-corpo-denso font-semibold text-preto">
+        <span>{NOME_QUADRANTE[angulo]}</span>
+        <span className="font-normal text-texto-secundario">{mensagemContagemQuadrante(quantidade)}</span>
+      </p>
+      <div className="relative">
         <DesenhoAngulo angulo={angulo} />
         {!somenteLeitura && (
           <button
             type="button"
             aria-label={mensagemMarcarNoAngulo(rotulo)}
             onClick={marcarComClique}
-            className="absolute inset-0 cursor-crosshair rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-navy"
+            className="absolute inset-0 cursor-crosshair rounded-zona"
           />
         )}
         {marcadores.map((marcador) => (
           <span
             key={marcador.numero}
             style={{ left: `${marcador.posX}%`, top: `${marcador.posY}%` }}
-            className="group/pin absolute z-10 flex h-7 w-7 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-xl bg-orange-acao font-tabular-data text-dado-tabular font-bold text-branco shadow-lg ring-2 ring-branco"
+            className="group/pin absolute z-10 flex h-marcador-avaria w-marcador-avaria -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-situacao-pendente-bolinha text-corpo-denso font-bold text-branco ring-[3px] ring-branco"
           >
-            <span aria-hidden="true" className="absolute inset-0 animate-ping rounded-xl bg-orange-acao opacity-60 motion-reduce:animate-none" />
-            <span aria-hidden="true" className="relative">{marcador.numero}</span>
-            {/* Nome acessível do marcador (anexo, tela 19): lido pelo leitor de tela, sem role forçado. */}
+            <span aria-hidden="true">{marcador.numero}</span>
+            {/* Nome acessível do marcador: lido pelo leitor de tela, sem role forçado. */}
             <span className="sr-only">{mensagemNomeAcessivelAvaria(marcador.numero, marcador.descricao, MENSAGENS_DEVOLUCAO.gravidades[marcador.gravidade])}</span>
-            {/* Balão do desenho 19: aparece com o ponteiro sobre o marcador. Não recebe clique. */}
+            {/* Balão do marcador: aparece com o ponteiro sobre ele. Não recebe clique. */}
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 hidden -translate-x-1/2 flex-col whitespace-nowrap rounded bg-navy-profundo px-2 py-1 text-left font-normal shadow-xl group-hover/pin:flex"
+              className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 hidden -translate-x-1/2 flex-col whitespace-nowrap rounded bg-preto px-2 py-1 text-left font-normal group-hover/pin:flex"
             >
-              <span className="text-apoio font-bold text-branco">{mensagemBalaoAvariaTitulo(marcador.numero, ROTULO_ANGULO[marcador.angulo])}</span>
-              <span className="text-apoio text-frota-oficina-fundo">
+              <span className="text-corpo-denso font-bold text-branco">{mensagemBalaoAvariaTitulo(marcador.numero, ROTULO_ANGULO[marcador.angulo])}</span>
+              <span className="text-corpo-denso text-sobre-preto-secundario">
                 {mensagemBalaoAvariaDetalhe(marcador.descricao, MENSAGENS_DEVOLUCAO.gravidades[marcador.gravidade])}
               </span>
             </span>
           </span>
         ))}
       </div>
-      <span className="mt-2 text-center text-apoio text-texto-apoio">{LEGENDA_QUADRANTE[angulo]}</span>
     </div>
   );
 }
 
 /**
- * Mapa de avarias da tela 19: quatro quadrantes (frente, traseira e laterais) com um marcador por avaria posicionada.
- * O clique no quadrante marca a avaria no ponto clicado; o teclado marca o ângulo, e o X e o Y se digitam no formulário.
+ * Mapa de avarias (protótipo BoVistoria.html): quatro cartões (frente, traseira e laterais) com um marcador por avaria
+ * posicionada. O clique no desenho marca a avaria no ponto clicado; o teclado marca o ângulo, e o X e o Y se digitam no
+ * formulário. A legenda é texto, nunca só cor.
  */
 export function DiagramaAvarias({ avarias, somenteLeitura = false, aoMarcar, aoRedefinir, podeRedefinir = false }: DiagramaAvariasProps) {
   const contagem = contarPorAngulo(avarias);
   const visiveis = avarias.filter(marcadorVisivel);
 
   return (
-    <section aria-labelledby="titulo-mapa-avarias" className="flex flex-col gap-4 rounded-xl bg-branco p-6 shadow-sm">
-      <div className="flex flex-col gap-2 pb-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 id="titulo-mapa-avarias" className="text-valor-destaque font-bold text-texto-desenho">{MENSAGEM_DIAGRAMA_TITULO}</h2>
-          <p className="mt-1 text-apoio text-texto-apoio">
-            {somenteLeitura ? MENSAGEM_DIAGRAMA_LEITURA : MENSAGEM_DIAGRAMA_DICA}
-          </p>
-        </div>
+    <section aria-labelledby="titulo-mapa-avarias" className="flex flex-col gap-4">
+      <div>
+        <h2 id="titulo-mapa-avarias" className="text-titulo-secao text-preto">{MENSAGEM_DIAGRAMA_TITULO}</h2>
+        <p className="text-corpo text-texto-secundario">{somenteLeitura ? MENSAGEM_DIAGRAMA_LEITURA : MENSAGEM_DIAGRAMA_DICA}</p>
       </div>
-      <div className="grid grid-cols-1 gap-4 rounded-lg bg-steel-fundo p-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {ORDEM_ANGULOS.map((angulo) => (
           <Quadrante
             key={angulo}
@@ -161,28 +150,21 @@ export function DiagramaAvarias({ avarias, somenteLeitura = false, aoMarcar, aoR
           />
         ))}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-        <div className="flex flex-wrap items-center gap-4">
-          <span className="text-micro font-bold uppercase text-texto-desenho">{MENSAGEM_DIAGRAMA_LEGENDA_ROTULO}</span>
-          <span className="flex items-center gap-1">
-            <span aria-hidden="true" className="h-3 w-3 rounded-full bg-orange-acao" />
-            <span className="text-apoio text-texto-apoio">{MENSAGEM_DIAGRAMA_LEGENDA_ATIVO}</span>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-6 text-corpo-denso text-texto-secundario">
+          <span className="flex items-center gap-2">
+            <span aria-hidden="true" className="h-3 w-3 rounded-full bg-situacao-pendente-bolinha" />
+            {MENSAGEM_DIAGRAMA_LEGENDA_ATIVO}
           </span>
-          <span className="flex items-center gap-1">
-            <span aria-hidden="true" className="h-3 w-3 rounded-full bg-vistoria-conferido" />
-            <span className="text-apoio text-texto-apoio">{MENSAGEM_DIAGRAMA_LEGENDA_CONFORME}</span>
+          <span className="flex items-center gap-2">
+            <span aria-hidden="true" className="h-3 w-3 rounded-full border-2 border-texto-secundario" />
+            {MENSAGEM_DIAGRAMA_LEGENDA_CONFORME}
           </span>
         </div>
         {!somenteLeitura && (
-          <button
-            type="button"
-            onClick={aoRedefinir}
-            disabled={!podeRedefinir}
-            className="inline-flex items-center gap-1 text-corpo-denso font-semibold text-frota-oficina transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:opacity-40"
-          >
-            <Icone nome="restart_alt" tamanho={18} />
+          <Botao type="button" variante="secundario" tamanho="pequeno" onClick={aoRedefinir} disabled={!podeRedefinir}>
             {MENSAGEM_DIAGRAMA_REDEFINIR}
-          </button>
+          </Botao>
         )}
       </div>
     </section>

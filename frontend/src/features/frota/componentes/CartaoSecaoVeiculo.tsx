@@ -1,28 +1,37 @@
-import type { ReactNode } from 'react';
-import { Icone } from '@/components/ui';
+import { useId, type ReactNode } from 'react';
+
+/** Ids das três seções do formulário: o índice "Seções do cadastro" aponta para eles. */
+export const ID_SECAO_IDENTIFICACAO = 'secao-identificacao';
+export const ID_SECAO_TARIFACAO = 'secao-tarifacao';
+export const ID_SECAO_AQUISICAO = 'secao-aquisicao';
 
 export interface CartaoSecaoVeiculoProps {
-  /** Ícone Material Symbols da caixa do cabeçalho (decorativo: o título já diz o assunto). */
-  icone: string;
-  /** Título da seção, com o número (ex.: "1. Identificação Técnica do Veículo"). */
+  /** Título da seção, com o número (ex.: "1. Identificação técnica do veículo"). */
   titulo: string;
-  /** Etiqueta em caixa alta à direita do cabeçalho (ex.: "Dados Obrigatórios"). */
+  /** Etiqueta em texto secundário à direita do título (ex.: "Dados obrigatórios"). */
   etiqueta: string;
+  /** Id da seção, para o índice ao lado ("Seções do cadastro") apontar para ela. */
+  id?: string;
   children: ReactNode;
 }
 
-/** Cartão de seção da tela 05: cabeçalho com caixa de ícone 28x28, título e etiqueta; sem linha divisória. */
-export function CartaoSecaoVeiculo({ icone, titulo, etiqueta, children }: CartaoSecaoVeiculoProps) {
+/**
+ * Seção do formulário da tela 05 (`.fs` do protótipo): título de 20 px, etiqueta à direita e uma linha fina acima de cada
+ * seção, menos na primeira. Sem cartão e sem ícone: o protótipo separa as seções só com linhas.
+ */
+export function CartaoSecaoVeiculo({ titulo, etiqueta, id, children }: CartaoSecaoVeiculoProps) {
+  const idTitulo = useId();
   return (
-    <section className="relative flex flex-col gap-4 overflow-hidden rounded-cartao bg-branco p-6 shadow-sm">
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-1">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded bg-steel-alto text-navy-profundo">
-            <Icone nome={icone} tamanho={18} />
-          </span>
-          <h2 className="text-nome-veiculo tracking-tight text-texto-desenho">{titulo}</h2>
-        </div>
-        <span className="text-micro font-semibold uppercase tracking-wider text-contorno">{etiqueta}</span>
+    <section
+      id={id}
+      aria-labelledby={idTitulo}
+      className="flex min-w-0 flex-col gap-5 border-t border-linha py-7 first:border-t-0 first:pt-0"
+    >
+      <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id={idTitulo} className="text-titulo-secao text-preto">
+          {titulo}
+        </h2>
+        <span className="text-corpo-denso text-texto-secundario">{etiqueta}</span>
       </header>
       {children}
     </section>

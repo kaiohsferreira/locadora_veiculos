@@ -1,4 +1,4 @@
-import { Campo, Icone, Select } from '@/components/ui';
+import { Campo, Select } from '@/components/ui';
 import { FiltroLocadoraConsulta } from '@/features/consulta-plataforma/componentes/FiltroLocadoraConsulta';
 import type { ConsultaPlataforma } from '@/features/consulta-plataforma/hooks/useConsultaPlataforma';
 import {
@@ -26,20 +26,19 @@ export interface FiltrosFilaVerificacaoProps {
 }
 
 /**
- * Barra da fila (tela 18): busca por nome, CPF ou e-mail e filtro de status. Sem filtro de data, sem "Auto" e sem
- * filtro avançado. Campos no visual de filtro da frota (tela 11), que é o mesmo do desenho. Para a equipe da plataforma,
- * o filtro "Locadora" entra ao lado do status, combinado por E com os demais.
+ * Barra da fila (tela 18, protótipo BoClientes.html): busca por nome, CPF ou e-mail e filtro de status, na mesma linha, com
+ * 44 px de altura. Sem cartão em volta e sem filtro de data. Para a equipe da plataforma, o filtro "Locadora" entra ao lado
+ * do status, combinado por E com os demais. Os rótulos ficam só para leitor de tela (o protótipo mostra só o exemplo).
  */
 export function FiltrosFilaVerificacao({ busca, aoMudarBusca, status, aoMudarStatus, consulta }: FiltrosFilaVerificacaoProps) {
   return (
-    <div className="flex flex-col gap-4 rounded-cartao bg-branco p-4 shadow-cartao sm:flex-row sm:items-center sm:justify-between">
-      <div className="w-full sm:w-80">
+    <div className="flex flex-wrap gap-3">
+      <div className="min-w-[220px] flex-[2_1_280px]">
         <Campo
-          variante="frota"
+          altura="filtro"
           type="search"
           rotulo={MENSAGEM_VERIFICACAO_BUSCA_ROTULO}
           ocultarRotulo
-          prefixo={<Icone nome="search" tamanho={18} className="text-contorno" />}
           placeholder={MENSAGEM_VERIFICACAO_BUSCA_PLACEHOLDER}
           maxLength={TAMANHO_MAXIMO_BUSCA_FILA}
           autoComplete="off"
@@ -47,9 +46,9 @@ export function FiltrosFilaVerificacao({ busca, aoMudarBusca, status, aoMudarSta
           onChange={(evento) => aoMudarBusca(evento.target.value)}
         />
       </div>
-      <div className="w-full sm:w-64">
+      <div className="min-w-[180px] flex-[1_1_200px]">
         <Select
-          variante="frota"
+          altura="filtro"
           rotulo={MENSAGEM_VERIFICACAO_STATUS_ROTULO}
           ocultarRotulo
           opcaoVazia={MENSAGEM_VERIFICACAO_STATUS_TODOS}
@@ -59,7 +58,7 @@ export function FiltrosFilaVerificacao({ busca, aoMudarBusca, status, aoMudarSta
         />
       </div>
       {consulta?.ativo && (
-        <div className="w-full sm:w-64">
+        <div className="min-w-[180px] flex-[1_1_200px]">
           <FiltroLocadoraConsulta consulta={consulta} />
         </div>
       )}

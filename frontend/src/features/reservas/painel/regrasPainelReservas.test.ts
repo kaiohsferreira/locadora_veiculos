@@ -10,8 +10,6 @@ import {
   devolucoesDeLocacao,
   dadosLinhaDoCartao,
   idLocacaoParaRegistrarDevolucao,
-  progressoDevolucoes,
-  progressoVistorias,
   resumirPainelReservas,
   retiradasOrdenadas,
   rotuloCodigoDoItem,
@@ -71,22 +69,6 @@ describe('devolucoesDeLocacao (reserva sem locação fica de fora)', () => {
   });
 });
 
-describe('barras do lote 4 (denominador zero, arredondamento e limite de 0 a 100)', () => {
-  it('barra de devoluções = concluídas ÷ (concluídas + previstas em aberto); zero quando a soma é zero', () => {
-    expect(progressoDevolucoes(0, 0)).toBe(0);
-    expect(progressoDevolucoes(18, 32)).toBe(36);
-    expect(progressoDevolucoes(2, 1)).toBe(67);
-    expect(progressoDevolucoes(5, 0)).toBe(100);
-    expect(progressoDevolucoes(0, 4)).toBe(0);
-  });
-
-  it('barra de vistorias = pendentes ÷ entregues hoje; zero sem entregue; nunca passa de 100', () => {
-    expect(progressoVistorias(0, 0)).toBe(0);
-    expect(progressoVistorias(2, 0)).toBe(0);
-    expect(progressoVistorias(1, 3)).toBe(33);
-    expect(progressoVistorias(5, 2)).toBe(100);
-  });
-});
 
 describe('aviso de vistoria de entrada (só em locação)', () => {
   it('locação sem vistoria de entrada: alerta com o texto de pendente', () => {
@@ -153,36 +135,20 @@ describe('resumirPainelReservas do lote 4 (ocupação, concluídas e vistorias)'
     );
 
     expect(resumo.taxaOcupacaoTexto).toBe('81,8%');
-    expect(resumo.anelOcupacao).toBe(81.8);
     expect(resumo.veiculosLocados).toBe(9);
     expect(resumo.totalVeiculos).toBe(11);
     expect(resumo.devolucoesConcluidas).toBe(18);
-    expect(resumo.progressoDevolucoes).toBe(95);
     expect(resumo.vistoriasPendentes).toBe(1);
-    expect(resumo.progressoVistorias).toBe(100);
-  });
-
-  it('sem nada no dia: zeros e barras em zero, sem divisão por zero', () => {
-    const resumo = resumirPainelReservas(resposta({}));
-
-    expect(resumo.progressoDevolucoes).toBe(0);
-    expect(resumo.progressoVistorias).toBe(0);
-    expect(resumo.anelOcupacao).toBe(0);
   });
 });
 
 describe('resumirPainelReservas (contagens do cartão e da faixa)', () => {
-  it('conta entregues (LOCACAO), pendentes (RESERVA), o total de retiradas e a barra de entregues', () => {
+  it('conta entregues (LOCACAO), pendentes (RESERVA) e o total de retiradas', () => {
     const resumo = resumirPainelReservas(resposta({ retiradas: [RESERVA_1, RESERVA_2, LOCACAO_9] }));
 
     expect(resumo.retiradasTotal).toBe(3);
     expect(resumo.entregues).toBe(1);
     expect(resumo.pendentes).toBe(2);
-    expect(resumo.progressoRetiradas).toBe(33);
-  });
-
-  it('a barra fica em zero quando não há retirada (sem divisão por zero)', () => {
-    expect(resumirPainelReservas(resposta({})).progressoRetiradas).toBe(0);
   });
 
   it('o total de devoluções e o com atraso não contam a reserva fora de locação', () => {

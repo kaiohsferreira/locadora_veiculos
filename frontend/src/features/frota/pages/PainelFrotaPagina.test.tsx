@@ -155,7 +155,7 @@ function renderizar(
   );
 }
 
-describe('PainelFrotaPagina: cabeçalho e cartões', () => {
+describe('PainelFrotaPagina: cabeçalho e distribuição', () => {
   beforeEach(() => {
     vi.mocked(useListarVeiculos).mockReset();
     vi.mocked(usePainelVisaoGeral).mockReset();
@@ -166,46 +166,42 @@ describe('PainelFrotaPagina: cabeçalho e cartões', () => {
     const marcado = renderizar({ data: LISTA });
 
     expect(marcado).toContain('<h1');
-    expect(marcado).toContain('Gestão de Frota');
+    expect(marcado).toContain('Gestão de frota');
     expect(marcado).toContain('Controle geral de veículos, status operacional, manutenções e disponibilidade.');
     expect(marcado).toContain('href="/back-office/frota/veiculos/novo"');
-    expect(marcado).toContain('Cadastrar Novo Veículo');
+    expect(marcado).toContain('Cadastrar novo veículo');
   });
 
-  it('os cinco cartões aparecem com os textos do desenho e Reservados no quinto lugar', () => {
+  it('a barra da distribuição mostra as situações da frota com rótulo para leitor de tela', () => {
     const marcado = renderizar({ data: LISTA });
 
-    for (const titulo of ['Total da Frota', 'Disponíveis', 'Locados em Trânsito', 'Oficina / Revisão', 'Reservados']) {
-      expect(marcado).toContain(titulo);
-    }
-    expect(marcado).toContain('+32');
-    expect(marcado).toContain('novos neste mês');
-    expect(marcado).toContain('18,0% de disponibilidade');
-    expect(marcado).toContain('68,0% taxa ocupação');
+    expect(marcado).toContain('Distribuição da frota por situação');
+    expect(marcado).toContain('Locados em trânsito');
+    expect(marcado).toContain('Oficina / revisão');
   });
 
-  it('servidor antigo (sem veiculosNovosNoMes): a tela não quebra e não mostra a linha de novos', () => {
+  it('sem o resumo carregando, a barra da distribuição não aparece', () => {
+    const marcado = renderizar({ data: LISTA }, { data: undefined, isPending: true });
+
+    expect(marcado).not.toContain('Distribuição da frota por situação');
+  });
+
+  it('a tela não quebra com o resumo de um servidor antigo (sem veiculosNovosNoMes)', () => {
     const painelAntigo: RespostaVisaoGeral = { ...PAINEL };
     delete painelAntigo.veiculosNovosNoMes;
     const marcado = renderizar({ data: LISTA }, { data: painelAntigo });
 
-    expect(marcado).toContain('Total da Frota');
-    expect(marcado).not.toContain('novos neste mês');
+    expect(marcado).toContain('Gestão de frota');
+    expect(marcado).toContain('Fiat Argo Drive 1.0');
   });
 
-  it('com o resumo ainda carregando, os cartões são esqueletos com o nome de carregamento', () => {
-    const marcado = renderizar({ data: LISTA }, { data: undefined, isPending: true });
-
-    expect(marcado).toContain('Carregando o resumo da frota');
-  });
-
-  it('resumo com erro: aviso com Tentar novamente acima dos cartões, e os números ficam como valor ausente', () => {
+  it('resumo com erro: aviso com Tentar novamente acima da tabela, e a tabela segue', () => {
     const marcado = renderizar({ data: LISTA }, { data: undefined, isPending: false, isError: true });
 
     expect(marcado).toContain('Não foi possível carregar o resumo da frota.');
     expect(marcado).toContain('Tentar novamente');
-    expect(marcado).not.toContain('Carregando o resumo da frota');
-    expect(marcado.indexOf('Não foi possível carregar o resumo da frota.')).toBeLessThan(marcado.indexOf('Total da Frota'));
+    expect(marcado).toContain('Fiat Argo Drive 1.0');
+    expect(marcado.indexOf('Não foi possível carregar o resumo da frota.')).toBeLessThan(marcado.indexOf('Fiat Argo Drive 1.0'));
   });
 
   it('resumo com dados: não mostra o aviso de erro', () => {
@@ -227,14 +223,14 @@ describe('PainelFrotaPagina: pílulas, busca e categoria', () => {
 
     expect(marcado).toContain('Todos');
     expect(marcado).toContain('Disponíveis');
-    expect(marcado).toContain('Locados');
-    expect(marcado).toContain('Manutenção');
+    expect(marcado).toContain('Locados em trânsito');
+    expect(marcado).toContain('Oficina / revisão');
     expect(marcado).toContain('Reservados');
     expect(marcado).toContain('>53<');
     expect(marcado).toMatch(/aria-pressed="true"[^>]*>(<span>Todos<\/span>)/);
   });
 
-  it('sem o resumo, cada pílula mostra o valor ausente no próprio chip (e não só os cartões)', () => {
+  it('sem o resumo, cada pílula mostra o valor ausente no próprio chip', () => {
     const marcado = renderToStaticMarkup(
       <PilulasStatusFrota valorSelecionado="" contagens={null} aoEscolher={() => undefined} />,
     );
@@ -246,12 +242,12 @@ describe('PainelFrotaPagina: pílulas, busca e categoria', () => {
     }
   });
 
-  it('a busca e a categoria têm rótulo para leitor de tela e a opção de todas as categorias', () => {
+  it('a busca tem rótulo para leitor de tela e a opção de todas as categorias', () => {
     const marcado = renderizar({ data: LISTA });
 
     expect(marcado).toContain('Buscar veículo');
-    expect(marcado).toContain('Filtrar por placa, chassi, modelo ou marca...');
-    expect(marcado).toContain('Todas as Categorias (Grupos)');
+    expect(marcado).toContain('Filtrar por placa, chassi, modelo ou marca');
+    expect(marcado).toContain('Todas as categorias (grupos)');
     expect(marcado).toContain('Grupo B - Hatch Compacto 1.0');
   });
 });
@@ -270,7 +266,7 @@ describe('PainelFrotaPagina: estados da lista', () => {
     expect(marcado).not.toContain('Nenhum veículo');
   });
 
-  it('vazio sem filtro: convida a cadastrar, com o botão de cadastro', () => {
+  it('vazio sem filtro: convida a cadastrar, sem repetir a mensagem no rodapé', () => {
     const marcado = renderizar({ data: { itens: [], total: 0, pagina: 1, tamanhoPagina: 10 } });
 
     expect(marcado).toContain('Nenhum veículo cadastrado.');
@@ -289,13 +285,13 @@ describe('PainelFrotaPagina: estados da lista', () => {
     expect(marcado).not.toContain('Nenhum registro encontrado.');
   });
 
-  it('enquanto a próxima consulta carrega, o rodapé mostra a página e as linhas da tela e o total da resposta na tela', () => {
+  it('enquanto a próxima consulta carrega, o rodapé mostra a página, as linhas da tela e o total da resposta', () => {
     const marcado = renderizar({
       data: { itens: [VEICULO], total: 25, pagina: 1, tamanhoPagina: 10 },
       isPlaceholderData: true,
     });
 
-    expect(marcado).toContain('1 – 10');
+    expect(marcado).toContain('Exibindo');
     expect(marcado).toContain('>25</span>');
   });
 
@@ -340,7 +336,6 @@ describe('PainelFrotaPagina: estados da lista', () => {
     expect(marcado).toContain('Fiat Argo Drive 1.0');
     expect(marcado).toContain('veículos cadastrados');
     expect(marcado).toContain('Linhas por página:');
-    expect(marcado).toContain('href="/back-office/frota/veiculos/7/editar"');
   });
 
   it('erro de capa vindo do servidor aparece como aviso, com o texto que ele mandou', () => {
@@ -352,36 +347,58 @@ describe('PainelFrotaPagina: estados da lista', () => {
   });
 });
 
-describe('PainelFrotaPagina: menu de troca de status por cargo (etapa 2)', () => {
+describe('PainelFrotaPagina: detalhe do veículo selecionado e ações por cargo', () => {
   beforeEach(() => {
     vi.mocked(useListarVeiculos).mockReset();
     vi.mocked(usePainelVisaoGeral).mockReset();
     vi.mocked(useCategorias).mockReset();
   });
 
-  it('GESTOR_FROTA vê o botão de três pontos em cada linha, ao lado do Detalhes', () => {
+  it('a tabela não tem coluna de ações: o nome do veículo é o botão de seleção', () => {
     const marcado = renderizar({ data: LISTA }, {}, 'GESTOR_FROTA');
 
-    expect(marcado).toContain('aria-label="Menu operacional do veículo BRA2E19"');
-    expect(marcado).toContain('title="Menu Operacional"');
-    expect(marcado.indexOf('>Detalhes<')).toBeLessThan(marcado.indexOf('Menu Operacional'));
+    expect(marcado).toMatch(/<button[^>]*aria-pressed="true"[^>]*>Fiat Argo Drive 1\.0<\/button>/);
+    expect(marcado).not.toContain('>Ações<');
+    expect(marcado).not.toContain('title="Menu Operacional"');
   });
 
-  it('ADMINISTRADOR também vê o botão', () => {
+  it('GESTOR_FROTA vê o detalhe do veículo com Ver detalhes, Editar e as ações de troca de status', () => {
+    const marcado = renderizar({ data: LISTA }, {}, 'GESTOR_FROTA');
+
+    expect(marcado).toContain('aria-label="Fiat Argo Drive 1.0"');
+    expect(marcado).toContain('href="/back-office/frota/veiculos/7/editar"');
+    expect(marcado).toContain('Ver detalhes');
+    expect(marcado).toContain('Editar');
+    expect(marcado).toContain('Enviar para manutenção');
+    expect(marcado).toContain('Dar baixa');
+  });
+
+  it('ADMINISTRADOR também vê as ações de troca de status no detalhe', () => {
     const marcado = renderizar({ data: LISTA }, {}, 'ADMINISTRADOR');
 
-    expect(marcado).toContain('aria-label="Menu operacional do veículo BRA2E19"');
+    expect(marcado).toContain('Enviar para manutenção');
+    expect(marcado).toContain('href="/back-office/frota/veiculos/novo"');
   });
 
-  it('os outros cargos não veem o botão de três pontos (o servidor confere de qualquer forma)', () => {
-    for (const cargo of ['ATENDENTE', 'VENDEDOR', 'FINANCEIRO', 'ADMINISTRATIVO'] as const) {
+  it('VENDEDOR e FINANCEIRO não veem o menu de três pontos nem o botão Cadastrar novo veículo', () => {
+    for (const cargo of ['VENDEDOR', 'FINANCEIRO'] as const) {
       const marcado = renderizar({ data: LISTA }, {}, cargo);
 
       expect(marcado, cargo).not.toContain('Menu operacional do veículo');
+      expect(marcado, cargo).not.toContain('Cadastrar novo veículo');
     }
   });
 
-  it('lote 4: criar veículo só para GESTOR_FROTA e ADMINISTRADOR; o Detalhes abre para todos (em modo leitura para quem não edita)', () => {
+  it('os outros cargos não veem as ações de troca (o servidor confere de qualquer forma)', () => {
+    for (const cargo of ['ATENDENTE', 'VENDEDOR', 'FINANCEIRO', 'ADMINISTRATIVO'] as const) {
+      const marcado = renderizar({ data: LISTA }, {}, cargo);
+
+      expect(marcado, cargo).not.toContain('Enviar para manutenção');
+      expect(marcado, cargo).not.toContain('Dar baixa');
+    }
+  });
+
+  it('lote 4: criar veículo só para GESTOR_FROTA e ADMINISTRADOR; Ver detalhes abre para todos (em modo leitura para quem não edita)', () => {
     for (const cargo of ['GESTOR_FROTA', 'ADMINISTRADOR'] as const) {
       const marcado = renderizar({ data: LISTA }, {}, cargo);
 
@@ -392,36 +409,28 @@ describe('PainelFrotaPagina: menu de troca de status por cargo (etapa 2)', () =>
       const marcado = renderizar({ data: LISTA }, {}, cargo);
 
       expect(marcado, cargo).not.toContain('/back-office/frota/veiculos/novo');
-      // Mudou de sentido (lote 4): o Detalhes volta para todos e abre o mesmo caminho, em modo leitura.
+      expect(marcado, cargo).not.toContain('>Editar<');
       expect(marcado, cargo).toContain('href="/back-office/frota/veiculos/7/editar"');
-      expect(marcado, cargo).toContain('>Detalhes<');
-      expect(marcado, cargo).toContain('Fiat Argo Drive 1.0');
+      expect(marcado, cargo).toContain('Ver detalhes');
     }
   });
 
-  it('sem sessão de cargo não há botão de cadastro; o Detalhes segue na linha (a rota exige login, não cargo)', () => {
+  it('sem sessão de cargo não há botão de cadastro; Ver detalhes segue no detalhe (a rota exige login, não cargo)', () => {
     const marcado = renderizar({ data: LISTA }, {}, null);
 
     expect(marcado).not.toContain('/back-office/frota/veiculos/novo');
-    expect(marcado).toContain('>Detalhes<');
+    expect(marcado).toContain('Ver detalhes');
   });
 
-  it('sessão sem cargo não vê o botão', () => {
+  it('sem sessão de cargo, nenhuma ação de troca aparece no HTML', () => {
     const marcado = renderizar({ data: LISTA }, {}, null);
-
-    expect(marcado).not.toContain('Menu operacional do veículo');
-  });
-
-  it('com o menu fechado, nenhum item de troca aparece no HTML', () => {
-    const marcado = renderizar({ data: LISTA }, {}, 'GESTOR_FROTA');
 
     expect(marcado).not.toContain('Enviar para manutenção');
     expect(marcado).not.toContain('Dar baixa');
-    expect(marcado).not.toContain('role="menu"');
   });
 });
 
-describe('PainelFrotaPagina: alternância Painel | Lista (única mudança visível da tela 11)', () => {
+describe('PainelFrotaPagina: alternância Painel | Lista', () => {
   /** Renderiza a tela num caminho dado (a alternância marca a opção pelo caminho atual). */
   function renderizarNoCaminho(caminho: string): string {
     vi.mocked(useListarVeiculos).mockReturnValue(consultaListagem({ data: LISTA }));
@@ -448,13 +457,12 @@ describe('PainelFrotaPagina: alternância Painel | Lista (única mudança visív
   it('no Painel, a opção Painel vem marcada (aria-current) e Lista aponta para a lista da frota', () => {
     const marcado = renderizarNoCaminho('/back-office/frota');
 
-    expect(marcado).toContain('Visão da frota');
     expect(marcado).toMatch(/aria-current="page"[^>]*>Painel</);
     expect(marcado).not.toMatch(/aria-current="page"[^>]*>Lista</);
     expect(marcado).toContain('href="/back-office/frota/veiculos"');
   });
 
-  it('o Exportar Relatório do desenho não aparece no cabeçalho', () => {
+  it('o Exportar Relatório do protótipo não aparece no cabeçalho', () => {
     const marcado = renderizarNoCaminho('/back-office/frota');
 
     expect(marcado).not.toContain('Exportar Relatório');
@@ -500,5 +508,55 @@ describe('PainelFrotaPagina: o que não pode aparecer', () => {
     for (const termo of ['pátio', 'patio', 'telemetria', 'exportar', 'sinistro', 'laudo', 'transferir', 'agência', 'câmbio', 'motor', 'lote', 'histórico do veículo']) {
       expect(marcado, termo).not.toContain(termo);
     }
+  });
+});
+
+describe('PainelFrotaPagina: estrutura da página do back office e pílulas do protótipo', () => {
+  beforeEach(() => {
+    vi.mocked(useListarVeiculos).mockReset();
+    vi.mocked(usePainelVisaoGeral).mockReset();
+    vi.mocked(useCategorias).mockReset();
+  });
+
+  it('a raiz é o ConteudoBackOffice (margem de página e respiro no topo), como o cadastro de veículo', () => {
+    const marcado = renderizar({ data: LISTA });
+
+    expect(marcado).toMatch(/^<div class="[^"]*px-margem-pagina[^"]*pb-\[4\.5rem\][^"]*pt-9[^"]*"/);
+    expect(marcado.indexOf('px-margem-pagina')).toBeLessThan(marcado.indexOf('<h1'));
+  });
+
+  it('pílulas na ordem do protótipo: Locados, Disponíveis, Reservados, Oficina', () => {
+    const marcado = renderizar({ data: LISTA });
+    // Só os botões de pílula (têm aria-pressed): a barra de distribuição também cita os mesmos rótulos.
+    const botoes = marcado.match(/<button[^>]*aria-pressed[^>]*>[\s\S]*?<\/button>/g) ?? [];
+    const rotulos = ['Todos', 'Locados em trânsito', 'Disponíveis', 'Reservados', 'Oficina / revisão'];
+    const ordem = botoes
+      .map((botao) => rotulos.find((rotulo) => botao.includes(rotulo)))
+      .filter((rotulo): rotulo is string => rotulo !== undefined);
+
+    expect(ordem).toEqual(rotulos);
+  });
+
+  it('cada pílula mostra o percentual sobre a frota em operação (locados, disponíveis, reservados e oficina)', () => {
+    const marcado = renderizar({ data: LISTA });
+
+    expect(marcado).toContain('68,0%');
+    expect(marcado).toContain('18,0%');
+    expect(marcado).toContain('6,0%');
+    expect(marcado).toContain('8,0%');
+  });
+
+  it('mostra "+32 novos neste mês" com o total vindo do servidor', () => {
+    const marcado = renderizar({ data: LISTA });
+
+    expect(marcado).toContain('+32 novos neste mês');
+  });
+
+  it('sem o campo veiculosNovosNoMes (servidor antigo), não mostra o texto de novos', () => {
+    const painelAntigo: RespostaVisaoGeral = { ...PAINEL };
+    delete painelAntigo.veiculosNovosNoMes;
+    const marcado = renderizar({ data: LISTA }, { data: painelAntigo });
+
+    expect(marcado).not.toContain('novos neste mês');
   });
 });

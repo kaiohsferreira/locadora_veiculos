@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { Botao, EstadoErro, useAviso, useAvisosAcimaDaBarra } from '@/components/ui';
+import { ConteudoBackOffice } from '@/components/backoffice';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { BarraAcoesVeiculo } from '@/features/frota/componentes/BarraAcoesVeiculo';
 import { BlocoFotosVeiculo } from '@/features/frota/componentes/BlocoFotosVeiculo';
@@ -11,6 +12,7 @@ import { CabecalhoCadastroVeiculo } from '@/features/frota/componentes/Cabecalho
 import { CamposAquisicaoVeiculo } from '@/features/frota/componentes/CamposAquisicaoVeiculo';
 import { CamposComerciaisVeiculo } from '@/features/frota/componentes/CamposComerciaisVeiculo';
 import { CamposIdentificacaoVeiculo } from '@/features/frota/componentes/CamposIdentificacaoVeiculo';
+import { ID_SECAO_AQUISICAO, ID_SECAO_IDENTIFICACAO, ID_SECAO_TARIFACAO } from '@/features/frota/componentes/CartaoSecaoVeiculo';
 import { chaveVeiculo } from '@/features/frota/hooks/chavesVeiculos';
 import { useCadastrarVeiculo } from '@/features/frota/hooks/useCadastrarVeiculo';
 import { useCategorias } from '@/features/frota/hooks/useCategorias';
@@ -56,6 +58,11 @@ import {
   MENSAGEM_VEICULO_TITULO_CADASTRAR,
   MENSAGEM_VEICULO_TITULO_EDITAR,
   MENSAGEM_VEICULO_TITULO_LEITURA,
+  MENSAGEM_VEICULO_SECAO_FOTOS,
+  MENSAGEM_VEICULO_INDICE_AQUISICAO,
+  MENSAGEM_VEICULO_INDICE_ARIA,
+  MENSAGEM_VEICULO_INDICE_IDENTIFICACAO,
+  MENSAGEM_VEICULO_INDICE_TARIFACAO,
 } from '@/lib/mensagensVeiculos';
 import { CAMINHOS } from '@/routes/caminhos';
 import { usePermissoes } from '@/routes/autenticacao/usePermissoes';
@@ -72,20 +79,44 @@ function errosDoFormulario(errors: FieldErrors<ValoresFormularioVeiculo>): Erros
   return mapa;
 }
 
-/** Leva o foco ao campo. Cor é um grupo de rádio: foca a primeira amostra. */
+/** Leva o foco ao campo pelo nome dele (a cor externa é um select, como os demais campos). */
 function focarCampo(formulario: HTMLFormElement | null, campo: CampoFormularioVeiculo | null): void {
   if (formulario === null || campo === null) return;
-  const seletor = campo === 'cor' ? 'input[type="radio"]' : `[name="${campo}"]`;
-  formulario.querySelector<HTMLElement>(seletor)?.focus();
+  formulario.querySelector<HTMLElement>(`[name="${campo}"]`)?.focus();
 }
 
 /** Veículo com id que não é número válido, ou que não existe para esta locadora: sem formulário e sem texto de apoio. */
 function VeiculoNaoEncontrado() {
   return (
-    <>
+    <ConteudoBackOffice>
       <CabecalhoCadastroVeiculo modo="edicao" caminhoFrota={CAMINHOS.frota} mostrarApoio={false} />
       <EstadoErro titulo={MENSAGEM_VEICULO_NAO_ENCONTRADO} mensagem={MENSAGEM_VEICULO_NAO_ENCONTRADO_DESCRICAO} />
-    </>
+    </ConteudoBackOffice>
+  );
+}
+
+/** Índice ao lado do formulário ("Seções do cadastro" do protótipo): cada item leva à seção pelo id. */
+function IndiceSecoes() {
+  const itens: readonly { id: string; numero: string; rotulo: string }[] = [
+    { id: ID_SECAO_IDENTIFICACAO, numero: '1', rotulo: MENSAGEM_VEICULO_INDICE_IDENTIFICACAO },
+    { id: ID_SECAO_TARIFACAO, numero: '2', rotulo: MENSAGEM_VEICULO_INDICE_TARIFACAO },
+    { id: ID_SECAO_AQUISICAO, numero: '3', rotulo: MENSAGEM_VEICULO_INDICE_AQUISICAO },
+  ];
+  return (
+    <nav aria-label={MENSAGEM_VEICULO_INDICE_ARIA} className="flex flex-col gap-1 lg:sticky lg:top-6 lg:w-64 lg:shrink-0">
+      {itens.map((item) => (
+        <a
+          key={item.id}
+          href={`#${item.id}`}
+          className="flex min-h-11 items-center gap-3 rounded-controle text-corpo font-medium text-texto-secundario transition-colors hover:text-preto focus-visible:outline-acento"
+        >
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-pilula border-[1.5px] border-etapa-borda text-corpo-denso font-semibold">
+            {item.numero}
+          </span>
+          {item.rotulo}
+        </a>
+      ))}
+    </nav>
   );
 }
 
@@ -94,7 +125,7 @@ interface TelaVeiculoProps {
   idVeiculo: number | null;
   /** Veículo carregado (só na edição). Os valores do formulário saem dele na montagem; depois a consulta não mexe no digitado. */
   veiculo: VeiculoRetorno | null;
-  /** Se a pessoa chegou a esta tela navegando dentro do sistema (decide o "Cancelar / Voltar"). */
+  /** Se a pessoa chegou a esta tela navegando dentro do sistema (decide o "Cancelar / voltar"). */
   veioDoSistema: boolean;
   /** Modo leitura (quem não cadastra nem edita): calculado uma vez, na página, e passado para baixo. */
   somenteLeitura: boolean;
@@ -247,11 +278,11 @@ function TelaVeiculo({ idVeiculo, veiculo, veioDoSistema, somenteLeitura }: Tela
   let apoioCategoria: ReactNode = null;
   if (situacaoCategorias === 'carregando') {
     apoioCategoria = (
-      <output className="block text-micro text-texto-apoio">{MENSAGEM_VEICULO_CATEGORIAS_CARREGANDO}</output>
+      <output className="block text-corpo-denso text-texto-secundario">{MENSAGEM_VEICULO_CATEGORIAS_CARREGANDO}</output>
     );
   } else if (situacaoCategorias === 'erro') {
     apoioCategoria = (
-      <div role="alert" className="flex flex-wrap items-center gap-2 text-micro text-status-perigo">
+      <div role="alert" className="flex flex-wrap items-center gap-2 text-corpo-denso text-erro-texto">
         <span>{MENSAGEM_VEICULO_CATEGORIAS_ERRO}</span>
         <Botao variante="contorno" tamanho="pequeno" onClick={() => void categorias.refetch()}>
           {MENSAGEM_VEICULO_TENTAR_DE_NOVO}
@@ -259,7 +290,7 @@ function TelaVeiculo({ idVeiculo, veiculo, veioDoSistema, somenteLeitura }: Tela
       </div>
     );
   } else if (situacaoCategorias === 'vazio') {
-    apoioCategoria = <p className="text-micro text-texto-apoio">{MENSAGEM_VEICULO_CATEGORIAS_VAZIO}</p>;
+    apoioCategoria = <p className="text-corpo-denso text-texto-secundario">{MENSAGEM_VEICULO_CATEGORIAS_VAZIO}</p>;
   }
 
   const avisoRascunho = avisoRascunhoVisivel({ edicao, rascunhoAberto, criado: idCriado !== null });
@@ -269,49 +300,50 @@ function TelaVeiculo({ idVeiculo, veiculo, veioDoSistema, somenteLeitura }: Tela
 
   return (
     <>
-      <CabecalhoCadastroVeiculo modo={edicao ? 'edicao' : 'cadastro'} caminhoFrota={CAMINHOS.frota} somenteLeitura={somenteLeitura} />
+      <ConteudoBackOffice>
+        <CabecalhoCadastroVeiculo modo={edicao ? 'edicao' : 'cadastro'} caminhoFrota={CAMINHOS.frota} somenteLeitura={somenteLeitura} />
 
-      {avisoRascunho && (
-        <output className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-cartao bg-steel-fundo p-4">
-          <span className="text-corpo-denso text-texto-apoio">{MENSAGEM_VEICULO_RASCUNHO_RECUPERADO}</span>
-          <Botao variante="contorno" tamanho="pequeno" onClick={descartarRascunho}>
-            {MENSAGEM_VEICULO_RASCUNHO_DESCARTAR}
-          </Botao>
-        </output>
-      )}
+        {avisoRascunho && (
+          <output className="flex flex-wrap items-center justify-between gap-4 rounded-bloco bg-cinza-medio p-4">
+            <span className="text-corpo-denso text-texto-secundario">{MENSAGEM_VEICULO_RASCUNHO_RECUPERADO}</span>
+            <Botao variante="contorno" tamanho="pequeno" onClick={descartarRascunho}>
+              {MENSAGEM_VEICULO_RASCUNHO_DESCARTAR}
+            </Botao>
+          </output>
+        )}
 
-      <div className="grid grid-cols-1 gap-8 pb-8 xl:grid-cols-12">
-        <form
-          id={formId}
-          ref={refFormulario}
-          noValidate
-          onSubmit={(evento) => void handleSubmit(aoEnviar, aoInvalido)(evento)}
-          className="flex min-w-0 flex-col gap-6 xl:col-span-8"
-        >
-          <fieldset disabled={bloqueado || somenteLeitura} className="contents">
-            <CamposIdentificacaoVeiculo valores={valores} erros={errosValidacao} aoMudar={aoMudar} somenteLeitura={somenteLeitura} />
-            <CamposComerciaisVeiculo
-              valores={valores}
-              erros={errosValidacao}
-              aoMudar={aoMudar}
-              opcoesCategoria={opcoesCategoria}
-              apoioCategoria={apoioCategoria}
-              categoriaIndisponivel={situacaoCategorias !== 'pronto'}
-              statusAtual={somenteLeitura ? veiculo?.status : undefined}
-            />
-            <CamposAquisicaoVeiculo valores={valores} erros={errosValidacao} aoMudar={aoMudar} />
-          </fieldset>
-        </form>
+        <div className="flex flex-wrap items-start gap-x-16 gap-y-8">
+          <IndiceSecoes />
 
-        <div className="flex min-w-0 flex-col gap-6 xl:col-span-4">
-          <BlocoFotosVeiculo
-            idVeiculo={idBloco}
-            descricaoVeiculo={descricaoVeiculo || undefined}
-            aoFimDoLote={edicao ? undefined : tratarFimDoLote}
-            somenteLeitura={somenteLeitura}
-          />
+          <div className="flex min-w-0 max-w-[820px] flex-[999_1_520px] flex-col">
+            <form id={formId} ref={refFormulario} noValidate onSubmit={(evento) => void handleSubmit(aoEnviar, aoInvalido)(evento)}>
+              <fieldset disabled={bloqueado || somenteLeitura} className="contents">
+                <CamposIdentificacaoVeiculo
+                  valores={valores}
+                  erros={errosValidacao}
+                  aoMudar={aoMudar}
+                  somenteLeitura={somenteLeitura}
+                  opcoesCategoria={opcoesCategoria}
+                  apoioCategoria={apoioCategoria}
+                  categoriaIndisponivel={situacaoCategorias !== 'pronto'}
+                  statusAtual={somenteLeitura ? veiculo?.status : undefined}
+                />
+                <CamposComerciaisVeiculo valores={valores} erros={errosValidacao} aoMudar={aoMudar} />
+                <CamposAquisicaoVeiculo valores={valores} erros={errosValidacao} aoMudar={aoMudar} />
+              </fieldset>
+            </form>
+
+            <section aria-label={MENSAGEM_VEICULO_SECAO_FOTOS} className="flex min-w-0 flex-col gap-5 border-t border-linha py-7">
+              <BlocoFotosVeiculo
+                idVeiculo={idBloco}
+                descricaoVeiculo={descricaoVeiculo || undefined}
+                aoFimDoLote={edicao ? undefined : tratarFimDoLote}
+                somenteLeitura={somenteLeitura}
+              />
+            </section>
+          </div>
         </div>
-      </div>
+      </ConteudoBackOffice>
 
       <BarraAcoesVeiculo
         modo={edicao || jaCriado ? 'edicao' : 'cadastro'}
@@ -349,18 +381,18 @@ function EdicaoVeiculoPagina({ idVeiculo, veioDoSistema, somenteLeitura }: Edica
   if (consulta.isError) {
     if (interpretarErroVeiculo(consulta.error).veiculoNaoEncontrado) return <VeiculoNaoEncontrado />;
     return (
-      <>
+      <ConteudoBackOffice>
         <CabecalhoCadastroVeiculo modo="edicao" caminhoFrota={CAMINHOS.frota} somenteLeitura={somenteLeitura} />
         <EstadoErro mensagem={obterMensagemErro(consulta.error)} aoTentarNovamente={() => void consulta.refetch()} />
-      </>
+      </ConteudoBackOffice>
     );
   }
 
   return (
-    <>
+    <ConteudoBackOffice>
       <CabecalhoCadastroVeiculo modo="edicao" caminhoFrota={CAMINHOS.frota} somenteLeitura={somenteLeitura} />
-      <output className="block text-corpo-denso text-texto-apoio">{MENSAGEM_CARREGANDO}</output>
-    </>
+      <output className="block text-corpo-denso text-texto-secundario">{MENSAGEM_CARREGANDO}</output>
+    </ConteudoBackOffice>
   );
 }
 

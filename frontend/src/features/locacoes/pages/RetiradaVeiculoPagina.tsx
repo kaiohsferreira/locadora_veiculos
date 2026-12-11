@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { generatePath, useNavigate, useParams } from 'react-router-dom';
-import { Botao, BotaoLink, EstadoErro, useAviso } from '@/components/ui';
+import { Botao, BotaoLink, Etapas, EstadoErro, useAviso } from '@/components/ui';
+import { CabecalhoPaginaBackOffice, ConteudoBackOffice } from '@/components/backoffice';
 import { CarregandoPagina } from '@/components/CarregandoPagina';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { obterMensagemErro } from '@/lib/erros';
@@ -18,7 +19,6 @@ import { CartaoSeguroRetirada, type ControleCartaoSeguro } from '../retirada/com
 import { cargoIniciaComCaucao, repeteToken } from '../retirada/regrasCaucaoRetirada';
 import { BarraAcaoRetirada } from '../retirada/componentes/BarraAcaoRetirada';
 import { ConferenciaRetirada, type CaucaoConferenciaProps } from '../retirada/componentes/ConferenciaRetirada';
-import { PassoAPassoRetirada } from '../retirada/componentes/PassoAPassoRetirada';
 import { ResumoReservaRetirada } from '../retirada/componentes/ResumoReservaRetirada';
 import { TrilhaRetirada } from '../retirada/componentes/TrilhaRetirada';
 import {
@@ -34,7 +34,7 @@ import {
   type MemoriaCaucaoRetirada,
   type TentativaCaucao,
 } from '../retirada/regrasCaucaoRetirada';
-import { botaoLigado, complementoErroAbertura, passosDaRetirada, prontoParaDespacho, subtituloDaRetirada } from '../retirada/regrasRetirada';
+import { botaoLigado, complementoErroAbertura, contarConferidos, prontoParaDespacho, subtituloDaRetirada } from '../retirada/regrasRetirada';
 import {
   esquemaConferenciaRetirada,
   itensDaConferencia,
@@ -64,6 +64,8 @@ export interface ConteudoRetiradaProps {
    */
   tentativaAnterior: TentativaCaucao | null;
   aoRegistrarTentativa: (tentativa: TentativaCaucao) => void;
+  /** Cabeçalho da página (trilha, título, subtítulo, atualizar e etapas), dentro do contêiner da tela. */
+  cabecalho?: ReactNode;
 }
 
 /**
@@ -72,11 +74,11 @@ export interface ConteudoRetiradaProps {
  */
 function LocacaoJaIniciada({ idLocacao, somenteConsulta }: { idLocacao: number; somenteConsulta: boolean }) {
   return (
-    <section aria-labelledby="titulo-locacao-iniciada" className="flex flex-col gap-4 overflow-hidden rounded-cartao bg-branco p-6 shadow-sm">
-      <h2 id="titulo-locacao-iniciada" className="text-titulo-md font-bold text-texto-desenho">{M.locacaoJaIniciada}</h2>
-      <output className="block text-corpo-denso text-texto-apoio">{M.existente}</output>
+    <section aria-labelledby="titulo-locacao-iniciada" className="flex flex-col gap-4 rounded-painel border border-linha bg-branco p-6">
+      <h2 id="titulo-locacao-iniciada" className="text-titulo-secao text-preto">{M.locacaoJaIniciada}</h2>
+      <output className="block text-apoio-leitura text-texto-apoio-escuro">{M.existente}</output>
       <div>
-        <BotaoLink to={generatePath(CAMINHOS.vistoriaLocacao, { locacaoId: String(idLocacao) })} iconeDireita="arrow_forward">
+        <BotaoLink to={generatePath(CAMINHOS.vistoriaLocacao, { locacaoId: String(idLocacao) })}>
           {somenteConsulta ? SINISTROS_VER_DETALHE : M.continuarVistoria}
         </BotaoLink>
       </div>
@@ -90,7 +92,7 @@ function LocacaoJaIniciada({ idLocacao, somenteConsulta }: { idLocacao: number; 
  * por reserva (key), então a conferência começa desmarcada; a saída escolhida e a última tentativa vêm da página.
  */
 export function ConteudoRetirada({
-  contexto, atualizando, valoresIniciais = SEM_CONFERENCIA, escolha, aoEscolher, tentativaAnterior, aoRegistrarTentativa, memoriaReal,
+  contexto, atualizando, valoresIniciais = SEM_CONFERENCIA, escolha, aoEscolher, tentativaAnterior, aoRegistrarTentativa, memoriaReal, cabecalho,
 }: ConteudoRetiradaProps) {
   const registro = useAbrirLocacao(contexto.idReserva);
   const navegar = useNavigate();
@@ -181,8 +183,8 @@ export function ConteudoRetirada({
   }
 
   const complemento = registro.isError ? complementoErroAbertura(statusDoErro(registro.error), contexto.caucaoExigida, disponivel) : null;
-  const alertaErro = erroCartao ? <p role="alert" className="text-status-perigo">{erroCartao}</p> : registro.isError ? (
-    <div role="alert" className="space-y-1 text-corpo-denso text-status-perigo">
+  const alertaErro = erroCartao ? <p role="alert" className="text-erro-texto">{erroCartao}</p> : registro.isError ? (
+    <div role="alert" className="space-y-1 text-corpo-denso text-erro-texto">
       <p>{obterMensagemErro(registro.error)}</p>
       {complemento && <p>{complemento}</p>}
     </div>
@@ -198,39 +200,47 @@ export function ConteudoRetirada({
         valorCaucaoStr: contexto.valorCaucaoStr, situacao: situacaoDaPreAutorizacao(caucaoNaTela), escolha, aoEscolher }
     : null;
 
-  // Sem locação e só consulta: o resumo ocupa a largura toda, sem a coluna da conferência.
+  // Sem locação e só consulta: o resumo ocupa a tela toda, sem a coluna da conferência.
   const soResumo = somenteConsulta && idLocacaoJaAberta === null;
+  // Barra fixa de fora do contêiner: de ponta a ponta da área da página (protótipo BoRetirada, `.ab`).
+  const faltam = itens.length - contarConferidos(valores, itens);
   return (
-    <div className="space-y-8">
-      <PassoAPassoRetirada passos={passosDaRetirada(disponivel)} />
-      {soResumo ? (
-        <ResumoReservaRetirada contexto={contexto} />
-      ) : (
-        <div className="grid items-start gap-8 xl:grid-cols-12">
-          <div className="xl:col-span-5">
+    <>
+      <ConteudoBackOffice>
+        {cabecalho}
+        {soResumo ? (
+          <div className="flex max-w-[460px] flex-col">
             <ResumoReservaRetirada contexto={contexto} />
           </div>
-          <div className="xl:col-span-7">
-            {idLocacaoJaAberta !== null
-              ? <LocacaoJaIniciada idLocacao={idLocacaoJaAberta} somenteConsulta={somenteConsulta} />
-              : <ConferenciaRetirada
-                  contexto={contexto}
-                  valores={valores}
-                  itens={itens}
-                  caucao={caucaoConferencia}
-                  nomeFuncionario={usuario?.nome ?? null}
-                  bloqueada={ocupado || !disponivel}
-                  ocupada={ocupado}
-                  indisponivel={!disponivel}
-                  alertaErro={alertaErro}
-                  aoAlternar={alternar}
-                  aoEnviar={aoEnviar}
-                />}
+        ) : (
+          <div className="flex flex-wrap items-start gap-8">
+            <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-6">
+              {idLocacaoJaAberta !== null
+                ? <LocacaoJaIniciada idLocacao={idLocacaoJaAberta} somenteConsulta={somenteConsulta} />
+                : <ConferenciaRetirada
+                    contexto={contexto}
+                    valores={valores}
+                    itens={itens}
+                    caucao={caucaoConferencia}
+                    nomeFuncionario={usuario?.nome ?? null}
+                    bloqueada={ocupado || !disponivel}
+                    ocupada={ocupado}
+                    indisponivel={!disponivel}
+                    alertaErro={alertaErro}
+                    aoAlternar={alternar}
+                    aoEnviar={aoEnviar}
+                  />}
+            </div>
+            <div className="flex min-w-0 flex-[1_1_340px] max-w-[460px] flex-col">
+              <ResumoReservaRetirada contexto={contexto} />
+            </div>
           </div>
-        </div>
+        )}
+      </ConteudoBackOffice>
+      {idLocacaoJaAberta === null && !somenteConsulta && (
+        <BarraAcaoRetirada pronto={pronto} ligado={ligado} carregando={registro.isPending || tokenizando} faltam={faltam} />
       )}
-      {idLocacaoJaAberta === null && !somenteConsulta && <BarraAcaoRetirada pronto={pronto} ligado={ligado} carregando={registro.isPending || tokenizando} />}
-    </div>
+    </>
   );
 }
 
@@ -247,7 +257,7 @@ function ErroRetirada({ mensagem, aoTentarNovamente, tentando = false }: ErroRet
     <div>
       <EstadoErro mensagem={mensagem} aoTentarNovamente={aoTentarNovamente} tentando={tentando} />
       <div className="flex justify-center">
-        <BotaoLink to={CAMINHOS.retiradas} variante="contorno" icone="arrow_back">{M.voltarRetiradas}</BotaoLink>
+        <BotaoLink to={CAMINHOS.retiradas} variante="contorno">{M.voltarRetiradas}</BotaoLink>
       </div>
     </div>
   );
@@ -280,22 +290,48 @@ export default function RetiradaVeiculoPagina({ memoriaInicial = null }: Retirad
   const dadosNaTela = id !== null && !consulta.isPending && !consulta.isError && contexto !== undefined;
   const subtitulo = subtituloDaRetirada(dadosNaTela && contexto.caucaoExigida);
   useTituloDocumento(M.titulo);
+  // Etapas do fluxo: a primeira (conferência) fica ativa só com a reserva disponível para retirada e sem locação já aberta
+  // (protótipo BoRetirada; com a locação já aberta, nenhuma etapa do fluxo de retirada está em andamento).
+  const disponivelNaTela = contexto !== undefined && retiradaDisponivel(contexto) && contexto.idLocacaoExistente === null;
+  const etapas = M.passos.map((nome) => ({ chave: nome, rotulo: nome }));
+  const cabecalho = (
+    <div className="flex flex-col gap-4">
+      <TrilhaRetirada />
+      <CabecalhoPaginaBackOffice
+        titulo={M.titulo}
+        descricao={subtitulo}
+        acoes={contexto ? (
+          <Botao variante="fantasma" icone="refresh" disabled={consulta.isFetching} onClick={() => { void consulta.refetch(); }}>
+            {M.atualizarDados}
+          </Botao>
+        ) : undefined}
+      />
+      <Etapas
+        etapas={etapas}
+        atual={disponivelNaTela ? 0 : -1}
+        rotuloLista={M.etapasRotulo}
+        descricoes={M.descricoesEtapas}
+      />
+    </div>
+  );
+  if (dadosNaTela && contexto) {
+    return (
+      <ConteudoRetirada
+        key={vinculo}
+        cabecalho={cabecalho}
+        memoriaReal={memoriaReal}
+        contexto={contexto}
+        atualizando={consulta.isFetching}
+        escolha={memoria.escolha}
+        aoEscolher={(escolha) => setMemoriaGuardada((anterior) => memoriaComEscolha(anterior, id, escolha))}
+        tentativaAnterior={memoria.tentativaAnterior}
+        aoRegistrarTentativa={(tentativa) => setMemoriaGuardada((anterior) => memoriaComTentativa(anterior, id, tentativa))}
+      />
+    );
+  }
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <TrilhaRetirada />
-        <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="space-y-1">
-            <h1 className="text-titulo-acesso font-bold tracking-tight text-texto-desenho">{M.titulo}</h1>
-            <p className="text-corpo-denso text-texto-apoio">{subtitulo}</p>
-          </div>
-          {contexto && (
-            <Botao variante="fantasma" icone="refresh" disabled={consulta.isFetching} onClick={() => { void consulta.refetch(); }}>
-              {M.atualizarDados}
-            </Botao>
-          )}
-        </header>
-      </div>
+    <ConteudoBackOffice>
+      {cabecalho}
       {id === null ? <ErroRetirada mensagem={M.idInvalido} />
         : consulta.isPending ? <CarregandoPagina />
         : consulta.isError ? (
@@ -304,19 +340,7 @@ export default function RetiradaVeiculoPagina({ memoriaInicial = null }: Retirad
             aoTentarNovamente={naoEncontrada ? undefined : () => { void consulta.refetch(); }}
             tentando={consulta.isFetching}
           />
-        )
-        : contexto && (
-          <ConteudoRetirada
-            key={vinculo}
-            memoriaReal={memoriaReal}
-            contexto={contexto}
-            atualizando={consulta.isFetching}
-            escolha={memoria.escolha}
-            aoEscolher={(escolha) => setMemoriaGuardada((anterior) => memoriaComEscolha(anterior, id, escolha))}
-            tentativaAnterior={memoria.tentativaAnterior}
-            aoRegistrarTentativa={(tentativa) => setMemoriaGuardada((anterior) => memoriaComTentativa(anterior, id, tentativa))}
-          />
-        )}
-    </div>
+        ) : null}
+    </ConteudoBackOffice>
   );
 }

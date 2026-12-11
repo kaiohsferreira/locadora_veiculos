@@ -4,13 +4,13 @@ import { DOCUMENTO_CONTRATO } from './contratoLocacao.fixture';
 import { CartoesResumo } from './ResumoContrato';
 
 describe('CartoesResumo', () => {
-  it('mostra o cartão Diárias e o de Caução na grade 2x2', () => {
+  it('mostra os quatro termos (franquia, combustível, diárias e caução) como lista chave e valor', () => {
     const html = renderToStaticMarkup(<CartoesResumo documento={DOCUMENTO_CONTRATO} />);
-    expect(html).toContain('grid grid-cols-2 gap-1');
+    expect(html).toContain('<dl');
     expect(html).toContain('>Diárias<');
     expect(html).toContain('4 x R$ 229,00');
     expect(html).toContain('R$ 1.200,00');
-    expect(html.split('bg-steel-fundo p-2').length - 1).toBe(4);
+    expect(html.split('<dt').length - 1).toBe(4);
   });
 
   it('com caução zero, o cartão de Caução diz "Sem caução" e o de Diárias continua', () => {

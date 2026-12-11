@@ -70,16 +70,16 @@ export function SimuladorCobrancasExtras({ contexto, atualizando }: SimuladorCob
       : apuracao.isError ? <EstadoErro mensagem={obterMensagemErro(apuracao.error)} aoTentarNovamente={() => { void apuracao.refetch(); }} />
       : apuracao.data ? <><p>Apuração {apuracao.data.idApuracao} registrada em {apuracao.data.dataApuracaoStr}. Política versão {apuracao.data.versaoConfiguracao} preservada.</p><ResultadoSimulacao resultado={apuracao.data.calculo} /><p>{apuracao.data.cobrancas.length === 0 ? 'Apuração registrada sem cobranças adicionais.' : `${apuracao.data.cobrancas.length} cobrança(s) registrada(s).`}</p>{typeof apuracao.data.idPagamentoLancado === 'number' && <p>{M.pagamentoLancado(apuracao.data.idPagamentoLancado)}</p>}</>
       : podeApurar ? <>
-        <p className="rounded-lg bg-status-pendente-fundo p-4">{M.aviso}</p>
+        <p className="rounded-bloco bg-situacao-pendente-fundo p-4 text-situacao-pendente-texto">{M.aviso}</p>
         {bloqueio ? <output className="block">{bloqueio}</output> : <>
           <Botao disabled={ocupado} carregando={simulacao.isPending} onClick={() => { void simular(); }}>Simular com política cadastrada</Botao>
           {vigente && <><ResultadoSimulacao resultado={vigente} />
-            <label className="flex items-start gap-4"><input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-navy" checked={confirmacao} onChange={event => setConfirmacao(event.target.checked)} /><span>{mensagemConfirmacaoApuracao(vigente.total)}</span></label>
+            <label className="flex items-start gap-4"><input type="checkbox" className="mt-1 h-4 w-4 shrink-0 accent-preto" checked={confirmacao} onChange={event => setConfirmacao(event.target.checked)} /><span>{mensagemConfirmacaoApuracao(vigente.total)}</span></label>
             <Botao disabled={!confirmacao || ocupado} onClick={() => { void registrar(); }}>Confirmar e registrar apuração</Botao>
           </>}
         </>}
       </> : null}
     {registro.isPending && <output className="block">Registrando e conferindo apuração…</output>}
-    {erro && <p role="alert" className="text-status-perigo">{erro}</p>}
+    {erro && <p role="alert" className="text-erro-texto">{erro}</p>}
   </div></Cartao>;
 }

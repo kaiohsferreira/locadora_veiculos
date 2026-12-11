@@ -81,6 +81,16 @@ describe('EntradaRetiradaPagina (página de entrada da retirada)', () => {
     expect(html).toContain('Abrir retirada');
   });
 
+  it('o campo tem 56 px também em coluna (celular): flex-none até sm, flex-1 só a partir de sm', () => {
+    const html = renderizar({ data: RESPOSTA });
+    const tag = html.match(/<input [^>]*placeholder="AV-00042"[^>]*>/)?.[0] ?? '';
+    const classes = (tag.match(/class="([^"]*)"/)?.[1] ?? '').split(' ');
+    expect(classes).toContain('h-14');
+    expect(classes).toContain('flex-none');
+    expect(classes).toContain('sm:flex-1');
+    expect(classes).not.toContain('flex-1');
+  });
+
   it('lista as duas origens: código do servidor e uma ação por linha, no passo certo', () => {
     const html = renderizar({ data: RESPOSTA });
     expect(html).toContain('Retiradas previstas para hoje (24/11/2026)');

@@ -48,7 +48,7 @@ const VEICULO: VeiculoRetorno = {
 
 type Parametros = Partial<Parameters<typeof TabelaListagemVeiculos>[0]>;
 
-/** Padrão: com permissão de edição (o desenho de GESTOR_FROTA e ADMINISTRADOR), com a coluna de ações. */
+/** Padrão: com permissão de edição (GESTOR_FROTA e ADMINISTRADOR), com a coluna de ações. */
 function renderizar(parcial: Parametros = {}): string {
   return renderToStaticMarkup(
     <MemoryRouter>
@@ -71,58 +71,41 @@ function celulasDoCorpo(marcado: string): number[] {
     .map((trecho) => (trecho.match(/<td[\s>]/g) ?? []).length);
 }
 
-describe('TabelaListagemVeiculos: colunas do desenho 12', () => {
-  it('traz as seis colunas com os textos do desenho', () => {
+describe('TabelaListagemVeiculos: colunas do protótipo da lista', () => {
+  it('traz as seis colunas: modelo e especificação, placa, chassi e ano, odômetro, status operacional e ações', () => {
     const marcado = renderizar();
 
-    for (const titulo of [
-      'Identificação / Placa',
-      'Modelo &amp; Especificação',
-      'Categoria',
-      'Odômetro',
-      'Status Operacional',
-      'Ações',
-    ]) {
+    for (const titulo of ['Modelo e especificação', 'Placa', 'Chassi e ano', 'Odômetro', 'Status operacional', 'Ações']) {
       expect(marcado).toContain(titulo);
     }
     expect(marcado.match(/<th[^>]*scope="col"/g)?.length).toBe(6);
   });
 
-  it('não tem caixa de seleção, pátio, câmbio nem motor (quem edita vê o lápis, não o olho)', () => {
+  it('não tem caixa de seleção, pátio, câmbio nem motor', () => {
     const marcado = renderizar();
 
-    expect(marcado).not.toContain('Ver Detalhes');
-    expect(marcado).not.toContain('>visibility<');
     expect(marcado).not.toContain('check_box_outline_blank');
     expect(marcado.toLowerCase()).not.toContain('pátio');
-    expect(marcado).not.toContain('Km Atual &amp; Motor');
   });
 
   it('a coluna de ações fica por último e não some (tem nowrap e alinhamento à direita)', () => {
     const marcado = renderizar();
 
-    expect(marcado).toMatch(/<th[^>]*text-right[^>]*>Ações<\/th>/);
     expect(marcado).toMatch(/<th[^>]*whitespace-nowrap[^>]*text-right[^>]*>Ações<\/th>/);
   });
 });
 
 describe('TabelaListagemVeiculos: dados da linha', () => {
-  it('placa no emblema, modelo com marca, ano e chassi abreviado, categoria, km e situação', () => {
+  it('modelo com marca e categoria, placa no componente de placa, chassi com ano, odômetro e situação', () => {
     const marcado = renderizar();
 
-    expect(marcado).toContain('BRA2E19');
     expect(marcado).toContain('Fiat Argo Drive 1.0');
-    expect(marcado).toContain('2024 • Chassi: 9BD12...9102');
     expect(marcado).toContain('Grupo B');
+    expect(marcado).toContain('BRA2E19');
+    expect(marcado).toContain('9BD1237A8P849102');
+    expect(marcado).toContain('2023 / 2024');
     expect(marcado).toContain('24.850 km');
     expect(marcado).toContain('Disponível');
-  });
-
-  it('o chassi inteiro fica no title da linha do chassi (e não aparece no texto visível)', () => {
-    const marcado = renderizar();
-
-    expect(marcado).toContain('title="9BD1237A8P849102"');
-    expect(marcado).not.toContain('>9BD1237A8P849102<');
   });
 
   it('a capa sem foto mostra o ícone de carro (sem url)', () => {
@@ -138,7 +121,7 @@ describe('TabelaListagemVeiculos: dados da linha', () => {
   });
 });
 
-describe('TabelaListagemVeiculos: ações da linha (lote 4: lápis para quem edita, olho para quem não edita)', () => {
+describe('TabelaListagemVeiculos: ações da linha (lápis para quem edita, olho para quem não edita)', () => {
   it('com permissão (Z8), o lápis abre o cadastro do veículo, com nome acessível pela placa', () => {
     const marcado = renderizar({ podeEditar: true });
 

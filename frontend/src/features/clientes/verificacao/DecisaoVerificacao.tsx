@@ -31,8 +31,9 @@ export interface DecisaoVerificacaoProps {
 }
 
 /**
- * Decisão do cadastro (tela 18). Aprovado não recebe decisão: aparece só o aviso. Para pendente e recusado, a justificativa
- * tem texto de apoio que diz que ela só vale para a recusa (decisão 7). Recusar só fica habilitado com justificativa.
+ * Decisão do cadastro (tela 18, protótipo). Aprovado não recebe decisão: aparece só o aviso. Para pendente e recusado, a
+ * justificativa tem texto de apoio que diz que ela só vale para a recusa (decisão 7). Recusar só fica habilitado com
+ * justificativa. "Aprovar cadastro" é o primário; "Recusar" é o destrutivo.
  */
 export function DecisaoVerificacao({
   status,
@@ -50,39 +51,38 @@ export function DecisaoVerificacao({
   if (somenteConsulta) return null;
 
   if (!mostrarDecisao(status)) {
-    return <p className="text-corpo-denso text-texto-apoio">{MENSAGEM_VERIFICACAO_JA_APROVADO}</p>;
+    return <p className="text-corpo-denso text-texto-secundario">{MENSAGEM_VERIFICACAO_JA_APROVADO}</p>;
   }
 
   return (
     <section className="flex flex-col gap-3">
-      <h3 className="text-legenda font-semibold uppercase tracking-wide text-contorno">
-        {MENSAGEM_VERIFICACAO_SECAO_DECISAO}
-      </h3>
-      <div className="flex flex-col gap-1">
-        <label htmlFor={idJustificativa} className="text-legenda font-semibold uppercase tracking-wide text-contorno">
+      <h3 className="text-subtitulo text-preto">{MENSAGEM_VERIFICACAO_SECAO_DECISAO}</h3>
+      <div className="flex flex-col gap-2">
+        <label htmlFor={idJustificativa} className="text-corpo-denso font-semibold text-preto">
           {MENSAGEM_VERIFICACAO_JUSTIFICATIVA_ROTULO}
         </label>
         <textarea
           id={idJustificativa}
-          rows={2}
+          rows={3}
           maxLength={TAMANHO_MAXIMO_JUSTIFICATIVA}
           value={justificativa}
           disabled={enviando}
           placeholder={MENSAGEM_VERIFICACAO_JUSTIFICATIVA_PLACEHOLDER}
           aria-describedby={idApoio}
           onChange={(evento) => aoMudarJustificativa(evento.target.value)}
-          className="w-full resize-none rounded bg-steel-fundo p-2.5 text-corpo-denso text-texto-desenho placeholder:text-contorno focus:outline-none focus:ring-2 focus:ring-steel disabled:opacity-60"
+          className="w-full resize-y rounded-controle border-[1.5px] border-borda-campo bg-branco p-3 text-corpo text-preto transition-colors placeholder:text-texto-secundario hover:border-preto focus:border-preto disabled:opacity-60"
         />
-        <p id={idApoio} className="text-legenda text-texto-apoio">
+        <p id={idApoio} className="text-corpo-denso text-texto-secundario">
           {MENSAGEM_VERIFICACAO_JUSTIFICATIVA_APOIO}
         </p>
       </div>
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Botao
-          variante="secundario"
+          variante="primario"
+          tamanho="grande"
           icone="check_circle"
           larguraTotal
-          className="h-11"
+          className="sm:col-span-2"
           disabled={enviando}
           carregando={enviando && decisaoEnviada === 'APROVADO'}
           onClick={aoAprovar}
@@ -91,9 +91,8 @@ export function DecisaoVerificacao({
         </Botao>
         <Botao
           variante="perigo"
-          icone="cancel"
+          tamanho="grande"
           larguraTotal
-          className="h-11"
           disabled={!recusaHabilitada(justificativa, enviando)}
           carregando={enviando && decisaoEnviada === 'RECUSADO'}
           onClick={aoRecusar}

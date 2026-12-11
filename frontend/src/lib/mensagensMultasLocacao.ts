@@ -29,6 +29,6 @@ export const MENSAGENS_MULTAS_LOCACAO = {
   valor: 'Valor',
   lancamento: 'Lançamento',
   resumo: (consultadas: number, lancadas: number, existentes: number) => `${consultadas} multa(s) consultada(s), ${lancadas} lançada(s) e ${existentes} já lançada(s).`,
-  contexto: (placa: string, inicio: string, fim: string) => `Placa ${placa} · Período: ${inicio} a ${fim}`,
+  contexto: (placa: string, inicio: string, fim: string) => `Placa ${placa}. Período: ${inicio} a ${fim}`,
   totalLancado: (valor: string) => `Total lançado nesta consulta: ${valor}`,
 } as const;

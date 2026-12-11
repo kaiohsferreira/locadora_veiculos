@@ -10,14 +10,8 @@ import { chamadasDe, definirRota, falhaCom, respondeCom } from '@/test/apiDeMent
 import { criarClienteTeste, renderizarComoFuncionario } from '@/test/clique';
 import {
   MENSAGEM_CONSULTA_AVISO_LISTA_CORTADA,
-  MENSAGEM_RESERVAS_PAINEL_CARTAO_RETIRADAS,
-  MENSAGEM_RESERVAS_PAINEL_CARTAO_DEVOLUCOES,
-  MENSAGEM_RESERVAS_PAINEL_CARTAO_VISTORIAS,
   MENSAGEM_RESERVAS_PAINEL_BOTAO_CONTRATO,
-  mensagemReservasPainelComAtraso,
-  mensagemReservasPainelEntregues,
-  mensagemReservasPainelEntreguesHoje,
-  mensagemReservasPainelPendentes,
+  mensagemReservasPainelSubtituloRetiradas,
   MENSAGEM_RESERVAS_PAINEL_BOTAO_ENTREGAR,
   MENSAGEM_RESERVAS_PAINEL_BOTAO_REGISTRAR_DEVOLUCAO,
   MENSAGEM_RESERVAS_PAINEL_BOTAO_VISTORIA,
@@ -158,9 +152,6 @@ function cartaoDoCliente(nome: string): HTMLElement {
 }
 
 /** Cartão de resumo pelo nome acessível. */
-function cartaoResumo(rotulo: string): HTMLElement {
-  return screen.getByRole('region', { name: rotulo });
-}
 
 function filtroLocadora(): HTMLSelectElement {
   return screen.getByRole('combobox', { name: 'Locadora' }) as HTMLSelectElement;
@@ -315,14 +306,14 @@ describe('PainelReservasPagina (tela 15): visão da equipe da plataforma', () =>
     expect(screen.queryByText(MENSAGEM_CONSULTA_AVISO_LISTA_CORTADA)).toBeNull();
   });
 
-  it('equipe: os cartões de contagem usam retiradasTotal e devolucoesTotal quando vierem', async () => {
+  it('equipe: a frase do dia usa retiradasTotal e devolucoesTotal quando vierem', async () => {
     definirRota('GET', CAMINHO_HOJE, respondeCom(resposta({ retiradasTotal: 230, devolucoesTotal: 41, listasCortadas: true })));
     definirRota('GET', CAMINHO_OPCOES, respondeCom(OPCOES));
     renderizarEquipe();
     await screen.findByText('Ana Pereira');
 
-    expect(within(cartaoResumo(MENSAGEM_RESERVAS_PAINEL_CARTAO_RETIRADAS)).getByText('230')).toBeTruthy();
-    expect(within(cartaoResumo(MENSAGEM_RESERVAS_PAINEL_CARTAO_DEVOLUCOES)).getByText('41')).toBeTruthy();
+    expect(screen.getByText('230 retiradas')).toBeTruthy();
+    expect(screen.getByText('41 devoluções')).toBeTruthy();
   });
 
   it('equipe: sem totais do servidor, as contagens seguem a lista (como antes)', async () => {
@@ -331,23 +322,13 @@ describe('PainelReservasPagina (tela 15): visão da equipe da plataforma', () =>
     renderizarEquipe();
     await screen.findByText('Ana Pereira');
 
-    expect(within(cartaoResumo(MENSAGEM_RESERVAS_PAINEL_CARTAO_RETIRADAS)).getByText('2')).toBeTruthy();
-    expect(within(cartaoResumo(MENSAGEM_RESERVAS_PAINEL_CARTAO_DEVOLUCOES)).getByText('1')).toBeTruthy();
+    expect(screen.getByText('2 retiradas')).toBeTruthy();
+    expect(screen.getByText('1 devolução')).toBeTruthy();
   });
 });
 
-/** Barras de progresso dos três cartões de resumo (a classe é a da barra; o cartão de ocupação não tem). */
-function barrasDeProgresso(): number {
-  const rotulos = [
-    MENSAGEM_RESERVAS_PAINEL_CARTAO_RETIRADAS,
-    MENSAGEM_RESERVAS_PAINEL_CARTAO_DEVOLUCOES,
-    MENSAGEM_RESERVAS_PAINEL_CARTAO_VISTORIAS,
-  ];
-  return rotulos.reduce((total, rotulo) => total + cartaoResumo(rotulo).querySelectorAll('.h-1\\.5').length, 0);
-}
-
 describe('PainelReservasPagina (tela 15): lista cortada em 200 (consulta da equipe)', () => {
-  it('lista cortada: sem barras de progresso e sem contadores derivados da lista; os totais do servidor continuam', async () => {
+  it('lista cortada: sem subtítulos de contagem nem atraso derivados da lista; os totais do servidor continuam', async () => {
     definirRota(
       'GET',
       CAMINHO_HOJE,
@@ -367,29 +348,24 @@ describe('PainelReservasPagina (tela 15): lista cortada em 200 (consulta da equi
     renderizarEquipe();
     await screen.findByText('Ana Pereira');
 
-    // Totais do servidor: continuam.
-    expect(within(cartaoResumo(MENSAGEM_RESERVAS_PAINEL_CARTAO_RETIRADAS)).getByText('230')).toBeTruthy();
-    expect(within(cartaoResumo(MENSAGEM_RESERVAS_PAINEL_CARTAO_DEVOLUCOES)).getByText('41')).toBeTruthy();
-    expect(within(cartaoResumo(MENSAGEM_RESERVAS_PAINEL_CARTAO_VISTORIAS)).getByText('2')).toBeTruthy();
+    // Totais do servidor: continuam na frase, com o vistorias pendentes.
+    expect(screen.getByText('230 retiradas')).toBeTruthy();
+    expect(screen.getByText('41 devoluções')).toBeTruthy();
+    expect(screen.getByText('2 vistorias')).toBeTruthy();
     expect(screen.getByText(MENSAGEM_CONSULTA_AVISO_LISTA_CORTADA)).toBeTruthy();
 
-    // Derivados da lista: somem.
-    expect(barrasDeProgresso()).toBe(0);
-    expect(screen.queryByText(mensagemReservasPainelEntregues(1))).toBeNull();
-    expect(screen.queryByText(mensagemReservasPainelPendentes(1))).toBeNull();
-    expect(screen.queryByText(mensagemReservasPainelComAtraso(1))).toBeNull();
-    expect(screen.queryByText(mensagemReservasPainelEntreguesHoje(1))).toBeNull();
+    // Derivados da lista: somem (o subtítulo de entregues e o atraso não são contados com a lista cortada).
+    expect(screen.queryByText(mensagemReservasPainelSubtituloRetiradas(2, 1))).toBeNull();
+    expect(screen.queryByText(/com atraso/)).toBeNull();
   });
 
-  it('sem corte: o DOM dos cartões é o de hoje (barras e contadores da lista aparecem)', async () => {
+  it('sem corte: os subtítulos de contagem aparecem, derivados da lista', async () => {
     definirRota('GET', CAMINHO_HOJE, respondeCom(resposta({ retiradas: [RESERVA_NORTE, LOCACAO_NORTE], devolucoes: [DEVOLUCAO_SUL] })));
     definirRota('GET', CAMINHO_OPCOES, respondeCom(OPCOES));
     renderizarEquipe();
     await screen.findByText('Ana Pereira');
 
-    expect(barrasDeProgresso()).toBe(3);
-    expect(screen.getByText(mensagemReservasPainelEntregues(1))).toBeTruthy();
-    expect(screen.getAllByText(mensagemReservasPainelPendentes(1))).toHaveLength(2);
-    expect(screen.getByText(mensagemReservasPainelComAtraso(1))).toBeTruthy();
+    expect(screen.getByText(mensagemReservasPainelSubtituloRetiradas(2, 1))).toBeTruthy();
+    expect(screen.getByText(/^\d+ previstas?, \d+ com atraso\./)).toBeTruthy();
   });
 });

@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { generatePath } from 'react-router-dom';
-import { Botao, BotaoLink, Cartao, EstadoErro, EstadoVazio, Etiqueta, Paginacao, Tabela, type ColunaTabela } from '@/components/ui';
+import { Botao, BotaoLink, EstadoErro, EstadoVazio, Esqueleto, Etiqueta, Paginacao, Placa } from '@/components/ui';
 import { colunaLocadora } from '@/features/consulta-plataforma/componentes/colunaLocadora';
 import { obterMensagemErro } from '@/lib/erros';
 import { formatarPlaca } from '@/lib/formatters';
@@ -34,7 +34,7 @@ function AcaoDevolucao({ item, podeRegistrar, somenteConsulta, idDescricao }: Ac
       <BotaoLink
         to={generatePath(CAMINHOS.devolucaoLocacao, { locacaoId: String(item.idLocacao) })}
         variante="contorno"
-        tamanho="pequeno"
+        tamanho="medio"
         icone="visibility"
         aria-describedby={idDescricao}
       >
@@ -43,13 +43,13 @@ function AcaoDevolucao({ item, podeRegistrar, somenteConsulta, idDescricao }: Ac
     );
   }
   if (!podeRegistrar) {
-    return <Botao variante="contorno" tamanho="pequeno" disabled>{M.pendentes.botao}</Botao>;
+    return <Botao variante="contorno" tamanho="medio" disabled>{M.pendentes.botao}</Botao>;
   }
   return (
     <BotaoLink
       to={generatePath(CAMINHOS.devolucaoLocacao, { locacaoId: String(item.idLocacao) })}
       variante="contorno"
-      tamanho="pequeno"
+      tamanho="medio"
       aria-label={mensagemAcaoLinhaRetirada(M.pendentes.botao, MENSAGENS_RETIRADA.locacaoNumero(item.idLocacao))}
     >
       {M.pendentes.botao}
@@ -63,13 +63,15 @@ export interface ListaDevolucoesPendentesProps {
    * sai sem o id e com a chave de sempre.
    */
   idLocadora?: number | null;
-  /** Opções do filtro, para o nome e a cidade da locadora na coluna (só na visão da equipe). */
+  /** Opções do filtro, para o nome e a cidade da locadora na linha (só na visão da equipe). */
   opcoesLocadora?: readonly OpcaoLocadoraConsulta[];
 }
 
 /**
  * Bloco "Devoluções pendentes" da página de entrada da retirada (locacao.contract.json v7, decisão D7; textos aprovados pelo
- * Kaio em 26/11/2026). Lista as locações em andamento e as atrasadas da locadora do funcionário (ou de todas, na equipe).
+ * Kaio em 26/11/2026). Desenho do protótipo BoReservas.html ("Devoluções previstas"): cada devolução é um item com o cliente,
+ * a locação, o veículo, a placa em destaque, a devolução prevista e o botão de registrar. Lista as locações em andamento e as
+ * atrasadas da locadora do funcionário (ou de todas, na equipe).
  */
 export function ListaDevolucoesPendentes({ idLocadora, opcoesLocadora }: ListaDevolucoesPendentesProps = {}) {
   const [pagina, setPagina] = useState(1);
@@ -85,52 +87,75 @@ export function ListaDevolucoesPendentes({ idLocadora, opcoesLocadora }: ListaDe
   const consulta = useDevolucoesPendentes(filtro);
 
   const idDaCelulaLocacao = (item: DevolucaoPendente): string => `${prefixo}-locacao-${item.idLocacao}`;
-
-  const colunas: readonly ColunaTabela<DevolucaoPendente>[] = [
-    {
-      chave: 'locacao',
-      titulo: M.pendentes.colunas.locacao,
-      renderizar: item => (somenteConsulta
-        ? <span id={idDaCelulaLocacao(item)}>{MENSAGENS_RETIRADA.locacaoNumero(item.idLocacao)}</span>
-        : MENSAGENS_RETIRADA.locacaoNumero(item.idLocacao)),
-    },
-    ...(somenteConsulta ? [colunaLocadora<DevolucaoPendente>(item => item, opcoesLocadora)] : []),
-    { chave: 'cliente', titulo: M.pendentes.colunas.cliente, renderizar: item => item.nomeCliente },
-    { chave: 'veiculo', titulo: M.pendentes.colunas.veiculo, renderizar: item => `${item.marca} ${item.modelo}` },
-    { chave: 'placa', titulo: M.pendentes.colunas.placa, renderizar: item => formatarPlaca(item.placa) },
-    { chave: 'prevista', titulo: M.pendentes.colunas.devolucaoPrevista, renderizar: item => item.devolucaoPrevistaEfetivaStr },
-    {
-      chave: 'situacao',
-      titulo: M.pendentes.colunas.situacao,
-      renderizar: item => (item.atrasada ? <Etiqueta rotulo={M.pendentes.atrasada} tom="perigo" /> : <Etiqueta status="EM_ANDAMENTO" />),
-    },
-    {
-      chave: 'acao',
-      titulo: M.pendentes.colunas.acao,
-      renderizar: item => (
-        <AcaoDevolucao item={item} podeRegistrar={podeRegistrar} somenteConsulta={somenteConsulta} idDescricao={idDaCelulaLocacao(item)} />
-      ),
-    },
-  ];
+  const colunaLocadoraRender = somenteConsulta ? colunaLocadora<DevolucaoPendente>(item => item, opcoesLocadora).renderizar : null;
 
   if (consulta.isError) {
     return (
-      <Cartao titulo={M.pendentes.titulo} semEspacamento>
+      <section aria-labelledby={`${prefixo}-titulo`} className="flex min-w-0 flex-col gap-4">
+        <h2 id={`${prefixo}-titulo`} className="text-titulo-secao text-preto">{M.pendentes.titulo}</h2>
         <EstadoErro mensagem={obterMensagemErro(consulta.error)} aoTentarNovamente={() => { void consulta.refetch(); }} tentando={consulta.isFetching} />
-      </Cartao>
+      </section>
     );
   }
   const dados = consulta.data;
+  const itens = dados?.itens ?? [];
   return (
-    <Cartao titulo={M.pendentes.titulo} semEspacamento>
-      <Tabela
-        colunas={colunas}
-        dados={dados?.itens ?? []}
-        obterChave={item => String(item.idLocacao)}
-        legenda={M.pendentes.titulo}
-        carregando={consulta.isPending}
-        vazio={<EstadoVazio titulo={M.pendentes.vazio} />}
-      />
+    <section aria-labelledby={`${prefixo}-titulo`} className="flex min-w-0 flex-col gap-4">
+      <h2 id={`${prefixo}-titulo`} className="text-titulo-secao text-preto">{M.pendentes.titulo}</h2>
+      <div aria-busy={consulta.isPending || undefined}>
+        {consulta.isPending && (
+          <div className="flex flex-col gap-3">
+            <Esqueleto className="h-24 w-full" />
+            <Esqueleto className="h-24 w-full" />
+          </div>
+        )}
+        {!consulta.isPending && itens.length === 0 && <EstadoVazio titulo={M.pendentes.vazio} />}
+        {!consulta.isPending && itens.length > 0 && (
+          <ul className="flex flex-col">
+            {itens.map(item => {
+              const situacao = item.atrasada
+                ? <Etiqueta rotulo={M.pendentes.atrasada} tom="perigo" />
+                : <Etiqueta status="EM_ANDAMENTO" />;
+              return (
+                <li key={String(item.idLocacao)} className="flex flex-col gap-3 border-b border-linha-clara py-4 last:border-b-0">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex min-w-0 flex-col gap-1">
+                      <span className="break-words text-subtitulo text-preto">{item.nomeCliente}</span>
+                      <span
+                        id={somenteConsulta ? idDaCelulaLocacao(item) : undefined}
+                        className="text-corpo-denso text-texto-secundario"
+                      >
+                        {MENSAGENS_RETIRADA.locacaoNumero(item.idLocacao)}
+                      </span>
+                    </div>
+                    {situacao}
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex min-w-0 flex-col">
+                      <span className="break-words font-semibold text-preto">{`${item.marca} ${item.modelo}`}</span>
+                      {colunaLocadoraRender !== null && (
+                        <span className="text-corpo-denso text-texto-secundario">{colunaLocadoraRender(item)}</span>
+                      )}
+                    </div>
+                    <Placa placa={formatarPlaca(item.placa)} />
+                  </div>
+                  <p className="text-corpo-denso text-texto-secundario">
+                    {M.pendentes.colunas.devolucaoPrevista}: {item.devolucaoPrevistaEfetivaStr}
+                  </p>
+                  <div>
+                    <AcaoDevolucao
+                      item={item}
+                      podeRegistrar={podeRegistrar}
+                      somenteConsulta={somenteConsulta}
+                      idDescricao={idDaCelulaLocacao(item)}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
       {dados && dados.total > 0 && (
         <Paginacao
           pagina={dados.pagina}
@@ -141,6 +166,6 @@ export function ListaDevolucoesPendentes({ idLocadora, opcoesLocadora }: ListaDe
           rotuloItens="devoluções"
         />
       )}
-    </Cartao>
+    </section>
   );
 }

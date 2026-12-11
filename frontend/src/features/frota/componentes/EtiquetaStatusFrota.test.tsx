@@ -18,9 +18,13 @@ describe('EtiquetaStatusFrota', () => {
     }
   });
 
-  it('LOCADO em azul-marinho e MANUTENCAO em laranja, como no desenho 11', () => {
-    expect(renderToStaticMarkup(<EtiquetaStatusFrota status="LOCADO" />)).toContain('bg-steel-suave text-navy');
-    expect(renderToStaticMarkup(<EtiquetaStatusFrota status="MANUTENCAO" />)).toContain('bg-frota-oficina-fundo text-frota-oficina');
+  it('LOCADO em tom neutro e MANUTENCAO em tom pendente, com o rótulo da frota', () => {
+    const locado = renderToStaticMarkup(<EtiquetaStatusFrota status="LOCADO" />);
+    const manutencao = renderToStaticMarkup(<EtiquetaStatusFrota status="MANUTENCAO" />);
+    expect(locado).toContain('bg-situacao-neutra-bolinha');
+    expect(locado).toContain('Locado');
+    expect(manutencao).toContain('bg-situacao-pendente-bolinha');
+    expect(manutencao).toContain('Em manutenção');
   });
 
   it('o ponto de cor é decorativo (o texto já diz a situação)', () => {

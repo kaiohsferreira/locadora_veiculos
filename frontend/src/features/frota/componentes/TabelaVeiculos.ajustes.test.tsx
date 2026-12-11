@@ -41,36 +41,30 @@ const VEICULO: VeiculoRetorno = {
 function renderizar(parcial: Partial<Parameters<typeof TabelaVeiculos>[0]> = {}): string {
   return renderToStaticMarkup(
     <MemoryRouter>
-      <TabelaVeiculos itens={[VEICULO]} carregando={false} vazio={<p>vazio da tela</p>} {...parcial} />
+      <TabelaVeiculos
+        itens={[VEICULO]}
+        carregando={false}
+        vazio={<p>vazio da tela</p>}
+        idSelecionado={null}
+        aoSelecionar={() => undefined}
+        {...parcial}
+      />
     </MemoryRouter>,
   );
 }
 
-/** Abertura e fechamento do link Detalhes da linha do veículo 7 (o href do cadastro). */
-function linkDetalhes(marcado: string): string {
-  const posicaoHref = marcado.indexOf('href="/back-office/frota/veiculos/7/editar"');
-  const abertura = marcado.lastIndexOf('<a ', posicaoHref);
-  return marcado.slice(abertura, marcado.indexOf('</a>', posicaoHref) + '</a>'.length);
-}
+describe('TabelaVeiculos (ajuste 1 do painel): o nome é o único controle da linha', () => {
+  it('a linha tem o nome do veículo como botão de seleção, sem link Detalhes dentro dela', () => {
+    const marcado = renderizar();
 
-describe('TabelaVeiculos (ajuste 1): o link Detalhes fica preso à caixa com rolagem', () => {
-  it('o link Detalhes tem a classe relative, e o texto só para leitor de tela continua dentro dele', () => {
-    const link = linkDetalhes(renderizar());
-
-    expect(link).toContain('class="relative inline-flex h-8 items-center rounded-sm bg-steel-suave px-2.5 text-rotulo font-semibold');
-    expect(link).toContain('<span class="sr-only"> do veículo BRA2E19</span>');
-    expect(link).toContain('>Detalhes<');
+    expect(marcado).toMatch(/<button[^>]*type="button"[^>]*>Fiat Argo Drive 1\.0<\/button>/);
+    expect(marcado).not.toContain('href="/back-office/frota/veiculos/7/editar"');
+    expect(marcado).not.toContain('>Detalhes<');
   });
 
-  it('cada linha tem o seu link Detalhes com relative (duas linhas, dois links)', () => {
-    const marcado = renderizar({ itens: [VEICULO, { ...VEICULO, idVeiculo: 8, placa: 'ONX9A11' }] });
+  it('cada linha tem o seu botão de seleção (duas linhas, dois botões)', () => {
+    const marcado = renderizar({ itens: [VEICULO, { ...VEICULO, idVeiculo: 8, placa: 'ONX9A11', modelo: 'Onix' }] });
 
-    expect(marcado.match(/<a class="relative inline-flex h-8 /g)).toHaveLength(2);
-  });
-
-  it('com o menu de três pontos (acoesStatus), o link Detalhes segue com relative', () => {
-    const marcado = renderizar({ acoesStatus: { idEmAndamento: null, aoEscolher: () => undefined } });
-
-    expect(linkDetalhes(marcado)).toContain('class="relative inline-flex h-8 ');
+    expect(marcado.match(/<button[^>]*aria-pressed=/g)).toHaveLength(2);
   });
 });

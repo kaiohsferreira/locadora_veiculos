@@ -6,21 +6,18 @@
  */
 import { formatarNumero } from '@/lib/formatters';
 import { pluralizar } from '@/lib/formatadoresPainel';
+import type { StatusVeiculo } from '@/types/enums';
 import type { PeriodoVisaoGeral } from '@/types/painel';
 
 // Página e cabeçalho ---------------------------------------------------------
 
 export const MENSAGEM_PAINEL_TITULO_PAGINA = 'Visão geral';
-/** Nome do sistema no rótulo da página quando a sessão não traz a locadora. */
-export const MENSAGEM_PAINEL_NOME_SISTEMA = 'AutoVia';
 /** Rótulo de leitor de tela do grupo de períodos. */
 export const MENSAGEM_PAINEL_PERIODO_GRUPO = 'Período do resumo';
 /** De interface: anúncio do período escolhido, lido pelo leitor de tela quando muda. */
 export function mensagemPainelPeriodoAnunciado(rotulo: string): string {
   return `Período escolhido: ${rotulo}.`;
 }
-/** Texto do botão no cabeçalho (desenho da tela 39, com o sinal de mais no próprio texto). */
-export const MENSAGEM_PAINEL_BOTAO_CADASTRAR_CABECALHO = '+ Cadastrar veículo';
 /** Texto do botão do passo "Cadastre o primeiro veículo" (tela 40). */
 export const MENSAGEM_PAINEL_BOTAO_CADASTRAR_PASSO = 'Cadastrar veículo';
 /** Data de hoje no subtítulo: "Resumo da operação em 13/11/2026". */
@@ -93,19 +90,12 @@ export function mensagemPainelDevolucoesPrevistas(quantidade: number): string {
 // Situação da frota ----------------------------------------------------------
 
 export const MENSAGEM_PAINEL_FROTA_TITULO = 'Situação da frota';
-export const MENSAGEM_PAINEL_FROTA_INVENTARIO = 'Inventário';
-export const MENSAGEM_PAINEL_FROTA_CENTRO = 'veículos';
-export const MENSAGEM_PAINEL_FROTA_LEGENDA = 'Quantidade de veículos por situação';
 
 /** "50 veículos" ou "nenhum veículo cadastrado" (resumo para leitor de tela). */
 export function mensagemPainelFrotaResumo(total: number): string {
   return total === 0 ? 'nenhum veículo cadastrado' : pluralizar(total, 'veículo', 'veículos');
 }
 
-/** Rótulo do gráfico para leitores de tela (a legenda ao lado traz os números). */
-export function mensagemPainelFrotaGrafico(resumo: string): string {
-  return `Gráfico da situação da frota: ${resumo}`;
-}
 
 // Variante de primeiro acesso (tela 40) --------------------------------------
 
@@ -150,3 +140,89 @@ export const MENSAGEM_PAINEL_PASSO_CONTA_DESCRICAO =
 export const MENSAGEM_PAINEL_PASSO_VEICULO_TITULO = 'Cadastre o primeiro veículo';
 export const MENSAGEM_PAINEL_PASSO_VEICULO_DESCRICAO =
   'Informe placa Mercosul, categoria, quilometragem, fotos e diária.';
+
+// Redesign O1: visão geral em frases (VisaoGeral.html) --------------------------
+
+/** Botão do cabeçalho (o sinal de mais vira ícone no desenho novo). */
+/** Nome acessível do bloco do resumo (tela 39): lido pelo leitor de tela, não aparece na tela. */
+export const MENSAGEM_VISAO_ROTULO_RESUMO_PERIODO = 'Resumo do período';
+/** Texto do cartão de indicador enquanto os números carregam. */
+export const MENSAGEM_VISAO_CARREGANDO = 'Carregando';
+export const MENSAGEM_VISAO_BOTAO_CADASTRAR = 'Cadastrar veículo';
+/** Títulos dos blocos de resumo, em texto secundário. */
+export const MENSAGEM_VISAO_BLOCO_HOJE = 'Hoje';
+export const MENSAGEM_VISAO_BLOCO_COBRANCAS = 'Cobranças';
+export const MENSAGEM_VISAO_BLOCO_RECEITA = 'Receita';
+/** Links de cada bloco (verbo "Abrir", como no desenho). */
+export const MENSAGEM_VISAO_ABRIR_LOCACOES = 'Abrir locações';
+export const MENSAGEM_VISAO_ABRIR_FINANCEIRO = 'Abrir financeiro';
+export const MENSAGEM_VISAO_ABRIR_GESTAO_FROTA = 'Abrir gestão de frota';
+export const MENSAGEM_VISAO_VER = 'Ver';
+
+/** Frase do período dentro da frase de receita: "Entraram R$ 1,00 nos últimos 30 dias". */
+export const FRASE_PERIODO_VISAO_GERAL: Readonly<Record<PeriodoVisaoGeral, string>> = {
+  HOJE: 'hoje',
+  SETE_DIAS: 'nos últimos 7 dias',
+  TRINTA_DIAS: 'nos últimos 30 dias',
+  MES_ATUAL: 'neste mês',
+};
+
+/** "Entraram" é o início da frase de receita; a variação entra depois, com "acima" ou "abaixo". */
+export const MENSAGEM_VISAO_ENTRARAM = 'Entraram';
+export const MENSAGEM_VISAO_ACIMA_PERIODO_ANTERIOR = 'acima do período anterior';
+export const MENSAGEM_VISAO_ABAIXO_PERIODO_ANTERIOR = 'abaixo do período anterior';
+
+/** "6 devoluções previstas para hoje." / "1 devolução prevista para hoje." (o número sai em negrito, em outro trecho). */
+export function mensagemVisaoDevolucoes(quantidade: number): string {
+  return quantidade === 1 ? 'devolução prevista para hoje.' : 'devoluções previstas para hoje.';
+}
+
+/** "137 locações ativas." / "1 locação ativa." */
+export function mensagemVisaoLocacoesAtivas(quantidade: number): string {
+  return quantidade === 1 ? 'locação ativa.' : 'locações ativas.';
+}
+
+/** "3 cobranças vencidas" / "1 cobrança vencida" (sem ponto: segue a frase). */
+export function mensagemVisaoCobrancasVencidas(quantidade: number): string {
+  return quantidade === 1 ? 'cobrança vencida' : 'cobranças vencidas';
+}
+
+/** "17 cobranças em aberto." / "1 cobrança em aberto." (com ponto final: fecha a frase de cobranças). */
+export function mensagemVisaoCobrancasEmAberto(quantidade: number): string {
+  return quantidade === 1 ? 'cobrança em aberto.' : 'cobranças em aberto.';
+}
+
+/** Sem valor em reais: "17 cobranças em aberto" (sem ponto, a frase continua). */
+export function mensagemVisaoCobrancasAbertasSemValor(quantidade: number): string {
+  return quantidade === 1 ? 'cobrança em aberto' : 'cobranças em aberto';
+}
+
+/** Sem valor em reais, no bloco Cobranças: "3 cobranças vencidas e 17 cobranças em aberto." (os números vêm de fora). */
+export const MENSAGEM_VISAO_COBRANCAS_SEM_VALOR_E = 'e';
+
+/** Sem valor em reais, no bloco Receita: a frase diz só que o valor não está aqui. A restrição fica na nota de baixo. */
+export const MENSAGEM_VISAO_RECEITA_OCULTA = 'O valor da receita do período não aparece neste perfil.';
+
+/** Nota em linha própria, abaixo dos blocos, quando não há valor em reais. Diz quem pode ver os valores. */
+export const MENSAGEM_VISAO_NOTA_VALORES = 'Valores disponíveis para Administrador e Financeiro.';
+
+/** Rótulo e apoio de cada situação na lista da frota (desenho: "Disponíveis", "Prontos para alugar agora"...). */
+export const MENSAGEM_VISAO_FROTA_SITUACAO: Readonly<
+  Partial<Record<StatusVeiculo, { rotulo: string; apoio: string }>>
+> = {
+  DISPONIVEL: { rotulo: 'Disponíveis', apoio: 'Prontos para alugar agora' },
+  RESERVADO: { rotulo: 'Reservados', apoio: 'Com retirada agendada' },
+  LOCADO: { rotulo: 'Locados', apoio: 'Com clientes, em contrato' },
+  MANUTENCAO: { rotulo: 'Em manutenção', apoio: 'Na oficina ou em revisão' },
+};
+
+/** Nome acessível do "Ver" de cada linha da frota: "Disponíveis: 37 veículos, 18,5% da frota. Ver na frota". */
+export function mensagemVisaoLinhaFrota(rotulo: string, quantidade: number, percentual: string): string {
+  const substantivo = quantidade === 1 ? 'veículo' : 'veículos';
+  return `${rotulo}: ${quantidade} ${substantivo}, ${percentual} da frota. Ver na frota`;
+}
+
+/** Frase da situação da frota: "137 dos 200 veículos estão locados: 68,5% de ocupação." (números em negrito, outros trechos). */
+export const MENSAGEM_VISAO_FROTA_DOS = 'dos';
+export const MENSAGEM_VISAO_FROTA_VEICULOS_LOCADOS = 'veículos estão locados:';
+export const MENSAGEM_VISAO_FROTA_DE_OCUPACAO = 'de ocupação.';

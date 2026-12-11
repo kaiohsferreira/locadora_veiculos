@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AvisoProvider } from '@/components/ui';
+import { MENSAGEM_VEICULO_SECAO_FOTOS } from '@/lib/mensagensVeiculos';
 import { useCadastrarVeiculo } from '@/features/frota/hooks/useCadastrarVeiculo';
 import { useCategorias } from '@/features/frota/hooks/useCategorias';
 import { useEditarVeiculo } from '@/features/frota/hooks/useEditarVeiculo';
@@ -117,33 +118,6 @@ function rascunhoSem(): Rascunho {
   return { rascunhoInicial: null, salvar: vi.fn(() => true), apagar: vi.fn() };
 }
 
-/** Lista de classes como palavras. */
-function palavras(classe: string | undefined): string[] {
-  return (classe ?? '').split(' ').filter(Boolean);
-}
-
-/** Classes da primeira abertura da tag cujas classes passam no critério. */
-function classesDaTag(html: string, tag: string, criterio: (classes: string[]) => boolean): string[] | undefined {
-  const aberturas = html.match(new RegExp(`<${tag}\\b[^>]*>`, 'g')) ?? [];
-  for (const abertura of aberturas) {
-    const classes = palavras(/class="([^"]*)"/.exec(abertura)?.[1]);
-    if (criterio(classes)) return classes;
-  }
-  return undefined;
-}
-
-/** Posição da primeira abertura da tag cujas classes passam no critério, ou -1. */
-function posicaoDaTag(html: string, tag: string, criterio: (classes: string[]) => boolean): number {
-  const padrao = new RegExp(`<${tag}\\b[^>]*>`, 'g');
-  let achou = padrao.exec(html);
-  while (achou !== null) {
-    const classes = palavras(/class="([^"]*)"/.exec(achou[0])?.[1]);
-    if (criterio(classes)) return achou.index;
-    achou = padrao.exec(html);
-  }
-  return -1;
-}
-
 /** Renderiza a página na rota dada, com os mesmos provedores que a aplicação usa nas telas. */
 function renderizar(caminho: string): string {
   const cliente = new QueryClient();
@@ -161,7 +135,7 @@ function renderizar(caminho: string): string {
   );
 }
 
-describe('CadastroVeiculoPagina: uma coluna de 1024 a 1279 px e duas a partir de 1280 px', () => {
+describe('CadastroVeiculoPagina: índice de seções ao lado do formulário, fotos depois dele (protótipo)', () => {
   beforeEach(() => {
     vi.mocked(useCategorias).mockReturnValue(categoriasPadrao());
     vi.mocked(useCadastrarVeiculo).mockReturnValue(cadastroParado());
@@ -169,32 +143,36 @@ describe('CadastroVeiculoPagina: uma coluna de 1024 a 1279 px e duas a partir de
     vi.mocked(useRascunhoVeiculo).mockReturnValue(rascunhoSem());
   });
 
-  it.each(CASOS)('$modo: a grade da página começa em xl (sem lg:grid-cols-12) e o formulário e as fotos em xl', ({ caminho, cargo, edicaoComDados }) => {
+  it.each(CASOS)('$modo: o índice "Seções do cadastro" fica ao lado do formulário e não usa a grade antiga de 12 colunas', ({ caminho, cargo, edicaoComDados }) => {
     sessaoCargo.cargo = cargo;
     vi.mocked(useVeiculo).mockReturnValue(edicaoComDados ? veiculoComDados() : veiculoSemDados());
     const html = renderizar(caminho);
 
-    const grade = classesDaTag(html, 'div', (classes) => classes.includes('gap-8') && classes.includes('pb-8'));
-    expect(grade).toEqual(expect.arrayContaining(['grid', 'grid-cols-1', 'gap-8', 'xl:grid-cols-12']));
-    expect(grade).not.toContain('lg:grid-cols-12');
-
-    const formulario = classesDaTag(html, 'form', () => true);
-    expect(formulario).toContain('xl:col-span-8');
-    expect(formulario).not.toContain('lg:col-span-8');
-
-    const fotos = classesDaTag(html, 'div', (classes) => classes.includes('gap-6') && classes.some((classe) => classe.endsWith('col-span-4')));
-    expect(fotos).toContain('xl:col-span-4');
-    expect(fotos).not.toContain('lg:col-span-4');
+    expect(html).toContain('aria-label="Seções do cadastro"');
+    expect(html).toMatch(/<nav[^>]*aria-label="Seções do cadastro"[^>]*lg:sticky/);
+    expect(html).not.toContain('xl:grid-cols-12');
+    expect(html).not.toContain('lg:grid-cols-12');
   });
 
-  it.each(CASOS)('$modo: no HTML o formulário vem antes da coluna das fotos, e a coluna fica fora do formulário', ({ caminho, cargo, edicaoComDados }) => {
+  it.each(CASOS)('$modo: o índice aponta para as três seções do formulário pelo id', ({ caminho, cargo, edicaoComDados }) => {
+    sessaoCargo.cargo = cargo;
+    vi.mocked(useVeiculo).mockReturnValue(edicaoComDados ? veiculoComDados() : veiculoSemDados());
+    const html = renderizar(caminho);
+
+    for (const id of ['secao-identificacao', 'secao-tarifacao', 'secao-aquisicao']) {
+      expect(html).toContain(`href="#${id}"`);
+      expect(html).toContain(`id="${id}"`);
+    }
+  });
+
+  it.each(CASOS)('$modo: no HTML o formulário vem antes da seção de fotos, e a seção fica fora do formulário', ({ caminho, cargo, edicaoComDados }) => {
     sessaoCargo.cargo = cargo;
     vi.mocked(useVeiculo).mockReturnValue(edicaoComDados ? veiculoComDados() : veiculoSemDados());
     const html = renderizar(caminho);
 
     const posicaoFormulario = html.indexOf('<form');
     const fimFormulario = html.indexOf('</form>');
-    const posicaoFotos = posicaoDaTag(html, 'div', (classes) => classes.includes('gap-6') && classes.includes('xl:col-span-4'));
+    const posicaoFotos = html.indexOf(`aria-label="${MENSAGEM_VEICULO_SECAO_FOTOS}"`);
     expect(posicaoFormulario).toBeGreaterThan(-1);
     expect(fimFormulario).toBeGreaterThan(posicaoFormulario);
     expect(posicaoFotos).toBeGreaterThan(-1);

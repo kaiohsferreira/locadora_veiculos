@@ -1,17 +1,16 @@
 import { Link } from 'react-router-dom';
-import { Icone } from '@/components/ui';
 import { MENSAGENS_RETIRADA as M } from '@/lib/mensagensRetirada';
 import { CAMINHOS } from '@/routes/caminhos';
 
-/** Trilha do desenho 16: "Locações > Despacho > Retirada do veículo". Só "Locações" é link. */
+/** Trilha da retirada: "Locações / Despacho / Retirada do veículo" (separador "/", protótipo BoRetirada). Só "Locações" é link. */
 export function TrilhaRetirada() {
   return (
-    <nav aria-label={M.trilhaRotulo} className="flex items-center gap-1 text-rotulo text-texto-apoio">
-      <Link to={CAMINHOS.locacoes} className="transition-colors hover:text-navy-profundo">{M.trilhaLocacoes}</Link>
-      <Icone nome="chevron_right" tamanho={16} className="text-contorno" />
+    <nav aria-label={M.trilhaRotulo} className="flex flex-wrap items-center gap-1 text-legenda text-texto-apoio-escuro">
+      <Link to={CAMINHOS.locacoes} className="inline-flex min-h-11 items-center transition-colors hover:text-preto motion-reduce:transition-none">{M.trilhaLocacoes}</Link>
+      <span aria-hidden="true" className="text-texto-secundario">/</span>
       <span>{M.trilhaDespacho}</span>
-      <Icone nome="chevron_right" tamanho={16} className="text-contorno" />
-      <span aria-current="page" className="font-semibold text-frota-oficina">{M.titulo}</span>
+      <span aria-hidden="true" className="text-texto-secundario">/</span>
+      <span aria-current="page" className="font-semibold text-preto">{M.titulo}</span>
     </nav>
   );
 }

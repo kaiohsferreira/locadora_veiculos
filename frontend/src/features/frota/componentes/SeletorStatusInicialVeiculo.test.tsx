@@ -5,10 +5,10 @@ import { SeletorStatusInicialVeiculo } from './SeletorStatusInicialVeiculo';
 describe('SeletorStatusInicialVeiculo (travado em disponível)', () => {
   const html = renderToStaticMarkup(<SeletorStatusInicialVeiculo />);
 
-  it('tem o rótulo do desenho e uma única opção, disponível para locação imediata', () => {
-    expect(html).toContain('Status Inicial de Entrada');
+  it('tem o rótulo do protótipo e uma única opção, disponível para locação imediata', () => {
+    expect(html).toContain('Status inicial de entrada');
     expect(html.match(/<option/g)).toHaveLength(1);
-    expect(html).toContain('● Disponível para Locação Imediata');
+    expect(html).toContain('Disponível para locação imediata');
   });
 
   it('não oferece "Selecione" nem as outras três opções do desenho', () => {
@@ -18,8 +18,7 @@ describe('SeletorStatusInicialVeiculo (travado em disponível)', () => {
     expect(html).not.toContain('Bloqueado Temporariamente');
   });
 
-  it('fica desabilitado e com o destaque laranja do desenho', () => {
+  it('fica desabilitado (campo travado, sem troca)', () => {
     expect(html).toContain('disabled=""');
-    expect(html).toContain('font-semibold text-status-pendente');
   });
 });

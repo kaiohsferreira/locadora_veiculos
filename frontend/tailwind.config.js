@@ -78,12 +78,6 @@ export default {
       contorno: '#74777E',
       /** Cadastro de veículo (tela 05): contorno tracejado da zona de envio de fotos (outline-variant do desenho). */
       'contorno-suave': '#C4C6CE',
-      /** Amostras de cor externa do seletor (tela 05): as três que não estavam no tema; o branco é `branco`. */
-      amostra: {
-        preto: '#10141A',
-        prata: '#BAC2CB',
-        cinza: '#585E67',
-      },
       texto: {
         DEFAULT: '#1A1A2E',
         suave: '#6B7789',
@@ -363,6 +357,19 @@ export default {
         'altura-quadro-assinatura': '170px',
         /** Vistoria (protótipo BoVistoria.html, `.mk`): marcador de avaria no desenho, 26 px. Uso: h-marcador-avaria w-marcador-avaria. Acrescentado em 11/12/2026 (O5). */
         'marcador-avaria': '26px',
+        /** Plataforma (painel de detalhe de locadora, protótipo PlLocadoras.html): coluna lateral de 460 px. Uso: xl:grid-cols-[minmax(0,1fr)_theme(spacing.coluna-painel-locadora)]. Acrescentado em 11/12/2026. */
+        'coluna-painel-locadora': '460px',
+      },
+      /**
+       * Largura de borda de 1,5 px dos botões e campos do protótipo (largura, não cor: a cor `contorno` é outro token).
+       * Uso: border-1.5. Acrescentado em 11/12/2026.
+       */
+      borderWidth: {
+        '1.5': '1.5px',
+      },
+      /** Deslocamento do sublinhado do nome em link (protótipo, 3 px). Uso: underline-offset-link. Acrescentado em 11/12/2026. */
+      textUnderlineOffset: {
+        link: '3px',
       },
       fontSize: {
         /** Título de página: semibold grande. */

@@ -58,8 +58,8 @@ export function ConteudoMenuOperacional<I extends ItemMenuVisivel>({ placa, menu
               onClick={() => aoEscolher(item)}
               className={`flex h-10 items-center px-4 text-left text-corpo-denso font-medium transition-colors ${
                 item.perigoso
-                  ? 'text-status-perigo hover:bg-status-perigo-fundo'
-                  : 'text-texto-desenho hover:bg-steel-suave'
+                  ? 'text-erro-texto hover:bg-erro-fundo'
+                  : 'text-preto hover:bg-cinza-medio'
               }`}
             >
               {item.rotulo}
@@ -67,7 +67,7 @@ export function ConteudoMenuOperacional<I extends ItemMenuVisivel>({ placa, menu
           ))}
         </div>
       )}
-      {menu.frase && <p className="px-4 py-3 text-corpo-denso text-texto-apoio">{menu.frase}</p>}
+      {menu.frase && <p className="px-4 py-3 text-corpo-denso text-texto-secundario">{menu.frase}</p>}
     </>
   );
 }
@@ -88,7 +88,7 @@ export interface MenuOperacionalVeiculoProps<I extends ItemMenuVisivel = ItemMen
   dica?: string;
   /** Tamanho do ícone de três pontos em px (padrão: 18). */
   tamanhoIcone?: number;
-  /** Caixa do botão: `padrao` é 32 px (a frota); `compacto` é 28 px (o desenho da tela de vendas: p-1 com ícone de 20 px). */
+  /** Caixa do botão: `padrao` é 40 px (alvo de clique da linha da frota); `compacto` é 28 px (o desenho da tela de vendas: p-1 com ícone de 20 px). */
   tamanhoBotao?: 'padrao' | 'compacto';
 }
 
@@ -229,8 +229,8 @@ export function MenuOperacionalVeiculo<I extends ItemMenuVisivel>({
         onClick={() => {
           if (!desabilitado) aoAlternar();
         }}
-        className={`inline-flex ${tamanhoBotao === 'compacto' ? 'h-7 w-7' : 'h-8 w-8'} items-center justify-center rounded-sm text-texto-apoio transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-acao ${
-          desabilitado ? 'cursor-not-allowed opacity-50' : 'hover:bg-steel-suave'
+        className={`inline-flex ${tamanhoBotao === 'compacto' ? 'h-7 w-7' : 'h-10 w-10'} items-center justify-center rounded-miudo text-preto transition-colors focus-visible:outline-acento ${
+          desabilitado ? 'cursor-not-allowed opacity-50' : 'hover:bg-cinza-medio'
         }`}
       >
         <Icone nome="more_vert" tamanho={tamanhoIcone} />
@@ -242,7 +242,7 @@ export function MenuOperacionalVeiculo<I extends ItemMenuVisivel>({
             id={idMenu}
             aria-label={tituloMenu ?? mensagemFrotaMenuDoVeiculo(placa)}
             tabIndex={-1}
-            className="fixed z-50 w-56 rounded-cartao border border-borda bg-branco shadow-elevado focus:outline-none"
+            className="fixed z-50 w-56 rounded-bloco border border-linha bg-branco focus:outline-none"
           >
             <ConteudoMenuOperacional placa={placa} menu={menu} aoEscolher={escolher} tituloMenu={tituloMenu} />
           </section>,

@@ -96,16 +96,16 @@ describe('tela 19: botão de avançar para o contrato, por cargo', () => {
     sessao.cargo = 'ATENDENTE';
   });
 
-  it.each(['ATENDENTE', 'ADMINISTRADOR'])('%s vê "Avançar para Emissão de Contrato" (quem emite o contrato)', (cargo) => {
+  it.each(['ATENDENTE', 'ADMINISTRADOR'])('%s vê "Avançar para emissão de contrato" (quem emite o contrato)', (cargo) => {
     sessao.cargo = cargo;
     const html = renderizar({ data: { ...contexto, vistoria: VISTORIA_REGISTRADA } }, '42', { data: [] });
-    expect(html).toContain('Avançar para Emissão de Contrato');
+    expect(html).toContain('Avançar para emissão de contrato');
   });
 
   it.each(['VENDEDOR', 'FINANCEIRO', 'GESTOR_FROTA', 'ADMINISTRATIVO'])('%s não vê o botão (a tela de contrato recusaria)', (cargo) => {
     sessao.cargo = cargo;
     const html = renderizar({ data: { ...contexto, vistoria: VISTORIA_REGISTRADA } }, '42', { data: [] });
-    expect(html).not.toContain('Avançar para Emissão de Contrato');
+    expect(html).not.toContain('Avançar para emissão de contrato');
     // O botão de voltar continua: a tela não fica sem saída.
     expect(html).toContain('href="/back-office/locacoes/retirada/8"');
   });
@@ -116,14 +116,16 @@ describe('tela 19 de vistoria de entrada com avarias', () => {
 
   it('sem vistoria: formulário de odômetro com os textos aprovados e o título da tela', () => {
     const html = renderizar({});
-    expect(html).toContain('Vistoria e Inspeção do Veículo');
+    expect(html).toContain('Vistoria e inspeção do veículo');
+    // Alvo de toque de 44 px no link de volta à lista (migalha), sem mudar o texto.
+    expect(html).toContain('class="inline-flex min-h-11 items-center hover:text-preto" href="/back-office/locacoes">Locações</a>');
     expect(html).toContain('<form');
-    expect(html).toContain('Quilometragem Atual (Odômetro)');
+    expect(html).toContain('Quilometragem na retirada (km)');
     expect(html).toContain('aria-required="true"');
     expect(html).toContain('0,5 para meio tanque');
     expect(html).toContain('Observações (opcional)');
     expect(html).toContain('Registrar vistoria de entrada');
-    expect(html).toContain('Odômetro e Combustível');
+    expect(html).toContain('Odômetro e combustível');
     expect(html).not.toContain('type="file"');
   });
 
@@ -138,18 +140,17 @@ describe('tela 19 de vistoria de entrada com avarias', () => {
 
   it('trilha com a vistoria em andamento e o vistoriador logado antes do registro', () => {
     const html = renderizar({});
-    expect(html).toContain('Etapa 2 • Em Andamento');
-    expect(html).toContain('Vistoriador Responsável');
-    expect(html).toContain('Carlos Mendes');
+    expect(html).toContain('Etapa atual');
+    expect(html).toContain('Vistoriador responsável: Carlos Mendes.');
   });
 
-  it('mapa sem vistoria: quatro quadrantes com botão de marcar e o botão Adicionar Avaria', () => {
+  it('mapa sem vistoria: quatro quadrantes com botão de marcar e o botão Adicionar avaria', () => {
     const html = renderizar({});
-    expect(html).toContain('1. Vista Frontal (Frente)');
-    expect(html).toContain('4. Lateral Direita (Passageiro)');
+    expect(html).toContain('>Frente<');
+    expect(html).toContain('>Lateral direita<');
     expect(html).toContain('Marcar avaria na Frente');
-    expect(html).toContain('Adicionar Avaria');
-    expect(html).toContain('Sem Avarias');
+    expect(html).toContain('Adicionar avaria');
+    expect(html).toContain('Sem avarias');
   });
 
   it('carregamento não abre formulário nem mapa editável', () => {
@@ -183,15 +184,15 @@ describe('tela 19 de vistoria de entrada com avarias', () => {
     expect(html).toContain('12.000 km');
     expect(html).toContain('Não informado');
     expect(html).toContain('&lt;script&gt;teste&lt;/script&gt;');
-    expect(html).toContain('Etapa 2 • Concluído');
-    expect(html).toContain('Avançar para Emissão de Contrato');
+    expect(html).toContain('Etapa concluída');
+    expect(html).toContain('Avançar para emissão de contrato');
     expect(html).not.toContain('Marcar avaria na');
-    expect(html).not.toContain('Adicionar Avaria');
-    expect(html).toContain('Lateral Direita');
-    expect(html).toContain('Custo Estimado Reparo:');
+    expect(html).not.toContain('Adicionar avaria');
+    expect(html).toContain('Lateral direita');
+    expect(html).toContain('Custo estimado do reparo');
     expect(html).toContain('180,00');
     expect(html).toContain('Não foi possível carregar esta foto. Se o problema continuar, remova a foto e envie de novo.');
-    expect(html).toContain('1 Avaria Mapeada');
+    expect(html).toContain('1 avaria mapeada');
     // Avaria gravada sem arquivo: o campo de nova foto aparece na leitura (troca só por PUT).
     expect(html).toContain('type="file"');
   });
@@ -240,7 +241,7 @@ describe('tela 19 de vistoria de entrada com avarias', () => {
     );
     expect(html).toContain('Não foi possível carregar as avarias.');
     expect(html).toContain('<output');
-    expect(html).toContain('Odômetro e Combustível');
+    expect(html).toContain('Odômetro e combustível');
   });
 
   it('progresso do envio das avarias locais aparece com a frase aprovada', () => {
@@ -261,7 +262,7 @@ describe('tela 19 de vistoria de entrada com avarias', () => {
 
   it('entrada registrada com operadorStr: caixa do vistoriador e Funcionário responsável com o nome, nunca o número', () => {
     const html = renderizar({ data: comEntradaRegistrada({ operadorStr: 'Rogério V.' }) }, '42', { data: [] });
-    expect(html).toContain('Vistoriador Responsável');
+    expect(html).toContain('Vistoriador responsável: Rogério V.');
     expect(html).toContain('Rogério V.');
     expect(html).toContain('Funcionário responsável');
     // O usuário logado não aparece na entrada já registrada: quem aparece é quem registrou.
@@ -272,7 +273,7 @@ describe('tela 19 de vistoria de entrada com avarias', () => {
 
   it('entrada registrada sem operadorStr: sem caixa do vistoriador e sem a linha do funcionário, nem com o número', () => {
     const html = renderizar({ data: comEntradaRegistrada({ operadorStr: null }) }, '42', { data: [] });
-    expect(html).not.toContain('Vistoriador Responsável');
+    expect(html).not.toContain('Vistoriador responsável');
     expect(html).not.toContain('Funcionário responsável');
     expect(html).not.toContain('Carlos Mendes');
     expect(html).not.toContain('987.654');
@@ -284,7 +285,7 @@ describe('tela 19 de vistoria de entrada com avarias', () => {
     const html = renderizar({ data: comEntradaRegistrada() }, '42', { data: gravadas }, {}, {
       pagina: 2, data: { itens: gravadas.slice(20), total: 23, pagina: 2, tamanhoPagina: 20 },
     });
-    expect(html).toContain('23 Avarias Mapeadas');
+    expect(html).toContain('23 avarias mapeadas');
     expect(html).toContain('4.140,00');
     expect(html).toContain('Avaria 21');
     expect(html).not.toContain('Avaria 1</span>');
@@ -298,13 +299,13 @@ describe('tela 19 de vistoria de entrada com avarias', () => {
     }, { data: undefined, isError: estado === 'erro', isPending: estado === 'carregando' });
     expect(html).toContain('Tentar de novo');
     expect(html).not.toContain('Nenhuma avaria registrada nesta vistoria.');
-    expect(html).toContain('2 Avarias Mapeadas');
+    expect(html).toContain('2 avarias mapeadas');
     expect(html).toContain(estado === 'erro' ? 'Não foi possível carregar esta página de avarias.' : 'Carregando esta página de avarias…');
   });
 
   it('entrada registrada com combustível: o medidor mostra o nível e a linha crua com o número não aparece', () => {
     const html = renderizar({ data: comEntradaRegistrada({ operadorStr: 'Rogério V.', nivelCombustivel: 0.5 }) }, '42', { data: [] });
-    expect(html).toContain('Nível de Combustível (Tanque)');
+    expect(html).toContain('Nível de combustível');
     expect(html).not.toContain('Nível de combustível (0 a 1)');
     expect(html).not.toContain('Não informado');
   });

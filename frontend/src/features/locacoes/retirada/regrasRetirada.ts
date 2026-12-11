@@ -1,3 +1,4 @@
+import type { TomEtiqueta } from '@/components/ui/Etiqueta';
 import { ROTULO_STATUS_RESERVA, type StatusReserva } from '@/types/enums';
 import type { ContextoRetirada } from '@/types/retirada';
 import { MENSAGENS_RETIRADA as M } from '@/lib/mensagensRetirada';
@@ -51,26 +52,19 @@ export function complementoErroAbertura(status: number, caucaoExigida: boolean, 
   return M.recuperar;
 }
 
-export interface PassoRetirada { numero: number; nome: string; ativa: boolean; }
-
-/** Quatro etapas fixas. Só a etapa 1 pode ficar ativa, e só com a retirada disponível. */
-export function passosDaRetirada(disponivel: boolean): PassoRetirada[] {
-  return M.passos.map((nome, indice) => ({ numero: indice + 1, nome, ativa: disponivel && indice === 0 }));
-}
-
 /** Aviso de CNH vencida, com a data que o servidor mandou. Nulo quando a CNH está em dia. */
 export function textoAvisoCnhVencida(contexto: ContextoRetirada): string | null {
   return contexto.cnhVencida ? M.cnhVencida(contexto.cnhValidadeStr) : null;
 }
 
-/** Selo da situação: "Reserva " mais o rótulo real do status (a reserva chega ATIVA; nada grava CONFIRMADA). */
+/** Selo da situação, como no protótipo: "Reserva ativa" (o rótulo real do status, em minúsculas; a reserva chega ATIVA). */
 export function textoSituacaoReserva(status: StatusReserva): string {
-  return `${M.situacaoReserva} ${ROTULO_STATUS_RESERVA[status]}`;
+  return `${M.situacaoReserva} ${ROTULO_STATUS_RESERVA[status].toLocaleLowerCase('pt-BR')}`;
 }
 
-/** Selo escuro do desenho só para ATIVA e CONFIRMADA; os outros status usam a etiqueta comum. */
-export function selodaSituacaoEscuro(status: StatusReserva): boolean {
-  return status === 'ATIVA' || status === 'CONFIRMADA';
+/** Tom do selo da situação: ativa e confirmada em verde (protótipo); os outros status em cinza. */
+export function tomSituacaoReserva(status: StatusReserva): TomEtiqueta {
+  return status === 'ATIVA' || status === 'CONFIRMADA' ? 'sucesso' : 'neutro';
 }
 
 export function textoDiarias(quantidade: number): string {

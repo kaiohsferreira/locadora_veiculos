@@ -5,14 +5,14 @@
 
 // Bloco e zona de envio ------------------------------------------------------
 
-export const MENSAGEM_FOTOS_TITULO = 'Fotos do Veículo';
+export const MENSAGEM_FOTOS_TITULO = 'Fotos do veículo';
 export const MENSAGEM_FOTOS_APOIO = 'Imagens de alta resolução aumentam a taxa de reserva no catálogo.';
 export const MENSAGEM_FOTOS_ARRASTE = 'Arraste fotos aqui';
 export const MENSAGEM_FOTOS_CLIQUE = 'ou clique para selecionar do computador';
 export const MENSAGEM_FOTOS_FORMATO = 'JPG ou PNG até 10MB por arquivo';
 export const MENSAGEM_FOTOS_ZONA_ROTULO = 'Carregar fotos do veículo';
-export const MENSAGEM_FOTOS_SELECIONADAS = 'Fotos Selecionadas';
-export const MENSAGEM_FOTOS_ADICIONAR_MAIS = '+ Adicionar Mais Fotos';
+export const MENSAGEM_FOTOS_SELECIONADAS = 'Fotos selecionadas';
+export const MENSAGEM_FOTOS_ADICIONAR_MAIS = '+ Adicionar mais fotos';
 
 /** "4/15 Fotos" (o total vem do contador; o máximo vem da constante, nunca de número solto). */
 export function mensagemContadorFotos(total: number, maximo: number): string {
@@ -21,7 +21,7 @@ export function mensagemContadorFotos(total: number, maximo: number): string {
 
 // Miniaturas -----------------------------------------------------------------
 
-export const MENSAGEM_FOTOS_PRINCIPAL = 'Foto Principal';
+export const MENSAGEM_FOTOS_PRINCIPAL = 'Foto principal';
 
 /** Texto alternativo da foto: "Foto do veículo Jeep Renegade", ou só "Foto do veículo" sem descrição. */
 export function mensagemFotoAlt(descricaoVeiculo?: string): string {

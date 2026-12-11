@@ -33,6 +33,11 @@ export interface TabelaProps<T> {
   linhasEsqueleto?: number;
   /** Conteúdo quando não há dados. Padrão: `<EstadoVazio />`. */
   vazio?: ReactNode;
+  /**
+   * Linha em foco de edição (ex.: a categoria aberta no painel ao lado). Quando é true, a linha recebe `aria-current` e o
+   * fundo cinza do protótipo. Sem a prop, a tabela sai como antes. Acrescentado em 11/12/2026.
+   */
+  marcarLinha?: (item: T) => boolean;
 }
 
 const CLASSES_ALINHAMENTO: Readonly<Record<AlinhamentoColuna, string>> = {
@@ -55,6 +60,7 @@ export function Tabela<T>({
   carregando = false,
   linhasEsqueleto = 5,
   vazio,
+  marcarLinha,
 }: TabelaProps<T>) {
   const semDados = !carregando && dados.length === 0;
 
@@ -94,10 +100,13 @@ export function Tabela<T>({
           )}
 
           {!carregando &&
-            dados.map((item) => (
+            dados.map((item) => {
+              const marcada = marcarLinha?.(item) === true;
+              return (
               <tr
                 key={obterChave(item)}
-                className="transition-colors hover:bg-cinza-claro motion-reduce:transition-none [&:last-child>td]:border-b-0"
+                aria-current={marcada || undefined}
+                className={`transition-colors hover:bg-cinza-claro motion-reduce:transition-none [&:last-child>td]:border-b-0 ${marcada ? 'bg-cinza-medio' : ''}`}
               >
                 {colunas.map((coluna) => (
                   <td
@@ -108,7 +117,8 @@ export function Tabela<T>({
                   </td>
                 ))}
               </tr>
-            ))}
+              );
+            })}
         </tbody>
       </table>
     </div>

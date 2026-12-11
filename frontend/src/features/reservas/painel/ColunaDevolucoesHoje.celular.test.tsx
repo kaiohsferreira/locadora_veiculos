@@ -49,12 +49,12 @@ for (const somenteConsulta of [false, true]) {
   const visao = somenteConsulta ? 'visão da equipe' : 'visão da locadora';
 
   describe(`ColunaDevolucoesHoje no celular (${visao}): nome, placa, marca e modelo`, () => {
-    it('o nome do cliente tem break-words e sm:truncate, sem truncate solto', () => {
+    it('o nome do cliente tem break-words e nenhum truncate: o nome inteiro aparece em qualquer largura (protótipo)', () => {
       const classes = classesDoTexto(renderizar(somenteConsulta), NOME_LONGO);
 
       expect(classes).toContain('break-words');
-      expect(classes).toContain('sm:truncate');
       expect(classes).not.toContain('truncate');
+      expect(classes).not.toContain('sm:truncate');
     });
 
     it('o nome sai inteiro na marcação', () => {
@@ -63,13 +63,10 @@ for (const somenteConsulta of [false, true]) {
       expect(html).toContain(NOME_LONGO);
     });
 
-    it('o elemento que envolve a placa tem flex e shrink-0, e é o pai direto da placa', () => {
-      // Apoia-se na marcação da raiz da PlacaMercosul (inline-flex flex-col overflow-hidden): se a placa mudar de marcação, este teste precisa acompanhar.
-      const achou = /<div class="([^"]*)"><div class="inline-flex flex-col overflow-hidden/.exec(renderizar(somenteConsulta));
-      const classes = (achou?.[1] ?? '').split(' ').filter(Boolean);
+    it('o elemento que envolve a placa tem exatamente as classes flex e shrink-0 (a placa não encolhe)', () => {
+      const html = renderizar(somenteConsulta);
 
-      expect(achou).not.toBeNull();
-      expect([...classes].sort()).toEqual(['flex', 'shrink-0']);
+      expect(html).toContain('<div class="flex shrink-0">');
     });
 
     it('a marca e o modelo continuam com break-words e sem truncate', () => {

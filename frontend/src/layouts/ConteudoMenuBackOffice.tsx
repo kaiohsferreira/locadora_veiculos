@@ -1,235 +1,203 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { Logotipo } from '@/components/Logotipo';
-import { Icone } from '@/components/ui/Icone';
 import { useAutenticacao } from '@/routes/autenticacao/useAutenticacao';
-import { cargoPermitido, usePermissoes } from '@/routes/autenticacao/usePermissoes';
-import { CARGOS_OPERAR_MANUTENCAO } from '@/features/manutencao/permissoes';
-import { CARGOS_VER_PAINEL_FINANCEIRO } from '@/features/financeiro/permissoes';
-import { CARGOS_VER_VENDAS } from '@/features/vendas/permissoes';
-import { CARGOS_VER_SEGUROS } from '@/features/seguros/permissoes';
-import { CARGOS_PLATAFORMA } from '@/features/plataforma/permissoes';
+import { usePermissoes } from '@/routes/autenticacao/usePermissoes';
 import {
-  MENSAGEM_COMPRAS_MENU_ALUGUEIS,
-  MENSAGEM_COMPRAS_MENU_VENDAS,
-  MENSAGEM_COMPRAS_MENU_VISAO,
-  MENSAGEM_PLATAFORMA_CATEGORIAS,
-  MENSAGEM_PLATAFORMA_LOCADORAS,
-  MENSAGEM_PLATAFORMA_MENU,
-  MENSAGEM_PLATAFORMA_USUARIOS,
-} from '@/lib/mensagens';
+  MENSAGEM_FUNCIONARIO,
+  MENSAGEM_LINK_LOGO_PLATAFORMA,
+  MENSAGEM_LINK_LOGO_VISAO_GERAL,
+  MENSAGEM_SAIR,
+  MENSAGEM_USUARIO_DESENVOLVIMENTO,
+  MENSAGEM_VER_SITE,
+} from '@/lib/mensagensBackOffice';
 import { CAMINHOS } from '@/routes/caminhos';
-import { ROTULO_CARGO_FUNCIONARIO, type CargoFuncionario } from '@/types/enums';
+import { ROTULO_CARGO_FUNCIONARIO } from '@/types/enums';
+import { useMundoMenu, type ModuloMenu } from './menuMundo';
 
-interface ModuloMenu {
-  rotulo: string;
-  para: string;
-  /** Ícone Material Symbols. */
-  icone: string;
-  /** Cargos que veem o item. Sem a lista, todos os funcionários veem. */
-  cargos?: readonly CargoFuncionario[];
-  /** Só a empresa operadora vê o item (além dos cargos, quando houver). */
-  somenteOperadora?: boolean;
+/** Estilo do link de módulo na linha do cabeçalho (sobre preto, 48 px, sublinhado de 3 px no ativo). */
+function classeModuloBarra(ativo: boolean): string {
+  const base = 'relative flex min-h-12 items-center whitespace-nowrap text-apoio-leitura transition-colors motion-reduce:transition-none';
+  return ativo
+    ? `${base} font-semibold text-sobre-preto`
+    : `${base} font-medium text-sobre-preto-secundario hover:text-sobre-preto`;
 }
 
-/** Módulos do sistema: visão geral no topo, depois os módulos de operação. */
-const MODULOS_SISTEMA: readonly ModuloMenu[] = [
-  { rotulo: 'Visão geral', para: CAMINHOS.visaoGeral, icone: 'grid_view' },
-  { rotulo: 'Frota', para: CAMINHOS.frota, icone: 'directions_car' },
-  { rotulo: 'Clientes', para: CAMINHOS.clientes, icone: 'group', cargos: ['ATENDENTE', 'ADMINISTRADOR'] },
-  { rotulo: 'Reservas', para: CAMINHOS.reservas, icone: 'calendar_month' },
-  { rotulo: 'Locações', para: CAMINHOS.locacoes, icone: 'key' },
-  { rotulo: 'Vendas', para: CAMINHOS.vendas, icone: 'sell', cargos: CARGOS_VER_VENDAS },
-  { rotulo: 'Financeiro', para: CAMINHOS.financeiro, icone: 'payments', cargos: CARGOS_VER_PAINEL_FINANCEIRO },
-  { rotulo: 'Manutenção', para: CAMINHOS.manutencao, icone: 'build', cargos: CARGOS_OPERAR_MANUTENCAO },
-  { rotulo: 'Seguros', para: CAMINHOS.seguros, icone: 'shield', cargos: CARGOS_VER_SEGUROS },
-];
-
-/**
- * Administração. "Dados da locadora" não entra aqui: fica para depois (RF-73, decisão do dono do produto).
- */
-const MODULOS_ADMINISTRACAO: readonly ModuloMenu[] = [
-  { rotulo: 'Equipe', para: CAMINHOS.equipe, icone: 'badge', cargos: ['ADMINISTRADOR'] },
-  { rotulo: 'Cobranças extras', para: CAMINHOS.configuracoesCobrancasExtras, icone: 'payments', cargos: ['ADMINISTRADOR'] },
-];
-
-/** Área do administrador geral: só ADMINISTRADOR da empresa operadora. O grupo some quando não há item visível. */
-const MODULOS_PLATAFORMA: readonly ModuloMenu[] = [
-  {
-    rotulo: MENSAGEM_COMPRAS_MENU_VISAO,
-    para: CAMINHOS.plataformaVisaoGeral,
-    icone: 'monitoring',
-    cargos: CARGOS_PLATAFORMA,
-    somenteOperadora: true,
-  },
-  {
-    rotulo: MENSAGEM_PLATAFORMA_CATEGORIAS,
-    para: CAMINHOS.plataformaCategorias,
-    icone: 'category',
-    cargos: CARGOS_PLATAFORMA,
-    somenteOperadora: true,
-  },
-  {
-    rotulo: MENSAGEM_PLATAFORMA_LOCADORAS,
-    para: CAMINHOS.plataformaLocadoras,
-    icone: 'storefront',
-    cargos: CARGOS_PLATAFORMA,
-    somenteOperadora: true,
-  },
-  {
-    rotulo: MENSAGEM_PLATAFORMA_USUARIOS,
-    para: CAMINHOS.plataformaUsuarios,
-    icone: 'manage_accounts',
-    cargos: CARGOS_PLATAFORMA,
-    somenteOperadora: true,
-  },
-  {
-    rotulo: MENSAGEM_COMPRAS_MENU_ALUGUEIS,
-    para: CAMINHOS.plataformaAlugueis,
-    icone: 'receipt_long',
-    cargos: CARGOS_PLATAFORMA,
-    somenteOperadora: true,
-  },
-  {
-    rotulo: MENSAGEM_COMPRAS_MENU_VENDAS,
-    para: CAMINHOS.plataformaVendas,
-    icone: 'storefront',
-    cargos: CARGOS_PLATAFORMA,
-    somenteOperadora: true,
-  },
-];
-
-/**
- * Quem vê o item. Com VITE_IGNORAR_AUTENTICACAO=true (só no npm run dev) o menu mostra tudo, como as rotas liberam tudo.
- * Fora desse modo, o servidor continua sendo a autoridade (o menu só esconde).
- */
-function moduloVisivel(
-  modulo: ModuloMenu,
-  cargo: CargoFuncionario | null,
-  autenticacaoIgnorada: boolean,
-  ehEquipeSuporte: boolean,
-): boolean {
-  if (autenticacaoIgnorada) return true;
-  if (modulo.somenteOperadora === true && !ehEquipeSuporte) return false;
-  return modulo.cargos === undefined || cargoPermitido(cargo, modulo.cargos);
-}
-
-function classesItemMenu({ isActive }: { isActive: boolean }): string {
+/** Estilo do link de módulo dentro da gaveta (sobre preto, 48 px de altura, fundo sutil no ativo). */
+function classeModuloGaveta(ativo: boolean): string {
   const base =
-    'relative flex items-center gap-3 rounded-md px-3 py-2.5 text-corpo-denso font-medium transition-colors';
-  return isActive ? `${base} bg-steel-claro text-navy` : `${base} text-branco/80 hover:bg-navy-claro hover:text-branco`;
+    'relative flex min-h-12 items-center rounded-controle px-3 text-apoio-leitura transition-colors motion-reduce:transition-none';
+  return ativo
+    ? `${base} bg-preto-superficie font-semibold text-sobre-preto`
+    : `${base} font-medium text-sobre-preto-secundario hover:bg-preto-superficie hover:text-sobre-preto`;
+}
+
+interface ItensModulosProps {
+  modulos: readonly ModuloMenu[];
+  variante: 'barra' | 'gaveta';
+  aoNavegar?: () => void;
+}
+
+/** Itens de um grupo. Na linha do cabeçalho o ativo leva um sublinhado; na gaveta, uma faixa à esquerda. */
+function ItensModulos({ modulos, variante, aoNavegar }: ItensModulosProps) {
+  return (
+    <>
+      {modulos.map((modulo) => (
+        <li key={modulo.para}>
+          <NavLink
+            to={modulo.para}
+            onClick={aoNavegar}
+            className={({ isActive }) => (variante === 'barra' ? classeModuloBarra(isActive) : classeModuloGaveta(isActive))}
+          >
+            {({ isActive }) => (
+              <>
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className={
+                      variante === 'barra'
+                        ? 'absolute inset-x-0 bottom-0 h-[3px] bg-acento'
+                        : 'absolute inset-y-2 left-0 w-[3px] rounded-r bg-acento'
+                    }
+                  />
+                )}
+                {modulo.rotulo}
+              </>
+            )}
+          </NavLink>
+        </li>
+      ))}
+    </>
+  );
+}
+
+/** Separador vertical fino entre os grupos da linha do cabeçalho. Fica escondido de leitores de tela. */
+function SeparadorGrupos() {
+  return <span aria-hidden="true" className="h-5 w-px shrink-0 bg-preto-borda" />;
 }
 
 /**
- * Texto do rodapé: "cargo · locadora" quando houver. Sem cargo, "Funcionário" com a locadora quando houver
- * ("Funcionário · <nome fantasia>"), ou só "Funcionário" como antes.
+ * Linha de módulos do cabeçalho (segunda linha, a partir de lg). Mostra só o mundo da rota atual (ver `useMundoMenu`).
+ * Quando a gaveta está aberta, quem renderiza esta linha tira ela do DOM (a gaveta mostra os mesmos módulos).
  */
-function legendaUsuario(cargo: CargoFuncionario | null, nomeFantasia: string | undefined): string {
-  const rotulo = cargo === null ? 'Funcionário' : ROTULO_CARGO_FUNCIONARIO[cargo];
-  return nomeFantasia ? `${rotulo} · ${nomeFantasia}` : rotulo;
+export function NavegacaoModulosBackOffice() {
+  const { grupos } = useMundoMenu();
+  return (
+    <div className="hidden flex-wrap items-center gap-x-6 border-t border-preto-superficie-alta px-margem-pagina lg:flex">
+      {grupos.map((grupo, indice) => (
+        <Fragment key={grupo.rotulo}>
+          {indice > 0 && <SeparadorGrupos />}
+          <nav aria-label={grupo.rotulo} className="flex">
+            <ul className="flex flex-wrap items-center gap-x-6">
+              <ItensModulos modulos={grupo.modulos} variante="barra" />
+            </ul>
+          </nav>
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
+export interface IdentidadeUsuarioBackOfficeProps {
+  /** Classes do contêiner (o cabeçalho esconde abaixo de lg com `hidden lg:flex`). */
+  className?: string;
+}
+
+/**
+ * Nome da pessoa (600) e, embaixo, só o cargo, à direita do cabeçalho e no rodapé da gaveta. O nome da locadora não
+ * entra aqui: ele já aparece à esquerda do cabeçalho. Nome longo é cortado, com o nome inteiro no `title`.
+ */
+export function IdentidadeUsuarioBackOffice({ className = '' }: IdentidadeUsuarioBackOfficeProps) {
+  const { usuario, autenticacaoIgnorada } = useAutenticacao();
+  const { cargo } = usePermissoes();
+  const nomeExibido = usuario?.nome ?? (autenticacaoIgnorada ? MENSAGEM_USUARIO_DESENVOLVIMENTO : MENSAGEM_FUNCIONARIO);
+  const rotuloCargo = cargo === null ? MENSAGEM_FUNCIONARIO : ROTULO_CARGO_FUNCIONARIO[cargo];
+  return (
+    <div className={`min-w-0 max-w-[14rem] flex-col text-right leading-tight ${className}`}>
+      <p className="truncate text-corpo-denso font-semibold text-sobre-preto" title={nomeExibido}>
+        {nomeExibido}
+      </p>
+      <p className="truncate text-corpo-denso text-sobre-preto-apagado">{rotuloCargo}</p>
+    </div>
+  );
+}
+
+/** Botão Sair (cabeçalho e gaveta). Não aparece sem sessão. `aoSair` roda antes de sair (a gaveta fecha por ele). */
+export function BotaoSairBackOffice({ aoSair }: { aoSair?: () => void }) {
+  const { autenticado, sair } = useAutenticacao();
+  if (!autenticado) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        aoSair?.();
+        sair();
+      }}
+      className="inline-flex min-h-11 items-center justify-center rounded-controle border-[1.5px] border-texto-secundario px-4 text-corpo-denso font-semibold text-sobre-preto transition-colors hover:border-branco hover:bg-branco hover:text-preto"
+    >
+      {MENSAGEM_SAIR}
+    </button>
+  );
 }
 
 export interface ConteudoMenuBackOfficeProps {
-  /** Chamado ao escolher um link, o logotipo ou o Sair (a gaveta usa para fechar). Na barra fixa, não existe. */
+  /** Chamado ao escolher um link, o logotipo ou o Sair (a gaveta usa para fechar). */
   aoNavegar?: () => void;
   /** Botão de fechar, na linha do logotipo (só a gaveta tem). */
   botaoFechar?: ReactNode;
 }
 
 /**
- * Conteúdo do menu do back office, usado pela barra lateral (a partir de lg) e pela gaveta (abaixo de lg).
- * Quem renderiza define o recipiente (`<aside>` ou `<dialog>`, ambos em coluna); aqui fica só o miolo.
+ * Conteúdo da gaveta do menu (abaixo de lg): logotipo e fechar no topo, os grupos do mundo atual (os mesmos da linha do
+ * cabeçalho), e o rodapé com Ver site, o link para o outro mundo (quando houver), a pessoa e Sair. Quem renderiza define o
+ * recipiente (`<dialog>`, em coluna).
  */
 export function ConteudoMenuBackOffice({ aoNavegar, botaoFechar }: ConteudoMenuBackOfficeProps) {
-  const { usuario, autenticado, autenticacaoIgnorada, sair } = useAutenticacao();
-  const { cargo, ehEquipeSuporte } = usePermissoes();
-  const nomeExibido = usuario?.nome ?? (autenticacaoIgnorada ? 'Usuário de desenvolvimento' : 'Funcionário');
-  const nomeLocadora = usuario?.empresaNomeFantasia;
-  const sistemaVisivel = MODULOS_SISTEMA.filter((modulo) => moduloVisivel(modulo, cargo, autenticacaoIgnorada, ehEquipeSuporte));
-  const administracaoVisivel = MODULOS_ADMINISTRACAO.filter((modulo) =>
-    moduloVisivel(modulo, cargo, autenticacaoIgnorada, ehEquipeSuporte),
-  );
-  const plataformaVisivel = MODULOS_PLATAFORMA.filter((modulo) =>
-    moduloVisivel(modulo, cargo, autenticacaoIgnorada, ehEquipeSuporte),
-  );
-
-  function itensMenu(modulos: readonly ModuloMenu[]) {
-    return modulos.map((modulo) => (
-      <li key={modulo.para}>
-        <NavLink to={modulo.para} className={classesItemMenu} onClick={aoNavegar}>
-          {({ isActive }) => (
-            <>
-              {isActive && <span className="absolute inset-y-1 left-0 w-1 rounded-r bg-orange" aria-hidden="true" />}
-              <Icone nome={modulo.icone} preenchido={isActive} />
-              {modulo.rotulo}
-            </>
-          )}
-        </NavLink>
-      </li>
-    ));
-  }
-
-  function sairPeloMenu() {
-    aoNavegar?.();
-    sair();
-  }
+  const { autenticado } = useAutenticacao();
+  const { naPlataforma, grupos, linkOutroMundo } = useMundoMenu();
+  const logo = naPlataforma
+    ? { para: CAMINHOS.plataformaVisaoGeral, rotulo: MENSAGEM_LINK_LOGO_PLATAFORMA }
+    : { para: CAMINHOS.visaoGeral, rotulo: MENSAGEM_LINK_LOGO_VISAO_GERAL };
 
   return (
     <>
-      <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-branco/10 px-5">
-        <Link to={CAMINHOS.visaoGeral} aria-label="AutoVia back office, ir para a visão geral" onClick={aoNavegar}>
-          <Logotipo tema="escuro" subtitulo="Back office" />
+      <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-preto-borda px-5">
+        <Link to={logo.para} aria-label={logo.rotulo} onClick={aoNavegar}>
+          <Logotipo tema="escuro" tamanho="backoffice" />
         </Link>
         {botaoFechar}
       </div>
 
       <div className="rolagem-navegacao-backoffice min-h-0 flex-1 overflow-y-auto px-3 py-6">
-        <nav aria-label="Módulos do sistema">
-          <p className="px-3 pb-2 text-legenda font-semibold uppercase tracking-wider text-branco/60">
-            Módulos do sistema
-          </p>
-          <ul className="flex flex-col gap-1">{itensMenu(sistemaVisivel)}</ul>
-        </nav>
-
-        {administracaoVisivel.length > 0 && (
-          <nav aria-label="Administração" className="mt-6">
-            <p className="px-3 pb-2 text-legenda font-semibold uppercase tracking-wider text-branco/60">
-              Administração
-            </p>
-            <ul className="flex flex-col gap-1">{itensMenu(administracaoVisivel)}</ul>
+        {grupos.map((grupo, indice) => (
+          <nav key={grupo.rotulo} aria-label={grupo.rotulo} className={indice > 0 ? 'mt-6' : undefined}>
+            <ul className="flex flex-col gap-1">
+              <ItensModulos modulos={grupo.modulos} variante="gaveta" aoNavegar={aoNavegar} />
+            </ul>
           </nav>
-        )}
-
-        {plataformaVisivel.length > 0 && (
-          <nav aria-label={MENSAGEM_PLATAFORMA_MENU} className="mt-6">
-            <p className="px-3 pb-2 text-legenda font-semibold uppercase tracking-wider text-branco/60">
-              {MENSAGEM_PLATAFORMA_MENU}
-            </p>
-            <ul className="flex flex-col gap-1">{itensMenu(plataformaVisivel)}</ul>
-          </nav>
-        )}
+        ))}
       </div>
 
-      <div className="shrink-0 border-t border-branco/10 p-4">
-        <div className="flex items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-navy-claro text-branco">
-            <Icone nome="badge" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-corpo-denso font-semibold text-branco">{nomeExibido}</p>
-            <p className="truncate text-legenda text-branco/60">{legendaUsuario(cargo, nomeLocadora)}</p>
-          </div>
-          {autenticado && (
-            <button
-              type="button"
-              onClick={sairPeloMenu}
-              aria-label="Sair"
-              title="Sair"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-md text-branco/80 transition-colors hover:bg-navy-claro hover:text-branco"
-            >
-              <Icone nome="logout" />
-            </button>
-          )}
+      <div className="flex shrink-0 flex-col gap-3 border-t border-preto-borda p-4">
+        <Link
+          to={CAMINHOS.inicio}
+          onClick={aoNavegar}
+          className="inline-flex min-h-11 items-center text-corpo-denso text-sobre-preto-secundario underline underline-offset-[3px] hover:text-sobre-preto"
+        >
+          {MENSAGEM_VER_SITE}
+        </Link>
+        {linkOutroMundo !== null && (
+          <Link
+            to={linkOutroMundo.para}
+            onClick={aoNavegar}
+            className="inline-flex min-h-11 items-center text-corpo-denso text-sobre-preto-secundario underline underline-offset-[3px] hover:text-sobre-preto"
+          >
+            {linkOutroMundo.rotulo}
+          </Link>
+        )}
+        <div className="flex items-center justify-between gap-3">
+          <IdentidadeUsuarioBackOffice />
+          {autenticado && <BotaoSairBackOffice aoSair={aoNavegar} />}
         </div>
       </div>
     </>

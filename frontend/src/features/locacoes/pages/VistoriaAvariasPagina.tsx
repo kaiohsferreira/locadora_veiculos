@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { generatePath, useParams } from 'react-router-dom';
-import { Botao, BotaoLink, EstadoErro, Icone, Paginacao, useAviso } from '@/components/ui';
+import { Link, generatePath, useParams } from 'react-router-dom';
+import { CabecalhoPaginaBackOffice, ConteudoBackOffice } from '@/components/backoffice';
+import { Botao, BotaoLink, BarraAcoesFixa, EstadoErro, ListaChaveValor, Paginacao, useAviso } from '@/components/ui';
 import { CarregandoPagina } from '@/components/CarregandoPagina';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { useAutenticacao } from '@/routes/autenticacao/useAutenticacao';
@@ -25,19 +26,14 @@ import {
   MENSAGEM_AVARIA_MAPEADAS_SEM_CONTAGEM,
   MENSAGEM_AVARIA_TOTAL_INDISPONIVEL,
   MENSAGEM_VISTORIA_AVANCAR,
-  MENSAGEM_VISTORIA_LOCACAO_NUMERO,
-  MENSAGEM_VISTORIA_LOCACAO_ROTULO,
   MENSAGEM_VISTORIA_MIGALHA,
   MENSAGEM_VISTORIA_ODOMETRO_TITULO,
-  MENSAGEM_VISTORIA_PLACA,
   MENSAGEM_VISTORIA_REGISTRAR,
-  MENSAGEM_VISTORIA_STATUS_ATIVA,
   MENSAGEM_VISTORIA_TITULO,
-  MENSAGEM_VISTORIA_VISTORIADOR,
   MENSAGEM_VISTORIA_VOLTAR,
-  MENSAGEM_VISTORIA_VOLTAR_LOCACOES,
   mensagemAvariasMapeadas,
   mensagemProgressoAvarias,
+  mensagemSubtituloVistoria,
 } from '@/lib/mensagensVistoriaAvarias';
 import { CAMINHOS } from '@/routes/caminhos';
 import { useVistoriaEntrada } from '../hooks/useVistoriaEntrada';
@@ -64,9 +60,9 @@ function marcadorDaLinha(linha: LinhaAvaria): MarcadorDiagrama {
 }
 
 /**
- * Vistoria de entrada com avarias (tela 19, P4-FE-02). Sem vistoria, a tela monta o mapa, a lista e o formulário de
- * odômetro; ao registrar, a vistoria é gravada e depois cada avaria com a sua foto. Com a vistoria registrada, a tela
- * vira leitura e mostra as avarias pela rota de listagem.
+ * Vistoria de entrada com avarias (protótipo BoVistoria.html, P4-FE-02). Sem vistoria, a tela monta o mapa, a lista e o
+ * formulário de odômetro; ao registrar, a vistoria é gravada e depois cada avaria com a sua foto. Com a vistoria registrada,
+ * a tela vira leitura e mostra as avarias pela rota de listagem.
  */
 export default function VistoriaAvariasPagina() {
   const { locacaoId } = useParams<'locacaoId'>();
@@ -182,63 +178,31 @@ function ConteudoVistoriaAvarias({ id }: ConteudoVistoriaAvariasProps) {
     }
   }
 
+  // Frase de apoio do título: só com os dados que já chegaram (veículo e vistoriador podem vir depois ou não existir).
+  const descricaoCabecalho = contexto
+    ? mensagemSubtituloVistoria({
+      idLocacao: contexto.locacao.idLocacao,
+      veiculo: veiculo.data ? `${veiculo.data.marca} ${veiculo.data.modelo}` : null,
+      placa: veiculo.data ? formatarPlaca(veiculo.data.placa) : null,
+      vistoriador: nomeVistoriador,
+    })
+    : undefined;
+
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6">
-      <BotaoLink to={CAMINHOS.locacoes} variante="fantasma" icone="arrow_back">{MENSAGEM_VISTORIA_VOLTAR_LOCACOES}</BotaoLink>
+    <ConteudoBackOffice>
+      <nav aria-label={MENSAGENS_RETIRADA.trilhaRotulo} className="flex flex-wrap items-center gap-2 text-corpo-denso text-texto-secundario">
+        <Link to={CAMINHOS.locacoes} className="inline-flex min-h-11 items-center hover:text-preto">{MENSAGENS_RETIRADA.trilhaLocacoes}</Link>
+        <span aria-hidden="true">/</span>
+        <span>{MENSAGENS_RETIRADA.trilhaDespacho}</span>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page" className="font-semibold text-preto">{MENSAGEM_VISTORIA_MIGALHA}</span>
+      </nav>
 
-      <header className="flex flex-col gap-4 rounded-xl bg-branco p-6 shadow-sm md:flex-row md:items-end md:justify-between">
-        <div className="flex flex-col gap-2">
-          <nav aria-label={MENSAGENS_RETIRADA.trilhaRotulo} className="flex items-center gap-1 text-micro uppercase text-texto-apoio">
-            <span>{MENSAGENS_RETIRADA.trilhaLocacoes}</span>
-            <span aria-hidden="true">/</span>
-            <span>{MENSAGENS_RETIRADA.trilhaDespacho}</span>
-            <span aria-hidden="true">/</span>
-            <span className="font-semibold text-frota-oficina">{MENSAGEM_VISTORIA_MIGALHA}</span>
-          </nav>
-          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <h1 className="text-titulo-acesso font-bold text-texto-desenho">{MENSAGEM_VISTORIA_TITULO}</h1>
-            <span className="inline-flex items-center gap-1 rounded bg-steel-fundo px-2 py-1">
-              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-orange-acao motion-safe:animate-pulse" />
-              <span className="text-dado-tabular font-semibold text-texto-desenho">{MENSAGEM_VISTORIA_STATUS_ATIVA}</span>
-            </span>
-          </div>
-          {contexto && (
-            <div className="flex flex-wrap items-center gap-3 text-texto-desenho">
-              {veiculo.data && (
-                <>
-                  <span className="flex items-center gap-1">
-                    <Icone nome="directions_car" tamanho={18} />
-                    <span className="text-corpo-denso font-bold">{veiculo.data.marca} {veiculo.data.modelo}</span>
-                  </span>
-                  <span aria-hidden="true" className="text-contorno-suave">•</span>
-                  <span className="flex items-center gap-1 rounded bg-steel-suave px-2 py-0.5">
-                    <span className="text-micro font-semibold uppercase text-texto-apoio">{MENSAGEM_VISTORIA_PLACA}</span>
-                    <span className="text-dado-tabular font-bold tracking-wider text-navy-profundo">{formatarPlaca(veiculo.data.placa)}</span>
-                  </span>
-                  <span aria-hidden="true" className="text-contorno-suave">•</span>
-                </>
-              )}
-              <span className="flex items-center gap-1 text-texto-apoio">
-                <span className="text-micro uppercase">{MENSAGEM_VISTORIA_LOCACAO_ROTULO}</span>
-                <span className="text-dado-tabular font-semibold text-texto-desenho">{MENSAGEM_VISTORIA_LOCACAO_NUMERO(contexto.locacao.idLocacao)}</span>
-              </span>
-            </div>
-          )}
-        </div>
-        {nomeVistoriador !== null && (
-          <div className="flex items-center gap-3 rounded-lg bg-steel-fundo px-4 py-3 self-start md:self-auto">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-orange-acao/15">
-              <Icone nome="fact_check" tamanho={20} />
-            </span>
-            <div className="flex flex-col">
-              <span className="text-micro text-texto-apoio">{MENSAGEM_VISTORIA_VISTORIADOR}</span>
-              <span className="text-corpo-denso font-semibold text-texto-desenho">{nomeVistoriador}</span>
-            </div>
-          </div>
-        )}
-      </header>
-
-      <TrilhaVistoria vistoriaRegistrada={vistoria !== null} />
+      <CabecalhoPaginaBackOffice
+        titulo={MENSAGEM_VISTORIA_TITULO}
+        descricao={descricaoCabecalho}
+        acoes={<TrilhaVistoria vistoriaRegistrada={vistoria !== null} />}
+      />
 
       {id === null ? <EstadoErro mensagem={M.idInvalido} />
         : consulta.isPending ? <CarregandoPagina />
@@ -246,8 +210,8 @@ function ConteudoVistoriaAvarias({ id }: ConteudoVistoriaAvariasProps) {
         : contexto && (
           <>
             {!areaDeRegistroOculta && (
-              <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-                <div className="flex flex-col gap-6 lg:col-span-7">
+              <div className="grid items-start gap-7 lg:grid-cols-[minmax(0,1fr)_theme(spacing.coluna-lateral-backoffice)] lg:gap-10">
+                <div className="flex min-w-0 flex-col gap-7">
                   {snapshotDisponivel ? <DiagramaAvarias
                     avarias={marcadores}
                     somenteLeitura={vistoria !== null || registrando}
@@ -256,18 +220,35 @@ function ConteudoVistoriaAvarias({ id }: ConteudoVistoriaAvariasProps) {
                     podeRedefinir={temMarcadorParaRedefinir(envio.locais)}
                   /> : erroNaLista ? (
                     <EstadoErro mensagem={MENSAGEM_AVARIA_ERRO_LISTA} aoTentarNovamente={() => { void avarias.refetch(); }} tentando={avarias.isFetching} />
-                  ) : <output className="text-corpo-denso text-texto-apoio">{MENSAGEM_AVARIA_CARREGANDO}</output>}
+                  ) : <output className="text-corpo-denso text-texto-secundario">{MENSAGEM_AVARIA_CARREGANDO}</output>}
+
+                  <section aria-labelledby="titulo-odometro-vistoria" className="flex flex-col gap-4 border-t border-linha pt-6">
+                    {/* Só leitor de tela: o protótipo mostra os campos sem título; a seção continua nomeada. */}
+                    <h3 id="titulo-odometro-vistoria" className="sr-only">{MENSAGEM_VISTORIA_ODOMETRO_TITULO}</h3>
+                    {vistoria ? (
+                      <LeituraOdometro vistoria={vistoria} kmSaida={contexto.locacao.kmSaida} />
+                    ) : (
+                      <FormularioOdometro
+                        idLocacao={id}
+                        kmSaida={contexto.locacao.kmSaida}
+                        formId={ID_FORMULARIO_ODOMETRO}
+                        aoRegistrada={aoRegistrarVistoria}
+                        aoRegistroRecusado={aoRegistroRecusado}
+                        aoRegistrando={setRegistrando}
+                        atualizando={consulta.isFetching}
+                      />
+                    )}
+                  </section>
                 </div>
 
-                <div className="flex flex-col gap-6 lg:col-span-5">
-                  <section aria-labelledby="titulo-avarias-mapeadas" className="flex flex-col gap-4 rounded-xl bg-branco p-6 shadow-sm">
-                    <div className="flex items-center justify-between gap-2">
-                      <h2 id="titulo-avarias-mapeadas" className="flex items-center gap-2 text-valor-destaque font-bold text-texto-desenho">
-                        <Icone nome="warning" tamanho={22} className="text-orange-acao" />
+                <div className="flex min-w-0 flex-col gap-7">
+                  <section aria-labelledby="titulo-avarias-mapeadas" className="flex flex-col gap-4 rounded-painel border border-linha p-6">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <h2 id="titulo-avarias-mapeadas" className="text-titulo-secao text-preto">
                         {snapshotDisponivel ? mensagemAvariasMapeadas(linhas.length) : MENSAGEM_AVARIA_MAPEADAS_SEM_CONTAGEM}
                       </h2>
                       {vistoria === null && (
-                        <Botao type="button" tamanho="pequeno" icone="add" disabled={registrando} onClick={() => abrirFormulario(null)}>
+                        <Botao type="button" variante="secundario" tamanho="pequeno" icone="add" disabled={registrando} onClick={() => abrirFormulario(null)}>
                           {MENSAGEM_AVARIA_ADICIONAR}
                         </Botao>
                       )}
@@ -283,12 +264,12 @@ function ConteudoVistoriaAvarias({ id }: ConteudoVistoriaAvariasProps) {
                           }}
                         />
                       )}
-                      {vistoria !== null && avarias.isPending && <p className="text-corpo-denso text-texto-apoio">{MENSAGEM_AVARIA_CARREGANDO}</p>}
+                      {vistoria !== null && avarias.isPending && <p className="text-corpo-denso text-texto-secundario">{MENSAGEM_AVARIA_CARREGANDO}</p>}
                       {erroNaLista && (
                         <EstadoErro mensagem={MENSAGEM_AVARIA_ERRO_LISTA} aoTentarNovamente={() => { void avarias.refetch(); }} tentando={avarias.isFetching} />
                       )}
                       {vistoria !== null && avariasPaginadas.isPending && (
-                        <output className="text-corpo-denso text-texto-apoio">{MENSAGEM_AVARIA_PAGINA_CARREGANDO}</output>
+                        <output className="text-corpo-denso text-texto-secundario">{MENSAGEM_AVARIA_PAGINA_CARREGANDO}</output>
                       )}
                       {vistoria !== null && avariasPaginadas.isError && (
                         <EstadoErro mensagem={MENSAGEM_AVARIA_PAGINA_ERRO} aoTentarNovamente={() => { void avariasPaginadas.refetch(); }} tentando={avariasPaginadas.isFetching} />
@@ -301,36 +282,20 @@ function ConteudoVistoriaAvarias({ id }: ConteudoVistoriaAvariasProps) {
                           aoMudarPagina={avariasPaginadas.aoMudarPagina} desabilitada={avariasPaginadas.isFetching || envio.enviando} rotuloItens={MENSAGEM_AVARIA_PAGINA_ITENS} />
                       )}
                       {envio.progresso !== null && envio.progresso.total > 0 && (
-                        <output className="block text-apoio text-texto-apoio">
+                        <output className="block text-corpo-denso text-texto-secundario">
                           {mensagemProgressoAvarias(envio.progresso.enviadas, envio.progresso.total)}
                         </output>
                       )}
-                      {envio.falhou && <p role="alert" className="text-apoio text-status-perigo">{MENSAGEM_AVARIA_ENVIO_PARCIAL}</p>}
-                      <div className="flex items-center justify-between rounded-lg bg-steel-suave p-3">
-                        <span className="text-corpo-denso font-medium text-texto-desenho">{MENSAGEM_AVARIA_TOTAL}</span>
-                        <span className="text-valor-destaque font-bold text-frota-oficina">{snapshotDisponivel ? formatarMoeda(total) : MENSAGEM_AVARIA_TOTAL_INDISPONIVEL}</span>
-                      </div>
-                    </div>
-                  </section>
-
-                  <section aria-labelledby="titulo-odometro-vistoria" className="flex flex-col gap-4 rounded-xl bg-branco p-6 shadow-sm">
-                    <h3 id="titulo-odometro-vistoria" className="flex items-center gap-2 text-titulo-md font-bold text-texto-desenho">
-                      <Icone nome="speed" tamanho={20} className="text-frota-oficina" />
-                      {MENSAGEM_VISTORIA_ODOMETRO_TITULO}
-                    </h3>
-                    {vistoria ? (
-                      <LeituraOdometro vistoria={vistoria} kmSaida={contexto.locacao.kmSaida} />
-                    ) : (
-                      <FormularioOdometro
-                        idLocacao={id}
-                        kmSaida={contexto.locacao.kmSaida}
-                        formId={ID_FORMULARIO_ODOMETRO}
-                        aoRegistrada={aoRegistrarVistoria}
-                        aoRegistroRecusado={aoRegistroRecusado}
-                        aoRegistrando={setRegistrando}
-                        atualizando={consulta.isFetching}
+                      {envio.falhou && <p role="alert" className="text-corpo-denso text-erro-texto">{MENSAGEM_AVARIA_ENVIO_PARCIAL}</p>}
+                      <ListaChaveValor
+                        itens={[{
+                          chave: 'total-avarias',
+                          rotulo: MENSAGEM_AVARIA_TOTAL,
+                          valor: snapshotDisponivel ? formatarMoeda(total) : MENSAGEM_AVARIA_TOTAL_INDISPONIVEL,
+                          total: true,
+                        }]}
                       />
-                    )}
+                    </div>
                   </section>
 
                   {mostrarLinhas && <GradeFotosAvarias
@@ -344,10 +309,13 @@ function ConteudoVistoriaAvarias({ id }: ConteudoVistoriaAvariasProps) {
               </div>
             )}
 
-            <footer className="sticky bottom-4 z-30 flex flex-col items-center justify-between gap-4 rounded-xl bg-branco/95 p-4 shadow-lg backdrop-blur-md sm:flex-row">
-              <BotaoLink to={generatePath(CAMINHOS.retiradaVeiculo, { reservaId: String(contexto.locacao.idReserva) })} variante="contorno" icone="arrow_back">
-                {MENSAGEM_VISTORIA_VOLTAR}
-              </BotaoLink>
+            <BarraAcoesFixa
+              esquerda={(
+                <BotaoLink to={generatePath(CAMINHOS.retiradaVeiculo, { reservaId: String(contexto.locacao.idReserva) })} variante="secundario" icone="chevron_left">
+                  {MENSAGEM_VISTORIA_VOLTAR}
+                </BotaoLink>
+              )}
+            >
               {vistoria === null ? (
                 somenteConsulta ? null : (
                   <Botao
@@ -362,13 +330,13 @@ function ConteudoVistoriaAvarias({ id }: ConteudoVistoriaAvariasProps) {
               ) : podeEmitirContratoLocacao(cargo) ? (
                 // Avança também com avaria local não enviada: o aviso de envio parcial fica no cartão das avarias.
                 // Só quem emite o contrato vê o botão (tela 08: ATENDENTE e ADMINISTRADOR); os demais não têm para onde ir.
-                <BotaoLink to={generatePath(CAMINHOS.contratoLocacao, { locacaoId: String(id) })} iconeDireita="arrow_forward">
+                <BotaoLink to={generatePath(CAMINHOS.contratoLocacao, { locacaoId: String(id) })}>
                   {MENSAGEM_VISTORIA_AVANCAR}
                 </BotaoLink>
               ) : null}
-            </footer>
+            </BarraAcoesFixa>
           </>
         )}
-    </div>
+    </ConteudoBackOffice>
   );
 }

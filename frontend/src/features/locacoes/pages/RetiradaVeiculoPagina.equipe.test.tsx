@@ -27,7 +27,7 @@ type Consulta = ReturnType<typeof useRetirada>;
 type Registro = ReturnType<typeof useAbrirLocacao>;
 
 const TEXTO_BOTAO = 'Iniciar locação e ir para vistoria';
-const TEXTO_CONFERENCIA = 'Checklist de Verificação Documental e Presencial';
+const TEXTO_CONFERENCIA = 'Checklist de verificação documental e presencial';
 const LINK_VER_DETALHE = 'Ver detalhe';
 const TEXTO_CONTINUAR = 'Continuar para vistoria';
 
@@ -47,7 +47,7 @@ function renderizar(parcial: Partial<Consulta> = {}, id = '8'): string {
 
 /** Controles de gravação da retirada (conferência, caução, barra): a equipe da plataforma não vê nenhum deles. */
 const CONTROLES_DE_GRAVACAO = [
-  'role="switch"', 'type="radio"', TEXTO_BOTAO, TEXTO_CONFERENCIA, 'Simulação do cartão', 'Pronto para despacho de pátio',
+  'type="checkbox"', 'type="radio"', TEXTO_BOTAO, TEXTO_CONFERENCIA, 'Simulação do cartão', 'Checklist completo: a retirada pode ser iniciada.',
   'Titularidade do cartão de crédito',
 ];
 
@@ -93,7 +93,7 @@ describe('tela 16 para a equipe da plataforma (só consulta)', () => {
     expect(html.lastIndexOf('</a>', posicao)).toBeLessThan(inicioDoLink);
     expect(html).not.toMatch(/<button[^>]*>[^<]*Ver detalhe/);
     expect(html).not.toContain('Iniciar locação e ir para vistoria');
-    expect(html).not.toContain('role="switch"');
+    expect(html).not.toContain('type="checkbox"');
   });
 
   it('o botão de atualizar a leitura continua disponível', () => {
@@ -107,9 +107,9 @@ describe('tela 16 para a locadora (prova contrária: a tela de hoje não muda)',
   it('sem locação: a conferência, a barra e o botão de iniciar aparecem', () => {
     const html = renderizar();
     expect(html).toContain(TEXTO_CONFERENCIA);
-    expect(html).toContain('role="switch"');
+    expect(html).toContain('type="checkbox"');
     expect(html).toContain(TEXTO_BOTAO);
-    expect(html).toContain('xl:grid-cols-12');
+    expect(html).toContain('flex-[999_1_520px]');
   });
 
   it('locação já iniciada: "Continuar para vistoria", sem "Ver detalhe"', () => {

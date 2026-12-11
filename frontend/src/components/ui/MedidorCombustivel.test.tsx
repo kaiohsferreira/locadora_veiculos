@@ -8,7 +8,7 @@ describe('MedidorCombustivel', () => {
 
     expect(html.split('bg-navy-profundo').length - 1).toBe(4);
     expect(html.split('bg-steel-alto').length - 1).toBe(4);
-    expect(html).toContain('4/8 • 1/2 Tanque (50%)');
+    expect(html).toContain('4/8, 1/2 tanque (50%)');
   });
 
   it('os segmentos são decorativos (aria-hidden) e o transition respeita motion-reduce', () => {
@@ -19,9 +19,17 @@ describe('MedidorCombustivel', () => {
     expect(html.split('<span').length - 1).toBe(8);
   });
 
-  it('aceita o separador da tela 06', () => {
+  it('o nome do ponto vem em frase, com vírgula antes (sem " • " nem " - " no padrão)', () => {
+    const html = renderToStaticMarkup(<MedidorCombustivel nivel={0} />);
+
+    expect(html).toContain('0/8, tanque vazio (0%)');
+    expect(html).not.toContain('•');
+    expect(html).not.toContain(' - ');
+  });
+
+  it('aceita um separador explícito, para quem precisar (o sistema usa o padrão)', () => {
     const html = renderToStaticMarkup(<MedidorCombustivel nivel={0} separador=" - " />);
 
-    expect(html).toContain('0/8 - Tanque Vazio (0%)');
+    expect(html).toContain('0/8 - tanque vazio (0%)');
   });
 });

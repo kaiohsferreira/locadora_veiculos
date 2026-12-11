@@ -38,7 +38,7 @@ describe('caixa de confirmação da consulta de multas (dentro do cartão, não 
     const html = renderizar({ podeConfirmar: false });
     const botao = html.match(new RegExp(`<button[^>]*>(?:(?!</button>).)*${M.confirmarAcao}`))?.[0] ?? '';
     expect(botao).toContain('disabled=""');
-    expect(botao).toContain('disabled:opacity-60');
+    expect(botao).toContain('disabled:bg-desabilitado-fundo');
   });
 
   it('com a consulta em curso, a caixa fica marcada como ocupada e o cancelar desabilitado (não há o que cancelar)', () => {

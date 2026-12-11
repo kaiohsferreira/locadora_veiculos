@@ -35,103 +35,100 @@ function renderizarLayout(usuario: UsuarioSessao | null = ADMINISTRADOR): string
   );
 }
 
-/** Lista de classes do primeiro elemento com a abertura dada (ex.: `<aside`). Sem elemento, lista vazia. */
+/** Lista de classes do primeiro elemento com a abertura dada (ex.: `<header`). Sem elemento, lista vazia. */
 function classesDe(html: string, abertura: RegExp): string[] {
   const trecho = abertura.exec(html)?.[0] ?? '';
   return (trecho.match(/class="([^"]*)"/)?.[1] ?? '').split(' ').filter(Boolean);
 }
 
-describe('LayoutBackOffice: a partir de lg a lateral fica, abaixo de lg ela some', () => {
-  it('o aside é escondido (hidden) e volta em lg (lg:flex), com a mesma largura e a mesma cor', () => {
-    const classes = classesDe(renderizarLayout(), /<aside[^>]*>/);
+/** Abertura do botão "Abrir menu". */
+function botaoAbrir(html: string): string {
+  return html.match(/<button[^>]*aria-label="Abrir menu"[^>]*>/)?.[0] ?? '';
+}
+
+describe('LayoutBackOffice: sem menu lateral (cabeçalho de duas linhas)', () => {
+  it('não há aside nem recuo de lateral no conteúdo', () => {
+    const html = renderizarLayout();
+
+    expect(html).not.toContain('<aside');
+    expect(html).not.toContain('pl-64');
+    expect(html).not.toContain('lg:pl-64');
+  });
+
+  it('a linha de módulos fica escondida abaixo de lg e aparece a partir dela (hidden lg:flex)', () => {
+    const html = renderizarLayout();
+    const classes = classesDe(html.slice(html.indexOf('<header')), /<div class="hidden[^"]*"/);
 
     expect(classes).toContain('hidden');
     expect(classes).toContain('lg:flex');
-    expect(classes).toContain('w-64');
-    expect(classes).toContain('bg-navy');
-    expect(classes).not.toContain('flex');
+    expect(html).toContain('aria-label="Módulos do sistema"');
   });
 
-  it('o conteúdo recua 256 px só em lg (lg:pl-64) e não tem pl-64 solto', () => {
-    const classes = classesDe(renderizarLayout(), /<div class="flex min-h-screen flex-col[^"]*"/);
-
-    expect(classes).toContain('lg:pl-64');
-    expect(classes).not.toContain('pl-64');
-  });
-});
-
-describe('LayoutBackOffice: margens do cabeçalho e do main (16, 24 e 32 px)', () => {
-  it('o header tem px-4 md:px-6 lg:px-8', () => {
-    const classes = classesDe(renderizarLayout(), /<header[^>]*>/);
-
-    expect(classes).toContain('px-4');
-    expect(classes).toContain('md:px-6');
-    expect(classes).toContain('lg:px-8');
-    expect(classes).not.toContain('px-8');
-  });
-
-  it('o main tem px-4 md:px-6 lg:px-8', () => {
+  it('o main não tem padding: cada página monta o próprio contêiner', () => {
     const classes = classesDe(renderizarLayout(), /<main[^>]*>/);
 
-    expect(classes).toContain('px-4');
-    expect(classes).toContain('md:px-6');
-    expect(classes).toContain('lg:px-8');
-    expect(classes).not.toContain('px-8');
+    expect(classes.some((classe) => /^p[xytrbl]?-/.test(classe))).toBe(false);
+    expect(classes).toContain('flex');
+    expect(classes).toContain('flex-1');
+  });
+
+  it('o cabeçalho e a linha de módulos usam a margem da página (px-margem-pagina)', () => {
+    const html = renderizarLayout();
+    const cabecalho = classesDe(html, /<div class="flex min-h-\[60px\][^"]*"/);
+    const linhaModulos = classesDe(html, /<div class="hidden flex-wrap[^"]*"/);
+
+    expect(cabecalho).toContain('px-margem-pagina');
+    expect(linhaModulos).toContain('px-margem-pagina');
+  });
+
+  it('o cabeçalho é preto (bg-preto) e fixo no topo', () => {
+    const classes = classesDe(renderizarLayout(), /<header[^>]*>/);
+
+    expect(classes).toContain('bg-preto');
+    expect(classes).toContain('sticky');
+    expect(classes).toContain('top-0');
   });
 });
 
 describe('LayoutBackOffice: botão Abrir menu no cabeçalho', () => {
-  function botaoAbrir(html: string): string {
-    return html.match(/<button[^>]*aria-label="Abrir menu"[^>]*>/)?.[0] ?? '';
-  }
-
-  it('é type="button", tem 40 x 40 px, some em lg (lg:hidden) e abre a gaveta fechada (aria-expanded=false, sem aria-controls)', () => {
+  it('é type="button", tem 44 x 44 px, some a partir de lg e abre a gaveta fechada (aria-expanded=false, sem aria-controls)', () => {
     const botao = botaoAbrir(renderizarLayout());
     const classes = (botao.match(/class="([^"]*)"/)?.[1] ?? '').split(' ');
 
     expect(botao).toContain('type="button"');
     expect(botao).toContain('aria-expanded="false"');
     expect(botao).not.toContain('aria-controls');
-    expect(classes).toContain('h-10');
-    expect(classes).toContain('w-10');
+    expect(classes).toContain('h-11');
+    expect(classes).toContain('w-11');
     expect(classes).toContain('lg:hidden');
   });
 
-  it('fica antes do texto "Locadora / Back office"', () => {
+  it('fica antes do texto "Back office" no cabeçalho', () => {
     const html = renderizarLayout();
-    const textoCabecalho = html.indexOf('Back office</p>');
 
-    expect(html.indexOf('aria-label="Abrir menu"')).toBeLessThan(textoCabecalho);
+    expect(html.indexOf('aria-label="Abrir menu"')).toBeLessThan(html.indexOf('Back office '));
   });
 
-  it('o envoltório do botão e do texto só encolhe abaixo de lg (max-lg:min-w-0 e max-lg:flex-1), sem min-w-0 nem flex-1 soltos', () => {
-    const html = renderizarLayout();
-    const classes = classesDe(html.slice(html.indexOf('<header')), /<div[^>]*>/);
+  it('o nome da locadora fica depois do rótulo "Back office", só a partir de md (hidden md:block)', () => {
+    const html = renderizarLayout({ ...ADMINISTRADOR, empresaNomeFantasia: 'Rota Sul Locadora' });
+    const classes = classesDe(html, /<p class="hidden[^"]*"/);
 
-    expect(classes).toEqual(expect.arrayContaining(['max-lg:min-w-0', 'max-lg:flex-1']));
-    expect(classes).not.toContain('min-w-0');
-    expect(classes).not.toContain('flex-1');
+    expect(classes).toContain('md:block');
+    expect(html).toContain('>Rota Sul Locadora</span>');
   });
 
-  it('o texto "Locadora / Back office" corta com reticências só abaixo de lg (max-lg:min-w-0 e max-lg:truncate), sem min-w-0 nem truncate soltos', () => {
+  it('"Ver site" fica escondido só em telas muito estreitas (max-sm:hidden) e a rota é a do site', () => {
     const html = renderizarLayout();
-    const classesTexto = classesDe(html.slice(html.indexOf('<header')), /<p[^>]*>/);
-
-    expect(classesTexto).toEqual(expect.arrayContaining(['max-lg:min-w-0', 'max-lg:truncate']));
-    expect(classesTexto).not.toContain('min-w-0');
-    expect(classesTexto).not.toContain('truncate');
-  });
-
-  it('"Ver site" fica inteiro só abaixo de lg (max-lg:shrink-0), sem shrink-0 solto', () => {
-    const html = renderizarLayout();
-    const fim = html.indexOf('Ver site');
+    const fim = html.indexOf('>Ver site</a>');
     const inicio = html.lastIndexOf('<a', fim);
     const abertura = html.slice(inicio, html.indexOf('>', inicio) + 1);
-    const classes = classesDe(abertura, /<a[^>]*>/);
 
     expect(fim).toBeGreaterThan(-1);
-    expect(classes).toContain('max-lg:shrink-0');
-    expect(classes).not.toContain('shrink-0');
+    expect(classesDe(abertura, /<a[^>]*>/)).toContain('max-sm:hidden');
+  });
+
+  it('o botão Sair aparece no cabeçalho com sessão', () => {
+    expect(renderizarLayout()).toMatch(/<button[^>]*>Sair<\/button>/);
   });
 });
 
@@ -150,41 +147,59 @@ describe('LayoutBackOffice: um menu só no DOM e a ordem do Tab', () => {
   });
 });
 
-describe('barras presas no pé da tela acompanham a margem (R3)', () => {
-  it('BarraAcoesVeiculo (edição) tem -mx-4 md:-mx-6 lg:-mx-8 e px-4 md:px-6 lg:px-8', () => {
+describe('barras presas no pé da tela (BarraAcoesFixa): de ponta a ponta, sem margem negativa', () => {
+  /** Classes da barra fixa (a div com `sticky bottom-0`), que é a raiz da barra de cada tela. */
+  function classesDaBarra(html: string): string[] {
+    // A barra pode ser um div (sem rotulo) ou a própria section com aria-label (BarraAcoesFixa com rotulo).
+    return (html.match(/<(?:div|section)[^>]*class="sticky bottom-0[^"]*"/)?.[0] ?? '')
+      .replace(/^.*class="|"$/g, '')
+      .split(' ')
+      .filter(Boolean);
+  }
+
+  /** Nenhuma classe de margem negativa nem de largura de viewport (que gera rolagem lateral). */
+  function semMargemNegativaNemViewport(html: string): void {
+    expect(html).not.toMatch(/-mx-/);
+    expect(html).not.toMatch(/w-screen|100vw/);
+  }
+
+  it('BarraAcoesVeiculo (edição) usa a margem da página e não tem margem negativa', () => {
     const html = renderToStaticMarkup(
       <BarraAcoesVeiculo modo="edicao" formId="formulario" enviando={false} aoCancelar={() => undefined} />,
     );
-    const classes = classesDe(html, /<aside[^>]*>/);
 
-    expect(classes).toEqual(expect.arrayContaining(['-mx-4', 'md:-mx-6', 'lg:-mx-8', 'px-4', 'md:px-6', 'lg:px-8']));
-    expect(classes).not.toContain('-mx-8');
-    expect(classes).not.toContain('px-8');
+    expect(classesDaBarra(html)).toEqual(expect.arrayContaining(['sticky', 'bottom-0', 'px-margem-pagina']));
+    semMargemNegativaNemViewport(html);
   });
 
-  it('BarraAcoesVeiculo (leitura) tem as mesmas classes de margem', () => {
+  it('BarraAcoesVeiculo (leitura) segue de ponta a ponta, sem margem negativa', () => {
     const html = renderToStaticMarkup(
       <BarraAcoesVeiculo modo="edicao" formId="formulario" enviando={false} aoCancelar={() => undefined} somenteLeitura />,
     );
-    const classes = classesDe(html, /<aside[^>]*>/);
 
-    expect(classes).toEqual(expect.arrayContaining(['-mx-4', 'md:-mx-6', 'lg:-mx-8', 'px-4', 'md:px-6', 'lg:px-8']));
-    expect(classes).not.toContain('-mx-8');
-    expect(classes).not.toContain('px-8');
+    expect(classesDaBarra(html)).toEqual(expect.arrayContaining(['sticky', 'bottom-0', 'px-margem-pagina']));
+    semMargemNegativaNemViewport(html);
   });
 
-  it('BarraAcaoRetirada tem as mesmas classes de margem, sem -mx-8 nem px-8 soltos', () => {
-    const html = renderToStaticMarkup(<BarraAcaoRetirada pronto={false} ligado carregando={false} />);
-    const classes = classesDe(html, /<div class="sticky[^"]*"/);
+  it('BarraAcaoRetirada usa a margem da página e não tem margem negativa', () => {
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <BarraAcaoRetirada pronto={false} ligado carregando={false} />
+      </MemoryRouter>,
+    );
 
-    expect(classes).toEqual(expect.arrayContaining(['-mx-4', 'md:-mx-6', 'lg:-mx-8', 'px-4', 'md:px-6', 'lg:px-8']));
-    expect(classes).not.toContain('-mx-8');
-    expect(classes).not.toContain('px-8');
+    expect(classesDaBarra(html)).toEqual(expect.arrayContaining(['sticky', 'bottom-0', 'px-margem-pagina']));
+    semMargemNegativaNemViewport(html);
   });
 
-  it('BarraAcaoRetirada guarda só a ordem de classes que o teste antigo da retirada exige (sticky bottom-0, -mx-8 e px-8 ao fim)', () => {
-    const html = renderToStaticMarkup(<BarraAcaoRetirada pronto={false} ligado carregando={false} />);
+  it('a barra não usa classe de largura de viewport nem fica fora do main: fica colada nas bordas (border-t, bg-branco)', () => {
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <BarraAcaoRetirada pronto ligado carregando={false} faltam={0} />
+      </MemoryRouter>,
+    );
 
-    expect(html).toMatch(/class="sticky bottom-0 [^"]*-mx-8 [^"]*px-8 /);
+    expect(classesDaBarra(html)).toEqual(expect.arrayContaining(['border-t', 'border-linha', 'bg-branco']));
+    expect(html).not.toMatch(/-mx-8|px-8 /);
   });
 });

@@ -22,11 +22,11 @@ function renderizar(parcial: Partial<MiniaturaFotoVeiculoProps>): string {
 }
 
 /**
- * Posição do fim da caixa 4:3 (o elemento com `aspect-[4/3]` e todos os filhos). Conta as `<div>` abertas e fechadas
- * a partir da caixa, sem depender de biblioteca de DOM.
+ * Posição do fim da caixa da imagem, 84 x 58 px (o elemento com `h-[58px] w-[84px]` e todos os filhos). Conta as `<div>`
+ * abertas e fechadas a partir da caixa, sem depender de biblioteca de DOM.
  */
 function fimDaCaixa(html: string): { inicio: number; fim: number } {
-  const inicio = html.indexOf('aspect-[4/3]');
+  const inicio = html.indexOf('h-[58px] w-[84px]');
   const inicioTag = html.lastIndexOf('<div', inicio);
   const marcas = /<div\b[^>]*>|<\/div>/g;
   marcas.lastIndex = inicioTag;
@@ -72,14 +72,14 @@ describe('MiniaturaFotoVeiculo: foto com erro', () => {
     expect(html).toMatch(/<button[^>]*class="[^"]*h-10 px-3[^"]*w-full !h-auto py-1\.5 !whitespace-normal[^"]*"[^>]*>(?:(?!<\/button>)[\s\S])*Tentar de novo<\/button>/);
   });
 
-  it('a caixa continua 4:3 e a faixa de ícone de erro fica dentro dela (o estado não depende só de cor)', () => {
+  it('a caixa é de 84 x 58 px e a faixa de ícone de erro fica dentro dela (o estado não depende só de cor)', () => {
     const html = renderizar({});
     const { inicio, fim } = fimDaCaixa(html);
     const caixa = html.slice(inicio, fim);
 
-    expect(caixa).toContain('aspect-[4/3]');
+    expect(caixa).toContain('h-[58px] w-[84px]');
     expect(caixa).toContain('>error</span>');
-    expect(caixa).toContain('bg-status-perigo');
+    expect(caixa).toContain('bg-erro');
   });
 
   it('sem aoTentarDeNovo, a mensagem continua abaixo da caixa e não aparece botão', () => {
@@ -114,7 +114,7 @@ describe('MiniaturaFotoVeiculo: foto gravada sem arquivo (url nula, estado erro,
     const abaixo = html.slice(fim);
 
     expect(caixa).toContain('>error</span>');
-    expect(caixa).toContain('bg-status-perigo');
+    expect(caixa).toContain('bg-erro');
     expect(caixa).not.toContain(TEXTO_SERVIDOR);
     expect(abaixo).toContain(TEXTO_SERVIDOR);
   });
@@ -126,23 +126,22 @@ describe('MiniaturaFotoVeiculo: foto gravada sem arquivo (url nula, estado erro,
     expect(html).toContain('aria-label="Remover imagem 2"');
   });
 
-  it('com a posição 1, mostra o selo "Foto Principal" quando é a principal', () => {
+  it('com a posição 1, mostra o selo "Foto principal" quando é a principal', () => {
     const html = renderizar({ url: null, posicao: 1, principal: true, mensagemErro: TEXTO_SERVIDOR, aoTentarDeNovo: undefined });
 
-    expect(html).toContain('Foto Principal');
+    expect(html).toContain('Foto principal');
     expect(html).toContain('aria-label="Remover imagem 1"');
   });
 });
 
 describe('MiniaturaFotoVeiculo: outros estados da fila', () => {
-  it('aguardando e enviando ficam dentro da caixa 4:3, com o texto dentro dela', () => {
+  it('aguardando mostra o texto ao lado da caixa; enviando mostra o texto ao lado e a barra dentro da caixa', () => {
     const aguardando = renderizar({ estado: 'aguardando', mensagemErro: null, aoTentarDeNovo: undefined });
     const enviando = renderizar({ estado: 'enviando', percentual: 40, mensagemErro: null, aoTentarDeNovo: undefined });
 
-    const caixaAguardando = aguardando.slice(...intervaloDaCaixa(aguardando));
     const caixaEnviando = enviando.slice(...intervaloDaCaixa(enviando));
-    expect(caixaAguardando).toContain('Aguardando envio');
-    expect(caixaEnviando).toContain('Enviando… 40%');
+    expect(aguardando).toContain('Aguardando envio');
+    expect(enviando).toContain('Enviando… 40%');
     expect(caixaEnviando).toContain('<progress');
   });
 

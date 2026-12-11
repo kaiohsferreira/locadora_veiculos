@@ -101,54 +101,61 @@ export const MENSAGEM_VEICULO_NOME_CAMPO_NOTA_FISCAL = 'Nota fiscal de compra';
 
 export const MENSAGEM_VEICULO_TRILHA_NAVEGACAO = 'Navegação estrutural';
 export const MENSAGEM_VEICULO_TRILHA_FROTA = 'Frota';
-export const MENSAGEM_VEICULO_TRILHA_CADASTRAR = 'Cadastrar Veículo';
-export const MENSAGEM_VEICULO_TRILHA_EDITAR = 'Editar Veículo';
-export const MENSAGEM_VEICULO_TITULO_CADASTRAR = 'Cadastrar Novo Veículo';
-export const MENSAGEM_VEICULO_TITULO_EDITAR = 'Editar Veículo';
+export const MENSAGEM_VEICULO_TRILHA_CADASTRAR = 'Cadastrar veículo';
+export const MENSAGEM_VEICULO_TRILHA_EDITAR = 'Editar veículo';
+/** Índice lateral das seções do cadastro: nome acessível do menu e o rótulo de cada seção. */
+export const MENSAGEM_VEICULO_INDICE_ARIA = 'Seções do cadastro';
+export const MENSAGEM_VEICULO_INDICE_IDENTIFICACAO = 'Identificação técnica';
+export const MENSAGEM_VEICULO_INDICE_TARIFACAO = 'Tarifação';
+export const MENSAGEM_VEICULO_INDICE_AQUISICAO = 'Aquisição e fornecedor';
+export const MENSAGEM_VEICULO_TITULO_CADASTRAR = 'Cadastrar novo veículo';
+export const MENSAGEM_VEICULO_TITULO_EDITAR = 'Editar veículo';
 export const MENSAGEM_VEICULO_APOIO_CADASTRAR =
   'Preencha os dados técnicos, comerciais e de aquisição para integrar o ativo à frota operacional.';
 /** Texto de apoio na edição. Texto novo do front (decisão do Kaio, 17/11/2026): entra na lista de textos para aprovação. */
 export const MENSAGEM_VEICULO_APOIO_EDITAR = 'Atualize os dados técnicos, comerciais e de aquisição do veículo.';
 
 /** Modo leitura (lote 4, decisão do Kaio em 30/11/2026): quem não cadastra nem edita vê o veículo sem poder alterar. */
-export const MENSAGEM_VEICULO_TRILHA_LEITURA = 'Detalhes do Veículo';
-export const MENSAGEM_VEICULO_TITULO_LEITURA = 'Detalhes do Veículo';
+export const MENSAGEM_VEICULO_TRILHA_LEITURA = 'Detalhes do veículo';
+export const MENSAGEM_VEICULO_TITULO_LEITURA = 'Detalhes do veículo';
 export const MENSAGEM_VEICULO_APOIO_LEITURA = 'Dados e fotos do veículo, somente para consulta.';
 export const MENSAGEM_VEICULO_BOTAO_VOLTAR_LEITURA = 'Voltar';
 
-export const MENSAGEM_VEICULO_SECAO_IDENTIFICACAO = '1. Identificação Técnica do Veículo';
-export const MENSAGEM_VEICULO_SECAO_COMERCIAL = '2. Parâmetros Comerciais e Tarifação';
-export const MENSAGEM_VEICULO_SECAO_AQUISICAO = '3. Registro de Aquisição e Fornecedor';
-export const MENSAGEM_VEICULO_ETIQUETA_OBRIGATORIOS = 'Dados Obrigatórios';
-export const MENSAGEM_VEICULO_ETIQUETA_RECEITA = 'Matriz de Receita';
-export const MENSAGEM_VEICULO_ETIQUETA_AUDITORIA = 'Auditoria Contábil';
+export const MENSAGEM_VEICULO_SECAO_IDENTIFICACAO = '1. Identificação técnica do veículo';
+export const MENSAGEM_VEICULO_SECAO_COMERCIAL = '2. Parâmetros comerciais e tarifação';
+export const MENSAGEM_VEICULO_SECAO_AQUISICAO = '3. Registro de aquisição e fornecedor';
+/** Seção de fotos: não está no protótipo; o título segue o padrão das outras seções. Texto novo do front. */
+export const MENSAGEM_VEICULO_SECAO_FOTOS = '4. Fotos do veículo';
+export const MENSAGEM_VEICULO_ETIQUETA_OBRIGATORIOS = 'Dados obrigatórios';
+export const MENSAGEM_VEICULO_ETIQUETA_RECEITA = 'Matriz de receita';
+export const MENSAGEM_VEICULO_ETIQUETA_AUDITORIA = 'Auditoria contábil';
 
 export const MENSAGEM_VEICULO_ROTULO_PLACA = 'Placa (Mercosul)';
 export const MENSAGEM_VEICULO_APOIO_PLACA = 'Padrão Brasil';
 export const MENSAGEM_VEICULO_PLACEHOLDER_PLACA = 'ABC1D23';
 export const MENSAGEM_VEICULO_EMBLEMA_PLACA = 'BR';
-export const MENSAGEM_VEICULO_ROTULO_CHASSI = 'Chassi (VIN - 17 Dígitos)';
-export const MENSAGEM_VEICULO_ROTULO_RENAVAM = 'Renavam (11 Dígitos)';
-export const MENSAGEM_VEICULO_ROTULO_MARCA = 'Marca Fabricante';
-export const MENSAGEM_VEICULO_ROTULO_MODELO = 'Modelo e Versão Completa';
-export const MENSAGEM_VEICULO_ROTULO_ANO_FABRICACAO = 'Ano Fabricação';
-export const MENSAGEM_VEICULO_ROTULO_ANO_MODELO = 'Ano Modelo';
-export const MENSAGEM_VEICULO_ROTULO_COR = 'Cor Externa / Acabamento';
-export const MENSAGEM_VEICULO_ROTULO_CATEGORIA = 'Grupo Operacional / Categoria';
-export const MENSAGEM_VEICULO_ROTULO_STATUS_INICIAL = 'Status Inicial de Entrada';
+export const MENSAGEM_VEICULO_ROTULO_CHASSI = 'Chassi (VIN, 17 dígitos)';
+export const MENSAGEM_VEICULO_ROTULO_RENAVAM = 'Renavam (11 dígitos)';
+export const MENSAGEM_VEICULO_ROTULO_MARCA = 'Marca fabricante';
+export const MENSAGEM_VEICULO_ROTULO_MODELO = 'Modelo e versão completa';
+export const MENSAGEM_VEICULO_ROTULO_ANO_FABRICACAO = 'Ano de fabricação';
+export const MENSAGEM_VEICULO_ROTULO_ANO_MODELO = 'Ano do modelo';
+export const MENSAGEM_VEICULO_ROTULO_COR = 'Cor externa / acabamento';
+export const MENSAGEM_VEICULO_ROTULO_CATEGORIA = 'Grupo operacional / categoria';
+export const MENSAGEM_VEICULO_ROTULO_STATUS_INICIAL = 'Status inicial de entrada';
 /** Modo leitura: o campo mostra o status atual do veículo (não o inicial de entrada). */
-export const MENSAGEM_VEICULO_ROTULO_STATUS_ATUAL = 'Status Atual';
-export const MENSAGEM_VEICULO_ROTULO_DIARIA = 'Valor Base da Diária (Locação)';
-export const MENSAGEM_VEICULO_ROTULO_VALOR_SEMINOVO = 'Valor Referência Seminovos (Desmobilização)';
-export const MENSAGEM_VEICULO_ROTULO_DATA_COMPRA = 'Data da Compra';
-export const MENSAGEM_VEICULO_ROTULO_ODOMETRO = 'Odômetro de Entrega';
-export const MENSAGEM_VEICULO_ROTULO_FORNECEDOR = 'Fornecedor / Concessionária';
-export const MENSAGEM_VEICULO_ROTULO_NOTA_FISCAL = 'Nota Fiscal (NF-e)';
+export const MENSAGEM_VEICULO_ROTULO_STATUS_ATUAL = 'Status atual';
+export const MENSAGEM_VEICULO_ROTULO_DIARIA = 'Valor base da diária (locação)';
+export const MENSAGEM_VEICULO_ROTULO_VALOR_SEMINOVO = 'Valor de referência seminovos (desmobilização)';
+export const MENSAGEM_VEICULO_ROTULO_DATA_COMPRA = 'Data da compra';
+export const MENSAGEM_VEICULO_ROTULO_ODOMETRO = 'Odômetro de entrega';
+export const MENSAGEM_VEICULO_ROTULO_FORNECEDOR = 'Fornecedor / concessionária';
+export const MENSAGEM_VEICULO_ROTULO_NOTA_FISCAL = 'Nota fiscal (NF-e)';
 export const MENSAGEM_VEICULO_PREFIXO_REAIS = 'R$';
 export const MENSAGEM_VEICULO_SUFIXO_KM = 'KM';
 
 /** Opção do seletor de status inicial travado: o único status que o servidor aceita no cadastro. */
-export const MENSAGEM_VEICULO_STATUS_INICIAL_DISPONIVEL = '● Disponível para Locação Imediata';
+export const MENSAGEM_VEICULO_STATUS_INICIAL_DISPONIVEL = 'Disponível para locação imediata';
 
 /** Textos das cores da tela 05 (as quatro amostras do desenho). O valor enviado é o da coluna da lista de cores. */
 export const MENSAGEM_VEICULO_COR_PRETO = 'Preto Carbon';
@@ -156,12 +163,12 @@ export const MENSAGEM_VEICULO_COR_BRANCO = 'Branco Polar';
 export const MENSAGEM_VEICULO_COR_PRATA = 'Prata Shark';
 export const MENSAGEM_VEICULO_COR_CINZA = 'Cinza Silver';
 
-export const MENSAGEM_VEICULO_BOTAO_CANCELAR = 'Cancelar / Voltar';
-export const MENSAGEM_VEICULO_BOTAO_RASCUNHO = 'Salvar como Rascunho';
-export const MENSAGEM_VEICULO_BOTAO_SALVAR_ATIVAR = 'Salvar e Ativar Veículo';
-export const MENSAGEM_VEICULO_BOTAO_SALVAR_EDICAO = 'Salvar Alterações';
+export const MENSAGEM_VEICULO_BOTAO_CANCELAR = 'Cancelar / voltar';
+export const MENSAGEM_VEICULO_BOTAO_RASCUNHO = 'Salvar como rascunho';
+export const MENSAGEM_VEICULO_BOTAO_SALVAR_ATIVAR = 'Salvar e ativar veículo';
+export const MENSAGEM_VEICULO_BOTAO_SALVAR_EDICAO = 'Salvar alterações';
 export const MENSAGEM_VEICULO_BOTAO_GRAVANDO = 'Gravando...';
-export const MENSAGEM_VEICULO_BOTAO_ATIVADO = 'Veículo Ativado!';
+export const MENSAGEM_VEICULO_BOTAO_ATIVADO = 'Veículo ativado!';
 export const MENSAGEM_VEICULO_ACOES_ARIA = 'Ações de cadastro';
 
 // Fluxo de cadastro e edição (decisões do Kaio, 16/11/2026): textos novos do front, listados para aprovação -----------

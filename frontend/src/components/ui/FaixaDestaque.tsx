@@ -15,6 +15,8 @@ export interface FaixaDestaqueProps {
   trilha?: ReactNode;
   /** `padrao` (recuo das faixas do back office), `pagina` (mesmo recuo do conteúdo da página do portal) ou `pagina-ampla` (faixa de página inteira com respiro maior, tela de confirmação de locadora). Padrão: padrao. */
   preenchimento?: 'padrao' | 'pagina' | 'pagina-ampla';
+  /** Situação ao lado do título, na mesma linha (protótipo BoSinistro). Sem ela, a situação fica acima do título (padrão). */
+  situacaoAoLado?: boolean;
   /** Classes do título, no lugar das padrão (tamanho de título de página). Opcional. */
   classeTitulo?: string;
   /** Classes da descrição, no lugar das padrão. Opcional. */
@@ -43,15 +45,26 @@ export function FaixaDestaque({
   acoes,
   trilha,
   preenchimento = 'padrao',
+  situacaoAoLado = false,
   classeTitulo = CLASSE_TITULO_PADRAO,
   classeDescricao = CLASSE_DESCRICAO_PADRAO,
   className = '',
 }: FaixaDestaqueProps) {
+  const cabecalho = situacaoAoLado ? (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+      <h1 className={classeTitulo}>{titulo}</h1>
+      {situacao && <div>{situacao}</div>}
+    </div>
+  ) : (
+    <>
+      {situacao && <div>{situacao}</div>}
+      <h1 className={classeTitulo}>{titulo}</h1>
+    </>
+  );
   const linha = (
     <div className="mx-auto flex max-w-[1440px] flex-wrap items-end justify-between gap-x-8 gap-y-5">
       <div className="flex min-w-0 flex-col gap-3">
-        {situacao && <div>{situacao}</div>}
-        <h1 className={classeTitulo}>{titulo}</h1>
+        {cabecalho}
         {descricao && <p className={classeDescricao}>{descricao}</p>}
       </div>
       {informacao && <div className="text-sobre-preto">{informacao}</div>}

@@ -75,7 +75,7 @@ describe('ContratoDigitalPagina (tela 08)', () => {
   it('mostra o contrato pendente com o formulário, o quadro e o botão de assinar', () => {
     vi.mocked(useContratoLocacao).mockReturnValue(consultaComSucesso(CONTRATO_PENDENTE));
     const html = renderizar('15');
-    expect(html).toContain('Emissão de Contrato Digital');
+    expect(html).toContain('Emissão de contrato digital');
     expect(html).toContain('Minuta do contrato');
     expect(html).toContain('Assinar contrato');
     expect(html).toContain('Li e aceito as condições gerais deste contrato.');
@@ -83,17 +83,19 @@ describe('ContratoDigitalPagina (tela 08)', () => {
     expect(html).toContain('aria-label="Quadro de assinatura do cliente"');
     expect(html).toContain('touch-none');
     expect(html).toContain('Locação nº 15');
-    expect(html).toContain('Etapa 3');
-    expect(html).toContain('Em andamento');
+    // Alvo de toque de 44 px no link de volta à lista (migalha), sem mudar o texto.
+    expect(html).toContain('class="inline-flex min-h-11 items-center hover:text-preto" href="/back-office/locacoes">Locações</a>');
+    expect(html).toContain('aria-label="Etapas da retirada"');
+    expect(html).toContain('Etapa atual');
     expect(html).not.toContain('Contrato assinado');
     expect(html).not.toContain('Voltar às locações');
     expect(html).not.toContain('Terminal Ativo');
   });
 
-  it('mostra a etapa ativa com o selo "Em andamento" e o quadro com o rótulo de antes de assinar', () => {
+  it('mostra a etapa atual na trilha e o quadro com o rótulo de antes de assinar', () => {
     vi.mocked(useContratoLocacao).mockReturnValue(consultaComSucesso(CONTRATO_PENDENTE));
     const html = renderizar('15');
-    expect(html).toContain('bg-frota-oficina px-1.5 text-chip-frota font-bold uppercase text-branco">Em andamento</span>');
+    expect(html).toContain('Etapa atual');
     expect(html).toContain('Assinatura do cliente');
     expect(html).not.toContain('Assinatura coletada');
   });

@@ -34,10 +34,10 @@ export interface PilulaFrota {
 /** Pílulas na ordem do desenho: Todos, Disponíveis, Locados, Manutenção e, no lugar de "Aguardando Laudo", Reservados. */
 export const PILULAS_FROTA: readonly PilulaFrota[] = [
   { valor: '', rotulo: MENSAGEM_FROTA_PILULA_TODOS },
-  { valor: 'DISPONIVEL', rotulo: MENSAGEM_FROTA_PILULA_DISPONIVEIS },
   { valor: 'LOCADO', rotulo: MENSAGEM_FROTA_PILULA_LOCADOS },
-  { valor: 'MANUTENCAO', rotulo: MENSAGEM_FROTA_PILULA_MANUTENCAO },
+  { valor: 'DISPONIVEL', rotulo: MENSAGEM_FROTA_PILULA_DISPONIVEIS },
   { valor: 'RESERVADO', rotulo: MENSAGEM_FROTA_PILULA_RESERVADOS },
+  { valor: 'MANUTENCAO', rotulo: MENSAGEM_FROTA_PILULA_MANUTENCAO },
 ];
 
 /** Filtros digitados ou escolhidos na tela. Categoria vazia = todas. */

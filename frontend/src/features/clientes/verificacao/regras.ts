@@ -209,7 +209,7 @@ export function linhasEndereco(cliente: ClienteVerificacao): string[] {
     .filter((parte) => parte !== '')
     .join(' / ');
   const cep = cliente.cep ? formatarCep(cliente.cep) : '';
-  const linhaCep = [cidadeUf, cep !== VALOR_AUSENTE ? cep : ''].filter((parte) => parte !== '').join(' · ');
+  const linhaCep = [cidadeUf, cep !== VALOR_AUSENTE ? cep : ''].filter((parte) => parte !== '').join(', ');
   return [ruaENumero, linhaCep].filter((linha) => linha !== '');
 }
 

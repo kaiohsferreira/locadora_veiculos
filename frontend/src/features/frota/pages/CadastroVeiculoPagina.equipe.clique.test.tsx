@@ -120,7 +120,7 @@ function escritasFeitas(): number {
 }
 
 describe('Edição do veículo para a equipe da plataforma: sempre em modo leitura', () => {
-  it('mesmo sendo ADMINISTRADOR, a equipe abre a edição em leitura: título de consulta e sem "Salvar Alterações"', async () => {
+  it('mesmo sendo ADMINISTRADOR, a equipe abre a edição em leitura: título de consulta e sem "Salvar alterações"', async () => {
     prepararEdicao();
     abrirEdicaoComoEquipe();
 

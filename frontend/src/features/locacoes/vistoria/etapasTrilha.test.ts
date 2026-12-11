@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { etapasDaTrilha, rotuloDaEtapa } from './etapasTrilha';
+import { etapasDaTrilha } from './etapasTrilha';
 import { modeloLinhaAvaria, tituloDoAngulo } from './modeloLinhaAvaria';
 import { numerarAvarias } from './avariasVistoria';
 import type { AvariaRegistrada, DadosNovaAvaria } from '@/types/avarias';
@@ -9,15 +9,11 @@ describe('trilha da tela 19', () => {
   it('sem vistoria: etapa 2 em andamento e etapa 1 concluída', () => {
     const etapas = etapasDaTrilha(false);
     expect(etapas.map((etapa) => etapa.situacao)).toEqual(['concluida', 'atual', 'futura', 'futura']);
-    expect(rotuloDaEtapa(etapas[0])).toBe('Etapa 1 • Concluído');
-    expect(rotuloDaEtapa(etapas[1])).toBe('Etapa 2 • Em Andamento');
-    expect(rotuloDaEtapa(etapas[2])).toBe('Etapa 3');
   });
 
   it('com vistoria: etapa 2 concluída e etapa 3 atual, para avançar ao contrato', () => {
     const etapas = etapasDaTrilha(true);
     expect(etapas.map((etapa) => etapa.situacao)).toEqual(['concluida', 'concluida', 'atual', 'futura']);
-    expect(rotuloDaEtapa(etapas[1])).toBe('Etapa 2 • Concluído');
   });
 });
 
@@ -33,7 +29,7 @@ const DO_SERVIDOR: AvariaRegistrada = {
 
 describe('modelo da linha de avaria', () => {
   it('título é o rótulo do ângulo; sem ângulo, o texto aprovado "Sem ângulo"', () => {
-    expect(tituloDoAngulo('LATERAL_DIREITA')).toBe('Lateral Direita');
+    expect(tituloDoAngulo('LATERAL_DIREITA')).toBe('Lateral direita');
     expect(tituloDoAngulo(null)).toBe(MENSAGEM_AVARIA_SEM_ANGULO);
   });
 

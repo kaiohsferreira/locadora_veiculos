@@ -5,7 +5,7 @@
 import type { CampoFormularioVeiculo, ValoresFormularioVeiculo } from '@/lib/esquemaVeiculo';
 import type { ErrosCamposVeiculo } from '@/lib/mapeamentoErroVeiculo';
 
-/** Cadastro: formulário vazio, com rascunho e envio de fotos. Edição: veículo já criado, sem rascunho e com "Salvar Alterações". */
+/** Cadastro: formulário vazio, com rascunho e envio de fotos. Edição: veículo já criado, sem rascunho e com "Salvar alterações". */
 export type ModoFormularioVeiculo = 'cadastro' | 'edicao';
 
 export interface PropsCamposVeiculo {

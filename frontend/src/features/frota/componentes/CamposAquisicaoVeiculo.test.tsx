@@ -10,15 +10,15 @@ function renderizar(): string {
 }
 
 describe('CamposAquisicaoVeiculo', () => {
-  it('mostra a seção "3. Registro de Aquisição e Fornecedor", a etiqueta "Auditoria Contábil" e os quatro campos, em ordem', () => {
+  it('mostra a seção "3. Registro de aquisição e fornecedor", a etiqueta "Auditoria contábil" e os quatro campos, em ordem', () => {
     const html = renderizar();
     const ordem = [
-      '3. Registro de Aquisição e Fornecedor',
-      'Auditoria Contábil',
-      'Data da Compra',
-      'Odômetro de Entrega',
-      'Fornecedor / Concessionária',
-      'Nota Fiscal (NF-e)',
+      '3. Registro de aquisição e fornecedor',
+      'Auditoria contábil',
+      'Data da compra',
+      'Odômetro de entrega',
+      'Fornecedor / concessionária',
+      'Nota fiscal (NF-e)',
     ];
 
     let posicaoAnterior = -1;
@@ -36,7 +36,7 @@ describe('CamposAquisicaoVeiculo', () => {
     expect(html).not.toContain('value="2024-10-15"');
   });
 
-  it('o odômetro tem o sufixo "KM" e é obrigatório sem asterisco visível', () => {
+  it('o odômetro tem o sufixo "KM" colado e é obrigatório sem asterisco visível', () => {
     const html = renderizar();
 
     expect(html).toContain('>KM</span>');

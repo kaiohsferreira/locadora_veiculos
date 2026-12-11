@@ -61,8 +61,8 @@ describe('ConteudoMenuOperacional: itens por status', () => {
     const baixa = marcado.match(/<button[^>]*>Dar baixa<\/button>/)?.[0] ?? '';
     const manutencao = marcado.match(/<button[^>]*>Enviar para manutenção<\/button>/)?.[0] ?? '';
 
-    expect(baixa).toContain('text-status-perigo');
-    expect(manutencao).not.toContain('text-status-perigo');
+    expect(baixa).toContain('text-erro-texto');
+    expect(manutencao).not.toContain('text-erro-texto');
   });
 });
 
@@ -84,7 +84,7 @@ describe('MenuOperacionalVeiculo: botão de três pontos', () => {
     expect(marcado).toContain('aria-label="Menu operacional do veículo BRA2E19"');
     expect(marcado).toContain('aria-expanded="false"');
     expect(marcado).toContain('aria-haspopup="menu"');
-    expect(marcado).toContain('h-8 w-8');
+    expect(marcado).toContain('h-10 w-10');
     expect(marcado).toContain('more_vert');
     expect(marcado).toContain('font-size:18px');
     expect(marcado).not.toContain('role="menu"');
@@ -131,7 +131,7 @@ describe('MenuOperacionalVeiculo: botão de três pontos', () => {
     expect(marcado).not.toContain('title="Menu Operacional"');
   });
 
-  it('tamanhoBotao compacto põe a caixa de 28 px no próprio botão; sem a prop, a caixa continua de 32 px (AJ1)', () => {
+  it('tamanhoBotao compacto põe a caixa de 28 px no próprio botão; sem a prop, a caixa é de 40 px', () => {
     const botaoDe = (tamanho?: 'padrao' | 'compacto') => {
       const html = renderToStaticMarkup(
         <MenuOperacionalVeiculo
@@ -149,8 +149,8 @@ describe('MenuOperacionalVeiculo: botão de três pontos', () => {
     };
 
     expect(botaoDe('compacto')).toMatch(/class="[^"]*\bh-7 w-7\b/);
-    expect(botaoDe('compacto')).not.toMatch(/class="[^"]*\bh-8 w-8\b/);
-    expect(botaoDe()).toMatch(/class="[^"]*\bh-8 w-8\b/);
+    expect(botaoDe('compacto')).not.toMatch(/class="[^"]*\bh-10 w-10\b/);
+    expect(botaoDe()).toMatch(/class="[^"]*\bh-10 w-10\b/);
     expect(botaoDe()).not.toMatch(/class="[^"]*\bh-7 w-7\b/);
   });
 
@@ -166,7 +166,7 @@ describe('MenuOperacionalVeiculo: botão de três pontos', () => {
     expect(marcado).toContain('aria-label="Ações da negociação de Jeep"');
     expect(marcado).not.toContain('Menu operacional do veículo BRA2E19');
     expect(marcado).toContain('>Ver detalhes da negociação</button>');
-    expect(marcado.match(/<button[^>]*>Excluir negociação<\/button>/)?.[0]).toContain('text-status-perigo');
+    expect(marcado.match(/<button[^>]*>Excluir negociação<\/button>/)?.[0]).toContain('text-erro-texto');
   });
 
   it('desabilitado: o botão fica com aria-disabled (sem disabled, para manter o foco) enquanto há pedido em andamento', () => {

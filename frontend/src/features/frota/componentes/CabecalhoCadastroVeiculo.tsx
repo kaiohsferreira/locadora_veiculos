@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { Icone } from '@/components/ui';
 import {
   MENSAGEM_VEICULO_APOIO_CADASTRAR,
   MENSAGEM_VEICULO_APOIO_EDITAR,
@@ -26,9 +25,9 @@ export interface CabecalhoCadastroVeiculoProps {
 }
 
 /**
- * Trilha, título e texto de apoio da tela 05. Na edição o título e o último item da trilha mudam para "Editar Veículo", e
- * o texto de apoio passa a ser o da edição (decisão de 17/11/2026). No modo leitura (lote 4), trilha e título viram
- * "Detalhes do Veículo" e o apoio diz que é só consulta. Sem veículo (não encontrado), o texto de apoio não aparece.
+ * Trilha, título e texto de apoio da tela 05 (`.cr` e o `h1` do protótipo). Na edição o título e o último item da trilha
+ * mudam para "Editar veículo", e o apoio passa a ser o da edição. No modo leitura, trilha e título viram "Detalhes do
+ * veículo" e o apoio diz que é só consulta. Sem veículo (não encontrado), o texto de apoio não aparece.
  */
 export function CabecalhoCadastroVeiculo({
   modo,
@@ -53,18 +52,18 @@ export function CabecalhoCadastroVeiculo({
   }
 
   return (
-    <div className="flex flex-col pb-6">
-      <nav aria-label={MENSAGEM_VEICULO_TRILHA_NAVEGACAO} className="mb-1 flex items-center gap-1 text-rotulo text-texto-apoio">
-        <Link to={caminhoFrota} className="transition-colors hover:text-navy-profundo">
+    <div className="flex flex-col gap-1">
+      <nav aria-label={MENSAGEM_VEICULO_TRILHA_NAVEGACAO} className="flex flex-wrap items-center gap-2 text-corpo-denso text-texto-secundario">
+        <Link to={caminhoFrota} className="inline-flex min-h-11 items-center transition-colors hover:text-preto">
           {MENSAGEM_VEICULO_TRILHA_FROTA}
         </Link>
-        <Icone nome="chevron_right" tamanho={16} className="text-contorno" />
-        <span aria-current="page" className="font-semibold text-status-pendente">
+        <span aria-hidden="true">/</span>
+        <span aria-current="page" className="font-semibold text-preto">
           {trilha}
         </span>
       </nav>
-      <h1 className="text-titulo-acesso tracking-tight text-texto-desenho">{titulo}</h1>
-      {mostrarApoio && <p className="mt-0.5 text-corpo-denso text-texto-apoio">{apoio}</p>}
+      <h1 className="text-titulo-pagina largura-125 text-preto">{titulo}</h1>
+      {mostrarApoio && <p className="text-corpo text-texto-secundario">{apoio}</p>}
     </div>
   );
 }

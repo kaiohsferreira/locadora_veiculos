@@ -3,32 +3,20 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { valoresIniciaisCadastro } from '@/lib/conversaoVeiculo';
 import { CamposComerciaisVeiculo } from './CamposComerciaisVeiculo';
 
-const CATEGORIAS = [
-  { valor: '1', rotulo: 'Grupo B - Econômico Hatch Compacto' },
-  { valor: '2', rotulo: 'Grupo G - SUV Compacto Automático' },
-];
-
 function renderizar(): string {
   return renderToStaticMarkup(
-    <CamposComerciaisVeiculo
-      valores={valoresIniciaisCadastro()}
-      erros={{}}
-      aoMudar={() => undefined}
-      opcoesCategoria={CATEGORIAS}
-    />,
+    <CamposComerciaisVeiculo valores={valoresIniciaisCadastro()} erros={{}} aoMudar={() => undefined} />,
   );
 }
 
 describe('CamposComerciaisVeiculo', () => {
-  it('mostra a seção "2. Parâmetros Comerciais e Tarifação", a etiqueta "Matriz de Receita" e os rótulos, em ordem', () => {
+  it('mostra a seção "2. Parâmetros comerciais e tarifação", a etiqueta "Matriz de receita" e os dois valores, em ordem', () => {
     const html = renderizar();
     const ordem = [
-      '2. Parâmetros Comerciais e Tarifação',
-      'Matriz de Receita',
-      'Grupo Operacional / Categoria',
-      'Status Inicial de Entrada',
-      'Valor Base da Diária (Locação)',
-      'Valor Referência Seminovos (Desmobilização)',
+      '2. Parâmetros comerciais e tarifação',
+      'Matriz de receita',
+      'Valor base da diária (locação)',
+      'Valor de referência seminovos (desmobilização)',
     ];
 
     let posicaoAnterior = -1;
@@ -39,14 +27,6 @@ describe('CamposComerciaisVeiculo', () => {
     }
   });
 
-  it('as categorias recebidas viram opções, e nenhuma vem marcada (sem "Grupo G" pré-marcado)', () => {
-    const html = renderizar();
-
-    expect(html).toContain('>Grupo G - SUV Compacto Automático</option>');
-    expect(html).toContain('>Selecione</option>');
-    expect(html).not.toContain('checked=""');
-  });
-
   it('diária e valor de seminovo com prefixo "R$" e a máscara de valor em reais', () => {
     const html = renderizar();
 
@@ -54,16 +34,14 @@ describe('CamposComerciaisVeiculo', () => {
     expect(html).toContain('inputMode="decimal"');
   });
 
-  it('o status inicial aparece travado, com a única opção de disponível', () => {
+  it('categoria e status ficam na seção 1, não aqui', () => {
     const html = renderizar();
 
-    expect(html).toContain('<option value="DISPONIVEL" selected="">● Disponível para Locação Imediata</option>');
-    expect(html).toContain('disabled=""');
-    expect(html).not.toContain('Em Preparação');
-    expect(html).not.toContain('Bloqueado Temporariamente');
+    expect(html).not.toContain('Grupo operacional / categoria');
+    expect(html).not.toContain('Status inicial de entrada');
   });
 
-  it('não tem os textos de tarifa, FIPE nem o cartão de telemetria do desenho (decisão 5)', () => {
+  it('não tem os textos de tarifa, FIPE nem o cartão de telemetria do protótipo (decisão 5)', () => {
     const html = renderizar();
 
     expect(html).not.toContain('Tarifa padrão balcão');

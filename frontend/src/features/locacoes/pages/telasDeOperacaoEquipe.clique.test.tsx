@@ -133,7 +133,7 @@ describe('telas de operação para a equipe da plataforma: nenhuma gravação ao
   it('tela 08 (contrato pendente): lê o contrato e não tem o botão de assinar', async () => {
     rede.respostas.set('/api/locacoes/42/contrato', CONTRATO_PENDENTE);
     renderizar(<ContratoDigitalPagina />, '/back-office/locacoes/42/contrato', '/back-office/locacoes/:locacaoId/contrato', true);
-    await screen.findByText('Emissão de Contrato Digital');
+    await screen.findByText('Emissão de contrato digital');
     expect(caminhosLidos()).toContain('/api/locacoes/42/contrato');
     expect(rede.post).not.toHaveBeenCalled();
     expect(screen.queryByText('Assinar contrato')).toBeNull();

@@ -51,11 +51,11 @@ describe('contagens e totais', () => {
   });
 
   it('textos de contagem: desenho para zero e um, e número para mais', () => {
-    expect(mensagemContagemQuadrante(0)).toBe('Sem Avarias');
-    expect(mensagemContagemQuadrante(1)).toBe('1 Avaria');
-    expect(mensagemContagemQuadrante(3)).toBe('3 Avarias');
-    expect(mensagemAvariasMapeadas(3)).toBe('3 Avarias Mapeadas');
-    expect(mensagemAvariasMapeadas(1)).toBe('1 Avaria Mapeada');
+    expect(mensagemContagemQuadrante(0)).toBe('Sem avarias');
+    expect(mensagemContagemQuadrante(1)).toBe('1 avaria');
+    expect(mensagemContagemQuadrante(3)).toBe('3 avarias');
+    expect(mensagemAvariasMapeadas(3)).toBe('3 avarias mapeadas');
+    expect(mensagemAvariasMapeadas(1)).toBe('1 avaria mapeada');
   });
 });
 

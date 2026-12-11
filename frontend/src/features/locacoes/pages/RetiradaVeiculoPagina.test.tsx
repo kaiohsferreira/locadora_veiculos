@@ -37,7 +37,10 @@ const TEXTO_BOTAO = 'Iniciar locação e ir para vistoria';
 const TEXTO_INDISPONIVEL = 'A retirada exige uma reserva ativa ou confirmada e um veículo reservado. Atualize os dados ou volte às retiradas.';
 const VOLTAR = 'Voltar às retiradas';
 const ENDERECO_ENTRADA = 'href="/back-office/locacoes/retirada"';
-/** Caução indisponível: o texto inteiro (só no item da pré-autorização) e o curto (só na caixa da esquerda; ajuste A4). */
+/** Rodapé da barra com a retirada pronta (protótipo BoRetirada). */
+const TEXTO_PRONTO = 'Checklist completo: a retirada pode ser iniciada.';
+const CHECKLIST = 'Checklist de verificação documental e presencial';
+/** Caução indisponível: o texto inteiro (só no item da pré-autorização) e o curto (só na caixa do resumo; ajuste A4). */
 const CAUCAO_INDISPONIVEL = 'Pré-autorização indisponível: o provedor de pagamento não está liberado para a caução. A locação não pode ser iniciada.';
 const CAUCAO_INDISPONIVEL_CURTO = 'Pré-autorização indisponível.';
 /** Aviso do cargo sem permissão com a caução exigida (ajuste A1). */
@@ -112,6 +115,16 @@ function contar(html: string, texto: string): number {
   return html.split(texto).length - 1;
 }
 
+/** As caixas de seleção dos atestados (cada uma é a tag do input). */
+function caixas(html: string): string[] {
+  return (html.match(/<input [^>]*>/g) ?? []).filter((tag) => tag.includes('type="checkbox"'));
+}
+
+/** Quantas caixas dos atestados estão marcadas. */
+function caixasMarcadas(html: string): number {
+  return caixas(html).filter((tag) => tag.includes('checked=""')).length;
+}
+
 /** A linha do erro da abertura: o <div role="alert"> embaixo da lista, com o texto do servidor e o complemento. */
 function linhaDoErro(html: string): string {
   const inicio = html.indexOf('<div role="alert"');
@@ -123,10 +136,10 @@ function radioDaSaida(html: string, valor: EscolhaSimulacaoCaucao): string {
   return (html.match(/<input [^>]*>/g) ?? []).find((tag) => tag.includes(`value="${valor}"`)) ?? '';
 }
 
-/** Trecho do item da pré-autorização: do título até o fim da lista. */
+/** Trecho do item da pré-autorização: do título até o fim do formulário (o item fica dentro dele, depois da lista). */
 function itemPreAutorizacao(html: string): string {
   const inicio = html.indexOf('Pré-autorização da caução (');
-  return html.slice(inicio, html.indexOf('</ul>', inicio));
+  return html.slice(inicio, html.indexOf('</form>', inicio));
 }
 
 /** Abertura da tag do botão que contém o texto (o texto vem antes do ícone da direita). */
@@ -146,56 +159,60 @@ function linkComTexto(html: string, texto: string): string {
 describe('tela 16: retirada do veículo', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('estado inicial: título, subtítulo, trilha, passo a passo, dados reais e conferência desmarcada', () => {
+  it('estado inicial: título, subtítulo, trilha, etapas, dados reais e conferência desmarcada', () => {
     const html = renderizarPagina();
     for (const texto of [
       'Retirada do veículo',
       'Conferência inicial de documentação e validação de reserva para entrega das chaves.',
-      'Despacho', '#AV-00008', 'Reserva Ativa', 'Grupo SUV Médio', 'Jeep Renegade Longitude', '2024', 'BRASIL', 'BRA2E19',
-      'Cliente de teste', '123.***.***-09', '*******1234', 'Categoria:', '18/11/2030', 'Cadastro nesta locadora',
-      '18/11/2026 → 22/11/2026', '4 diárias completas contratadas', 'AutoVia Congonhas', 'Rua Exemplo, 100 - Centro, São Paulo - SP',
-      'Diária:', 'R$ 120,00', 'Total previsto', 'R$ 480,00', 'Checklist de Verificação Documental e Presencial', '0/3 Confirmados',
-      'Etapa 1', 'Em andamento', 'Quilometragem atual', '12.000 km', 'Atualizar dados',
+      'Despacho', '#AV-00008', 'Reserva ativa', 'Grupo SUV Médio', 'Jeep Renegade Longitude', '2024', 'BRA2E19',
+      'Cliente de teste', '123.***.***-09', '*******1234', 'Validade', '18/11/2030', 'Cadastro nesta locadora',
+      '18/11/2026 a 22/11/2026', '4 diárias completas contratadas', 'AutoVia Congonhas', 'Rua Exemplo, 100 - Centro, São Paulo - SP',
+      'Diária', 'R$ 120,00', 'Total previsto', 'R$ 480,00', CHECKLIST, '0/3 confirmados',
+      'Etapas da retirada', 'quilometragem atual', '12.000 km', 'Atualizar dados', 'Faltam 3 itens do checklist para liberar a retirada.',
     ]) expect(html).toContain(texto);
     expect(html).toContain('href="/back-office/locacoes"');
-    expect(html.match(/role="switch"/g)).toHaveLength(3);
-    expect(html.match(/aria-checked="false"/g)).toHaveLength(3);
+    expect(caixas(html)).toHaveLength(3);
+    expect(caixasMarcadas(html)).toBe(0);
     expect(html).toContain('aria-current="step"');
-    expect(html).not.toContain('Pronto para despacho de pátio');
+    expect(html).not.toContain(TEXTO_PRONTO);
     expect(botaoComTexto(html, TEXTO_BOTAO)).toContain('disabled=""');
     expect(html).not.toContain('type="file"');
-    expect(html).not.toContain(VOLTAR);
+    expect(html).toContain(VOLTAR);
   });
 
-  it('botão principal desligado fica apagado (disabled:opacity-60) em 0/3 e no indisponível, com sombra e hover do desenho', () => {
+  it('botão principal desligado fica desabilitado (nativo) em 0/3 e no indisponível, na barra fixa de baixo', () => {
     const inicial = botaoComTexto(renderizarPagina(), TEXTO_BOTAO);
     const indisponivel = botaoComTexto(renderizarPagina({ data: { ...contexto, statusVeiculo: 'DISPONIVEL' } }), TEXTO_BOTAO);
-    for (const botao of [inicial, indisponivel]) {
-      expect(botao).toContain('disabled=""');
-      expect(botao).toContain('disabled:opacity-60');
-    }
-    for (const classe of ['gap-2', '!shadow-md', 'active:scale-95', 'enabled:hover:!bg-frota-oficina']) expect(inicial).toContain(classe);
+    for (const botao of [inicial, indisponivel]) expect(botao).toContain('disabled=""');
+    expect(inicial).toContain('type="submit"');
+    expect(inicial).toContain('form="formulario-conferencia-retirada"');
+    // Protótipo BoRetirada: o botão principal e o "Voltar às retiradas" não têm ícone.
+    expect(inicial).not.toContain('arrow_forward');
   });
 
-  it('abaixo de 1280 px as colunas empilham e o passo a passo fica 2 por linha (xl e md:grid-cols-2)', () => {
+  it('a barra fixa é de ponta a ponta: sticky, fora do contêiner da página e com a margem da página, sem margem negativa', () => {
     const html = renderizarPagina();
-    for (const classe of ['xl:grid-cols-12', 'xl:col-span-5', 'xl:col-span-7', 'md:grid-cols-2 xl:grid-cols-4']) expect(html).toContain(classe);
-    for (const classe of ['lg:grid-cols-12', 'lg:col-span-5', 'lg:col-span-7', 'md:grid-cols-4']) expect(html).not.toContain(classe);
-  });
-
-  it('o ponto do selo Em andamento para quando o sistema pede menos movimento', () => {
-    const pontos = renderizarPagina().match(/class="[^"]*animate-ping[^"]*"/g) ?? [];
-    expect(pontos).toHaveLength(1);
-    expect(pontos[0]).toContain('motion-reduce:animate-none');
-  });
-
-  it('ocupa a área como as telas 09, 11 e 18: sem a largura antiga e com a barra de ponta a ponta', () => {
-    const html = renderizarPagina();
+    expect(html).toContain('sticky bottom-0 z-10 mt-auto flex flex-wrap items-center gap-3 border-t border-linha bg-branco px-margem-pagina py-3.5');
+    expect(html).not.toContain('-mx-8');
     expect(html).not.toContain('max-w-5xl');
-    expect(html).toMatch(/class="sticky bottom-0 [^"]*-mx-8 [^"]*px-8 /);
   });
 
-  it('nenhuma etapa do passo a passo é link', () => {
+  it('o resumo fica à direita da conferência, em duas colunas que quebram de linha (sem grade fixa de doze colunas)', () => {
+    const html = renderizarPagina();
+    expect(html).toContain('flex-[999_1_520px]');
+    expect(html).toContain('flex-[1_1_340px]');
+    expect(html).not.toContain('xl:grid-cols-12');
+    expect(html).not.toContain('lg:grid-cols-12');
+    expect(html.indexOf(CHECKLIST)).toBeLessThan(html.indexOf('Código da reserva'));
+  });
+
+  it('o selo "Em andamento" e o ponto pulsante saem: as etapas do fluxo substituem o passo a passo em cards', () => {
+    const html = renderizarPagina();
+    expect(html).not.toContain('Em andamento');
+    expect(html).not.toContain('animate-ping');
+  });
+
+  it('nenhuma etapa é link', () => {
     const html = renderizarPagina();
     expect(html).not.toMatch(/<a [^>]*>[^<]*(Conferência|Vistoria|Contrato|Entrega)/);
   });
@@ -203,26 +220,26 @@ describe('tela 16: retirada do veículo', () => {
   it('carregando: sem conferência nem dados antigos', () => {
     const html = renderizarPagina({ isPending: true });
     expect(html).toContain('aria-busy="true"');
-    expect(html).not.toContain('role="switch"');
+    expect(html).not.toContain('type="checkbox"');
     expect(html).not.toContain('Cliente de teste');
   });
 
   it.each([401, 403, 500, 0])('erro %s: mensagem do servidor, Tentar novamente e Voltar às retiradas, sem conferência nem dados antigos', (status) => {
     const html = renderizarPagina({ isError: true, error: new ErroApi({ status, mensagem: 'Não foi possível consultar.' }) });
     expect(html).toContain('Não foi possível consultar.');
-    expect(html).not.toContain('role="switch"');
+    expect(html).not.toContain('type="checkbox"');
     expect(html).not.toContain('Cliente de teste');
     expect(html).toContain('Tentar novamente');
     const voltar = linkComTexto(html, VOLTAR);
     expect(voltar).toContain(ENDERECO_ENTRADA);
-    expect(voltar).toContain('>arrow_back</span>');
+    expect(voltar).not.toContain('arrow_back');
   });
 
   it('erro 404 (reserva não encontrada): mensagem do servidor e só o Voltar às retiradas, sem Tentar novamente', () => {
     const html = renderizarPagina({ isError: true, error: new ErroApi({ status: 404, mensagem: 'A reserva não foi encontrada.' }) });
     expect(html).toContain('A reserva não foi encontrada.');
     expect(html).not.toContain('Tentar novamente');
-    expect(html).not.toContain('role="switch"');
+    expect(html).not.toContain('type="checkbox"');
     expect(html).not.toContain('Cliente de teste');
     expect(linkComTexto(html, VOLTAR)).toContain(ENDERECO_ENTRADA);
   });
@@ -230,7 +247,7 @@ describe('tela 16: retirada do veículo', () => {
   it('id inválido: mensagem própria, Voltar às retiradas e nenhuma consulta com id', () => {
     const html = renderizarPagina({}, '0');
     expect(html).toContain('A reserva informada é inválida. Volte às retiradas e informe o código de novo.');
-    expect(html).not.toContain('role="switch"');
+    expect(html).not.toContain('type="checkbox"');
     expect(html).not.toContain('Tentar novamente');
     expect(linkComTexto(html, VOLTAR)).toContain(ENDERECO_ENTRADA);
     expect(useRetirada).toHaveBeenCalledWith(null);
@@ -238,9 +255,9 @@ describe('tela 16: retirada do veículo', () => {
 
   it('locação já iniciada: link para a vistoria, sem conferência, sem barra e sem selo Em andamento', () => {
     const html = renderizarPagina({ data: { ...contexto, idLocacaoExistente: 42, statusVeiculo: 'LOCADO' } });
-    for (const texto of ['Locação já iniciada', 'Continuar para vistoria', 'Etapa 1']) expect(html).toContain(texto);
+    for (const texto of ['Locação já iniciada', 'Continuar para vistoria', 'Etapas da retirada']) expect(html).toContain(texto);
     expect(html).toContain('/back-office/locacoes/42/vistoria');
-    for (const ausente of ['role="switch"', 'Pronto para despacho de pátio', TEXTO_BOTAO, 'Em andamento', 'aria-current="step"']) expect(html).not.toContain(ausente);
+    for (const ausente of ['type="checkbox"', TEXTO_PRONTO, TEXTO_BOTAO, 'Em andamento', 'aria-current="step"']) expect(html).not.toContain(ausente);
   });
 
   it('retirada indisponível: texto do estado, botão desligado e sem selo Em andamento', () => {
@@ -256,7 +273,7 @@ describe('tela 16: retirada do veículo', () => {
     expect(html.split(TEXTO_INDISPONIVEL).length - 1).toBe(1);
     const abertura = html.slice(html.lastIndexOf('<p ', posicao), posicao);
     expect(abertura).toContain('role="alert"');
-    expect(abertura).toContain('bg-status-perigo-fundo');
+    expect(abertura).toContain('bg-erro-fundo');
     expect(abertura).toContain('>block</span>');
     expect(posicao).toBeLessThan(html.indexOf('CNH vencida:'));
     expect(posicao).toBeLessThan(html.indexOf('<ul'));
@@ -298,16 +315,21 @@ describe('tela 16: retirada do veículo', () => {
   it('sem valor estimado: a linha Total previsto não aparece', () => {
     const html = renderizarConteudo({ valorEstimadoStr: '' }, NADA);
     expect(html).not.toContain('Total previsto');
-    expect(html).toContain('Diária:');
+    expect(html).toContain('Diária');
   });
 
-  it('três itens marcados: contador 3/3, botão ligado e pronto para despacho', () => {
+  it('três itens marcados: contador 3/3, botão ligado, linha de quem conferiu e rodapé de checklist completo', () => {
     const html = renderizarConteudo({}, TUDO);
-    expect(html).toContain('3/3 Confirmados');
+    expect(html).toContain('3/3 confirmados');
     expect(html).toContain('Conferido nesta tela por Ana Souza');
-    expect(html.match(/aria-checked="true"/g)).toHaveLength(3);
+    expect(caixasMarcadas(html)).toBe(3);
     expect(botaoComTexto(html, TEXTO_BOTAO)).not.toContain('disabled=""');
-    expect(html).toContain('Pronto para despacho de pátio');
+    expect(html).toContain(TEXTO_PRONTO);
+  });
+
+  it('faltam itens: o rodapé diz quantos faltam, no singular e no plural', () => {
+    expect(renderizarConteudo({}, NADA)).toContain('Faltam 3 itens do checklist para liberar a retirada.');
+    expect(renderizarConteudo({}, { ...TUDO, cnhOriginal: false })).toContain('Falta 1 item do checklist para liberar a retirada.');
   });
 
   it('bloqueia durante atualização e envio', () => {
@@ -341,16 +363,16 @@ describe('tela 16: retirada do veículo', () => {
     expect(html).not.toContain('type="radio"');
     expect(html).not.toContain('Simulação do cartão');
     expect(html).not.toContain('Titularidade do cartão de crédito');
-    expect(html).not.toContain('Garantia / Caução');
-    expect(html).not.toContain('/4 Confirmados');
+    expect(html).not.toContain('Garantia / caução');
+    expect(html).not.toContain('/4 confirmados');
   });
 
   it('sem caução, com a integração quebrada (campos neutros): a página é a de hoje, com o subtítulo sem "garantias"', () => {
     const html = renderizarPagina({ data: { ...contexto, caucaoDisponivel: false, caucaoModoSimulacao: false } });
     expect(html).toContain('Conferência inicial de documentação e validação de reserva para entrega das chaves.');
     expect(html).not.toContain('garantias');
-    expect(html).toContain('0/3 Confirmados');
-    expect(html.match(/role="switch"/g)).toHaveLength(3);
+    expect(html).toContain('0/3 confirmados');
+    expect(caixas(html)).toHaveLength(3);
   });
 
   it.each([
@@ -382,28 +404,28 @@ describe('tela 16 com a caução exigida', () => {
     const html = renderizarPagina({ data: comCaucao });
     for (const texto of [
       'Conferência inicial de documentação, garantias e validação de reserva para entrega das chaves.',
-      'Garantia / Caução', 'R$ 1.200,00', 'Pré-autorização no cartão do cliente ao iniciar a locação.',
+      'Garantia / caução', 'R$ 1.200,00', 'Pré-autorização no cartão do cliente ao iniciar a locação.',
       'Titularidade do cartão de crédito',
       'Titular do cartão corresponde ao condutor principal ou responsável financeiro com procuração reconhecida.',
-      '0/4 Confirmados', 'Pré-autorização da caução (R$ 1.200,00)',
+      '0/4 confirmados', 'Pré-autorização da caução (R$ 1.200,00)',
       'Bloqueio de garantia financeira no cartão de crédito do cliente, feito quando a locação é iniciada.',
       'Simulação do cartão',
       'Ambiente de simulação: nenhum valor é reservado em cartão de verdade. Escolha o resultado da pré-autorização.',
       'Aprovar', 'Recusar', 'Deixar em análise',
     ]) expect(html).toContain(texto);
     expect(html).not.toContain('Conferência inicial de documentação e validação de reserva para entrega das chaves.');
-    expect(html.match(/role="switch"/g)).toHaveLength(4);
+    expect(caixas(html)).toHaveLength(4);
     expect(html.match(/type="radio"/g)).toHaveLength(3);
     expect(html).not.toContain('checked=""');
     expect(botaoComTexto(html, TEXTO_BOTAO)).toContain('disabled=""');
-    expect(html).not.toContain('Pronto para despacho de pátio');
+    expect(html).not.toContain(TEXTO_PRONTO);
     expect(html).not.toContain('Pré-autorização indisponível');
   });
 
-  it('o item da pré-autorização não tem interruptor: os quatro role="switch" são dos atestados', () => {
+  it('o item da pré-autorização não tem caixa de seleção: as quatro caixas são dos atestados', () => {
     const item = itemPreAutorizacao(renderizarComCaucao());
     expect(item).toContain('Simulação do cartão');
-    expect(item).not.toContain('role="switch"');
+    expect(item).not.toContain('type="checkbox"');
     expect(item.match(/type="radio"/g)).toHaveLength(3);
     expect(item).toContain('<legend');
   });
@@ -416,79 +438,77 @@ describe('tela 16 com a caução exigida', () => {
     ].map((texto) => html.indexOf(texto));
     expect(posicoes.every((posicao) => posicao >= 0)).toBe(true);
     expect([...posicoes].sort((a, b) => a - b)).toEqual(posicoes);
-    expect(html.indexOf('>credit_card</span>')).toBeGreaterThan(html.indexOf('>badge</span>'));
-    expect(html).toContain('>account_balance_wallet</span>');
   });
 
   it('o bloco da caução fica dentro da Tarifação, depois do Total previsto, com rótulo, valor e situação', () => {
     const html = renderizarComCaucao();
-    const posicaoTarifacao = html.indexOf('Tarifação da Reserva');
+    const posicaoTarifacao = html.indexOf('Tarifação da reserva');
     const posicaoTotal = html.indexOf('Total previsto');
-    const posicaoCaucao = html.indexOf('Garantia / Caução');
+    const posicaoCaucao = html.indexOf('Garantia / caução');
     expect(posicaoTarifacao).toBeLessThan(posicaoTotal);
     expect(posicaoTotal).toBeLessThan(posicaoCaucao);
     expect(posicaoCaucao).toBeLessThan(html.indexOf('Pré-autorização no cartão do cliente ao iniciar a locação.'));
-    // A caixa branca do desenho (bg-surface-container-lowest) abre depois do Total previsto e antes do rótulo.
-    expect(html.lastIndexOf('bg-branco', posicaoCaucao)).toBeGreaterThan(posicaoTotal);
+    // A caixa da garantia é cinza-claro (token) e abre depois do Total previsto.
+    expect(html.lastIndexOf('bg-cinza-claro', posicaoCaucao)).toBeGreaterThan(posicaoTotal);
   });
 
-  it('os quatro marcados e uma saída escolhida: 4/4, botão ligado, pronto para despacho e a opção escolhida marcada', () => {
+  it('os quatro marcados e uma saída escolhida: 4/4, botão ligado, rodapé de checklist completo e a opção escolhida marcada', () => {
     const html = renderizarComCaucao({}, TUDO_COM_CAUCAO, {}, 'RECUSAR');
-    expect(html).toContain('4/4 Confirmados');
-    expect(html.match(/aria-checked="true"/g)).toHaveLength(4);
-    expect(html.match(/checked=""/g)).toHaveLength(1);
+    expect(html).toContain('4/4 confirmados');
+    expect(caixasMarcadas(html)).toBe(4);
+    expect(html.match(/checked=""/g)).toHaveLength(5);
     expect(radioDaSaida(html, 'RECUSAR')).toContain('checked=""');
     expect(radioDaSaida(html, 'APROVAR')).toContain('type="radio"');
     expect(radioDaSaida(html, 'APROVAR')).not.toContain('checked=""');
     expect(botaoComTexto(html, TEXTO_BOTAO)).not.toContain('disabled=""');
-    expect(html).toContain('Pronto para despacho de pátio');
+    expect(html).toContain(TEXTO_PRONTO);
   });
 
-  it('a opção escolhida tem o fundo escuro do interruptor ligado; as livres, o fundo claro', () => {
+  it('a opção escolhida tem o fundo preto; as livres, o cinza-claro (tokens do desenho)', () => {
     const item = itemPreAutorizacao(renderizarComCaucao({}, NADA, {}, 'APROVAR'));
     const rotulos = item.match(/<label class="[^"]*"/g) ?? [];
     expect(rotulos).toHaveLength(3);
-    expect(rotulos[0]).toContain('bg-navy-profundo text-branco');
-    for (const livre of rotulos.slice(1)) expect(livre).toContain('bg-steel-alto text-texto-desenho');
-    for (const rotulo of rotulos) expect(rotulo).toContain('has-[:focus-visible]:ring-orange-acao');
+    expect(rotulos[0]).toContain('bg-preto text-branco');
+    for (const livre of rotulos.slice(1)) expect(livre).toContain('bg-cinza-claro text-preto');
+    for (const rotulo of rotulos) expect(rotulo).toContain('has-[:focus-visible]:outline-acento-foco');
     expect(item).toContain('>radio_button_checked</span>');
     expect(item.match(/>radio_button_unchecked<\/span>/g)).toHaveLength(2);
   });
 
-  it('os quatro marcados sem saída escolhida: 4/4, mas o botão continua desligado e sem pronto para despacho', () => {
+  it('os quatro marcados sem saída escolhida: 4/4, mas o botão continua desligado e sem o rodapé de pronto', () => {
     const html = renderizarComCaucao({}, TUDO_COM_CAUCAO);
-    expect(html).toContain('4/4 Confirmados');
+    expect(html).toContain('4/4 confirmados');
     expect(botaoComTexto(html, TEXTO_BOTAO)).toContain('disabled=""');
-    expect(html).not.toContain('Pronto para despacho de pátio');
+    expect(html).not.toContain(TEXTO_PRONTO);
   });
 
   it('três de quatro (falta a titularidade) com saída escolhida: 3/4 e botão desligado', () => {
     const html = renderizarComCaucao({}, TUDO, {}, 'APROVAR');
-    expect(html).toContain('3/4 Confirmados');
+    expect(html).toContain('3/4 confirmados');
     expect(botaoComTexto(html, TEXTO_BOTAO)).toContain('disabled=""');
   });
 
   it('a titularidade marcada mostra a linha verde de quem conferiu', () => {
     const html = renderizarComCaucao({}, { ...NADA, titularidadeCartao: true });
-    expect(html).toContain('1/4 Confirmados');
+    expect(html).toContain('1/4 confirmados');
     expect(html).toContain('Conferido nesta tela por Ana Souza');
   });
 
-  it('indisponível: o texto curto na caixa e o inteiro no item, sem painel nem rádios, e botão desligado mesmo com tudo marcado', () => {
+  it('indisponível: o texto curto na caixa do resumo e o inteiro no item, sem painel nem rádios, e botão desligado mesmo com tudo marcado', () => {
     const html = renderizarComCaucao({ caucaoDisponivel: false, caucaoModoSimulacao: false }, TUDO_COM_CAUCAO, {}, 'APROVAR');
     expect(contar(html, CAUCAO_INDISPONIVEL)).toBe(1);
     expect(contar(html, CAUCAO_INDISPONIVEL_CURTO)).toBe(1);
-    expect(html).toContain('Garantia / Caução');
-    expect(html).toContain('4/4 Confirmados');
+    expect(html).toContain('Garantia / caução');
+    expect(html).toContain('4/4 confirmados');
     expect(html).not.toContain('type="radio"');
     expect(html).not.toContain('Simulação do cartão');
     expect(html).not.toContain('Ambiente de simulação');
     expect(html).not.toContain('Pré-autorização no cartão do cliente ao iniciar a locação.');
     expect(botaoComTexto(html, TEXTO_BOTAO)).toContain('disabled=""');
-    expect(html).not.toContain('Pronto para despacho de pátio');
+    expect(html).not.toContain(TEXTO_PRONTO);
     const item = itemPreAutorizacao(html);
-    expect(item).toContain('bg-status-perigo-fundo');
-    expect(item).toContain('text-status-perigo');
+    expect(item).toContain('bg-erro-fundo');
+    expect(item).toContain('text-erro-texto');
   });
 
   it('cartão real disponível mostra campos seguros, sem simulação, e aguarda validação', () => {
@@ -500,7 +520,7 @@ describe('tela 16 com a caução exigida', () => {
     expect(botaoComTexto(html, TEXTO_BOTAO)).toContain('disabled=""');
   });
 
-  it('enviando: interruptores, painel e botão desabilitados (o painel fica dentro do fieldset desabilitado)', () => {
+  it('enviando: caixas, painel e botão desabilitados (o painel fica dentro do fieldset desabilitado)', () => {
     const html = renderizarComCaucao({}, TUDO_COM_CAUCAO, { isPending: true }, 'APROVAR');
     const inicioFieldset = html.indexOf('<fieldset disabled=""');
     expect(inicioFieldset).toBeGreaterThanOrEqual(0);
@@ -510,17 +530,17 @@ describe('tela 16 com a caução exigida', () => {
 
   it('retirada indisponível com caução: o bloco aparece só informativo e o painel fica desabilitado', () => {
     const html = renderizarComCaucao({ statusReserva: 'CANCELADA' }, TUDO_COM_CAUCAO, {}, 'APROVAR');
-    expect(html).toContain('Garantia / Caução');
+    expect(html).toContain('Garantia / caução');
     expect(html).toContain('A retirada exige uma reserva ativa ou confirmada e um veículo reservado. Atualize os dados ou volte às retiradas.');
     expect(html.indexOf('<fieldset disabled=""')).toBeLessThan(html.indexOf('type="radio"'));
     expect(botaoComTexto(html, TEXTO_BOTAO)).toContain('disabled=""');
-    expect(html).not.toContain('Pronto para despacho de pátio');
+    expect(html).not.toContain(TEXTO_PRONTO);
   });
 
   it('locação já iniciada com caução exigida: sem o bloco da caução, sem painel e sem atestados', () => {
     const html = renderizarPagina({ data: { ...comCaucao, idLocacaoExistente: 42, statusVeiculo: 'LOCADO', caucaoDisponivel: false, caucaoModoSimulacao: false } });
     expect(html).toContain('Locação já iniciada');
-    for (const ausente of ['Garantia / Caução', 'R$ 1.200,00', 'Pré-autorização', 'Titularidade do cartão', 'type="radio"', 'role="switch"', TEXTO_BOTAO]) {
+    for (const ausente of ['Garantia / caução', 'R$ 1.200,00', 'Pré-autorização', 'Titularidade do cartão', 'type="radio"', 'type="checkbox"', TEXTO_BOTAO]) {
       expect(html).not.toContain(ausente);
     }
   });
@@ -605,21 +625,22 @@ describe('tela 16 com a caução exigida', () => {
   });
 });
 
-describe('tela 16: caução indisponível com o texto curto na caixa da esquerda (ajuste A4)', () => {
+describe('tela 16: caução indisponível com o texto curto na caixa do resumo (ajuste A4)', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('a caixa "Garantia / Caução" diz só o texto curto, com o ícone block e a cor de perigo; o texto inteiro aparece UMA vez, no item', () => {
+  it('a caixa "Garantia / caução" diz só o texto curto, com o ícone block e a cor de erro; o texto inteiro aparece UMA vez, no item', () => {
     const html = renderizarComCaucao({ caucaoDisponivel: false, caucaoModoSimulacao: false });
     const posicaoCurto = html.indexOf(CAUCAO_INDISPONIVEL_CURTO);
     expect(contar(html, CAUCAO_INDISPONIVEL_CURTO)).toBe(1);
     expect(contar(html, CAUCAO_INDISPONIVEL)).toBe(1);
-    // O curto fica na coluna da esquerda, dentro da caixa da caução e antes da conferência; o inteiro, no item da pré-autorização.
-    expect(posicaoCurto).toBeGreaterThan(html.indexOf('Garantia / Caução'));
-    expect(posicaoCurto).toBeLessThan(html.indexOf('Checklist de Verificação Documental e Presencial'));
+    // O curto fica no resumo (coluna da direita), dentro da caixa da garantia; o inteiro, no item da pré-autorização
+    // (coluna da esquerda, antes do resumo).
+    expect(posicaoCurto).toBeGreaterThan(html.indexOf('Garantia / caução'));
+    expect(posicaoCurto).toBeGreaterThan(html.indexOf(CHECKLIST));
     expect(itemPreAutorizacao(html)).toContain(CAUCAO_INDISPONIVEL);
     expect(itemPreAutorizacao(html)).not.toContain(CAUCAO_INDISPONIVEL_CURTO);
     const linhaDaCaixa = html.slice(html.lastIndexOf('<span class="flex items-start gap-1.5', posicaoCurto), posicaoCurto);
-    expect(linhaDaCaixa).toContain('text-status-perigo');
+    expect(linhaDaCaixa).toContain('text-erro-texto');
     expect(linhaDaCaixa).toContain('>block</span>');
   });
 
@@ -634,37 +655,37 @@ describe('tela 16: caução indisponível com o texto curto na caixa da esquerda
 describe('tela 16: aviso por cargo com a caução exigida (ajuste A1)', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it.each(SEM_PERMISSAO_COM_CAUCAO)('cargo %s: o aviso do cargo no lugar do painel, botão desligado e sem pronto, mesmo com 4/4 e "Aprovar"', (cargo) => {
+  it.each(SEM_PERMISSAO_COM_CAUCAO)('cargo %s: o aviso do cargo no lugar do painel, botão desligado e sem o rodapé de pronto, mesmo com 4/4 e "Aprovar"', (cargo) => {
     sessao.cargo = cargo;
     const html = renderizarComCaucao({}, TUDO_COM_CAUCAO, {}, 'APROVAR');
     expect(contar(html, CAUCAO_CARGO_SEM_PERMISSAO)).toBe(1);
     expect(itemPreAutorizacao(html)).toContain(CAUCAO_CARGO_SEM_PERMISSAO);
     expect(html).not.toContain('type="radio"');
     expect(html).not.toContain('Simulação do cartão');
-    expect(html).toContain('4/4 Confirmados');
+    expect(html).toContain('4/4 confirmados');
     expect(botaoComTexto(html, TEXTO_BOTAO)).toContain('disabled=""');
-    expect(html).not.toContain('Pronto para despacho de pátio');
-    // A caixa da esquerda não muda com o cargo: a caução pode ser tentada.
+    expect(html).not.toContain(TEXTO_PRONTO);
+    // A caixa do resumo não muda com o cargo: a caução pode ser tentada.
     expect(html).toContain('Pré-autorização no cartão do cliente ao iniciar a locação.');
     expect(html).not.toContain('Pré-autorização indisponível');
   });
 
-  it('o aviso do cargo segue o molde do texto de indisponível do item: fundo e texto de perigo, ícone block e sem role="alert"', () => {
+  it('o aviso do cargo segue o molde do texto de indisponível do item: fundo e texto de erro, ícone block e sem role="alert"', () => {
     sessao.cargo = 'VENDEDOR';
     const html = renderizarComCaucao({}, TUDO_COM_CAUCAO, {}, 'APROVAR');
     const posicao = html.indexOf(CAUCAO_CARGO_SEM_PERMISSAO);
     const abertura = html.slice(html.lastIndexOf('<p ', posicao), posicao);
-    for (const classe of ['bg-status-perigo-fundo', 'p-4', 'text-corpo-denso', 'text-status-perigo']) expect(abertura).toContain(classe);
+    for (const classe of ['bg-erro-fundo', 'p-4', 'text-corpo-denso', 'text-erro-texto']) expect(abertura).toContain(classe);
     expect(abertura).toContain('>block</span>');
     expect(abertura).not.toContain('role=');
   });
 
-  it('página com VENDEDOR: subtítulo com "garantias", 0/4, os quatro interruptores ativos e o aviso do cargo uma vez', () => {
+  it('página com VENDEDOR: subtítulo com "garantias", 0/4, as quatro caixas ativas e o aviso do cargo uma vez', () => {
     sessao.cargo = 'VENDEDOR';
     const html = renderizarPagina({ data: comCaucao });
     expect(html).toContain('Conferência inicial de documentação, garantias e validação de reserva para entrega das chaves.');
-    expect(html).toContain('0/4 Confirmados');
-    expect(html.match(/role="switch"/g)).toHaveLength(4);
+    expect(html).toContain('0/4 confirmados');
+    expect(caixas(html)).toHaveLength(4);
     expect(html).not.toContain('<fieldset disabled=""');
     expect(contar(html, CAUCAO_CARGO_SEM_PERMISSAO)).toBe(1);
     expect(botaoComTexto(html, TEXTO_BOTAO)).toContain('disabled=""');
@@ -685,15 +706,15 @@ describe('tela 16: aviso por cargo com a caução exigida (ajuste A1)', () => {
     expect(html.match(/type="radio"/g)).toHaveLength(3);
     expect(html).not.toContain(CAUCAO_CARGO_SEM_PERMISSAO);
     expect(botaoComTexto(html, TEXTO_BOTAO)).not.toContain('disabled=""');
-    expect(html).toContain('Pronto para despacho de pátio');
+    expect(html).toContain(TEXTO_PRONTO);
   });
 
-  it.each([...CARGO_FUNCIONARIO, null])('sem caução, cargo %s: igual a hoje (3/3, botão ligado e pronto para despacho) e sem o aviso do cargo', (cargo) => {
+  it.each([...CARGO_FUNCIONARIO, null])('sem caução, cargo %s: igual a hoje (3/3, botão ligado e rodapé de pronto) e sem o aviso do cargo', (cargo) => {
     sessao.cargo = cargo;
     const html = renderizarConteudo({}, TUDO);
-    expect(html).toContain('3/3 Confirmados');
+    expect(html).toContain('3/3 confirmados');
     expect(botaoComTexto(html, TEXTO_BOTAO)).not.toContain('disabled=""');
-    expect(html).toContain('Pronto para despacho de pátio');
+    expect(html).toContain(TEXTO_PRONTO);
     expect(html).not.toContain(CAUCAO_CARGO_SEM_PERMISSAO);
   });
 });

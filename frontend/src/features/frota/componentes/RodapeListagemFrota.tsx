@@ -26,9 +26,11 @@ export function RodapeListagemFrota({
   aoMudarLinhas,
 }: RodapeListagemFrotaProps) {
   const idLinhas = useId();
+  // Sem registros, a tabela já mostra o estado vazio: o rodapé não repete a mensagem nem o seletor de linhas.
+  if (total === 0) return null;
   return (
     <Paginacao
-      variante="frota"
+      variante="textual"
       pagina={pagina}
       tamanhoPagina={tamanhoPagina}
       total={total}
@@ -37,7 +39,7 @@ export function RodapeListagemFrota({
       rotuloItens={MENSAGEM_FROTA_RODAPE_ITENS}
       complemento={
         <div className="flex items-center gap-1">
-          <label htmlFor={idLinhas} className="text-rotulo text-texto-apoio">
+          <label htmlFor={idLinhas} className="text-legenda font-semibold text-texto-secundario">
             {MENSAGEM_FROTA_LINHAS_POR_PAGINA}
           </label>
           <select
@@ -45,7 +47,7 @@ export function RodapeListagemFrota({
             value={String(tamanhoPagina)}
             disabled={desabilitada}
             onChange={(evento) => aoMudarLinhas(Number(evento.target.value))}
-            className="h-7 cursor-pointer rounded-sm bg-branco px-1.5 text-rotulo text-texto-desenho outline-none focus-visible:ring-2 focus-visible:ring-orange-acao disabled:cursor-not-allowed disabled:opacity-60"
+            className="min-h-11 cursor-pointer rounded-miudo border-[1.5px] border-preto bg-branco px-2 text-corpo-denso text-preto focus-visible:outline-acento disabled:cursor-not-allowed disabled:opacity-60"
           >
             {OPCOES_LINHAS_POR_PAGINA_FROTA.map((tamanho) => (
               <option key={tamanho} value={String(tamanho)}>

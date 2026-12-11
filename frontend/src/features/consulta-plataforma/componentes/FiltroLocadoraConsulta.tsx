@@ -21,6 +21,8 @@ export function FiltroLocadoraConsulta({ consulta, variante = 'frota', ocultarRo
   return (
     <Select
       variante={variante}
+      // `padrao` (usado pelo back office novo) sai em 44 px, o alvo mínimo; `frota` mantém a altura da barra da Frota.
+      altura={variante === 'padrao' ? 'filtro' : undefined}
       rotulo={filtro.rotulo}
       ocultarRotulo={ocultarRotulo}
       opcaoVazia={filtro.opcaoTodas}

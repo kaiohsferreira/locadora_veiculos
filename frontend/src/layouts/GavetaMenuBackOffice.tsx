@@ -19,7 +19,7 @@ export interface GavetaMenuBackOfficeProps {
 
 /**
  * Gaveta do menu abaixo de lg: `<dialog>` nativo aberto com `showModal()` (foco preso, resto inerte, Esc como "cancel").
- * Só existe no DOM enquanto está aberta. Mesmo conteúdo da barra lateral, pela esquerda, sem animação.
+ * Só existe no DOM enquanto está aberta. Mostra os mesmos módulos da linha do cabeçalho, pela esquerda, sem animação.
  */
 export function GavetaMenuBackOffice({ id, aoFechar, refGatilho, refConteudo }: GavetaMenuBackOfficeProps) {
   const refDialogo = useRef<HTMLDialogElement>(null);
@@ -102,7 +102,7 @@ export function GavetaMenuBackOffice({ id, aoFechar, refGatilho, refConteudo }: 
       aria-label={MENSAGEM_MENU_BACKOFFICE}
       onCancel={aoCancelar}
       onClose={aoFecharNativo}
-      className="fixed inset-y-0 left-0 right-auto m-0 h-full max-h-none w-64 flex-col bg-navy p-0 text-branco shadow-elevado backdrop:bg-navy/40 open:flex"
+      className="fixed inset-y-0 left-0 right-auto m-0 h-full max-h-none w-72 max-w-[85vw] flex-col border-r border-preto-borda bg-preto p-0 text-sobre-preto backdrop:bg-preto/40 open:flex"
     >
       <ConteudoMenuBackOffice
         aoNavegar={aoFechar}
@@ -112,7 +112,7 @@ export function GavetaMenuBackOffice({ id, aoFechar, refGatilho, refConteudo }: 
             type="button"
             onClick={aoFechar}
             aria-label={MENSAGEM_FECHAR_MENU}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-branco/80 transition-colors hover:bg-navy-claro hover:text-branco"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-controle text-sobre-preto-secundario transition-colors hover:bg-preto-superficie hover:text-sobre-preto"
           >
             <Icone nome="close" />
           </button>

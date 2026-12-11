@@ -230,21 +230,20 @@ describe('envio e marcação da caixa (duplo envio e reset depois do 409)', () =
 });
 
 describe('textos aprovados travados com a string literal (o teste compara com o texto do anexo, não com a constante)', () => {
-  it('linha de rodados e franquia, sem ponto final', () => {
-    expect(M.rodados('920', '100 km no total')).toBe('Rodados: 920 km • Franquia: 100 km no total');
+  it('linha de rodados sem a franquia', () => {
     expect(M.rodadosSemFranquia('920')).toBe('Rodados: 920 km');
-    expect(M.franquiaContratada('100 km no total')).toBe('Franquia contratada: 100 km no total.');
+    expect(M.tabela.franquiaContratada('100 km no total')).toBe('Franquia contratada: 100 km no total');
   });
   it('botão, nota e caixa de confirmação', () => {
     expect(M.encerrarBotao).toBe('Encerrar locação');
-    expect(M.encerrarNota).toBe('Ao encerrar, a locação é finalizada, a caução é liberada ou retida, a diária e as cobranças extras são lançadas e o veículo volta a ficar Disponível. Não é possível reabrir.');
+    expect(M.encerrarNota).toBe('Ao encerrar, a locação é finalizada, a diária e as cobranças extras são lançadas e o veículo volta a ficar disponível.');
     expect(M.caixa.confirmo).toBe('Conferi a comparação, as cobranças extras e a caução. Confirmo o encerramento desta locação. Esta ação não pode ser desfeita.');
     expect(M.caixa.confirmar).toBe('Confirmar encerramento');
     expect(M.caixa.cancelar).toBe('Cancelar');
   });
-  it('escala e divergência', () => {
-    expect(M.escalaVazio).toBe('Vazio (0/8)');
-    expect(M.escalaMeio).toBe('4/8 (50%)');
+  it('divergência e reposição', () => {
+    expect(M.tabela.fracaoTanque(0)).toBe('0/8');
+    expect(M.tabela.fracaoTanque(4)).toBe('4/8');
     expect(M.divergencia(2)).toBe('Divergência de 2/8 de tanque');
     expect(M.reposicao('R$ 117,00')).toBe('Cobrança Reposição: R$ 117,00');
   });

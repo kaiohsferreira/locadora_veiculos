@@ -67,12 +67,12 @@ for (const somenteConsulta of [false, true]) {
   const visao = somenteConsulta ? 'visão da equipe' : 'visão da locadora';
 
   describe(`CartaoRetiradaHoje no celular (${visao}): nome do cliente inteiro abaixo de 640 px`, () => {
-    it('o nome tem break-words e sm:truncate, sem truncate solto', () => {
+    it('o nome tem break-words e nenhum truncate: o nome inteiro aparece em qualquer largura (protótipo)', () => {
       const classes = classesDoTexto(renderizar(RESERVA, somenteConsulta), NOME_LONGO);
 
       expect(classes).toContain('break-words');
-      expect(classes).toContain('sm:truncate');
       expect(classes).not.toContain('truncate');
+      expect(classes).not.toContain('sm:truncate');
     });
 
     it('o texto do nome sai inteiro na marcação', () => {
@@ -87,15 +87,10 @@ for (const somenteConsulta of [false, true]) {
       expect(classes).toContain('min-w-0');
     });
 
-    it('o selo da hora continua com shrink-0 (locação entregue às 10:00)', () => {
+    it('a hora da locação entregue sai em texto na linha do cliente: "Entregue às 10:00"', () => {
       const html = renderizar(LOCACAO, somenteConsulta);
-      const achou = new RegExp(
-        '<span class="([^"]*)"[^>]*><span class="material-symbols-outlined[^"]*"[^>]*>schedule</span>10:00</span>',
-      ).exec(html);
-      const classes = (achou?.[1] ?? '').split(' ').filter(Boolean);
 
-      expect(achou).not.toBeNull();
-      expect(classes).toContain('shrink-0');
+      expect(html).toContain('Entregue às 10:00');
     });
   });
 }

@@ -144,7 +144,7 @@ describe('CadastroVeiculoPagina em modo leitura (lote 4): quem não cadastra nem
     expect(screen.queryByLabelText(MENSAGEM_VEICULO_ROTULO_STATUS_INICIAL)).toBeNull();
   });
 
-  it('modo leitura: sem "Salvar Alterações", só o botão de voltar', async () => {
+  it('modo leitura: sem "Salvar alterações", só o botão de voltar', async () => {
     prepararEdicao();
     abrirEdicao('ATENDENTE');
 
@@ -210,29 +210,23 @@ describe('CadastroVeiculoPagina em modo leitura (lote 4): quem não cadastra nem
     expect(screen.queryByText(/Remova uma foto/)).toBeNull();
   });
 
-  it('modo leitura: as cores não parecem clicáveis (sem cursor de mão e sem hover); na edição do gestor seguem clicáveis', async () => {
+  it('modo leitura: a cor externa fica desabilitada (o conjunto da leitura trava os campos); na edição do gestor segue habilitada', async () => {
     prepararEdicao();
     abrirEdicao('ATENDENTE');
 
-    const grupo = await screen.findByRole('radiogroup');
-    const cores = Array.from(grupo.querySelectorAll('label'));
-    expect(cores.length).toBeGreaterThan(0);
-    for (const cor of cores) {
-      expect(cor.className).not.toContain('cursor-pointer');
-      expect(cor.className).not.toContain('hover:');
-    }
+    const seletor = (await screen.findByRole('combobox', { name: 'Cor externa / acabamento' })) as HTMLSelectElement;
+    expect(seletor.matches(':disabled')).toBe(true);
   });
 
-  it('edição com gestor: as cores seguem com cursor de mão (a mudança é só do modo leitura)', async () => {
+  it('edição com gestor: a cor externa segue habilitada (a trava é só do modo leitura)', async () => {
     prepararEdicao();
     abrirEdicao('GESTOR_FROTA');
 
-    const grupo = await screen.findByRole('radiogroup');
-    const primeira = grupo.querySelector('label');
-    expect(primeira?.className).toContain('cursor-pointer');
+    const seletor = (await screen.findByRole('combobox', { name: 'Cor externa / acabamento' })) as HTMLSelectElement;
+    expect(seletor.matches(':disabled')).toBe(false);
   });
 
-  it('modo leitura: a aba do navegador mostra o título de consulta, não "Editar Veículo"', async () => {
+  it('modo leitura: a aba do navegador mostra o título de consulta, não "Editar veículo"', async () => {
     prepararEdicao();
     abrirEdicao('ATENDENTE');
 
@@ -265,7 +259,7 @@ describe('CadastroVeiculoPagina em modo leitura (lote 4): quem não cadastra nem
 
 describe('CadastroVeiculoPagina na edição: quem cadastra e edita (GESTOR_FROTA e ADMINISTRADOR) vê tudo como antes', () => {
   it.each(['GESTOR_FROTA', 'ADMINISTRADOR'] as const)(
-    '%s: título de edição, "Salvar Alterações", campos habilitados, adicionar e remover foto',
+    '%s: título de edição, "Salvar alterações", campos habilitados, adicionar e remover foto',
     async (cargo) => {
       prepararEdicao();
       abrirEdicao(cargo);

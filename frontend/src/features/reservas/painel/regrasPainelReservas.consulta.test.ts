@@ -68,7 +68,6 @@ describe('resumirPainelReservas com os totais da consulta da equipe (painel-oper
     const resumo = resumirPainelReservas(resposta({ retiradas: [item({ origem: 'RESERVA', idReserva: 1 })], retiradasTotal: 0 }));
 
     expect(resumo.retiradasTotal).toBe(0);
-    expect(resumo.progressoRetiradas).toBe(0);
   });
 });
 
