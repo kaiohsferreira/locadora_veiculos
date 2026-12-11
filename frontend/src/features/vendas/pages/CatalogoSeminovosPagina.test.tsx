@@ -77,7 +77,7 @@ describe('CatalogoSeminovosPagina (P6-FE-01)', () => {
   it('mostra a faixa de destaque com o título e o total de veículos', () => {
     const html = renderizar(consulta({ data: pagina([veiculo(4), veiculo(5)], 148) }));
 
-    expect(html).toContain('Seminovos Exclusivos da Frota AutoVia');
+    expect(html).toContain('Seminovos Exclusivos das Locadoras Parceiras');
     expect(html).toMatch(/data-testid="total-estoque"[^>]*>148</);
     expect(html).toContain('Veículos em estoque');
   });

@@ -132,7 +132,7 @@ export const MENSAGEM_CADASTRO_PILAR_VERIFICADO_TEXTO =
   'A equipe confere seus documentos antes da primeira reserva.';
 
 export const MENSAGEM_CADASTRO_FAIXA_ESCURA_TITULO = 'Já escolheu seu modelo?';
-export const MENSAGEM_CADASTRO_FAIXA_ESCURA_TEXTO = 'Conheça os seminovos da frota da AutoVia.';
+export const MENSAGEM_CADASTRO_FAIXA_ESCURA_TEXTO = 'Conheça os seminovos das locadoras parceiras.';
 export const MENSAGEM_CADASTRO_FAIXA_ESCURA_BOTAO = 'Explorar catálogo';
 
 // Etapa 2: documentos e acesso (/cadastro/documentos) --------------------------

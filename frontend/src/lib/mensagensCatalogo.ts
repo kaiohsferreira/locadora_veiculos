@@ -1,8 +1,8 @@
 /** Textos fixos da tela do catálogo de seminovos (P6-FE-01, desenho 24). */
 export const CATALOGO_TITULO_DOCUMENTO = 'Seminovos';
-export const CATALOGO_TITULO_PAGINA = 'Seminovos Exclusivos da Frota AutoVia';
+export const CATALOGO_TITULO_PAGINA = 'Seminovos Exclusivos das Locadoras Parceiras';
 export const CATALOGO_SUBTITULO =
-  'Carros da nossa frota, revisados e prontos para você. Simule o financiamento e envie sua proposta.';
+  'Carros das locadoras parceiras, revisados e prontos para você. Simule o financiamento e envie sua proposta.';
 export const CATALOGO_ROTULO_ESTOQUE = 'Veículos em estoque';
 export const CATALOGO_ROTULO_ITENS = 'seminovos disponíveis';
 export const CATALOGO_ORDENADO_POR = 'Ordenado por:';
@@ -50,7 +50,7 @@ export const CATALOGO_ROTULO_COR = 'Cor';
 export const CATALOGO_VAZIO_FILTRADO_TITULO = 'Nenhum seminovo encontrado com esses filtros';
 export const CATALOGO_VAZIO_FILTRADO_TEXTO = 'Tente ampliar a faixa de preço, o ano ou a quilometragem.';
 export const CATALOGO_VAZIO_TITULO = 'Nenhum seminovo à venda no momento';
-export const CATALOGO_VAZIO_TEXTO = 'Volte em breve: novos carros da frota entram à venda com frequência.';
+export const CATALOGO_VAZIO_TEXTO = 'Volte em breve: as locadoras parceiras colocam novos carros à venda com frequência.';
 
 /** "1 veículo em destaque" ou "N veículos em destaque": os carros da página que está na tela. */
 export function textoEmDestaque(quantidade: number): string {

@@ -22,7 +22,7 @@ export const MENSAGEM_LOCADORA_PF_TITULO = 'Quero alugar ou comprar';
 export const MENSAGEM_LOCADORA_PF_TEXTO =
   'Acesso a veículos individuais e a ofertas de seminovos, com cadastro pelo CPF.';
 export const MENSAGEM_LOCADORA_PF_VANTAGEM_1 = 'Reserve e alugue veículos de várias locadoras';
-export const MENSAGEM_LOCADORA_PF_VANTAGEM_2 = 'Compre seminovos da frota da AutoVia';
+export const MENSAGEM_LOCADORA_PF_VANTAGEM_2 = 'Compre seminovos de várias locadoras';
 export const MENSAGEM_LOCADORA_PF_VANTAGEM_3 = 'Acompanhe locações e pagamentos no portal';
 export const MENSAGEM_LOCADORA_PF_BOTAO = 'Criar conta de cliente';
 

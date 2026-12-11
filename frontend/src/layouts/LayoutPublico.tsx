@@ -5,6 +5,7 @@ import { CarregandoPagina } from '@/components/CarregandoPagina';
 import { Logotipo } from '@/components/Logotipo';
 import { Botao, BotaoLink } from '@/components/ui/Botao';
 import { Icone } from '@/components/ui/Icone';
+import { MENSAGEM_SLOGAN_AUTOVIA } from '@/lib/mensagensAcesso';
 import { MENSAGENS_BUSCA as busca } from '@/lib/mensagensBusca';
 import { useAutenticacao } from '@/routes/autenticacao/useAutenticacao';
 import { CAMINHOS } from '@/routes/caminhos';
@@ -194,7 +195,7 @@ export function LayoutPublico() {
 
       <footer className="border-t border-borda bg-branco">
         <div className="mx-auto flex w-full max-w-7xl flex-col gap-2 px-4 py-6 text-corpo-denso text-texto-suave sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
-          <p>AutoVia · Aluguel e venda de veículos da própria frota.</p>
+          <p>{`AutoVia · ${MENSAGEM_SLOGAN_AUTOVIA}`}</p>
           <p>© {ANO_ATUAL} AutoVia</p>
         </div>
       </footer>

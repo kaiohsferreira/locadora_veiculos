@@ -15,10 +15,10 @@ export const ACESSO_SUBTITULO = 'Entre com o CPF e a senha do seu cadastro.';
 /** Descrição do painel da marca (leitores de tela). */
 export const ACESSO_DESCRICAO_PAINEL = 'Apresentação da AutoVia';
 
-export const ACESSO_FRASE_PAINEL = 'Alugue ou compre veículos da própria frota da AutoVia.';
+export const ACESSO_FRASE_PAINEL = 'Alugue ou compre veículos das locadoras parceiras da AutoVia.';
 
 export const ACESSO_PARAGRAFO_PAINEL =
-  'Reserve online, acompanhe suas locações e pagamentos e conheça os seminovos da frota.';
+  'Reserve online, acompanhe suas locações e pagamentos e conheça os seminovos das locadoras parceiras.';
 
 /** Linha de apoio sob a marca (aparece em caixa alta pelo estilo). */
 export const ACESSO_MARCA_PREFIXO = 'Auto';
@@ -40,9 +40,12 @@ export const ACESSO_FAIXA_ROTULO = 'Acesso ao portal';
 
 export const ACESSO_FAIXA_VOLTAR = 'Voltar ao início';
 
+/** Slogan da AutoVia: rodapé do site público e rodapé das telas de acesso e cadastro. */
+export const MENSAGEM_SLOGAN_AUTOVIA = 'Aluguel e venda de veículos de locadoras parceiras.';
+
 /** Faixa inferior da coluna do formulário. O ano vem de quem chama. */
 export function mensagemRodapeAcesso(ano: number): string {
-  return `© ${ano} AutoVia · Aluguel e venda de veículos da própria frota.`;
+  return `© ${ano} AutoVia · ${MENSAGEM_SLOGAN_AUTOVIA}`;
 }
 
 export const ACESSO_DESTAQUE_RESERVA_TITULO = 'Reserva online';
@@ -53,9 +56,9 @@ export const ACESSO_DESTAQUE_CADASTRO_TITULO = 'Cadastro verificado';
 
 export const ACESSO_DESTAQUE_CADASTRO_TEXTO = 'Conferido pela equipe';
 
-export const ACESSO_DESTAQUE_SEMINOVOS_TITULO = 'Seminovos da frota';
+export const ACESSO_DESTAQUE_SEMINOVOS_TITULO = 'Seminovos à venda';
 
-export const ACESSO_DESTAQUE_SEMINOVOS_TEXTO = 'Veículos próprios à venda';
+export const ACESSO_DESTAQUE_SEMINOVOS_TEXTO = 'De locadoras parceiras';
 
 // Formulário ----------------------------------------------------------------
 
