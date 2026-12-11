@@ -11,7 +11,7 @@ export interface PlacaProps {
 export function Placa({ placa, className = '' }: PlacaProps) {
   return (
     <span
-      className={`inline-block whitespace-nowrap rounded-miudo border-[1.5px] border-t-[5px] border-preto border-t-placa-azul bg-branco px-2 pb-px pt-0.5 text-apoio-leitura font-bold tracking-[0.06em] text-preto ${className}`}
+      className={`inline-block whitespace-nowrap rounded-miudo border-1.5 border-t-[5px] border-preto border-t-placa-azul bg-branco px-2 pb-px pt-0.5 text-apoio-leitura font-bold tracking-[0.06em] text-preto ${className}`}
     >
       {placa}
     </span>

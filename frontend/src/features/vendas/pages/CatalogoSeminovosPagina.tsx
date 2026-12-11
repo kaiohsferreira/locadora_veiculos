@@ -268,7 +268,7 @@ export default function CatalogoSeminovosPagina() {
                 placeholder={CATALOGO_BUSCA_MARCA_EXEMPLO}
                 value={campos.marca}
                 onChange={(evento) => mudarCampo('marca', evento.target.value)}
-                className="h-11 w-full rounded-controle border-[1.5px] border-borda-campo bg-branco pl-10 pr-3 text-corpo-denso text-preto placeholder:text-texto-secundario focus:border-preto"
+                className="h-11 w-full rounded-controle border-1.5 border-borda-campo bg-branco pl-10 pr-3 text-corpo-denso text-preto placeholder:text-texto-secundario focus:border-preto"
               />
             </div>
             <button type="submit" className="sr-only">

@@ -207,9 +207,9 @@ describe('CadastroLocadoraResponsavelPagina (tela 37): estrutura do desenho', ()
     expect(marcado).not.toContain(' · ');
     expect(marcado).not.toContain('→');
     expect(marcado).not.toMatch(/\b(navy|steel|offwhite)[-\w]*/);
-    // O asterisco do obrigatório vem do campo compartilhado (components/ui/Campo) e ainda usa text-status-perigo;
-    // esta tela não usa outro token de status.
-    expect(marcado).not.toMatch(/bg-status-|text-status-(?!perigo)/);
+    // O asterisco do obrigatório vem do campo compartilhado (components/ui/Campo) e usa o token novo text-erro;
+    // esta tela não usa tokens de status antigos.
+    expect(marcado).not.toMatch(/bg-status-|text-status-/);
   });
 });
 

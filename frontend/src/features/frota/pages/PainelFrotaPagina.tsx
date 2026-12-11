@@ -79,7 +79,11 @@ export default function PainelFrotaPagina() {
   /** Cadastrar e editar veículo: só GESTOR_FROTA e ADMINISTRADOR (Z8). A equipe da plataforma só consulta. */
   const podeCadastrar = podeCadastrarEditarVeiculo(cargo, somenteConsulta);
   /** Filtro "Locadora" só para a equipe da plataforma; fora dela, a barra fica como antes. */
-  const filtroLocadora = consultaLocadora.ativo ? <FiltroLocadoraConsulta consulta={consultaLocadora} /> : undefined;
+  const filtroLocadora = consultaLocadora.ativo ? (
+    <div className="min-w-[180px]">
+      <FiltroLocadoraConsulta consulta={consultaLocadora} altura="padrao" />
+    </div>
+  ) : undefined;
   const contagens = contarPilulasFrota(painel.data?.frotaPorSituacao);
   const partes = contagens === null ? null : montarPartesDistribuicao(contagens);
   const totalDistribuicao = partes === null ? 0 : partes.reduce((soma, parte) => soma + parte.valor, 0);

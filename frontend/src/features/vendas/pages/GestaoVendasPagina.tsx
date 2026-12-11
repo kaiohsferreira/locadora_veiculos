@@ -270,7 +270,7 @@ export default function GestaoVendasPagina() {
         acoes={
           consultaLocadora.ativo ? (
             <div className="w-full sm:w-72">
-              <FiltroLocadoraConsulta consulta={consultaLocadora} variante="padrao" />
+              <FiltroLocadoraConsulta consulta={consultaLocadora} />
             </div>
           ) : undefined
         }

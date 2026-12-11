@@ -23,7 +23,7 @@ export const LinkAcao = forwardRef<HTMLAnchorElement, LinkAcaoProps>(function Li
   return (
     <Link
       ref={ref}
-      className={`inline-flex min-h-11 items-center gap-1.5 font-semibold text-apoio-leitura underline underline-offset-[3px] transition-colors motion-reduce:transition-none ${CLASSES_TEMA[tema]} ${className}`}
+      className={`inline-flex min-h-11 items-center gap-1.5 font-semibold text-apoio-leitura underline underline-offset-link transition-colors motion-reduce:transition-none ${CLASSES_TEMA[tema]} ${className}`}
       {...props}
     >
       {children}

@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { chamadasDe, definirRota, respondeCom } from '@/test/apiDeMentira';
+import { apiDeMentira, chamadasDe, definirRota, respondeCom } from '@/test/apiDeMentira';
 import { renderizarComoFuncionario } from '@/test/clique';
+import { chaveRascunhoVeiculo } from '@/features/frota/formulario/rascunhoVeiculo';
 import {
   MENSAGEM_VEICULO_BOTAO_RASCUNHO,
   MENSAGEM_VEICULO_BOTAO_SALVAR_ATIVAR,
-  MENSAGEM_VEICULO_RASCUNHO_FALHOU,
   MENSAGEM_VEICULO_RASCUNHO_SALVO,
   MENSAGEM_VEICULO_ROTULO_ANO_FABRICACAO,
   MENSAGEM_VEICULO_ROTULO_ANO_MODELO,
@@ -25,6 +25,21 @@ import CadastroVeiculoPagina from './CadastroVeiculoPagina';
 
 // A rede é trocada pela API de mentira: a página e os hooks de verdade rodam.
 vi.mock('@/api/client', async () => ({ api: (await import('@/test/apiDeMentira')).apiDeMentira }));
+
+/** Identidade do usuário de teste para o rascunho (o harness não fornece idUsuario nem idEmpresa). */
+const IDENTIDADE_TESTE = { idUsuario: 7, idEmpresa: 3 };
+
+// O rascunho precisa de idUsuario e idEmpresa para gravar: este arquivo acrescenta os ids à sessão de teste.
+vi.mock('@/routes/autenticacao/useAutenticacao', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/routes/autenticacao/useAutenticacao')>();
+  return {
+    ...original,
+    useAutenticacao: () => {
+      const valor = original.useAutenticacao();
+      return valor.usuario === null ? valor : { ...valor, usuario: { ...valor.usuario, ...{ idUsuario: 7, idEmpresa: 3 } } };
+    },
+  };
+});
 
 /** Rótulo como expressão regular literal (os parênteses de "Placa (Mercosul)" não viram grupo). */
 function rotulo(texto: string): RegExp {
@@ -84,6 +99,11 @@ function abrirCadastro() {
 }
 
 describe('CadastroVeiculoPagina: envio do cadastro (clique)', () => {
+  beforeEach(() => {
+    // Um rascunho gravado num teste não pode aparecer no seguinte.
+    window.localStorage.clear();
+  });
+
   it('Salvar e ativar com os dados válidos faz um POST em /api/veiculos com os dados e sem campo de status (o servidor decide)', async () => {
     prepararCategorias();
     definirRota('POST', CAMINHO_NOVO, respondeCom(VEICULO_CRIADO));
@@ -110,20 +130,31 @@ describe('CadastroVeiculoPagina: envio do cadastro (clique)', () => {
     expect(corpo).not.toHaveProperty('status');
   });
 
-  it('Salvar como rascunho não chama a API: fica neste navegador e avisa que foi salvo', async () => {
+  it('Salvar como rascunho grava o rascunho no navegador (com o aviso de sucesso) e a API não recebe nenhuma escrita em /api/veiculos', async () => {
     prepararCategorias();
+    const escritas = [
+      vi.spyOn(apiDeMentira, 'post'),
+      vi.spyOn(apiDeMentira, 'put'),
+      vi.spyOn(apiDeMentira, 'patch'),
+      vi.spyOn(apiDeMentira, 'delete'),
+    ];
     abrirCadastro();
     const user = userEvent.setup();
 
+    await user.type(screen.getByLabelText(rotulo(MENSAGEM_VEICULO_ROTULO_PLACA)), 'BRA2E19');
     await user.click(screen.getByRole('button', { name: MENSAGEM_VEICULO_BOTAO_RASCUNHO }));
 
-    // No harness não há usuário com id, então o rascunho pode não ser gravado: o aviso é de sucesso ou de falha.
-    // O que esta prova garante é que o clique não chama a API.
-    await screen.findByText(
-      (texto) => texto === MENSAGEM_VEICULO_RASCUNHO_SALVO || texto === MENSAGEM_VEICULO_RASCUNHO_FALHOU,
-    );
-    expect(chamadasDe('POST', CAMINHO_NOVO)).toHaveLength(0);
-    expect(chamadasDe('PUT', CAMINHO_NOVO)).toHaveLength(0);
+    expect(await screen.findByText(MENSAGEM_VEICULO_RASCUNHO_SALVO)).toBeTruthy();
+    const chave = chaveRascunhoVeiculo(IDENTIDADE_TESTE);
+    expect(chave).not.toBeNull();
+    const gravado = window.localStorage.getItem(chave ?? '');
+    expect(gravado).not.toBeNull();
+    expect(gravado).toContain('BRA2E19');
+    for (const espiao of escritas) {
+      const caminhosVeiculo = espiao.mock.calls.map((argumentos) => String(argumentos[0])).filter((caminho) => caminho.startsWith(CAMINHO_NOVO));
+      expect(caminhosVeiculo).toHaveLength(0);
+    }
+    for (const espiao of escritas) espiao.mockRestore();
   });
 
   it('com obrigatório vazio, Salvar e ativar não faz nenhuma chamada e o foco vai ao primeiro campo com erro (placa)', async () => {

@@ -3,7 +3,6 @@ import { CARGO_FUNCIONARIO, type CargoFuncionario } from '@/types/enums';
 import { CARGOS_CADASTRAR_E_EDITAR_VEICULO } from '@/features/frota/permissoes';
 import { CARGOS_VER_PAINEL_FINANCEIRO } from '@/features/financeiro/permissoes';
 import { CARGOS_ENCERRAM_LOCACAO } from '@/features/devolucao/regras/regrasDevolucao';
-import { CARGOS_APURAM_COBRANCAS_EXTRAS } from '@/features/devolucao/cobrancas/permissaoCobrancasExtras';
 import { CARGOS_CONTRATO_LOCACAO } from '@/features/locacoes/contrato/permissoesContrato';
 import { CARGOS_INICIAM_COM_CAUCAO } from '@/features/locacoes/retirada/regrasCaucaoRetirada';
 import { CARGOS_OPERAR_MANUTENCAO } from '@/features/manutencao/permissoes';
@@ -56,7 +55,6 @@ const PERMISSOES: readonly { nome: string; cargos: readonly CargoFuncionario[]; 
   { nome: 'CARGOS_CONTRATO_LOCACAO', cargos: CARGOS_CONTRATO_LOCACAO, trecho: 'contrato' },
   { nome: 'CARGOS_ENCERRAM_LOCACAO', cargos: CARGOS_ENCERRAM_LOCACAO, trecho: 'encerramento' },
   { nome: 'CARGOS_INICIAM_COM_CAUCAO', cargos: CARGOS_INICIAM_COM_CAUCAO, trecho: 'retirada com caução' },
-  { nome: 'CARGOS_APURAM_COBRANCAS_EXTRAS', cargos: CARGOS_APURAM_COBRANCAS_EXTRAS, trecho: 'apuração de cobranças extras' },
 ];
 
 describe('RESPONSABILIDADES_CARGO', () => {

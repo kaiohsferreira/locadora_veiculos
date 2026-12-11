@@ -79,15 +79,26 @@ describe('FiltroLocadoraConsulta: só para a equipe da plataforma', () => {
     expect(html).not.toContain('Locadora nº 99');
   });
 
-  it('a variante e o rótulo oculto vêm do padrão (frota e rótulo para leitores de tela) e podem ser trocados', () => {
+  it('a altura repassada chega ao select: padrão (48 px, h-12) quando pedida; sem a prop, filtro (44 px, h-11)', () => {
+    const comPadrao = renderToStaticMarkup(
+      <FiltroLocadoraConsulta consulta={consultaCom(true, null, OPCOES_OK)} altura="padrao" />,
+    );
+    expect(comPadrao).toMatch(/<select [^>]*class="[^"]*\bh-12\b/);
+    expect(comPadrao).not.toMatch(/<select [^>]*class="[^"]*\bh-11\b/);
+
+    const semAltura = renderizar(consultaCom(true, null, OPCOES_OK));
+    expect(semAltura).toMatch(/<select [^>]*class="[^"]*\bh-11\b/);
+    expect(semAltura).not.toMatch(/<select [^>]*class="[^"]*\bh-12\b/);
+  });
+
+  it('o select sai em altura de filtro (44 px) e o rótulo fica oculto por padrão (só para leitores de tela), podendo ser mostrado', () => {
     const padrao = renderizar(consultaCom(true, null, OPCOES_OK));
-    expect(padrao).toContain('rounded-sm bg-steel-fundo');
     expect(padrao).toContain('class="sr-only">Locadora<');
 
     const ajustado = renderToStaticMarkup(
-      <FiltroLocadoraConsulta consulta={consultaCom(true, null, OPCOES_OK)} variante="desenho" ocultarRotulo={false} />,
+      <FiltroLocadoraConsulta consulta={consultaCom(true, null, OPCOES_OK)} ocultarRotulo={false} />,
     );
-    expect(ajustado).toContain('rounded bg-steel-fundo px-4');
-    expect(ajustado).toContain('class="text-rotulo text-texto-desenho">Locadora<');
+    expect(ajustado).toContain('h-11 border-borda-campo');
+    expect(ajustado).toContain('class="text-corpo-denso font-semibold text-preto">Locadora<');
   });
 });

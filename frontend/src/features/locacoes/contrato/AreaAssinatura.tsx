@@ -222,7 +222,7 @@ function AssinaturaRealizada({ contrato }: { contrato: ContratoLocacao }) {
           <img
             src={`data:image/png;base64,${assinatura.assinaturaPngBase64}`}
             alt={M.quadroNomeAcessivel}
-            className="block h-altura-quadro-assinatura w-full rounded-bloco border-[1.5px] border-dashed border-borda-campo bg-branco object-contain"
+            className="block h-altura-quadro-assinatura w-full rounded-bloco border-1.5 border-dashed border-borda-campo bg-branco object-contain"
           />
         ) : (
           <p role="alert" className="flex h-altura-quadro-assinatura items-center justify-center text-corpo-denso font-semibold text-erro-texto">

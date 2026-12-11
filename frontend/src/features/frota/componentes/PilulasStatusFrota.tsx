@@ -42,7 +42,7 @@ export function PilulasStatusFrota({ valorSelecionado, contagens, aoEscolher }: 
             type="button"
             aria-pressed={selecionada}
             onClick={() => aoEscolher(pilula.valor)}
-            className={`flex min-h-11 shrink-0 items-center gap-2 rounded-controle border-[1.5px] px-4 text-corpo-denso transition-colors focus-visible:outline-acento ${
+            className={`flex min-h-11 shrink-0 items-center gap-2 rounded-controle border-1.5 px-4 text-corpo-denso transition-colors focus-visible:outline-acento ${
               selecionada
                 ? 'border-preto bg-preto font-semibold text-branco'
                 : 'border-linha-cinza bg-branco font-medium text-preto hover:border-preto'

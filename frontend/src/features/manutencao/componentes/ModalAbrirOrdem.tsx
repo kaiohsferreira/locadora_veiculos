@@ -53,7 +53,7 @@ const CampoTextoLongo = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
           id={idCampo}
           rows={3}
           aria-invalid={erro ? true : undefined}
-          className={`min-h-20 w-full resize-y rounded-controle border-[1.5px] bg-branco px-3 py-2 text-corpo-denso text-preto placeholder:text-texto-secundario ${
+          className={`min-h-20 w-full resize-y rounded-controle border-1.5 bg-branco px-3 py-2 text-corpo-denso text-preto placeholder:text-texto-secundario ${
             erro ? 'border-erro' : 'border-borda-campo hover:border-preto focus:border-preto'
           } ${className}`}
         />

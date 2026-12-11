@@ -5,24 +5,23 @@ import { montarFiltroLocadora } from '../montarFiltroLocadora';
 export interface FiltroLocadoraConsultaProps {
   /** Estado do filtro, vindo de `useConsultaPlataforma`. */
   consulta: ConsultaPlataforma;
-  /** Visual do select. Padrão `frota`, o da barra de filtros da Frota. Cada tela pode ajustar à própria barra. */
-  variante?: SelectProps['variante'];
-  /** Esconde o rótulo visível (fica só para leitores de tela). Padrão `true`, como na barra da Frota. */
+  /** Esconde o rótulo visível (fica só para leitores de tela). Padrão `true`. */
   ocultarRotulo?: boolean;
+  /** Altura do select: `filtro` (44 px, padrão) ou `padrao` (48 px), para acompanhar os vizinhos da barra. */
+  altura?: SelectProps['altura'];
 }
 
 /**
  * Filtro "Locadora" das telas padrão. Só aparece para a equipe da plataforma: para os demais não renderiza nada.
- * As regras (opções, marca de desativada, id fora da lista, erro) ficam em `montarFiltroLocadora`.
+ * As regras (opções, marca de desativada, id fora da lista, erro) ficam em `montarFiltroLocadora`. O select sai em
+ * 44 px (altura de filtro) por padrão; a barra da frota pede 48 px para ficar igual ao seletor de categoria ao lado.
  */
-export function FiltroLocadoraConsulta({ consulta, variante = 'frota', ocultarRotulo = true }: FiltroLocadoraConsultaProps) {
+export function FiltroLocadoraConsulta({ consulta, ocultarRotulo = true, altura = 'filtro' }: FiltroLocadoraConsultaProps) {
   const filtro = montarFiltroLocadora(consulta);
   if (!filtro.visivel) return null;
   return (
     <Select
-      variante={variante}
-      // `padrao` (usado pelo back office novo) sai em 44 px, o alvo mínimo; `frota` mantém a altura da barra da Frota.
-      altura={variante === 'padrao' ? 'filtro' : undefined}
+      altura={altura}
       rotulo={filtro.rotulo}
       ocultarRotulo={ocultarRotulo}
       opcaoVazia={filtro.opcaoTodas}

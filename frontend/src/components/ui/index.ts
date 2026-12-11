@@ -1,6 +1,6 @@
 /** Componentes de base da AutoVia. Importe sempre daqui: `import { Botao, Campo } from '@/components/ui';` */
 export { Botao, BotaoLink } from './Botao';
-export type { BotaoLinkProps, BotaoProps, TamanhoBotao, VarianteBotao, VarianteBotaoDesenho } from './Botao';
+export type { BotaoLinkProps, BotaoProps, TamanhoBotao, VarianteBotao } from './Botao';
 export { Campo } from './Campo';
 export type { CampoProps } from './Campo';
 export { CampoSenha } from './CampoSenha';

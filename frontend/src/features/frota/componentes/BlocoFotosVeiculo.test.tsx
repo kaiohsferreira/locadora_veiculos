@@ -177,9 +177,6 @@ describe('BlocoFotosVeiculo: edição (com id do veículo)', () => {
 
     // O selo tem um ícone dentro do próprio span: a expressão atravessa o span interno até o texto do selo.
     expect(html).toMatch(/<span class="[^"]*bg-preto[^"]*"[^>]*>(?:(?!Foto principal)[\s\S])*Foto principal<\/span>/);
-    expect(html).not.toContain('bg-status-pendente');
-    expect(html).not.toContain('bg-orange');
-    expect(html).not.toContain('text-orange');
     expect(html).toMatch(/<h2 id="[^"]+" class="text-titulo-secao[^"]*">Fotos do veículo<\/h2>/);
     expect(html).toContain('group-hover:scale-105');
     expect(html).toContain('duration-300');
@@ -199,7 +196,6 @@ describe('BlocoFotosVeiculo: edição (com id do veículo)', () => {
   it('a foto não tem degradê azul sobre a imagem (o protótipo não tem esse efeito)', () => {
     const html = renderizar({ idVeiculo: 7, consulta: consultaCom({ data: [foto(10, 1), foto(11, 2)] }) });
 
-    expect(html).not.toContain('from-navy');
     expect(html).not.toContain('bg-gradient-to-t');
   });
 

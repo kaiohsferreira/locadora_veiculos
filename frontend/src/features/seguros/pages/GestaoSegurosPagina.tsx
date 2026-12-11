@@ -48,7 +48,7 @@ function ItensPorPagina({ valor, aoMudar }: { valor: number; aoMudar: (tamanho: 
       <select
         value={valor}
         onChange={(evento) => aoMudar(Number(evento.target.value))}
-        className="h-11 rounded-controle border-[1.5px] border-borda-campo bg-branco px-2 text-corpo-denso text-preto"
+        className="h-11 rounded-controle border-1.5 border-borda-campo bg-branco px-2 text-corpo-denso text-preto"
       >
         {OPCOES_ITENS_POR_PAGINA.map((opcao) => (
           <option key={opcao} value={opcao}>
@@ -212,7 +212,7 @@ export default function GestaoSegurosPagina() {
             <FiltroPlaca veiculo={estado.veiculo} aoEscolherVeiculo={escolherVeiculo} />
             {consultaLocadora.ativo && (
               <div className="w-full md:max-w-sm">
-                <FiltroLocadoraConsulta consulta={consultaLocadora} variante="padrao" ocultarRotulo={false} />
+                <FiltroLocadoraConsulta consulta={consultaLocadora} ocultarRotulo={false} />
               </div>
             )}
           </div>

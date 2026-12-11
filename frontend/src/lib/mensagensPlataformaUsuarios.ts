@@ -73,7 +73,6 @@ export const MENSAGEM_CLIENTES_DESCRICAO =
 export const MENSAGEM_CLIENTES_NOTA_BLOQUEIO =
   'Cliente bloqueado não consegue entrar nem reservar em nenhuma locadora. Nada é apagado.';
 export const MENSAGEM_CLIENTES_BUSCA = 'Buscar por CPF completo ou e-mail completo';
-export const MENSAGEM_CLIENTES_BOTAO_BUSCAR = 'Buscar';
 /** Orientação antes da primeira busca: nenhuma tabela e nenhum dado aparecem. */
 export const MENSAGEM_CLIENTES_ORIENTACAO =
   'Busque um cliente pelo CPF completo ou pelo e-mail completo. Os dados aparecem só depois da busca.';

@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { Icone } from '@/components/ui';
 import {
   PROPOSTA_TRILHA_ATUAL,
   PROPOSTA_TRILHA_CATALOGO,
@@ -15,10 +14,14 @@ export interface TrilhaPropostaProps {
 
 /** Mesma classe dos links da trilha do veículo (CabecalhoVeiculo): 44 px de altura, sublinhado e foco sobre preto. */
 const CLASSE_LINK_TRILHA =
-  'inline-flex min-h-11 items-center underline underline-offset-[3px] transition-colors motion-reduce:transition-none hover:text-sobre-preto focus-visible:outline-acento-foco-sobre-preto';
+  'inline-flex min-h-11 items-center underline underline-offset-link transition-colors motion-reduce:transition-none hover:text-sobre-preto focus-visible:outline-acento-foco-sobre-preto';
 
 function Separador() {
-  return <Icone nome="chevron_right" tamanho={14} className="text-sobre-preto-apagado" />;
+  return (
+    <span aria-hidden="true" className="text-sobre-preto-apagado">
+      /
+    </span>
+  );
 }
 
 /**

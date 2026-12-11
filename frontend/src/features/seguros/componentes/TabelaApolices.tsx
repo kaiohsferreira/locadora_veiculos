@@ -95,13 +95,13 @@ function VigenciaPrazo({ apolice }: { apolice: Apolice }) {
   return (
     <span className="flex flex-col gap-1">
       <span className="whitespace-nowrap text-preto tabular-nums">{textoPeriodoVigencia(apolice.dataInicioStr, apolice.dataFimStr)}</span>
-      <span role="img" aria-label={textoVigenciaDecorrida(decorrida)} className="block h-2 max-w-[220px] overflow-hidden rounded-pilula bg-linha-clara">
+      <figure aria-label={textoVigenciaDecorrida(decorrida)} className="m-0 block h-2 max-w-[220px] overflow-hidden rounded-pilula bg-linha-clara">
         <span
           aria-hidden="true"
           className={`block h-full rounded-pilula motion-reduce:transition-none ${prazo.destaque ? 'bg-erro' : 'bg-preto'}`}
           style={{ width: `${decorrida}%` }}
         />
-      </span>
+      </figure>
       <span
         className={prazo.destaque ? 'text-corpo-denso font-bold text-erro-texto' : 'text-corpo-denso text-texto-secundario'}
         data-testid="prazo-apolice"

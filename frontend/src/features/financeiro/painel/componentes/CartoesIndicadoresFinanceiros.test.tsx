@@ -61,7 +61,7 @@ describe('CartoesIndicadoresFinanceiros: com dados', () => {
   it('a faixa do mês é uma imagem com a descrição em percentuais, e os quatro números vêm do servidor', () => {
     const marcado = renderizar({});
 
-    expect(marcado).toMatch(/role="img" aria-label="Do total cobrado no mês, \d+% já foi recebido, \d+% ainda vai vencer e \d+% está em atraso\."/);
+    expect(marcado).toMatch(/<figure aria-label="Do total cobrado no mês, \d+% já foi recebido, \d+% ainda vai vencer e \d+% está em atraso\."/);
     expect(marcado).toContain('aria-label="Resumo do mês"');
   });
 

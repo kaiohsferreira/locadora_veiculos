@@ -11,7 +11,7 @@ import {
 
 /** Caixa do texto colado (protótipo: "BR", "R$", "KM"): mesma altura do controle, fundo cinza-medio e borda da cor do campo. */
 const CLASSES_AFIXO =
-  'flex shrink-0 items-center border-[1.5px] bg-cinza-medio px-3 text-corpo-denso font-semibold text-texto-apoio-escuro';
+  'flex shrink-0 items-center border-1.5 bg-cinza-medio px-3 text-corpo-denso font-semibold text-texto-apoio-escuro';
 
 export interface CampoAfixadoProps extends InputHTMLAttributes<HTMLInputElement> {
   /** Texto do rótulo (sempre visível). */

@@ -11,28 +11,12 @@ const SELETOR_FOCAVEIS = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(',');
 
-/**
- * Variante visual da gaveta. `padrao` é a gaveta do redesign (440 px, ícone preto, cabeçalho com linha embaixo).
- * `pagamento` é a gaveta de PIX da tela 30 do desenho antigo (`#pix-drawer`): largura `max-w-md`, ícone na cor de destaque
- * da tela, cabeçalho mais alto e fundo mais escuro. Só usa tokens que já existem no tailwind.config.js.
- */
-export type VarianteGaveta = 'padrao' | 'pagamento';
-
-const CLASSES_VARIANTE: Readonly<
-  Record<VarianteGaveta, { largura: string; fundo: string; cabecalho: string; icone: string }>
-> = {
-  padrao: {
-    largura: 'max-w-[440px]',
-    fundo: 'backdrop:bg-preto/40',
-    cabecalho: 'border-b border-linha bg-branco py-4',
-    icone: 'bg-preto text-branco',
-  },
-  pagamento: {
-    largura: 'max-w-md',
-    fundo: 'backdrop:bg-navy/60 backdrop:backdrop-blur-sm',
-    cabecalho: 'bg-steel-fundo py-6',
-    icone: 'bg-frota-oficina text-branco',
-  },
+/** Visual da gaveta do redesign: 440 px, ícone preto, cabeçalho com linha embaixo. */
+const VISUAL_GAVETA = {
+  largura: 'max-w-[440px]',
+  fundo: 'backdrop:bg-preto/40',
+  cabecalho: 'border-b border-linha bg-branco py-4',
+  icone: 'bg-preto text-branco',
 };
 
 export interface GavetaProps {
@@ -49,8 +33,6 @@ export interface GavetaProps {
   rotuloFechar: string;
   /** Linha abaixo do título no cabeçalho (ex.: a origem da cobrança). Sem ela, o cabeçalho fica como antes. */
   subtitulo?: ReactNode;
-  /** Aparência da gaveta. Padrão: a gaveta de funcionário; `pagamento`: a gaveta de PIX da tela 30. */
-  variante?: VarianteGaveta;
   children: ReactNode;
 }
 
@@ -71,10 +53,9 @@ export function Gaveta({
   refGatilho,
   rotuloFechar,
   subtitulo,
-  variante = 'padrao',
   children,
 }: GavetaProps) {
-  const visual = CLASSES_VARIANTE[variante];
+  const visual = VISUAL_GAVETA;
   const idTitulo = useId();
   const refDialogo = useRef<HTMLDialogElement>(null);
   const refConteudo = useRef<HTMLDivElement>(null);

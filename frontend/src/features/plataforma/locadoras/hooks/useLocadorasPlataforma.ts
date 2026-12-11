@@ -46,7 +46,7 @@ export function useDetalheLocadoraPlataforma(
 
 /**
  * Detalhe usado pela confirmação de desativar. Os números da confirmação precisam ser os do momento: ao abrir, a leitura
- * sempre sai de novo (staleTime zero e refetchOnMount always, como em useCobrancasExtras), sem aceitar o cache da gaveta.
+ * sempre sai de novo (staleTime zero e refetchOnMount always), sem aceitar o cache da gaveta.
  */
 export function useDetalheLocadoraParaConfirmacao(
   idEmpresa: number | null,

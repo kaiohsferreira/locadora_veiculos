@@ -13,12 +13,12 @@ export function PaginaNaoEncontrada() {
 
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 px-4 py-16 text-center">
-      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-steel-claro text-steel">
+      <span className="flex h-14 w-14 items-center justify-center rounded-pilula bg-cinza-medio text-texto-secundario">
         <Icone nome="search_off" tamanho={28} />
       </span>
-      <p className="text-legenda font-semibold uppercase tracking-wider text-texto-suave">Erro 404</p>
-      <h1 className="text-titulo text-navy">Página não encontrada</h1>
-      <p className="max-w-md text-corpo text-texto-suave">{MENSAGEM_PAGINA_NAO_ENCONTRADA}</p>
+      <p className="text-legenda font-semibold text-texto-secundario">Erro 404</p>
+      <h1 className="text-titulo text-preto">Página não encontrada</h1>
+      <p className="max-w-md text-corpo text-texto-secundario">{MENSAGEM_PAGINA_NAO_ENCONTRADA}</p>
       <BotaoLink
         to={noBackOffice ? CAMINHOS.visaoGeral : CAMINHOS.inicio}
         variante="secundario"

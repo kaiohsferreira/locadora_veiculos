@@ -53,7 +53,7 @@ export function ModalCancelarReserva({ reserva, pendente, aoConfirmar, aoFechar 
         </>
       }
     >
-      <p ref={refDescricao} id={idDescricao} className="text-texto-suave">
+      <p ref={refDescricao} id={idDescricao} className="text-texto-secundario">
         {MENSAGEM_RESERVAS_CANCELAR_DESCRICAO}
       </p>
     </Modal>

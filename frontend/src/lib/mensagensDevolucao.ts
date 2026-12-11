@@ -94,8 +94,6 @@ export const MENSAGENS_DEVOLUCAO = {
     saidaPendente: 'Aguardando vistoria de saída',
     subtituloLocacao: (numero: number, veiculo: string, placa: string) => `Locação nº ${numero}, ${veiculo}, placa ${placa}.`,
   },
-  odometroInicial: '1. Odômetro Inicial',
-  odometroFinal: '1. Odômetro Final Registrado',
   /** Mantido do desenho (sinal e unidade do delta). */
   delta: (quantidade: string) => `Delta: +${quantidade} km`,
   /** Mantido do desenho: a linha de cobrança excedente do odômetro final. */
@@ -103,7 +101,6 @@ export const MENSAGENS_DEVOLUCAO = {
   /** Aprovado (26/11/2026): sem a franquia (simulação indisponível para o cargo), fica só "Rodados: {n} km". */
   rodadosSemFranquia: (quantidade: string) => `Rodados: ${quantidade} km`,
   franquia: (franquiaKm: number, baseTotal: boolean) => `${franquiaKm} km ${baseTotal ? 'no total' : 'por diária prevista'}`,
-  combustivelDivergenciaTitulo: '2. Nível de Combustível com Divergência',
   /** Aprovado (anexo): "Divergência de {k}/8 de tanque". */
   divergencia: (oitavos: number) => `Divergência de ${oitavos}/8 de tanque`,
   /** Aprovado pelo Kaio em 26/11/2026 ("Aprovo como está"): falta menor que um oitavo. */

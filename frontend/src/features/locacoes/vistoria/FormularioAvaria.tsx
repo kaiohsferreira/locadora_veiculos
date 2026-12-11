@@ -108,7 +108,7 @@ export function FormularioAvaria({ marcacao, aoAdicionar, aoCancelar }: Formular
             aria-required="true"
             aria-invalid={errors.descricao ? true : undefined}
             aria-describedby={errors.descricao ? 'avaria-descricao-erro' : undefined}
-            className="w-full rounded-controle border-[1.5px] border-borda-campo bg-branco p-3 text-corpo text-preto"
+            className="w-full rounded-controle border-1.5 border-borda-campo bg-branco p-3 text-corpo text-preto"
             {...register('descricao')}
           />
           {errors.descricao && <p id="avaria-descricao-erro" role="alert" className="text-corpo-denso text-erro-texto">{errors.descricao.message}</p>}

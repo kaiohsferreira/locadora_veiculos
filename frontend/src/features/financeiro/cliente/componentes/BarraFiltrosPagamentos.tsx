@@ -107,7 +107,7 @@ export function BarraFiltrosPagamentos({
             id="pagamentos-periodo"
             value={periodo}
             onChange={(evento) => aoMudarPeriodo(evento.target.value as PeriodoPagamentosCliente)}
-            className="h-11 w-full cursor-pointer appearance-none rounded-controle border-[1.5px] border-borda-campo bg-branco pl-3 pr-9 text-corpo-denso text-preto hover:border-preto lg:w-auto"
+            className="h-11 w-full cursor-pointer appearance-none rounded-controle border-1.5 border-borda-campo bg-branco pl-3 pr-9 text-corpo-denso text-preto hover:border-preto lg:w-auto"
           >
             {opcoesPeriodo.map((opcao) => (
               <option key={opcao.valor} value={opcao.valor}>

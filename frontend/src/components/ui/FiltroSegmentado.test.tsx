@@ -3,8 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { FiltroSegmentado } from './FiltroSegmentado';
 
 const opcoes = [
-  { valor: 'todas', rotulo: 'Todos', contagem: 200, percentual: '100%' },
-  { valor: 'disponiveis', rotulo: 'Disponíveis', contagem: 1370, percentual: '18,5%', situacao: 'disponivel' as const },
+  { valor: 'todas', rotulo: 'Todos' },
+  { valor: 'disponiveis', rotulo: 'Disponíveis' },
 ];
 
 describe('FiltroSegmentado', () => {
@@ -18,20 +18,11 @@ describe('FiltroSegmentado', () => {
     expect(html).toMatch(/aria-pressed="false"[^>]*>(<span>)?Disponíveis/);
   });
 
-  it('mostra contagem formatada e percentual nos cartões', () => {
-    const html = renderToStaticMarkup(
-      <FiltroSegmentado opcoes={opcoes} valor="todas" aoMudar={() => undefined} rotuloGrupo="Situação" variante="cartoes" />,
-    );
-    expect(html).toContain('1.370');
-    expect(html).toContain('18,5%');
-    expect(html).toContain('bg-situacao-disponivel-bolinha');
-  });
-
-  it('na variante segmentada não mostra contagem nem percentual', () => {
+  it('a opção marcada vira bloco preto com texto branco (aria-pressed)', () => {
     const html = renderToStaticMarkup(
       <FiltroSegmentado opcoes={opcoes} valor="todas" aoMudar={() => undefined} rotuloGrupo="Situação" />,
     );
-    expect(html).not.toContain('18,5%');
     expect(html).toContain('aria-pressed:bg-preto');
+    expect(html).toContain('aria-pressed:text-branco');
   });
 });

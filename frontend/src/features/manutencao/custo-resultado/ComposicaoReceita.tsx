@@ -32,10 +32,10 @@ export function ComposicaoReceita({ dados }: ComposicaoReceitaProps) {
       <h3 id={idTitulo} className="text-subtitulo text-preto">
         {MENSAGEM_CUSTO_COMPOSICAO_TITULO}
       </h3>
-      <div role="img" aria-label={nomeGrafico} className="flex h-3.5 w-full gap-[3px] overflow-hidden rounded-pilula">
-        <span style={larguraParte(larguras.locacoes)} className="min-w-0 bg-preto" />
-        <span style={larguraParte(larguras.seminovos)} className="min-w-0 bg-borda-campo" />
-      </div>
+      <figure aria-label={nomeGrafico} className="m-0 flex h-3.5 w-full gap-[3px] overflow-hidden rounded-pilula">
+        <span aria-hidden="true" style={larguraParte(larguras.locacoes)} className="min-w-0 bg-preto" />
+        <span aria-hidden="true" style={larguraParte(larguras.seminovos)} className="min-w-0 bg-borda-campo" />
+      </figure>
       <ul className="flex flex-wrap gap-x-6 gap-y-2 text-corpo-denso text-texto-apoio-escuro">
         <li className="flex items-center gap-2">
           <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-preto" />

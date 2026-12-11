@@ -37,7 +37,7 @@ export function CampoVeiculoPlaca({ rotulo, valor, aoEscolher, erro, desabilitad
     return (
       <div className="flex flex-col gap-1">
         <span className="text-corpo-denso font-semibold text-preto">{rotulo}</span>
-        <div className="flex items-center justify-between gap-2 rounded-controle border-[1.5px] border-borda-campo bg-cinza-claro px-3 py-2">
+        <div className="flex items-center justify-between gap-2 rounded-controle border-1.5 border-borda-campo bg-cinza-claro px-3 py-2">
           <span className="flex min-w-0 items-center gap-2 text-corpo-denso text-preto">
             <Icone nome="directions_car" tamanho={18} />
             <span className="truncate font-semibold">{descricaoVeiculo(valor)}</span>

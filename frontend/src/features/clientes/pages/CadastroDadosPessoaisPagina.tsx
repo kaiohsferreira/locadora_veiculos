@@ -335,7 +335,7 @@ export default function CadastroDadosPessoaisPagina() {
             {MENSAGEM_CADASTRO_JA_POSSUI_CADASTRO}{' '}
             <Link
               to={CAMINHOS.entrar}
-              className="inline-flex min-h-11 items-center rounded-miudo font-semibold text-preto underline underline-offset-[3px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-acento"
+              className="inline-flex min-h-11 items-center rounded-miudo font-semibold text-preto underline underline-offset-link focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-acento"
             >
               {MENSAGEM_CADASTRO_LINK_LOGIN}
             </Link>

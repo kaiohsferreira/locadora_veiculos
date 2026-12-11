@@ -186,7 +186,7 @@ function ItensPorPaginaSinistros({ valor, aoMudar }: { valor: number; aoMudar: (
       <select
         value={valor}
         onChange={(evento) => aoMudar(Number(evento.target.value))}
-        className="h-11 rounded-controle border-[1.5px] border-borda-campo bg-branco px-2 text-corpo-denso text-preto"
+        className="h-11 rounded-controle border-1.5 border-borda-campo bg-branco px-2 text-corpo-denso text-preto"
       >
         {OPCOES_TAMANHO_SINISTROS.map((opcao) => (
           <option key={opcao} value={opcao}>

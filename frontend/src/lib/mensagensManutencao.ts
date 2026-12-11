@@ -18,9 +18,7 @@ function preencher(modelo: string, ...valores: string[]): string {
 
 export const MENSAGEM_MANUTENCAO_TITULO = 'Manutenção da frota';
 /** Sem uso desde o redesign v2: o protótipo não tem trilha nesta tela. */
-export const MENSAGEM_MANUTENCAO_TRILHA_OPERACOES = 'Operações';
 /** Sem uso desde o redesign v2: o protótipo não tem trilha nesta tela. */
-export const MENSAGEM_MANUTENCAO_TRILHA_CONTROLE = 'Controle Técnico de Ativos';
 export const MENSAGEM_MANUTENCAO_DESCRICAO =
   'Alertas de revisão por quilometragem e controle das ordens de manutenção da frota.';
 /** Botão do cabeçalho (protótipo: "Abrir ordem", com ícone de mais). */
@@ -32,7 +30,6 @@ export const MENSAGEM_MANUTENCAO_ALERTAS_TITULO = 'Veículos próximos da revis�
 export const MENSAGEM_MANUTENCAO_ALERTA_UM = '1 requer atenção';
 export const MENSAGEM_MANUTENCAO_ALERTA_VARIOS = '{0} requerem atenção';
 export const MENSAGEM_MANUTENCAO_INTERVALO_PADRAO = 'Intervalo padrão: {0} km';
-export const MENSAGEM_MANUTENCAO_CATEGORIA = 'Categoria {0}';
 export const MENSAGEM_MANUTENCAO_PROXIMA_ROTULO = 'Próxima:';
 export const MENSAGEM_MANUTENCAO_FALTAM = 'Faltam {0} km';
 export const MENSAGEM_MANUTENCAO_FALTAM_APENAS = 'Faltam apenas {0} km';
@@ -55,8 +52,6 @@ export const MENSAGEM_MANUTENCAO_COLUNA_ACAO = 'Ação';
 
 // Metricas e resumo ----------------------------------------------------------
 
-export const MENSAGEM_MANUTENCAO_METRICA_OS_ATIVAS = 'OS Ativas';
-export const MENSAGEM_MANUTENCAO_METRICA_CUSTO_MES = 'Custo Mês';
 export const MENSAGEM_MANUTENCAO_METRICA_UMA_ORDEM = '1 ordem';
 export const MENSAGEM_MANUTENCAO_METRICA_VARIAS_ORDENS = '{0} ordens';
 export const MENSAGEM_MANUTENCAO_ERRO_RESUMO = 'Não foi possível carregar o resumo da manutenção.';
@@ -149,9 +144,6 @@ export function mensagemManutencaoIntervalo(kmTexto: string): string {
   return preencher(MENSAGEM_MANUTENCAO_INTERVALO_PADRAO, kmTexto);
 }
 
-export function mensagemManutencaoCategoria(nome: string): string {
-  return preencher(MENSAGEM_MANUTENCAO_CATEGORIA, nome);
-}
 
 export function mensagemManutencaoFaltam(kmTexto: string): string {
   return preencher(MENSAGEM_MANUTENCAO_FALTAM, kmTexto);

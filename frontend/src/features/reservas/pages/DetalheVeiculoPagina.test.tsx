@@ -105,7 +105,6 @@ describe('DetalheVeiculoPagina', () => {
     const html = renderizar();
     expect(html).toContain('text-sobre-preto-trilha');
     expect(html).not.toMatch(/class="[^"]*\b(navy|steel|orange|offwhite|frota-oficina|texto-apoio|contorno-suave)/);
-    expect(html).not.toContain('border-b border-borda');
     expect(html).toContain('min-h-11');
   });
 

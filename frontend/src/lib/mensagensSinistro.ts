@@ -112,7 +112,6 @@ export const SINISTROS_COLUNA_VEICULO = 'Veículo';
 export const SINISTROS_COLUNA_DATA = 'Data da ocorrência';
 export const SINISTROS_COLUNA_TIPO = 'Tipo';
 export const SINISTROS_COLUNA_STATUS = 'Status';
-export const SINISTROS_COLUNA_DETALHE = 'Detalhe';
 export const SINISTROS_VER_DETALHE = 'Ver detalhe';
 export const SINISTROS_VAZIO_TITULO = 'Nenhum sinistro registrado.';
 export const SINISTROS_ERRO_TITULO = 'Não foi possível carregar os sinistros.';

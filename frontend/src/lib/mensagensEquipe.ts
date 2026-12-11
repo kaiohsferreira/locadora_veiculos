@@ -123,8 +123,8 @@ export const MENSAGEM_EQUIPE_SECAO_CARGOS = 'O que cada cargo pode fazer';
  *   servidor PoliticaVerificadorCadastro.
  * - Locações: retirada com caução `features/locacoes/retirada/regrasCaucaoRetirada.ts` (CARGOS_INICIAM_COM_CAUCAO);
  *   contrato `features/locacoes/contrato/permissoesContrato.ts` (CARGOS_CONTRATO_LOCACAO); encerramento
- *   `features/devolucao/regras/regrasDevolucao.ts` (CARGOS_ENCERRAM_LOCACAO); apuração de cobranças extras
- *   `features/devolucao/cobrancas/permissaoCobrancasExtras.ts` (CARGOS_APURAM_COBRANCAS_EXTRAS).
+ *   `features/devolucao/regras/regrasDevolucao.ts` (CARGOS_ENCERRAM_LOCACAO). A apuração de cobranças extras não tem
+ *   constante no front (módulo `features/devolucao/cobrancas` removido na limpeza de 11/12/2026).
  * - Vendas: ver `features/vendas/permissoes.ts` (CARGOS_VER_VENDAS; CARGOS_OPERAR_VENDAS para efetivar a venda).
  * - Frota: consulta sem restrição (`layouts/menuMundo.ts`); cadastro e edição e troca de status só GESTOR_FROTA e
  *   ADMINISTRADOR (`features/frota/permissoes.ts`; `features/frota/status/menuOperacional.ts`).

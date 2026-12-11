@@ -152,7 +152,7 @@ export function rotuloSeloTotal(selo: SeloTotalCaucao): string {
   return M.seloSemCobrancas;
 }
 
-/** Texto da franquia no padrão do ResultadoSimulacao (base TOTAL ou POR_DIARIA). */
+/** Texto da franquia (base TOTAL ou POR_DIARIA). */
 export function textoFranquia(franquiaKm: number, baseTotal: boolean): string {
   return M.franquia(franquiaKm, baseTotal);
 }

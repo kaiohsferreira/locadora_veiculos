@@ -21,7 +21,7 @@ export function EtiquetasFiltros({ etiquetas, aoRemover }: EtiquetasFiltrosProps
           <button
             type="button"
             onClick={() => aoRemover(etiqueta.chave)}
-            className="inline-flex min-h-11 items-center gap-1 rounded-pilula border-[1.5px] border-linha-cinza bg-branco py-1 pl-3 pr-2 text-corpo-denso text-preto hover:bg-cinza-medio motion-reduce:transition-none"
+            className="inline-flex min-h-11 items-center gap-1 rounded-pilula border-1.5 border-linha-cinza bg-branco py-1 pl-3 pr-2 text-corpo-denso text-preto hover:bg-cinza-medio motion-reduce:transition-none"
             aria-label={`${CATALOGO_REMOVER_FILTRO}: ${etiqueta.rotulo}`}
           >
             {etiqueta.rotulo}

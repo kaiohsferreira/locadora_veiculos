@@ -149,7 +149,7 @@ export default function CustoResultadoFrotaPagina() {
           tipo={estado.tipo}
           aoMudarTipo={(valor) => mudar({ tipo: 'tipo', valor })}
           contagens={contagens}
-          filtroLocadora={consulta.ativo ? <FiltroLocadoraConsulta consulta={consulta} variante="padrao" /> : undefined}
+          filtroLocadora={consulta.ativo ? <FiltroLocadoraConsulta consulta={consulta} /> : undefined}
         />
 
         {tabelaComErro ? (

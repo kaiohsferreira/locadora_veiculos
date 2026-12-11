@@ -139,7 +139,7 @@ export default function PainelReservasPagina() {
           : undefined}
         acoes={(
           <>
-            <FiltroLocadoraConsulta consulta={filtro} variante="padrao" />
+            <FiltroLocadoraConsulta consulta={filtro} />
             {/* A equipe não abre retirada por código (a entrada não tem o campo para ela): o botão some. */}
             {!somenteConsulta && (
               <BotaoLink to={CAMINHOS.retiradas} variante="primario" icone="search">

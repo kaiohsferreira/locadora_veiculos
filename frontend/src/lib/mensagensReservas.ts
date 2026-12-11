@@ -6,13 +6,6 @@
 // Página e cabeçalho ---------------------------------------------------------
 
 export const MENSAGEM_RESERVAS_TITULO_PAGINA = 'Minhas reservas';
-export const MENSAGEM_RESERVAS_DESCRICAO = 'Acompanhe suas reservas ativas e consulte o histórico.';
-
-/** "Bem-vindo de volta, Marina Costa" (sem nome, só a saudação). */
-export function mensagemReservasBoasVindas(nome: string): string {
-  const nomeAparado = nome.trim();
-  return nomeAparado ? `Bem-vindo de volta, ${nomeAparado}` : 'Bem-vindo de volta';
-}
 
 /**
  * Texto abaixo do título (Reservas.html): "Bem-vindo de volta, Marina Costa. Acompanhe suas reservas ativas e consulte o

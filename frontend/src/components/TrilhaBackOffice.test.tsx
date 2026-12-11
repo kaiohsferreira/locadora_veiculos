@@ -6,31 +6,16 @@ const ITENS = ['Operações', 'Seguros e sinistros', 'Sinistro #SIN-2026-0892'];
 const SEPARADOR = '<span aria-hidden="true">/</span>';
 
 describe('TrilhaBackOffice', () => {
-  it('o último item vai marcado como página atual, no tom da tela 07 (frota-oficina)', () => {
-    const html = renderToStaticMarkup(<TrilhaBackOffice itens={ITENS} tom="oficina" />);
-
-    expect(html).toMatch(/<span aria-current="page" class="font-semibold text-frota-oficina">Sinistro #SIN-2026-0892<\/span>/);
-    expect(html).not.toContain('text-orange-acao');
-  });
-
-  it('no tom da tela 17 (orange-acao), o último item usa o laranja de ação', () => {
-    const html = renderToStaticMarkup(<TrilhaBackOffice itens={ITENS} tom="acao" />);
-
-    expect(html).toMatch(/<span aria-current="page" class="font-semibold text-orange-acao">Sinistro #SIN-2026-0892<\/span>/);
-    expect(html).not.toContain('text-frota-oficina');
-  });
-
   it('sem tom, o último item fica preto e a trilha não usa caixa alta (desenho novo)', () => {
     const html = renderToStaticMarkup(<TrilhaBackOffice itens={ITENS} />);
 
     expect(html).toMatch(/<span aria-current="page" class="font-semibold text-preto">Sinistro #SIN-2026-0892<\/span>/);
     expect(html).not.toContain('uppercase');
-    expect(html).not.toContain('text-orange-acao');
-    expect(html).not.toContain('text-frota-oficina');
+    expect(html).toContain('text-texto-secundario');
   });
 
-  it('os itens anteriores vêm com o rótulo padrão da trilha e, no tom antigo, sem perder o separador', () => {
-    const html = renderToStaticMarkup(<TrilhaBackOffice itens={ITENS} tom="acao" />);
+  it('os itens anteriores vêm com o rótulo padrão da trilha e sem perder o separador', () => {
+    const html = renderToStaticMarkup(<TrilhaBackOffice itens={ITENS} />);
 
     expect(html).toContain('aria-label="Trilha de navegação"');
     expect(html).toContain('>Operações<');
@@ -39,7 +24,7 @@ describe('TrilhaBackOffice', () => {
   });
 
   it('todos os tons usam "/" como separador (protótipo) e nenhum usa seta', () => {
-    const tons: readonly TomTrilha[] = ['padrao', 'acao', 'oficina', 'sobrePreto'];
+    const tons: readonly TomTrilha[] = ['padrao', 'sobrePreto'];
     for (const tom of tons) {
       const html = renderToStaticMarkup(<TrilhaBackOffice itens={ITENS} tom={tom} />);
 

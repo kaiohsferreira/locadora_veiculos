@@ -110,7 +110,7 @@ function IndiceSecoes() {
           href={`#${item.id}`}
           className="flex min-h-11 items-center gap-3 rounded-controle text-corpo font-medium text-texto-secundario transition-colors hover:text-preto focus-visible:outline-acento"
         >
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-pilula border-[1.5px] border-etapa-borda text-corpo-denso font-semibold">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-pilula border-1.5 border-etapa-borda text-corpo-denso font-semibold">
             {item.numero}
           </span>
           {item.rotulo}

@@ -47,7 +47,6 @@ export const CATALOGO_FILTROS_ATIVOS = 'Filtros ativos';
 
 export const CATALOGO_BOTAO_CARTAO = 'Simular e fazer proposta';
 export const CATALOGO_ROTULO_PRECO = 'Preço à vista';
-export const CATALOGO_ROTULO_PRECO_CELULAR = 'À vista';
 export const CATALOGO_ROTULO_COR = 'Cor';
 /** Rótulo do ano no cartão (o grupo de filtros usa CATALOGO_ROTULO_ANO). */
 export const CATALOGO_ROTULO_ANO_CARTAO = 'Ano';

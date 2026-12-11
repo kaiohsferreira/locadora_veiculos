@@ -44,20 +44,20 @@ export function PaginaEsqueleto({
   return (
     <div className={area === 'publica' ? 'mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8' : 'w-full'}>
       <Etiqueta rotulo="Em construção" tom="pendente" />
-      <h1 className="mt-3 text-titulo text-navy">{titulo}</h1>
-      {descricao && <p className="mt-2 max-w-3xl text-corpo text-texto-suave">{descricao}</p>}
+      <h1 className="mt-3 text-titulo text-preto">{titulo}</h1>
+      {descricao && <p className="mt-2 max-w-3xl text-corpo text-texto-secundario">{descricao}</p>}
 
       <Cartao className="mt-6" titulo="Referência da tela">
         <dl className="grid gap-4 text-corpo-denso sm:grid-cols-[max-content_1fr] sm:gap-x-8">
-          <dt className="font-medium text-texto-suave">Tarefa e protótipo</dt>
-          <dd className="break-words font-semibold text-navy">
+          <dt className="font-medium text-texto-secundario">Tarefa e protótipo</dt>
+          <dd className="break-words font-semibold text-preto">
             {codigoTarefa} · {prototipo}
           </dd>
 
           {versaoMobile && (
             <>
-              <dt className="font-medium text-texto-suave">Versão mobile (mesma rota)</dt>
-              <dd className="break-words font-semibold text-navy">
+              <dt className="font-medium text-texto-secundario">Versão mobile (mesma rota)</dt>
+              <dd className="break-words font-semibold text-preto">
                 {versaoMobile.codigoTarefa} · {versaoMobile.prototipo}
               </dd>
             </>
@@ -65,14 +65,14 @@ export function PaginaEsqueleto({
 
           {listaParametros.map(([nome, valor]) => (
             <div key={nome} className="contents">
-              <dt className="font-medium text-texto-suave">Parâmetro {nome}</dt>
-              <dd className="break-words font-semibold text-navy">{valor ?? VALOR_AUSENTE}</dd>
+              <dt className="font-medium text-texto-secundario">Parâmetro {nome}</dt>
+              <dd className="break-words font-semibold text-preto">{valor ?? VALOR_AUSENTE}</dd>
             </div>
           ))}
         </dl>
 
-        <p className="mt-6 flex items-start gap-2 rounded-md bg-steel-claro px-4 py-3 text-corpo-denso text-navy">
-          <Icone nome="info" tamanho={18} className="mt-px text-steel" />
+        <p className="mt-6 flex items-start gap-2 rounded-md bg-cinza-medio px-4 py-3 text-corpo-denso text-preto">
+          <Icone nome="info" tamanho={18} className="mt-px text-texto-secundario" />
           {MENSAGEM_TELA_EM_CONSTRUCAO}
         </p>
       </Cartao>

@@ -43,7 +43,7 @@ export default function VisaoGeralPagina() {
   const consultaLocadora = useConsultaPlataforma();
   const idLocadoraConsulta = consultaLocadora.ativo ? consultaLocadora.idLocadora : undefined;
   const filtroLocadora = consultaLocadora.ativo ? (
-    <FiltroLocadoraConsulta consulta={consultaLocadora} variante="padrao" />
+    <FiltroLocadoraConsulta consulta={consultaLocadora} />
   ) : undefined;
   const consulta = usePainelVisaoGeral(periodo, idLocadoraConsulta);
   const dados = consulta.data;

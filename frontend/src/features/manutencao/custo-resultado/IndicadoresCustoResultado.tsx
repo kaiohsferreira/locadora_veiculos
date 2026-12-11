@@ -53,14 +53,13 @@ export function IndicadoresCustoResultado({ dados }: IndicadoresCustoResultadoPr
           </span>
         </p>
 
-        <div
-          role="img"
+        <figure
           aria-label={mensagemCustoParadosPorTipo(preventivasTexto, corretivasTexto)}
-          className="flex h-2.5 w-full gap-[3px] overflow-hidden rounded-pilula"
+          className="m-0 flex h-2.5 w-full gap-[3px] overflow-hidden rounded-pilula"
         >
-          <span style={larguraParte(preventivas)} className="min-w-0 bg-branco" />
-          <span style={larguraParte(corretivas)} className="min-w-0 bg-situacao-pendente-bolinha" />
-        </div>
+          <span aria-hidden="true" style={larguraParte(preventivas)} className="min-w-0 bg-branco" />
+          <span aria-hidden="true" style={larguraParte(corretivas)} className="min-w-0 bg-situacao-pendente-bolinha" />
+        </figure>
         <p className="flex flex-wrap justify-between gap-x-4 gap-y-1 text-corpo-denso text-sobre-preto-secundario">
           <span>
             <strong className="font-semibold text-branco">{preventivasTexto}</strong>{' '}

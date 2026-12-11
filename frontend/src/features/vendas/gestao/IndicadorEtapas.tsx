@@ -14,14 +14,15 @@ export function IndicadorEtapas({ etapa }: IndicadorEtapasProps) {
   const posicao = ETAPAS.indexOf(etapa) + 1;
   return (
     <div className="flex min-w-40 flex-col gap-2">
-      <div role="img" aria-label={textoEtapaDe(posicao, ETAPAS.length)} className="flex w-[120px] gap-[3px]">
+      <figure aria-label={textoEtapaDe(posicao, ETAPAS.length)} className="m-0 flex w-[120px] gap-[3px]">
         {ETAPAS.map((passo, indice) => (
           <i
             key={passo}
+            aria-hidden="true"
             className={`h-1.5 flex-1 rounded-miudo ${indice < posicao ? 'bg-preto' : 'bg-linha'}`}
           />
         ))}
-      </div>
+      </figure>
       <span className="text-corpo-denso text-texto-secundario">{APOIO_ETAPA[etapa]}</span>
     </div>
   );

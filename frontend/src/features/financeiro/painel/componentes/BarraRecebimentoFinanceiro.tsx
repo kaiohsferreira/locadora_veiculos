@@ -20,7 +20,7 @@ interface ParteFaixa {
 
 /**
  * Faixa de três partes do resumo (protótipo BoFinanceiro): recebido em verde, a receber em cinza e em atraso em vermelho.
- * A frase de leitura (role="img") leva os percentuais, então a cor não é o único sinal. Sem valor a dividir, não aparece.
+ * A frase de leitura (aria-label da figura) leva os percentuais, então a cor não é o único sinal. Sem valor a dividir, não aparece.
  * Os valores são os que o painel já recebe do servidor; a faixa só divide esses números.
  */
 export function BarraRecebimentoFinanceiro({ recebido, aReceber, emAtraso }: BarraRecebimentoFinanceiroProps) {
@@ -34,17 +34,16 @@ export function BarraRecebimentoFinanceiro({ recebido, aReceber, emAtraso }: Bar
   ];
 
   return (
-    <div
-      role="img"
+    <figure
       aria-label={mensagemFinanceiroFaixaRecebimento(percentuais.recebido, percentuais.aReceber, percentuais.emAtraso)}
-      className="flex h-3.5 w-full gap-[3px] overflow-hidden rounded-pilula"
+      className="m-0 flex h-3.5 w-full gap-[3px] overflow-hidden rounded-pilula"
     >
       {partes
         .filter((parte) => parte.valor > 0)
         .map((parte) => {
           const largura: CSSProperties = { flexGrow: parte.valor, flexBasis: 0 };
-          return <span key={parte.chave} style={largura} className={`min-w-0 ${parte.classe}`} />;
+          return <span key={parte.chave} aria-hidden="true" style={largura} className={`min-w-0 ${parte.classe}`} />;
         })}
-    </div>
+    </figure>
   );
 }

@@ -56,20 +56,11 @@ describe('Gaveta (casco compartilhado)', () => {
     expect(renderizar(false)).toContain('<p>conteúdo</p>');
   });
 
-  it('a variante padrão mantém a largura de 440 px e o ícone preto', () => {
+  it('a gaveta mantém a largura de 440 px e o ícone preto', () => {
     const html = renderizar(false);
     expect(html).toMatch(/<dialog[^>]*class="[^"]*max-w-\[440px\][^"]*"/);
     expect(html).toContain('bg-preto text-branco');
     expect(html).not.toContain('max-w-md');
-  });
-
-  it('a variante pagamento usa max-w-md, ícone frota-oficina e fundo de 60%', () => {
-    const html = renderizarPagamento();
-    expect(html).toMatch(/<dialog[^>]*class="[^"]*max-w-md[^"]*"/);
-    expect(html).not.toContain('max-w-[440px]');
-    expect(html).toContain('bg-frota-oficina text-branco');
-    expect(html).not.toContain('bg-orange-claro');
-    expect(html).toContain('backdrop:bg-navy/60');
   });
 
   it('o subtítulo recebido aparece abaixo do título, no cabeçalho', () => {
@@ -81,7 +72,6 @@ describe('Gaveta (casco compartilhado)', () => {
         aoFechar={() => undefined}
         refGatilho={{ current: null }}
         rotuloFechar="Fechar gaveta"
-        variante="pagamento"
         subtitulo={<span>Locação nº 123</span>}
       >
         <p>conteúdo</p>
@@ -169,19 +159,3 @@ describe('Gaveta com diálogo aninhado (Esc)', () => {
     expect(aoFecharGaveta).not.toHaveBeenCalled();
   });
 });
-
-function renderizarPagamento(): string {
-  return renderToStaticMarkup(
-    <Gaveta
-      titulo="Pagamento Seguro AutoVia"
-      icone="bolt"
-      bloqueada={false}
-      aoFechar={() => undefined}
-      refGatilho={{ current: null }}
-      rotuloFechar="Fechar gaveta"
-      variante="pagamento"
-    >
-      <p>conteúdo</p>
-    </Gaveta>,
-  );
-}

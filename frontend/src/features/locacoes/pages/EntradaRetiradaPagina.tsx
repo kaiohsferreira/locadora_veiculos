@@ -225,7 +225,7 @@ export default function EntradaRetiradaPagina() {
       {filtro.ativo
         ? (
           <Cartao>
-            <FiltroLocadoraConsulta consulta={filtro} variante="padrao" ocultarRotulo={false} />
+            <FiltroLocadoraConsulta consulta={filtro} ocultarRotulo={false} />
           </Cartao>
         )
         : <CampoCodigoReserva />}

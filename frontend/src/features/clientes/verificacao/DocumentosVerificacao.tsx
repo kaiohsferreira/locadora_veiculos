@@ -103,7 +103,7 @@ function CartaoDocumentoVerificacao({ rotulo, documento }: CartaoDocumentoVerifi
           target="_blank"
           rel="noopener noreferrer"
           aria-label={mensagemVerificacaoAbrirDocumento(rotulo)}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-controle border-[1.5px] border-preto bg-branco px-4 text-corpo-denso font-semibold text-preto hover:bg-preto hover:text-branco focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento"
+          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-controle border-1.5 border-preto bg-branco px-4 text-corpo-denso font-semibold text-preto hover:bg-preto hover:text-branco focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento"
         >
           {MENSAGEM_VERIFICACAO_DOC_ABRIR}
         </a>
@@ -115,7 +115,7 @@ function CartaoDocumentoVerificacao({ rotulo, documento }: CartaoDocumentoVerifi
           target="_blank"
           rel="noopener noreferrer"
           aria-label={mensagemVerificacaoAbrirDocumento(rotulo)}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-controle border-[1.5px] border-preto bg-branco px-4 text-corpo-denso font-semibold text-preto hover:bg-preto hover:text-branco focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento"
+          className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-controle border-1.5 border-preto bg-branco px-4 text-corpo-denso font-semibold text-preto hover:bg-preto hover:text-branco focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acento"
         >
           <Icone nome="picture_as_pdf" tamanho={18} />
           {MENSAGEM_VERIFICACAO_DOC_BAIXAR_PDF}

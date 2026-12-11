@@ -28,7 +28,7 @@ export function AlternanciaVisaoFrota() {
       ? `?${PARAMETRO_LOCADORA_CONSULTA}=${consultaLocadora.idLocadora}`
       : '';
   return (
-    <fieldset className="inline-flex items-center gap-1 rounded-bloco border-[1.5px] border-preto bg-branco p-1">
+    <fieldset className="inline-flex items-center gap-1 rounded-bloco border-1.5 border-preto bg-branco p-1">
       <legend className="sr-only">{MENSAGEM_FROTA_ALTERNANCIA_GRUPO}</legend>
       <NavLink to={`${CAMINHOS.frota}${sufixoLocadora}`} end className={({ isActive }) => classesOpcao(isActive)}>
         {MENSAGEM_FROTA_ALTERNANCIA_PAINEL}

@@ -35,7 +35,6 @@ export function mensagemLocadorasRodapeItens(total: number): string {
 
 // Ações da linha -------------------------------------------------------------------
 
-export const MENSAGEM_LOCADORAS_ACAO_DETALHES = 'Detalhes';
 
 /** Nome acessível do botão Detalhes da linha, ex.: "Detalhes da locadora Atlas". */
 export function mensagemLocadoraAcaoDetalhes(nome: string): string {

@@ -152,7 +152,7 @@ export function useMundoMenu(): MundoMenu {
   if (naPlataforma) {
     return {
       naPlataforma,
-      grupos: plataforma.length > 0 ? [{ rotulo: MENSAGEM_MENU_DA_PLATAFORMA, modulos: plataforma }] : [],
+      grupos: [{ rotulo: MENSAGEM_MENU_DA_PLATAFORMA, modulos: plataforma }],
       linkOutroMundo: doisMundos ? { rotulo: MENSAGEM_LINK_BACK_OFFICE_LOCADORA, para: CAMINHOS.visaoGeral } : null,
     };
   }

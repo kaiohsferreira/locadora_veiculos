@@ -19,8 +19,7 @@ export interface PaginacaoProps extends Pick<Pagina<unknown>, 'pagina' | 'tamanh
   /** Nome dos itens no resumo ("Exibindo 1–10 de 57 veículos"). Padrão: "registros". */
   rotuloItens?: string;
   /**
-   * Conteúdo extra ao lado do resumo, separado por um ponto (ex.: seletor de linhas por página). Sem ele, o
-   * componente sai como antes.
+   * Conteúdo extra ao lado do resumo (ex.: seletor de linhas por página). Sem ele, o componente sai como antes.
    */
   complemento?: ReactNode;
   /**
@@ -54,7 +53,7 @@ const CLASSES_BOTAO_PADRAO =
 
 /** Botão "Anterior" e "Próxima" da variante textual: contornado de 44 px (alvo de clique), como o `.bs` do protótipo (sem número de página). */
 const CLASSES_BOTAO_TEXTUAL =
-  'inline-flex h-11 items-center justify-center rounded-controle border-[1.5px] border-preto bg-branco px-4 text-corpo-denso font-semibold text-preto ' +
+  'inline-flex h-11 items-center justify-center rounded-controle border-1.5 border-preto bg-branco px-4 text-corpo-denso font-semibold text-preto ' +
   'transition-colors motion-reduce:transition-none enabled:hover:bg-preto enabled:hover:text-branco ' +
   'disabled:cursor-not-allowed disabled:border-linha disabled:bg-cinza-faixa disabled:text-texto-secundario';
 
@@ -115,7 +114,7 @@ export function Paginacao({
   );
 
   if (textual) {
-    // Rodapé textual: resumo e complemento à esquerda, centro no meio e os dois botões de texto à direita (alvo de 40 px).
+    // Rodapé textual: resumo e complemento à esquerda, centro no meio e os dois botões de texto à direita (alvo de 44 px, h-11).
     return (
       <nav aria-label="Paginação" className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2">

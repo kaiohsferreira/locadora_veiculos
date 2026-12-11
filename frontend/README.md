@@ -127,7 +127,7 @@ frontend/
 
 ## Regras do projeto
 
-- **Cores só por token** (`bg-navy`, `text-texto-suave`, `bg-status-sucesso-fundo`...). A paleta
+- **Cores só por token** (`bg-preto`, `text-texto-secundario`, `bg-situacao-disponivel-fundo`...). A paleta
   padrão do Tailwind foi substituída: só existem os tokens do `tailwind.config.js`.
 - **Espaçamento em grade de 8px**: prefira as classes pares (`2`, `4`, `6`, `8`...).
 - **Formatação só por `@/lib/formatters`**: moeda, número, km, data, data e hora, CPF, placa

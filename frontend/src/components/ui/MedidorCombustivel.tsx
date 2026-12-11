@@ -27,11 +27,11 @@ export function MedidorCombustivel({
         {segmentos.map((cheio, indice) => (
           <span
             key={indice}
-            className={`transition-colors motion-reduce:transition-none ${cheio ? 'bg-navy-profundo' : 'bg-steel-alto'}`}
+            className={`transition-colors motion-reduce:transition-none ${cheio ? 'bg-preto' : 'bg-linha'}`}
           />
         ))}
       </div>
-      <p className="text-dado-tabular font-semibold text-texto-desenho">{descricao.texto}</p>
+      <p className="text-dado-tabular font-semibold text-preto">{descricao.texto}</p>
     </div>
   );
 }

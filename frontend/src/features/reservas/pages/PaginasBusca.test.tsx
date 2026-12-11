@@ -258,7 +258,6 @@ describe('acertos da busca pública (telas 03 e 04)', () => {
     const html = renderizarResultados(`${PERIODO}&valorDiariaMin=100`);
     expect(html).toMatch(/class="text-corpo-denso font-bold tabular-nums text-preto" aria-hidden="true">R\$ 100 – R\$ 500\+</);
     expect(html).toMatch(/class="inline-flex min-h-11 items-center text-corpo-denso font-semibold text-preto underline[^"]*">Limpar tudo</);
-    expect(html).not.toContain('text-status-pendente');
   });
 
   it('não anuncia a leitura da faixa a cada passo: a leitura fica escondida de leitor de tela', () => {

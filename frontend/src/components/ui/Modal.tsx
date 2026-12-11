@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, type ReactNode, type SyntheticEvent } from 'r
 import { Icone } from './Icone';
 import { decidirFechamentoDialogo } from './fechamentoDialogo';
 
-export type TamanhoModal = 'pequeno' | 'medio' | 'grande';
+export type TamanhoModal = 'pequeno' | 'medio';
 
 export interface ModalProps {
   /** Controla se o modal está visível. */
@@ -30,7 +30,6 @@ export interface ModalProps {
 const LARGURA_MODAL: Readonly<Record<TamanhoModal, string>> = {
   pequeno: 'max-w-md',
   medio: 'max-w-lg',
-  grande: 'max-w-3xl',
 };
 
 const SELETOR_FOCAVEIS = [

@@ -122,7 +122,7 @@ export function SimuladorProposta({
               aria-readonly="true"
               aria-describedby="proposta-valor-negociado-nota"
               value={veiculo.valorVendaStr}
-              className="h-11 w-full cursor-not-allowed rounded-controle border-[1.5px] border-linha-cinza bg-cinza-medio pl-3 pr-10 text-corpo font-bold text-preto outline-none"
+              className="h-11 w-full cursor-not-allowed rounded-controle border-1.5 border-linha-cinza bg-cinza-medio pl-3 pr-10 text-corpo font-bold text-preto outline-none"
             />
             <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-preto">
               <Icone nome="lock" tamanho={18} />
@@ -150,7 +150,7 @@ export function SimuladorProposta({
                 disabled={enviando}
                 aria-invalid={erros.entrada ? true : undefined}
                 aria-describedby={erros.entrada ? 'proposta-entrada-erro' : undefined}
-                className="h-11 w-full rounded-controle border-[1.5px] border-borda-campo bg-branco pl-10 pr-3 text-right font-bold text-preto focus:border-preto"
+                className="h-11 w-full rounded-controle border-1.5 border-borda-campo bg-branco pl-10 pr-3 text-right font-bold text-preto focus:border-preto"
               />
             </div>
           </div>
@@ -172,7 +172,7 @@ export function SimuladorProposta({
                   aria-pressed={ativo}
                   disabled={enviando}
                   onClick={() => aoMudar('entrada', textoCampoEntrada(valor))}
-                  className={`inline-flex h-11 items-center rounded-pilula border-[1.5px] px-4 text-corpo-denso transition-colors motion-reduce:transition-none ${
+                  className={`inline-flex h-11 items-center rounded-pilula border-1.5 px-4 text-corpo-denso transition-colors motion-reduce:transition-none ${
                     ativo
                       ? 'border-preto bg-preto font-semibold text-branco'
                       : 'border-linha-cinza bg-branco text-preto hover:bg-cinza-medio'
@@ -227,7 +227,7 @@ export function SimuladorProposta({
                   />
                   <label
                     htmlFor={`proposta-parcelas-${opcao}`}
-                    className={`flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-controle border-[1.5px] px-1 py-2 transition-colors motion-reduce:transition-none peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-acento ${
+                    className={`flex min-h-11 cursor-pointer flex-col items-center justify-center rounded-controle border-1.5 px-1 py-2 transition-colors motion-reduce:transition-none peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-acento ${
                       marcado ? 'border-preto bg-preto text-branco' : 'border-linha-cinza bg-branco text-preto hover:bg-cinza-medio'
                     }`}
                   >

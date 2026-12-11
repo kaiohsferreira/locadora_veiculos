@@ -18,7 +18,7 @@ describe('termosCortadosPresentes (detector dos cortes da P4)', () => {
   });
 
   it('não confunde o atributo class (rounded-cartao) com o texto Cartão', () => {
-    expect(termosCortadosPresentes('<div class="rounded-cartao bg-steel-fundo"><p>Locação nº 1</p></div>')).toEqual([]);
+    expect(termosCortadosPresentes('<div class="rounded-cartao bg-cinza-medio"><p>Locação nº 1</p></div>')).toEqual([]);
   });
 
   it('ignora o src (imagem base64 do QR), mesmo que o blob contenha um termo', () => {

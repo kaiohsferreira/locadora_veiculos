@@ -68,14 +68,6 @@ export function mensagemLocacoesCodigoReserva(codigo: string): string {
   return `Reserva ${codigo}`;
 }
 
-/**
- * Linha abaixo do nome do veículo (Locacoes.html): "Hatch Compacto, 2025, cinza, placa BRA6I23". Categoria, cor e placa
- * vazias saem da frase, sem vírgula sobrando. A placa já vem formatada.
- */
-export function mensagemLocacoesVeiculoLegenda(categoria: string, ano: number, cor: string | null, placa: string): string {
-  const partes = [categoria.trim(), String(ano), cor?.trim() ?? '', placa.trim() ? `placa ${placa.trim()}` : ''];
-  return partes.filter((parte) => parte !== '').join(', ');
-}
 
 /** "SUV Compacto, placa BRA2E19": categoria e placa, sem ano nem cor (linha do veículo na tabela e no histórico). */
 export function mensagemLocacoesCategoriaPlaca(categoria: string, placa: string): string {

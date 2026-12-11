@@ -8,7 +8,7 @@ const OPCOES: OpcaoLocadoraConsulta[] = [
   { idLocadora: 2, nomeFantasia: 'Velha Frota', cidade: 'Santos', uf: 'SP', desativada: true },
 ];
 
-const ROTULO_CLASSES = 'class="text-micro font-semibold uppercase tracking-wider text-texto-apoio">Locadora<';
+const ROTULO_CLASSES = 'class="text-micro font-semibold text-texto-secundario">Locadora<';
 
 describe('LinhaLocadoraConsulta', () => {
   it('mostra o rótulo "Locadora" no estilo de rótulo dos cartões e a célula com cidade/UF', () => {

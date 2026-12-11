@@ -11,12 +11,12 @@ export function AcessoNegado() {
   const { sair } = useAutenticacao();
 
   return (
-    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 bg-offwhite px-4 py-16 text-center">
-      <span className="flex h-14 w-14 items-center justify-center rounded-full bg-status-perigo-fundo text-status-perigo">
+    <div className="flex min-h-[60vh] flex-col items-center justify-center gap-3 bg-branco px-4 py-16 text-center">
+      <span className="flex h-14 w-14 items-center justify-center rounded-pilula bg-erro-fundo text-erro">
         <Icone nome="lock" tamanho={28} />
       </span>
-      <h1 className="text-titulo text-navy">Acesso não permitido</h1>
-      <p className="max-w-md text-corpo text-texto-suave">{MENSAGEM_AREA_NAO_PERMITIDA}</p>
+      <h1 className="text-titulo text-preto">Acesso não permitido</h1>
+      <p className="max-w-md text-corpo text-texto-secundario">{MENSAGEM_AREA_NAO_PERMITIDA}</p>
       <div className="mt-4 flex flex-wrap justify-center gap-2">
         <BotaoLink to={CAMINHOS.inicio} variante="secundario" icone="home">
           Ir para o início

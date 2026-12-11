@@ -23,7 +23,7 @@ import { GavetaMenuBackOffice } from './GavetaMenuBackOffice';
 
 /** Links de ida e volta no cabeçalho (mesmo estilo do "Ver site"). */
 const CLASSE_LINK_CABECALHO =
-  'inline-flex min-h-11 items-center text-corpo-denso text-sobre-preto-secundario underline underline-offset-[3px] hover:text-sobre-preto max-sm:hidden';
+  'inline-flex min-h-11 items-center text-corpo-denso text-sobre-preto-secundario underline underline-offset-link hover:text-sobre-preto max-sm:hidden';
 
 /**
  * Layout do back office (redesign O1): cabeçalho preto de duas linhas, sem menu lateral. Linha 1: abrir menu (só abaixo de lg),

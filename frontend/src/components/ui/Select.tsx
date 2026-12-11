@@ -3,15 +3,11 @@ import { Icone } from './Icone';
 import {
   CLASSES_ERRO,
   classesControle,
-  classesControleCartao,
   classesDica,
   classesEnvoltorioCampo,
   classesRotulo,
-  classesSelectDesenho,
-  classesSelectFrota,
   idsDescricao,
   type AlturaCampo,
-  type VarianteCampo,
 } from './estilosCampo';
 
 export interface OpcaoSelect {
@@ -37,14 +33,7 @@ export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
   ocultarRotulo?: boolean;
   /** Texto da primeira opção, de valor vazio. `false` remove essa opção. Padrão: "Selecione". */
   opcaoVazia?: string | false;
-  /**
-   * `padrao` (visual de sempre), `cartao` (cartão-campo da etapa de documentos do cadastro), `desenho` (back office
-   * do cadastro de veículo, tela 05) ou `frota` (filtros da tela 11, Gestão de Frota). Padrão: `padrao`.
-   */
-  variante?: Extract<VarianteCampo, 'padrao' | 'cartao' | 'desenho' | 'frota'>;
-  /** Só na variante `desenho`: texto em destaque laranja e seminegrito (status do veículo). */
-  destaque?: boolean;
-  /** Nome do ícone Material Symbols mostrado dentro da lista, à esquerda (variante `padrao`). Opcional. */
+  /** Nome do ícone Material Symbols mostrado dentro da lista, à esquerda. Opcional. */
   iconeInicial?: string;
   /** Altura do controle da variante padrão: `padrao` (48 px) ou `filtro` (44 px, para barras de filtro). Padrão: padrao. */
   altura?: AlturaCampo;
@@ -66,8 +55,6 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
     ocultarAsterisco = false,
     ocultarRotulo = false,
     opcaoVazia = 'Selecione',
-    variante = 'padrao',
-    destaque = false,
     iconeInicial,
     altura = 'padrao',
     id,
@@ -80,16 +67,14 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
   const idCampo = id ?? `select-${idGerado}`;
   const idErro = `${idCampo}-erro`;
   const idDica = `${idCampo}-dica`;
-  const desenho = variante === 'desenho';
-  const frota = variante === 'frota';
-  const comIconeInicial = iconeInicial !== undefined && variante === 'padrao';
+  const comIconeInicial = iconeInicial !== undefined;
 
   return (
-    <div className={classesEnvoltorioCampo(variante)}>
-      <label htmlFor={idCampo} className={ocultarRotulo ? 'sr-only' : classesRotulo(variante)}>
+    <div className={classesEnvoltorioCampo('padrao')}>
+      <label htmlFor={idCampo} className={ocultarRotulo ? 'sr-only' : classesRotulo('padrao')}>
         {rotulo}
         {obrigatorio && !ocultarAsterisco && (
-          <span className="ml-0.5 text-status-perigo" aria-hidden="true">
+          <span className="ml-0.5 text-erro" aria-hidden="true">
             *
           </span>
         )}
@@ -102,13 +87,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
           aria-invalid={erro ? true : undefined}
           aria-required={obrigatorio || undefined}
           aria-describedby={idsDescricao(dica && !erro && idDica, erro && idErro)}
-          className={
-            desenho
-              ? `${classesSelectDesenho(Boolean(erro), destaque)} ${className}`
-              : frota
-                ? `${classesSelectFrota(Boolean(erro))} ${className}`
-                : `${variante === 'cartao' ? classesControleCartao(Boolean(erro)) : classesControle(Boolean(erro), altura)} appearance-none pr-10${comIconeInicial ? ' pl-10' : ''} ${className}`
-          }
+          className={`${classesControle(Boolean(erro), altura)} appearance-none pr-10${comIconeInicial ? ' pl-10' : ''} ${className}`}
         >
           {opcaoVazia !== false && <option value="">{opcaoVazia}</option>}
           {opcoes.map((opcao) => (
@@ -121,21 +100,13 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
           <Icone
             nome={iconeInicial}
             tamanho={20}
-            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-texto-suave"
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-texto-secundario"
           />
         )}
-        <Icone
-          nome="expand_more"
-          tamanho={frota ? 18 : undefined}
-          className={
-            frota
-              ? 'pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-contorno'
-              : `pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 ${desenho ? 'text-contorno' : 'text-texto-secundario'}`
-          }
-        />
+        <Icone nome="expand_more" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-texto-secundario" />
       </div>
       {dica && !erro && (
-        <p id={idDica} className={classesDica(variante)}>
+        <p id={idDica} className={classesDica('padrao')}>
           {dica}
         </p>
       )}

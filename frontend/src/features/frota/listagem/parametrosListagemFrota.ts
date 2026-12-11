@@ -31,7 +31,7 @@ export interface PilulaFrota {
   rotulo: string;
 }
 
-/** Pílulas na ordem do desenho: Todos, Disponíveis, Locados, Manutenção e, no lugar de "Aguardando Laudo", Reservados. */
+/** Pílulas na ordem da tela: Todos, Locados, Disponíveis e Reservados. */
 export const PILULAS_FROTA: readonly PilulaFrota[] = [
   { valor: '', rotulo: MENSAGEM_FROTA_PILULA_TODOS },
   { valor: 'LOCADO', rotulo: MENSAGEM_FROTA_PILULA_LOCADOS },

@@ -61,7 +61,7 @@ export function FiltroPlaca({ veiculo, aoEscolherVeiculo }: FiltroPlacaProps) {
             type="button"
             onClick={() => aoEscolherVeiculo(null)}
             aria-label={`${SEGUROS_FILTRO_REMOVER_PLACA} ${veiculo.placa}`}
-            className="inline-flex min-h-11 w-fit items-center gap-2 rounded-pilula border-[1.5px] border-preto bg-branco py-1 pl-4 pr-3 text-corpo-denso font-semibold text-preto transition-colors motion-reduce:transition-none enabled:hover:bg-preto enabled:hover:text-branco"
+            className="inline-flex min-h-11 w-fit items-center gap-2 rounded-pilula border-1.5 border-preto bg-branco py-1 pl-4 pr-3 text-corpo-denso font-semibold text-preto transition-colors motion-reduce:transition-none enabled:hover:bg-preto enabled:hover:text-branco"
           >
             {SEGUROS_FILTRO_PLACA_ETIQUETA} {veiculo.placa}
             <Icone nome="close" tamanho={16} />

@@ -84,7 +84,7 @@ function Conteudo({ opcoes, enviando, erro, aoConfirmar, aoFechar }: Omit<Janela
           placeholder={SINISTRO_JANELA_OBSERVACAO_EXEMPLO}
           disabled={enviando}
           aria-invalid={errors.observacao ? true : undefined}
-          className="rounded-controle border-[1.5px] border-borda-campo bg-branco p-3 text-corpo-denso font-normal text-preto placeholder:text-texto-secundario enabled:hover:border-preto"
+          className="rounded-controle border-1.5 border-borda-campo bg-branco p-3 text-corpo-denso font-normal text-preto placeholder:text-texto-secundario enabled:hover:border-preto"
           {...register('observacao')}
         />
       </label>

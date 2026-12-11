@@ -3,12 +3,6 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { Campo } from './Campo';
 
 describe('Campo: apoio do rótulo', () => {
-  it('mantém o apoio na linha do rótulo em qualquer largura quando apoioRotuloEmLinha é usada', () => {
-    const html = renderToStaticMarkup(<Campo rotulo="Data de devolução" apoioRotulo="3 diárias" apoioRotuloEmLinha />);
-    expect(html).toMatch(/<div class="flex items-center justify-between gap-2"><label[^>]*>Data de devolução<\/label><span [^>]*>3 diárias<\/span><\/div>/);
-    expect(html).not.toContain('sm:flex-row');
-  });
-
   it('sem a prop nova, a linha do rótulo continua empilhada abaixo de sm como antes', () => {
     const html = renderToStaticMarkup(<Campo rotulo="Data de retirada" apoioRotulo="Opcional" />);
     expect(html).toContain('flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2');
@@ -43,15 +37,4 @@ describe('Campo: apoio do rótulo', () => {
     expect(html).toMatch(/<span id="[^"]*-apoio" class="text-legenda">Informada<\/span>/);
   });
 
-  it('apoioRotuloEmLinha vale sobre apoioRotuloDesce: a linha continua na mesma linha, como antes', () => {
-    const html = renderToStaticMarkup(
-      <Campo rotulo="Validade" apoioRotulo="Informada" apoioRotuloClasse="text-legenda" apoioRotuloEmLinha apoioRotuloDesce />,
-    );
-    expect(html).toContain('<div class="flex items-center justify-between gap-2">');
-    expect(html).not.toContain('flex-wrap');
-    // O apoio não ganha as classes de "desce" quando a linha fica em linha: a classe é exatamente a informada.
-    expect(html).toMatch(/<span id="[^"]*-apoio" class="text-legenda">Informada<\/span>/);
-    expect(html).not.toContain('shrink-0');
-    expect(html).not.toContain('whitespace-nowrap');
-  });
 });

@@ -6,8 +6,8 @@ describe('MedidorCombustivel', () => {
   it('meio tanque acende 4 de 8 segmentos e mostra o texto com o nome e o percentual', () => {
     const html = renderToStaticMarkup(<MedidorCombustivel nivel={0.5} />);
 
-    expect(html.split('bg-navy-profundo').length - 1).toBe(4);
-    expect(html.split('bg-steel-alto').length - 1).toBe(4);
+    expect(html.split('bg-preto').length - 1).toBe(4);
+    expect(html.split('bg-linha').length - 1).toBe(4);
     expect(html).toContain('4/8, 1/2 tanque (50%)');
   });
 

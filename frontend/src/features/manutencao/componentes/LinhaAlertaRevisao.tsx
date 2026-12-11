@@ -101,16 +101,16 @@ export function LinhaAlertaRevisao({
       </td>
 
       <td className="px-3 py-3 align-middle">
-        <div
-          role="img"
+        <figure
           aria-label={textoCiclo}
-          className="h-2 w-full overflow-hidden rounded-pilula bg-linha-clara"
+          className="m-0 h-2 w-full overflow-hidden rounded-pilula bg-linha-clara"
         >
           <div
+            aria-hidden="true"
             className={`h-full rounded-pilula ${estilo.barra}`}
             style={{ width: `${larguraBarraCiclo(alerta.percentualCiclo)}%` }}
           />
-        </div>
+        </figure>
         <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-corpo-denso text-texto-secundario">
           <span>{textoCiclo}</span>
           <span className={`whitespace-nowrap ${estilo.textoFaltam}`}>{textoFaltamDoAlerta(alerta)}</span>

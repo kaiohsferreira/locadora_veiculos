@@ -38,7 +38,7 @@ export function ResumoVisao({ blocos, nota = null }: ResumoVisaoProps) {
               {bloco.link !== null && (
                 <Link
                   to={bloco.link.caminho}
-                  className="mt-1 inline-flex min-h-11 items-center gap-1 justify-self-start text-apoio-leitura font-semibold text-preto underline-offset-[3px] hover:underline sm:col-start-2"
+                  className="mt-1 inline-flex min-h-11 items-center gap-1 justify-self-start text-apoio-leitura font-semibold text-preto underline-offset-link hover:underline sm:col-start-2"
                 >
                   {bloco.link.rotulo}
                   <Icone nome="chevron_right" tamanho={18} />

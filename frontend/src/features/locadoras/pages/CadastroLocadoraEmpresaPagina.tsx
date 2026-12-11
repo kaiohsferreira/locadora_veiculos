@@ -286,7 +286,7 @@ export default function CadastroLocadoraEmpresaPagina() {
             >
               <span>
                 {MENSAGEM_LOCADORA_LINK_JA_POSSUI_CADASTRO}{' '}
-                <strong className="font-semibold text-preto underline underline-offset-[3px]">
+                <strong className="font-semibold text-preto underline underline-offset-link">
                   {MENSAGEM_CADASTRO_LINK_LOGIN}
                 </strong>
               </span>

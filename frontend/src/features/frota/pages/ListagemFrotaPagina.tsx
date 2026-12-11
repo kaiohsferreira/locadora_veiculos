@@ -58,7 +58,11 @@ export default function ListagemFrotaPagina() {
   const contagens = contarPilulasFrota(painel.data?.frotaPorSituacao);
   const opcoesCategoria = montarOpcoesCategoriaFrota(categorias.data?.itens);
   /** Filtro "Locadora" só para a equipe da plataforma; "Limpar" também volta a locadora para "Todas". */
-  const filtroLocadora = consultaLocadora.ativo ? <FiltroLocadoraConsulta consulta={consultaLocadora} /> : undefined;
+  const filtroLocadora = consultaLocadora.ativo ? (
+    <div className="min-w-[180px]">
+      <FiltroLocadoraConsulta consulta={consultaLocadora} altura="padrao" />
+    </div>
+  ) : undefined;
   const podeLimpar = temFiltroFrotaAplicado(estado.filtros) || consultaLocadora.idLocadora !== null;
 
   function aoFalharFoto() {

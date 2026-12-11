@@ -102,10 +102,3 @@ export const MENSAGENS_COBRANCAS_EXTRAS = {
   formRecarregarDados: 'Recarregar e descartar alterações',
 } as const;
 
-/**
- * Texto da caixa de confirmação conforme o total da simulação: com total maior que zero o servidor lança o pagamento
- * (confirmacao); com total zero não lança nada (confirmacaoSemPagamento). Mesma regra do servidor (total > 0).
- */
-export function mensagemConfirmacaoApuracao(total: number): string {
-  return total > 0 ? MENSAGENS_COBRANCAS_EXTRAS.confirmacao : MENSAGENS_COBRANCAS_EXTRAS.confirmacaoSemPagamento;
-}

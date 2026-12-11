@@ -70,7 +70,7 @@ export function DecisaoVerificacao({
           placeholder={MENSAGEM_VERIFICACAO_JUSTIFICATIVA_PLACEHOLDER}
           aria-describedby={idApoio}
           onChange={(evento) => aoMudarJustificativa(evento.target.value)}
-          className="w-full resize-y rounded-controle border-[1.5px] border-borda-campo bg-branco p-3 text-corpo text-preto transition-colors placeholder:text-texto-secundario hover:border-preto focus:border-preto disabled:opacity-60"
+          className="w-full resize-y rounded-controle border-1.5 border-borda-campo bg-branco p-3 text-corpo text-preto transition-colors placeholder:text-texto-secundario hover:border-preto focus:border-preto disabled:opacity-60"
         />
         <p id={idApoio} className="text-corpo-denso text-texto-secundario">
           {MENSAGEM_VERIFICACAO_JUSTIFICATIVA_APOIO}

@@ -16,7 +16,6 @@ describe('CartaoSecaoVeiculo', () => {
     expect(html).toContain('<p>conteúdo</p>');
     expect(html).toContain('border-t');
     expect(html).not.toContain('rounded-cartao');
-    expect(html).not.toContain('bg-steel-alto');
   });
 
   it('usa o id informado na seção, para o índice de seções apontar para ela', () => {

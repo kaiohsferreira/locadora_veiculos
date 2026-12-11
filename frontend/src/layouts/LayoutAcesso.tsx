@@ -58,7 +58,7 @@ export function LayoutAcesso() {
         </Link>
         <Link
           to={CAMINHOS.inicio}
-          className="flex min-h-11 items-center text-apoio-leitura font-semibold text-branco underline underline-offset-[3px] transition-colors hover:text-sobre-preto-secundario motion-reduce:transition-none"
+          className="flex min-h-11 items-center text-apoio-leitura font-semibold text-branco underline underline-offset-link transition-colors hover:text-sobre-preto-secundario motion-reduce:transition-none"
         >
           {ACESSO_FAIXA_VOLTAR}
         </Link>

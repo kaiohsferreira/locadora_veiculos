@@ -5,8 +5,6 @@ import {
   CLASSES_ERRO,
   CLASSES_ERRO_SOBRE_PRETO,
   classesControle,
-  classesControleCartao,
-  classesControlePortal,
   classesControleSobrePreto,
   classesDica,
   classesEnvoltorioCampo,
@@ -16,10 +14,9 @@ import {
 
 /**
  * Mesmas props do Campo, menos `type` (fixo em senha), `mascara` (não se aplica a senha) e as props
- * de apoio visual do Campo de texto (`apoioRotulo`, `valido`, `dicaIcone`).
+ * de apoio visual do Campo de texto (`apoioRotulo`, `valido`).
  */
-export interface CampoSenhaProps
-  extends Omit<CampoProps, 'type' | 'mascara' | 'apoioRotulo' | 'valido' | 'dicaIcone'> {
+export interface CampoSenhaProps extends Omit<CampoProps, 'type' | 'mascara' | 'apoioRotulo' | 'valido'> {
   /**
    * Ação na mesma linha do rótulo, à direita (ex.: link "Esqueci minha senha"). Fica antes do input
    * no DOM, então entra na ordem do Tab antes do campo. Sem a prop, o componente não muda.
@@ -34,9 +31,6 @@ const CLASSES_BOTAO_PADRAO =
 /** Botão de mostrar/ocultar sobre preto (protótipo: texto claro, 44 px de área). Acrescentado em 11/12/2026. */
 const CLASSES_BOTAO_SOBRE_PRETO =
   'absolute inset-y-0 right-0 flex w-12 items-center justify-center rounded-r-bloco text-sobre-preto-secundario transition-colors motion-reduce:transition-none hover:text-branco focus-visible:outline-acento-foco-sobre-preto disabled:cursor-not-allowed disabled:opacity-50';
-
-const CLASSES_BOTAO_PORTAL =
-  'absolute right-2.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded text-texto-suave transition-colors hover:text-texto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-steel disabled:cursor-not-allowed disabled:opacity-50';
 
 /**
  * Campo de senha com botão para mostrar ou ocultar o texto. Para que serve: senha de login e de cadastro.
@@ -71,24 +65,17 @@ export const CampoSenha = forwardRef<HTMLInputElement, CampoSenhaProps>(function
   const idCampo = id ?? `campo-senha-${idGerado}`;
   const idErro = `${idCampo}-erro`;
   const idDica = `${idCampo}-dica`;
-  // O botão de mostrar/ocultar da variante portal e da cartão fica sobre o campo, com o mesmo posicionamento.
-  const portal = variante === 'portal' || variante === 'cartao';
   const sobrePreto = variante === 'sobrePreto';
 
-  const classesInput =
-    variante === 'portal'
-      ? `${classesControlePortal(Boolean(erro), iconeInicial !== undefined)} pr-12`
-      : variante === 'cartao'
-        ? `${classesControleCartao(Boolean(erro))} pr-12`
-        : sobrePreto
-          ? classesControleSobrePreto(Boolean(erro), true)
-          : `${classesControle(Boolean(erro))} pr-11${iconeInicial !== undefined ? ' pl-10' : ''}`;
+  const classesInput = sobrePreto
+    ? classesControleSobrePreto(Boolean(erro), true)
+    : `${classesControle(Boolean(erro))} pr-11${iconeInicial !== undefined ? ' pl-10' : ''}`;
 
   const elementoRotulo = (
     <label htmlFor={idCampo} className={ocultarRotulo ? 'sr-only' : classesRotulo(variante)}>
       {rotulo}
       {obrigatorio && !ocultarAsterisco && (
-        <span className="ml-0.5 text-status-perigo" aria-hidden="true">
+        <span className="ml-0.5 text-erro" aria-hidden="true">
           *
         </span>
       )}
@@ -110,7 +97,7 @@ export const CampoSenha = forwardRef<HTMLInputElement, CampoSenhaProps>(function
           <Icone
             nome={iconeInicial}
             tamanho={20}
-            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-texto-suave"
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-texto-secundario"
           />
         )}
         <input
@@ -130,7 +117,7 @@ export const CampoSenha = forwardRef<HTMLInputElement, CampoSenhaProps>(function
           aria-label="Mostrar senha"
           aria-pressed={visivel}
           disabled={disabled}
-          className={sobrePreto ? CLASSES_BOTAO_SOBRE_PRETO : portal ? CLASSES_BOTAO_PORTAL : CLASSES_BOTAO_PADRAO}
+          className={sobrePreto ? CLASSES_BOTAO_SOBRE_PRETO : CLASSES_BOTAO_PADRAO}
         >
           <Icone nome={visivel ? 'visibility_off' : 'visibility'} tamanho={20} />
         </button>

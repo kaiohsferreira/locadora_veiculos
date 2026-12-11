@@ -15,14 +15,11 @@ describe('ImagemVeiculo', () => {
     expect(html).not.toContain('directions_car');
   });
 
-  it('ajuste "cover" usa object-cover e "contain" usa object-contain', () => {
+  it('ajuste "cover" usa object-cover', () => {
     const cover = renderToStaticMarkup(<ImagemVeiculo url="https://a/1.jpg" alt="" />);
-    const contain = renderToStaticMarkup(<ImagemVeiculo url="https://a/1.jpg" alt="" ajuste="contain" />);
 
     expect(cover).toContain('object-cover');
     expect(cover).not.toContain('object-contain');
-    expect(contain).toContain('object-contain');
-    expect(contain).not.toContain('object-cover');
   });
 
   it('sem URL (nula ou ausente), mostra o ícone de carro e nenhuma imagem', () => {
@@ -32,7 +29,7 @@ describe('ImagemVeiculo', () => {
       expect(html).not.toContain('<img');
       expect(html).toContain('directions_car');
       expect(html).toContain('font-size:48px');
-      expect(html).toContain('text-borda-forte');
+      expect(html).toContain('text-texto-secundario');
     }
   });
 
@@ -40,7 +37,7 @@ describe('ImagemVeiculo', () => {
     const html = renderToStaticMarkup(<ImagemVeiculo url={null} alt="" className="aspect-[16/10] w-full" />);
 
     expect(html).toContain('aspect-[16/10] w-full');
-    expect(html).toContain('bg-steel-fundo');
+    expect(html).toContain('bg-cinza-medio');
     expect(html).toContain('overflow-hidden');
   });
 

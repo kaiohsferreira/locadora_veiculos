@@ -6,8 +6,8 @@ import userEvent from '@testing-library/user-event';
 import { FiltroSegmentado } from './FiltroSegmentado';
 
 const opcoes = [
-  { valor: 'todas', rotulo: 'Todos', contagem: 200, percentual: '100%' },
-  { valor: 'disponiveis', rotulo: 'Disponíveis', contagem: 1370, percentual: '18,5%', situacao: 'disponivel' as const },
+  { valor: 'todas', rotulo: 'Todos' },
+  { valor: 'disponiveis', rotulo: 'Disponíveis' },
 ];
 
 function FiltroComEstado({ aoMudar }: { aoMudar: (valor: string) => void }) {
@@ -21,7 +21,6 @@ function FiltroComEstado({ aoMudar }: { aoMudar: (valor: string) => void }) {
         aoMudar(novo);
       }}
       rotuloGrupo="Situação"
-      variante="cartoes"
     />
   );
 }
@@ -51,14 +50,5 @@ describe('FiltroSegmentado (clique)', () => {
 
     expect(disponiveis.getAttribute('aria-pressed')).toBe('true');
     expect(todas.getAttribute('aria-pressed')).toBe('false');
-  });
-
-  it('o percentual vai para o sobre-preto quando a opção está marcada (grupo no botão, variante no span)', () => {
-    render(<FiltroComEstado aoMudar={() => undefined} />);
-    const percentual = screen.getByText('100%');
-    const botao = percentual.closest('button');
-    expect(botao?.className.split(' ')).toContain('group');
-    expect(percentual.className).toContain('group-aria-pressed:text-sobre-preto-secundario');
-    expect(percentual.className).toContain('text-texto-secundario');
   });
 });

@@ -47,7 +47,7 @@ export function SeletorPerfil({ valor, aoMudar, erro, campoRef, rotulo = ACESSO_
         aria-labelledby={idRotulo}
         aria-required="true"
         aria-describedby={erro ? idErro : undefined}
-        className="grid h-[52px] grid-cols-2 gap-1 rounded-bloco border-[1.5px] border-preto-campo-borda bg-preto-campo-fundo p-1"
+        className="grid h-[52px] grid-cols-2 gap-1 rounded-bloco border-1.5 border-preto-campo-borda bg-preto-campo-fundo p-1"
       >
         {OPCOES_PERFIL.map((opcao) => {
           const selecionado = valor === opcao.valor;

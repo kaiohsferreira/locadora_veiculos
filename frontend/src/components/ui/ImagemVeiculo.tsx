@@ -7,21 +7,20 @@ const TAMANHO_ICONE_PADRAO = 64;
 
 const CLASSE_AJUSTE: Readonly<Record<AjusteImagemVeiculo, string>> = {
   cover: 'object-cover',
-  contain: 'object-contain',
 };
 
-export type AjusteImagemVeiculo = 'cover' | 'contain';
+export type AjusteImagemVeiculo = 'cover';
 
 export interface ImagemVeiculoProps {
   /** URL da imagem. Nula ou ausente: mostra o ícone de carro, como nas telas sem foto. */
   url?: string | null;
   /** Texto alternativo. Vazio quando a imagem é só decorativa. */
   alt: string;
-  /** "cover" preenche a caixa cortando a imagem; "contain" mostra a imagem inteira. Padrão: cover. */
+  /** "cover": a imagem preenche a caixa cortando o excesso. Padrão: cover. */
   ajuste?: AjusteImagemVeiculo;
   /** Tamanho e proporção da caixa (ex.: "aspect-[16/10] w-full"). */
   className?: string;
-  /** Cor de fundo da caixa, como classe de token (ex.: "bg-steel-alto"). Padrão: bg-steel-fundo. */
+  /** Cor de fundo da caixa, como classe de token (ex.: "bg-cinza-faixa"). Padrão: bg-cinza-medio (superfície neutra, sem foto). */
   classeFundo?: string;
   /** Tamanho do ícone de carro quando não há foto. Padrão: 64. */
   tamanhoIcone?: number;
@@ -40,7 +39,7 @@ export function ImagemVeiculo({
   alt,
   ajuste = 'cover',
   className = '',
-  classeFundo = 'bg-steel-fundo',
+  classeFundo = 'bg-cinza-medio',
   tamanhoIcone = TAMANHO_ICONE_PADRAO,
   aoCarregar,
   aoFalhar,
@@ -65,7 +64,7 @@ export function ImagemVeiculo({
           className={`h-full w-full ${CLASSE_AJUSTE[ajuste]}`}
         />
       ) : (
-        <Icone nome={ICONE_SEM_FOTO} tamanho={tamanhoIcone} className="text-borda-forte" />
+        <Icone nome={ICONE_SEM_FOTO} tamanho={tamanhoIcone} className="text-texto-secundario" />
       )}
     </div>
   );

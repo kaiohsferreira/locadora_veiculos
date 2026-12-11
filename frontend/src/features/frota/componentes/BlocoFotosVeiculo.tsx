@@ -221,7 +221,7 @@ export function BlocoFotosVeiculo({ idVeiculo, descricaoVeiculo, aoFimDoLote, so
           onDragOver={aoArrastarSobre}
           onDragLeave={() => setArrastando(false)}
           onDrop={aoSoltar}
-          className={`group flex w-full flex-col items-center justify-center rounded-zona border-[1.5px] border-dashed p-6 text-center focus-visible:outline-acento ${
+          className={`group flex w-full flex-col items-center justify-center rounded-zona border-1.5 border-dashed p-6 text-center focus-visible:outline-acento ${
             arrastando ? 'border-preto bg-cinza-faixa' : 'border-borda-campo bg-branco'
           } ${
             zonaBloqueada
@@ -337,7 +337,7 @@ export function BlocoFotosVeiculo({ idVeiculo, descricaoVeiculo, aoFimDoLote, so
           type="button"
           onClick={abrirSeletor}
           disabled={zonaBloqueada}
-          className="mt-1 flex min-h-11 w-full items-center justify-center gap-1 rounded-controle border-[1.5px] border-preto bg-branco text-corpo-denso font-semibold text-preto transition-colors hover:bg-preto hover:text-branco disabled:cursor-not-allowed disabled:opacity-60"
+          className="mt-1 flex min-h-11 w-full items-center justify-center gap-1 rounded-controle border-1.5 border-preto bg-branco text-corpo-denso font-semibold text-preto transition-colors hover:bg-preto hover:text-branco disabled:cursor-not-allowed disabled:opacity-60"
         >
           <Icone nome="add_photo_alternate" tamanho={18} />
           {MENSAGEM_FOTOS_ADICIONAR_MAIS}

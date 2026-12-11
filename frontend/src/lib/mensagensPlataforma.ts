@@ -8,7 +8,6 @@
 
 // Menu e títulos ---------------------------------------------------------------
 
-export const MENSAGEM_PLATAFORMA_MENU = 'Plataforma';
 export const MENSAGEM_PLATAFORMA_CATEGORIAS = 'Categorias';
 export const MENSAGEM_PLATAFORMA_TITULO_CATEGORIAS = 'Categorias de veículos';
 export const MENSAGEM_PLATAFORMA_DESCRICAO_CATEGORIAS =

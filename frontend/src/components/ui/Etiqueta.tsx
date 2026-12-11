@@ -46,9 +46,10 @@ const SITUACAO_POR_TOM: Readonly<Record<TomEtiqueta, SituacaoVisual>> = {
 /**
  * Tom de cada status, pelo desenho: Disponível, ativo, aprovado, pago = verde; Reservado = azul; Locado, neutro, inativo =
  * preto; Manutenção, pendente, atenção = laranja; Atraso, recusado, bloqueado = vermelho.
- * Os demais status (ex.: ATIVA, EM_ANDAMENTO, ABERTO) mantêm o tom de antes do redesign, a confirmar.
+ * Os demais status (ex.: ATIVA, EM_ANDAMENTO) mantêm o tom de antes do redesign, a confirmar. Os status de sinistro não
+ * estão aqui: o selo deles recebe `rotulo` e `tom` de `features/seguros/regras/tomSinistro.ts`. Sem entrada, vale o tom neutro.
  */
-const TOM_POR_STATUS: Readonly<Record<StatusDominio, TomEtiqueta>> = {
+const TOM_POR_STATUS: Readonly<Partial<Record<StatusDominio, TomEtiqueta>>> = {
   // Cadastro do cliente
   PENDENTE: 'pendente',
   APROVADO: 'sucesso',
@@ -75,11 +76,6 @@ const TOM_POR_STATUS: Readonly<Record<StatusDominio, TomEtiqueta>> = {
   PAGO: 'sucesso',
   ATRASADO: 'perigo',
   CANCELADO: 'neutro',
-  // Sinistro
-  ABERTO: 'pendente',
-  EM_ANALISE: 'pendente',
-  NEGADO: 'perigo',
-  ENCERRADO: 'sucesso',
 };
 
 /**
@@ -88,7 +84,7 @@ const TOM_POR_STATUS: Readonly<Record<StatusDominio, TomEtiqueta>> = {
  * Uso: `<Etiqueta status={veiculo.status} />` ou `<Etiqueta rotulo="Vence em 30 dias" tom="pendente" />`.
  */
 export function Etiqueta(props: EtiquetaProps) {
-  const tom: TomEtiqueta = props.tom ?? (props.status ? TOM_POR_STATUS[props.status] : 'neutro');
+  const tom: TomEtiqueta = props.tom ?? (props.status ? (TOM_POR_STATUS[props.status] ?? 'neutro') : 'neutro');
   const situacao = SITUACAO_POR_TOM[tom];
   const rotulo = props.rotulo ?? (props.status ? ROTULO_STATUS[props.status] : '');
 

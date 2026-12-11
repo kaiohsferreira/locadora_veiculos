@@ -111,7 +111,7 @@ export function Etapas({
             className={coluna ? 'flex items-start gap-3.5' : `flex items-center gap-2.5 ${textos[situacao]}`}
           >
             <span
-              className={`flex shrink-0 items-center justify-center rounded-full border-[1.5px] font-semibold ${coluna ? 'h-8 w-8' : 'h-7 w-7 text-corpo-denso'} ${circulos[situacao]}`}
+              className={`flex shrink-0 items-center justify-center rounded-full border-1.5 font-semibold ${coluna ? 'h-8 w-8' : 'h-7 w-7 text-corpo-denso'} ${circulos[situacao]}`}
             >
               {situacao === 'concluida' && marcadorConcluida === 'confere' ? (
                 <Icone nome="check" tamanho={16} />

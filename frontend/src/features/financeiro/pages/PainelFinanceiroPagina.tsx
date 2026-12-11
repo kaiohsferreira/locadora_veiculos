@@ -80,7 +80,7 @@ export default function PainelFinanceiroPagina() {
         }
         carregandoPeriodo={indicadores.isPending}
         filtroLocadora={
-          consulta.ativo ? <FiltroLocadoraConsulta consulta={consulta} variante="padrao" /> : undefined
+          consulta.ativo ? <FiltroLocadoraConsulta consulta={consulta} /> : undefined
         }
         linkCustos={
           podeVerCustos ? (

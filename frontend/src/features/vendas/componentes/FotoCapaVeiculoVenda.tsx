@@ -42,7 +42,7 @@ export function FotoCapaVeiculoVenda({
   classeFundo,
 }: FotoCapaVeiculoVendaProps) {
   return (
-    <div className={classeFundo ?? 'bg-offwhite'}>
+    <div className={classeFundo ?? 'bg-cinza-medio'}>
       <ImagemVeiculo
         url={veiculo.fotoCapa ? urlDaImagem(veiculo.fotoCapa) : null}
         alt={alt ?? `${veiculo.marca} ${veiculo.modelo}`}
@@ -53,7 +53,7 @@ export function FotoCapaVeiculoVenda({
         aoFalhar={aoFalhar}
       />
       {!compacta && veiculo.erroFotoCapa && (
-        <output className="flex items-center gap-2 bg-status-pendente-fundo px-4 py-2 text-corpo-denso text-status-pendente">
+        <output className="flex items-center gap-2 bg-situacao-pendente-fundo px-4 py-2 text-corpo-denso text-situacao-pendente-texto">
           <Icone nome="image_not_supported" tamanho={18} />
           <span>{veiculo.erroFotoCapa}</span>
         </output>

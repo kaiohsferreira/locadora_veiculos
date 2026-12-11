@@ -33,10 +33,7 @@ export const SEGUROS_BUSCA_BUSCANDO = 'Buscando…';
 
 export const SEGUROS_COLUNA_VEICULO = 'Veículo';
 export const SEGUROS_COLUNA_SEGURADORA = 'Seguradora';
-export const SEGUROS_COLUNA_NUMERO = 'Nº da apólice';
-export const SEGUROS_COLUNA_VIGENCIA = 'Vigência';
 export const SEGUROS_COLUNA_PREMIO = 'Prêmio';
-export const SEGUROS_COLUNA_VENCIMENTO = 'Vencimento';
 export const SEGUROS_COLUNA_ACOES = 'Ação';
 export const SEGUROS_BOTAO_EDITAR = 'Editar';
 export const SEGUROS_LEGENDA_TABELA = 'Apólices de seguro';

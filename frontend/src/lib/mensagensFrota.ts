@@ -47,20 +47,12 @@ export const MENSAGEM_FROTA_CATEGORIA_TODAS = 'Todas as categorias (grupos)';
 
 export const MENSAGEM_FROTA_TABELA_LEGENDA = 'Veículos da frota';
 export const MENSAGEM_FROTA_COLUNA_VEICULO = 'Veículo e grupo';
-export const MENSAGEM_FROTA_COLUNA_PLACA = 'Placa';
-export const MENSAGEM_FROTA_COLUNA_CHASSI = 'Chassi e ano';
 /** Sem câmbio nem motor: esses campos não existem no cadastro. */
 export const MENSAGEM_FROTA_COLUNA_KM = 'Km atual';
 export const MENSAGEM_FROTA_COLUNA_STATUS = 'Status';
 /** Coluna de situação da listagem (protótipo BoFrotaLista). */
 export const MENSAGEM_FROTA_LISTAGEM_COLUNA_STATUS = 'Status operacional';
 export const MENSAGEM_FROTA_COLUNA_ACOES = 'Ações';
-export const MENSAGEM_FROTA_BOTAO_DETALHES = 'Detalhes';
-/** Nome acessível do botão Detalhes: o texto visível é igual em todas as linhas. */
-export function mensagemFrotaDetalhesDoVeiculo(placa: string): string {
-  return `do veículo ${placa}`;
-}
-export const MENSAGEM_FROTA_BRASIL = 'BRASIL';
 
 // Rodapé ---------------------------------------------------------------------
 
@@ -122,23 +114,7 @@ export const MENSAGEM_FROTA_ALTERNANCIA_LISTA = 'Lista';
 
 // Listagem da frota (tela 12, P1-FE-02) ------------------------------------------------------------
 
-/** Cartões do desenho 12 (textos novos; o título da tela 11 para "Locados" é outro). */
-export const MENSAGEM_FROTA_RESUMO_DISPONIVEIS = 'Veículos Disponíveis';
-export const MENSAGEM_FROTA_RESUMO_LOCADOS = 'Locados';
-export const MENSAGEM_FROTA_RESUMO_EM_MANUTENCAO = 'Em Manutenção';
-export const MENSAGEM_FROTA_RESUMO_TAXA_OCUPACAO = 'Taxa de Ocupação';
-export const MENSAGEM_FROTA_RESUMO_CONTRATOS_VIGENTES = 'Contratos vigentes';
-export const MENSAGEM_FROTA_NENHUMA_ENCERRA_HOJE = 'Nenhuma encerra hoje';
-export const MENSAGEM_FROTA_UMA_ENCERRA_HOJE = '1 encerra hoje';
-
-/** "31 encerram hoje" (o número já vem formatado por `@/lib/formatters`). */
-export function mensagemFrotaEncerramHoje(numeroFormatado: string): string {
-  return `${numeroFormatado} encerram hoje`;
-}
-
 /** Filtro de status da tela 12 (lista suspensa). */
-export const MENSAGEM_FROTA_STATUS_ROTULO = 'Status do veículo';
-export const MENSAGEM_FROTA_STATUS_TODOS = 'Todos os Status';
 export const MENSAGEM_FROTA_LIMPAR_BOTAO = 'Limpar';
 /** Título e nome acessível do botão Limpar (o texto some em telas pequenas). */
 export const MENSAGEM_FROTA_LIMPAR_TITULO = 'Limpar Filtros';
@@ -151,11 +127,6 @@ export const MENSAGEM_FROTA_LISTAGEM_COLUNA_ODOMETRO = 'Odômetro';
 /** Coluna com o chassi e o ano (protótipo BoFrotaLista: "Chassi e ano"). */
 export const MENSAGEM_FROTA_LISTAGEM_COLUNA_CHASSI = 'Chassi e ano';
 
-export const MENSAGEM_FROTA_CHASSI_ROTULO = 'Chassi:';
-/** "2024 • Chassi: 9BR58...7821" (linha de baixo do modelo; o chassi já vem abreviado). */
-export function mensagemFrotaAnoEChassi(ano: number, chassi: string): string {
-  return `${ano} • ${MENSAGEM_FROTA_CHASSI_ROTULO} ${chassi}`;
-}
 
 /** Olho da tela 12 para quem só consulta: abre o mesmo cadastro em modo leitura. */
 export const MENSAGEM_FROTA_VER_DETALHES = 'Ver detalhes';

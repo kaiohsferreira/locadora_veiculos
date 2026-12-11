@@ -25,7 +25,7 @@ export interface ZonaEnvioArquivoProps {
 export function ZonaEnvioArquivo({ children, situacao = 'vazia', className = '' }: ZonaEnvioArquivoProps) {
   return (
     <div
-      className={`flex flex-wrap items-center justify-between gap-x-5 gap-y-2.5 rounded-zona border-[1.5px] p-4 ${CLASSES_SITUACAO[situacao]} ${className}`}
+      className={`flex flex-wrap items-center justify-between gap-x-5 gap-y-2.5 rounded-zona border-1.5 p-4 ${CLASSES_SITUACAO[situacao]} ${className}`}
     >
       {children}
     </div>

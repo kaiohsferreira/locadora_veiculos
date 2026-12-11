@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { renderizarComoFuncionario } from '@/test/clique';
 import { useAbrirLocacao, useRetirada } from '../hooks/useRetirada';
 import { contextoRetiradaComCaucaoTeste as comCaucao, contextoRetiradaTeste as contexto } from '../retirada/contextoRetirada.fixture';
+import { dadosDaCaucaoParaAbrir } from '../retirada/regrasCaucaoRetirada';
 import RetiradaVeiculoPagina from './RetiradaVeiculoPagina';
 
 vi.mock('../hooks/useRetirada', () => ({ useRetirada: vi.fn(), useAbrirLocacao: vi.fn() }));
@@ -199,6 +200,15 @@ describe('tela 16: iniciar a locação (clique até a API)', () => {
     await user.click(botao());
 
     await waitFor(() => expect(mutateAsync).toHaveBeenCalledTimes(1));
+    // Saída "Aprovar": o token é "FAKE-" mais um valor aleatório, e os demais campos são os de dadosDaCaucaoParaAbrir
+    // (bandeira da simulação, sem emissor nem dispositivo). Não é null: a caução vai junto com o POST.
+    expect(mutateAsync).toHaveBeenCalledWith(expect.objectContaining({
+      caucaoTokenCartao: expect.stringMatching(/^FAKE-[0-9a-f]+$/),
+      caucaoMetodoPagamentoId: dadosDaCaucaoParaAbrir('FAKE-x').caucaoMetodoPagamentoId,
+      caucaoEmissorId: null,
+      caucaoIdentificadorDispositivo: null,
+    }));
+    expect(mutateAsync.mock.calls[0]?.[0]).not.toBeNull();
     expect(vi.mocked(useAbrirLocacao).mock.calls.at(-1)?.[0]).toBe(8);
   });
 });

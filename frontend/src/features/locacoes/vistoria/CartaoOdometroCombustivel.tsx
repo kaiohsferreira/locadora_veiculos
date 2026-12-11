@@ -177,7 +177,7 @@ export function FormularioOdometro({ idLocacao, kmSaida, formId, aoRegistrada, a
             {...register('observacoes')}
             aria-invalid={errors.observacoes ? true : undefined}
             aria-describedby={errors.observacoes ? 'vistoria-observacoes-erro' : undefined}
-            className="w-full rounded-controle border-[1.5px] border-borda-campo bg-branco p-3 text-corpo text-preto"
+            className="w-full rounded-controle border-1.5 border-borda-campo bg-branco p-3 text-corpo text-preto"
           />
           {errors.observacoes && <p id="vistoria-observacoes-erro" role="alert" className="text-corpo-denso text-erro-texto">{errors.observacoes.message}</p>}
         </div>

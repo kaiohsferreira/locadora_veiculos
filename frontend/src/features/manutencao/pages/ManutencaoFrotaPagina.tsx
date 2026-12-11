@@ -137,7 +137,7 @@ export default function ManutencaoFrotaPagina() {
           aoLimpar={() => mudar({ tipo: 'limpar' })}
           aoAtualizar={atualizar}
           atualizando={lista.isFetching || alertas.isFetching || resumo.isFetching}
-          filtroLocadora={consulta.ativo ? <FiltroLocadoraConsulta consulta={consulta} variante="padrao" /> : undefined}
+          filtroLocadora={consulta.ativo ? <FiltroLocadoraConsulta consulta={consulta} /> : undefined}
         />
 
         <div className="flex flex-col">

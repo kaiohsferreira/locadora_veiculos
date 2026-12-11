@@ -91,10 +91,6 @@ export function mensagemPainelDevolucoesPrevistas(quantidade: number): string {
 
 export const MENSAGEM_PAINEL_FROTA_TITULO = 'Situação da frota';
 
-/** "50 veículos" ou "nenhum veículo cadastrado" (resumo para leitor de tela). */
-export function mensagemPainelFrotaResumo(total: number): string {
-  return total === 0 ? 'nenhum veículo cadastrado' : pluralizar(total, 'veículo', 'veículos');
-}
 
 
 // Variante de primeiro acesso (tela 40) --------------------------------------

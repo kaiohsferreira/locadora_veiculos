@@ -13,7 +13,7 @@ interface TrilhaVeiculoProps {
 
 /** Cada link da trilha tem 44 px de altura em todas as larguras, para o toque e para o foco. */
 const CLASSE_LINK_TRILHA =
-  'inline-flex min-h-11 items-center underline underline-offset-[3px] transition-colors motion-reduce:transition-none hover:text-sobre-preto focus-visible:outline-acento-foco-sobre-preto';
+  'inline-flex min-h-11 items-center underline underline-offset-link transition-colors motion-reduce:transition-none hover:text-sobre-preto focus-visible:outline-acento-foco-sobre-preto';
 
 /**
  * Trilha de navegação sobre a faixa preta (Veiculo.html): Aluguel de carros (volta à busca) / categoria (lista da categoria)

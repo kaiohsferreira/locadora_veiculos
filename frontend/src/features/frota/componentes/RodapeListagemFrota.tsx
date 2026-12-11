@@ -47,7 +47,7 @@ export function RodapeListagemFrota({
             value={String(tamanhoPagina)}
             disabled={desabilitada}
             onChange={(evento) => aoMudarLinhas(Number(evento.target.value))}
-            className="min-h-11 cursor-pointer rounded-miudo border-[1.5px] border-preto bg-branco px-2 text-corpo-denso text-preto focus-visible:outline-acento disabled:cursor-not-allowed disabled:opacity-60"
+            className="min-h-11 cursor-pointer rounded-miudo border-1.5 border-preto bg-branco px-2 text-corpo-denso text-preto focus-visible:outline-acento disabled:cursor-not-allowed disabled:opacity-60"
           >
             {OPCOES_LINHAS_POR_PAGINA_FROTA.map((tamanho) => (
               <option key={tamanho} value={String(tamanho)}>

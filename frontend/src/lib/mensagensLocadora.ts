@@ -212,5 +212,3 @@ export const MENSAGEM_LOCADORA_FAIXA_SEGURANCA_CONFIRMACAO = 'Nenhuma senha foi 
 
 // Indicador de etapas dos desenhos 37 e 38 ------------------------------------
 
-export const MENSAGEM_LOCADORA_PASSO = 'Passo';
-export const MENSAGEM_LOCADORA_SITUACAO_EM_ANDAMENTO = 'Em andamento';

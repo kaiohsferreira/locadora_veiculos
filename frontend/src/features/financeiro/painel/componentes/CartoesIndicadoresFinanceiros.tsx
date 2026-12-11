@@ -70,7 +70,7 @@ export function CartoesIndicadoresFinanceiros({
           {textoLinhaEmAtraso(indicadores.quantidadeEmAtraso)}.{' '}
           <a
             href="#titulos"
-            className="inline-flex min-h-11 items-center font-semibold text-preto underline underline-offset-[3px] hover:text-texto-secundario"
+            className="inline-flex min-h-11 items-center font-semibold text-preto underline underline-offset-link hover:text-texto-secundario"
           >
             {MENSAGEM_FINANCEIRO_LINK_COBRAR}
           </a>

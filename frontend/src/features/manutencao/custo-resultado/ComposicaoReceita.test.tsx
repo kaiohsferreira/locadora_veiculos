@@ -7,7 +7,7 @@ describe('ComposicaoReceita', () => {
   it('mostra o título, a figura com o nome acessível das duas partes e a legenda com o percentual', () => {
     const marcado = renderToStaticMarkup(<ComposicaoReceita dados={RESULTADO_ADMIN} />);
     expect(marcado).toContain('Composição da receita');
-    expect(marcado).toContain('role="img"');
+    expect(marcado).toContain('<figure aria-label="Locações: 69,5% Seminovos: 30,5%"');
     expect(marcado).toContain('aria-label="Locações: 69,5% Seminovos: 30,5%"');
     expect(marcado).toContain('<strong class="font-semibold text-preto">69,5%</strong>');
     expect(marcado).toContain('<strong class="font-semibold text-preto">30,5%</strong>');

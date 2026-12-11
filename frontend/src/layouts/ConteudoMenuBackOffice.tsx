@@ -133,7 +133,7 @@ export function BotaoSairBackOffice({ aoSair }: { aoSair?: () => void }) {
         aoSair?.();
         sair();
       }}
-      className="inline-flex min-h-11 items-center justify-center rounded-controle border-[1.5px] border-texto-secundario px-4 text-corpo-denso font-semibold text-sobre-preto transition-colors hover:border-branco hover:bg-branco hover:text-preto"
+      className="inline-flex min-h-11 items-center justify-center rounded-controle border-1.5 border-texto-secundario px-4 text-corpo-denso font-semibold text-sobre-preto transition-colors hover:border-branco hover:bg-branco hover:text-preto"
     >
       {MENSAGEM_SAIR}
     </button>
@@ -182,7 +182,7 @@ export function ConteudoMenuBackOffice({ aoNavegar, botaoFechar }: ConteudoMenuB
         <Link
           to={CAMINHOS.inicio}
           onClick={aoNavegar}
-          className="inline-flex min-h-11 items-center text-corpo-denso text-sobre-preto-secundario underline underline-offset-[3px] hover:text-sobre-preto"
+          className="inline-flex min-h-11 items-center text-corpo-denso text-sobre-preto-secundario underline underline-offset-link hover:text-sobre-preto"
         >
           {MENSAGEM_VER_SITE}
         </Link>
@@ -190,7 +190,7 @@ export function ConteudoMenuBackOffice({ aoNavegar, botaoFechar }: ConteudoMenuB
           <Link
             to={linkOutroMundo.para}
             onClick={aoNavegar}
-            className="inline-flex min-h-11 items-center text-corpo-denso text-sobre-preto-secundario underline underline-offset-[3px] hover:text-sobre-preto"
+            className="inline-flex min-h-11 items-center text-corpo-denso text-sobre-preto-secundario underline underline-offset-link hover:text-sobre-preto"
           >
             {linkOutroMundo.rotulo}
           </Link>

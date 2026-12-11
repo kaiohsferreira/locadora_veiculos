@@ -119,7 +119,7 @@ export function MiniaturaFotoVeiculo({
               onClick={aoRemover}
               title={MENSAGEM_FOTOS_REMOVER_IMAGEM}
               aria-label={mensagemFotoRemoverNumero(posicao)}
-              className={`ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-miudo border-[1.5px] border-preto bg-branco text-preto transition-opacity hover:bg-preto hover:text-branco focus-visible:opacity-100 focus-visible:outline-acento${
+              className={`ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-miudo border-1.5 border-preto bg-branco text-preto transition-opacity hover:bg-preto hover:text-branco focus-visible:opacity-100 focus-visible:outline-acento${
                 removerSempreVisivel ? '' : ' [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100'
               }`}
             >

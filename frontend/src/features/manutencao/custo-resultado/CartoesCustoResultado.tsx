@@ -77,7 +77,7 @@ export function CartoesCustoResultado({
             type="button"
             onClick={aoTentarNovamente}
             disabled={tentando}
-            className="inline-flex min-h-10 items-center rounded-controle border-[1.5px] border-preto bg-branco px-3 font-semibold text-preto transition-colors enabled:hover:bg-preto enabled:hover:text-branco disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex min-h-10 items-center rounded-controle border-1.5 border-preto bg-branco px-3 font-semibold text-preto transition-colors enabled:hover:bg-preto enabled:hover:text-branco disabled:cursor-not-allowed disabled:opacity-60"
           >
             {MENSAGEM_CUSTO_TENTAR_NOVAMENTE}
           </button>

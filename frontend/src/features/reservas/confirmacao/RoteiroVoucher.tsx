@@ -75,7 +75,7 @@ function EtapaRoteiro({ rotulo, dataIso, dataTexto, locadora, endereco, linkMapa
             href={linkMapa}
             target="_blank"
             rel="noreferrer"
-            className="mt-1 inline-flex min-h-11 items-center gap-1.5 font-semibold text-preto underline underline-offset-[3px] transition-colors hover:text-texto-secundario motion-reduce:transition-none"
+            className="mt-1 inline-flex min-h-11 items-center gap-1.5 font-semibold text-preto underline underline-offset-link transition-colors hover:text-texto-secundario motion-reduce:transition-none"
           >
             <Icone nome="location_on" tamanho={16} />
             <span>{MENSAGEM_RESERVAS_COMO_CHEGAR}</span>

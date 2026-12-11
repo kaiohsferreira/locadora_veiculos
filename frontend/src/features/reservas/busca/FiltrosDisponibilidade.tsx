@@ -66,7 +66,7 @@ export function FiltrosDisponibilidade({ rascunho, erros, aoAlterar, aoLimpar, a
           <h2 className="hidden items-center gap-2 text-titulo-secao text-preto lg:flex">
             {texto.tituloFiltros}
           </h2>
-          <button type="button" onClick={aoLimpar} className="inline-flex min-h-11 items-center text-corpo-denso font-semibold text-preto underline underline-offset-[3px]">
+          <button type="button" onClick={aoLimpar} className="inline-flex min-h-11 items-center text-corpo-denso font-semibold text-preto underline underline-offset-link">
             {texto.limparFiltros}
           </button>
         </div>

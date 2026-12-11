@@ -272,7 +272,7 @@ export function BlocoFotoCategoria({ categoria, aoFalharImagem }: BlocoFotoCateg
           </>
         }
       >
-        <p className="text-texto-suave">{MENSAGEM_FOTOS_CONFIRMAR_REMOCAO_DESCRICAO}</p>
+        <p className="text-texto-secundario">{MENSAGEM_FOTOS_CONFIRMAR_REMOCAO_DESCRICAO}</p>
       </Modal>
     </section>
   );
