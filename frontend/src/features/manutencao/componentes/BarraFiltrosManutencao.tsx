@@ -111,7 +111,7 @@ export function BarraFiltrosManutencao({
 
         {filtroLocadora !== undefined && (
           <div className="flex w-full flex-col gap-1 sm:w-56">
-            <span className="text-rotulo text-preto">{MENSAGEM_CONSULTA_ROTULO_LOCADORA}</span>
+            <span className="text-corpo-denso font-semibold text-preto">{MENSAGEM_CONSULTA_ROTULO_LOCADORA}</span>
             {filtroLocadora}
           </div>
         )}

@@ -22,7 +22,7 @@ function GarantiaCaucaoRetirada({ contexto }: ResumoReservaRetiradaProps) {
         <span className="text-corpo-denso font-semibold text-preto">{M.caucaoRotulo}</span>
         <span className="text-corpo-denso font-semibold text-preto">{contexto.valorCaucaoStr}</span>
       </div>
-      <span className={`flex items-start gap-1.5 text-legenda font-semibold ${podeSerTentada ? 'text-texto-apoio-escuro' : 'text-erro-texto'}`}>
+      <span className={`flex items-start gap-1.5 text-corpo-denso font-semibold ${podeSerTentada ? 'text-texto-apoio-escuro' : 'text-erro-texto'}`}>
         <Icone nome={podeSerTentada ? 'schedule' : 'block'} tamanho={16} />
         <span>{podeSerTentada ? M.caucaoSituacaoAoIniciar : M.caucaoIndisponivelCurto}</span>
       </span>
@@ -57,7 +57,7 @@ export function ResumoReservaRetirada({ contexto }: ResumoReservaRetiradaProps) 
     <aside aria-labelledby="titulo-resumo-retirada" className="flex flex-col gap-6 rounded-painel border border-linha bg-branco p-6">
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <span className="text-legenda text-texto-apoio-escuro">{M.codigoReserva}</span>
+          <span className="text-corpo-denso text-texto-apoio-escuro">{M.codigoReserva}</span>
           <span id="titulo-resumo-retirada" className="text-titulo-md font-semibold tabular-nums text-preto">{`#${contexto.codigoReserva}`}</span>
         </div>
         <Etiqueta rotulo={situacao} tom={tomSituacaoReserva(contexto.statusReserva)} />
@@ -66,7 +66,7 @@ export function ResumoReservaRetirada({ contexto }: ResumoReservaRetiradaProps) 
       <section aria-labelledby="titulo-veiculo-retirada" className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-2">
           <h3 id="titulo-veiculo-retirada" className={TITULO_BLOCO}>{M.veiculoAtribuido}</h3>
-          <span className="text-legenda text-texto-apoio-escuro">{M.grupo(contexto.categoriaNome)}</span>
+          <span className="text-corpo-denso text-texto-apoio-escuro">{M.grupo(contexto.categoriaNome)}</span>
         </div>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <ImagemVeiculo

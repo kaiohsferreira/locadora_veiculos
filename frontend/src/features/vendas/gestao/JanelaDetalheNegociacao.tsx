@@ -103,7 +103,7 @@ export function JanelaDetalheNegociacao({ negociacao, aoFechar, consultaLocadora
               : null,
           ).map((campo) => (
             <div key={campo.rotulo} className="flex min-w-0 flex-col gap-0.5">
-              <dt className="text-legenda text-texto-secundario">{campo.rotulo}</dt>
+              <dt className="text-corpo-denso text-texto-secundario">{campo.rotulo}</dt>
               <dd className="break-words text-corpo-denso font-medium text-preto tabular-nums">{campo.conteudo ?? campo.valor}</dd>
             </div>
           ))}

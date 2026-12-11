@@ -174,7 +174,7 @@ export function GradeFotosAvarias({ linhas, enviando, somenteLeitura = false, ao
                     )}
                   </div>
                 )}
-                <span className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-preto/80 via-transparent to-transparent px-1.5 pb-1.5 pt-6 text-legenda font-semibold text-branco">
+                <span className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-preto/80 via-transparent to-transparent px-1.5 pb-1.5 pt-6 text-corpo-denso font-semibold text-branco">
                   {mensagemRotuloAvaria(modelo.numero)}
                 </span>
                 <span className="absolute left-1 top-1 rounded bg-situacao-pendente-bolinha px-1.5 text-legenda font-bold text-branco">{mensagemSeloMarcador(modelo.numero)}</span>

@@ -141,9 +141,9 @@ describe('TabelaOrdensResultado: tabela e tokens', () => {
     expect(marcado).not.toMatch(/steel|navy|orange-acao|texto-desenho/);
   });
 
-  it('nenhum uso de font-tabular: o número usa text-dado-tabular', () => {
+  it('nenhum uso de font-tabular: o número usa text-corpo-denso com peso médio', () => {
     const marcado = renderizar([ABERTA, ENCERRADA]);
     expect(marcado).not.toContain('font-tabular');
-    expect(marcado).toContain('text-dado-tabular');
+    expect(marcado).toContain('text-corpo-denso font-medium');
   });
 });

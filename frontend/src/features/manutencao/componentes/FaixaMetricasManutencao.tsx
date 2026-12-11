@@ -45,7 +45,7 @@ export function FaixaMetricasManutencao({
       <div className="flex flex-wrap items-center gap-2 text-corpo-denso text-erro-texto">
         <Icone nome="error" tamanho={18} />
         <span>{MENSAGEM_MANUTENCAO_ERRO_RESUMO}</span>
-        <Botao variante="secundario" tamanho="pequeno" onClick={aoTentarNovamente} disabled={tentando}>
+        <Botao variante="secundario" tamanho="medio" onClick={aoTentarNovamente} disabled={tentando}>
           {MENSAGEM_MANUTENCAO_TENTAR_DE_NOVO}
         </Botao>
       </div>

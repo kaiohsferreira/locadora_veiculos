@@ -60,21 +60,21 @@ function Conteudo({ negociacao, enviando, erro, aoConfirmar, aoFechar }: JanelaE
     <form className="flex flex-col gap-4" onSubmit={confirmar} noValidate>
       <dl className="grid grid-cols-1 gap-2 rounded-painel bg-cinza-medio p-4 text-corpo-denso sm:grid-cols-2">
         <div>
-          <dt className="text-legenda text-texto-secundario">{GESTAO_VENDAS_JANELA_ROTULO_VEICULO}</dt>
+          <dt className="text-corpo-denso text-texto-secundario">{GESTAO_VENDAS_JANELA_ROTULO_VEICULO}</dt>
           <dd className="font-semibold text-preto">
             {negociacao.marca} {negociacao.modelo}, {formatarPlaca(negociacao.placaVeiculo)}
           </dd>
         </div>
         <div>
-          <dt className="text-legenda text-texto-secundario">{GESTAO_VENDAS_JANELA_ROTULO_CLIENTE}</dt>
+          <dt className="text-corpo-denso text-texto-secundario">{GESTAO_VENDAS_JANELA_ROTULO_CLIENTE}</dt>
           <dd className="font-semibold text-preto">{negociacao.nomeCliente}</dd>
         </div>
         <div>
-          <dt className="text-legenda text-texto-secundario">{GESTAO_VENDAS_JANELA_ROTULO_VALOR}</dt>
+          <dt className="text-corpo-denso text-texto-secundario">{GESTAO_VENDAS_JANELA_ROTULO_VALOR}</dt>
           <dd className="font-semibold tabular-nums text-preto">{negociacao.valorVendaStr}</dd>
         </div>
         <div>
-          <dt className="text-legenda text-texto-secundario">{GESTAO_VENDAS_JANELA_ROTULO_PROPOSTA}</dt>
+          <dt className="text-corpo-denso text-texto-secundario">{GESTAO_VENDAS_JANELA_ROTULO_PROPOSTA}</dt>
           <dd className="font-semibold tabular-nums text-preto">{textoParcelas(negociacao.numeroParcelas, negociacao.valorParcelaStr)}</dd>
         </div>
       </dl>

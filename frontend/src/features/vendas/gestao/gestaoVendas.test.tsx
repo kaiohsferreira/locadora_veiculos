@@ -780,7 +780,7 @@ describe('selo do trimestre (N3)', () => {
     const html = renderizar({ data: pagina([]) });
 
     expect(html).toContain('Q4 Operacional');
-    expect(html).toMatch(/class="[^"]*\btext-rotulo\b[^"]*"[^>]*>Q4 Operacional</);
+    expect(html).toMatch(/class="[^"]*\btext-corpo-denso\b[^"]*"[^>]*>Q4 Operacional</);
     expect(html).toMatch(/<h1[^>]*>Vendas<\/h1>/);
     expect(html).not.toMatch(/<h1[^>]*>[^<]*Q4/);
   });

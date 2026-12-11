@@ -40,9 +40,6 @@ export const MENSAGEM_ERRO_CARREGAMENTO = 'Não foi possível carregar as inform
 
 export const MENSAGEM_CARREGANDO = 'Carregando...';
 
-export const MENSAGEM_TELA_EM_CONSTRUCAO =
-  'Esta tela ainda está em construção. A versão final será implementada a partir do protótipo.';
-
 // Navegação e acesso ---------------------------------------------------------
 
 export const MENSAGEM_PAGINA_NAO_ENCONTRADA =

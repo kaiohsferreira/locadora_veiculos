@@ -12,7 +12,7 @@ export interface DetalhesVeiculoVendaProps {
 /** Etiqueta pequena com ícone. */
 function Detalhe({ icone, texto }: { icone: string; texto: string }) {
   return (
-    <li className="inline-flex items-center gap-1 rounded-md bg-cinza-medio px-2 py-1 text-legenda font-medium text-preto">
+    <li className="inline-flex items-center gap-1 rounded-md bg-cinza-medio px-2 py-1 text-corpo-denso font-medium text-preto">
       <Icone nome={icone} tamanho={16} />
       {texto}
     </li>

@@ -31,7 +31,7 @@ export function MedidorCombustivel({
           />
         ))}
       </div>
-      <p className="text-dado-tabular font-semibold text-preto">{descricao.texto}</p>
+      <p className="text-corpo-denso font-semibold text-preto">{descricao.texto}</p>
     </div>
   );
 }

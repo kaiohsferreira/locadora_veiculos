@@ -140,7 +140,7 @@ export function BlocoSenhaResponsavel({ registrar, erros, senha, confirmacao }: 
               {...registrar('confirmarSenha')}
             />
             {confirmacaoIgual && (
-              <p className="flex items-center gap-1 text-legenda font-medium text-situacao-disponivel-texto">
+              <p className="flex items-center gap-1 text-corpo-denso font-medium text-situacao-disponivel-texto">
                 <Icone nome="done_all" tamanho={14} />
                 {MENSAGEM_LOCADORA_SENHAS_COINCIDEM}
               </p>
@@ -171,7 +171,7 @@ function MedidorSenha({ senha }: { senha: string }) {
         ))}
       </div>
       {!vazia && (
-        <div aria-live="polite" className="flex items-center justify-between text-legenda">
+        <div aria-live="polite" className="flex items-center justify-between text-corpo-denso">
           <span className={`flex items-center gap-1 font-semibold ${tom.texto}`}>
             <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${tom.barra}`} />
             {mensagemLocadoraNivelSenha(nivel)}
@@ -248,7 +248,7 @@ export function AceiteTermosResponsavel({ registrar, erro }: AceiteTermosRespons
         </span>
       </label>
       {erro && (
-        <p role="alert" className="flex items-center gap-1 text-legenda font-medium text-erro-texto">
+        <p role="alert" className="flex items-center gap-1 text-corpo-denso font-medium text-erro-texto">
           <Icone nome="error" tamanho={14} />
           {erro}
         </p>

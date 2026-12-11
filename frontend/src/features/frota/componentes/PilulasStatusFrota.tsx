@@ -50,11 +50,11 @@ export function PilulasStatusFrota({ valorSelecionado, contagens, aoEscolher }: 
           >
             <span>{pilula.rotulo}</span>
             <span
-              className={`rounded-pilula px-2 py-0.5 text-micro ${selecionada ? 'bg-branco text-preto' : 'bg-cinza-medio text-texto-secundario'}`}
+              className={`rounded-pilula px-2 py-0.5 text-corpo-denso font-medium ${selecionada ? 'bg-branco text-preto' : 'bg-cinza-medio text-texto-secundario'}`}
             >
               {contagem}
             </span>
-            {percentual !== null && <span className="text-micro text-texto-secundario">{percentual}</span>}
+            {percentual !== null && <span className="text-corpo-denso font-medium text-texto-secundario">{percentual}</span>}
           </button>
         );
       })}

@@ -188,7 +188,7 @@ describe('BlocoFotosVeiculo: edição (com id do veículo)', () => {
 
     expect(html).toContain('border-dashed');
     expect(html).toContain('hover:border-preto');
-    expect(html).toMatch(/<p id="[^"]+" class="text-micro font-semibold text-texto-secundario">Fotos selecionadas<\/p>/);
+    expect(html).toMatch(/<p id="[^"]+" class="text-corpo-denso font-semibold text-texto-secundario">Fotos selecionadas<\/p>/);
     expect(html).toMatch(/<button[^>]*class="[^"]*text-preto[^"]*"[^>]*>(?:(?!<\/button>)[\s\S])*\+ Adicionar mais fotos<\/button>/);
   });
 

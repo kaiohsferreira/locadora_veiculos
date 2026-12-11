@@ -136,6 +136,8 @@ describe('CadastroVeiculoPagina: cadastro', () => {
     const html = renderizar(CAMINHOS.frotaNovoVeiculo);
     expect(html).toContain('Encontramos um rascunho salvo neste navegador');
     expect(html).toContain('Descartar rascunho');
+    // Botão de tamanho médio (44 px, min-h-11), como o .bs do desenho.
+    expect(html).toMatch(/<button[^>]*min-h-11[^>]*>(?:(?!<\/button>)[\s\S])*Descartar rascunho/);
     expect(html).toContain('value="BRA2E19"');
   });
 
@@ -160,6 +162,8 @@ describe('CadastroVeiculoPagina: cadastro', () => {
     const html = renderizar(CAMINHOS.frotaNovoVeiculo);
     expect(html).toContain('Não foi possível carregar as categorias.');
     expect(html).toContain('Tentar de novo');
+    // Botão de tamanho médio (44 px, min-h-11), como o .bs do desenho.
+    expect(html).toMatch(/<button[^>]*min-h-11[^>]*>(?:(?!<\/button>)[\s\S])*Tentar de novo/);
   });
 
   it('categorias vazias: texto próprio, não um seletor em branco', () => {

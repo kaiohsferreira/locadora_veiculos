@@ -102,7 +102,7 @@ export function TabelaListagemVeiculos({
               <th
                 key={coluna.chave}
                 scope="col"
-                className={`px-3 py-3 text-micro font-semibold text-texto-secundario ${
+                className={`px-3 py-3 text-corpo-denso font-semibold text-texto-secundario ${
                   coluna.direita ? 'whitespace-nowrap text-right' : 'text-left'
                 }`}
               >
@@ -192,7 +192,7 @@ function LinhaListagemVeiculo({
           />
           <div className="flex min-w-0 flex-col gap-1">
             <span className="text-corpo-denso font-semibold text-preto">{nome}</span>
-            <span className="text-micro text-texto-secundario">{veiculo.categoriaNome}</span>
+            <span className="text-corpo-denso font-medium text-texto-secundario">{veiculo.categoriaNome}</span>
           </div>
         </div>
       </td>
@@ -212,7 +212,7 @@ function LinhaListagemVeiculo({
         <ChassiEAno chassi={veiculo.chassi} anoFabricacao={veiculo.anoFabricacao} anoModelo={veiculo.anoModelo} />
       </td>
 
-      <td className="whitespace-nowrap px-3 py-3 text-right align-middle text-dado-tabular text-preto">
+      <td className="whitespace-nowrap px-3 py-3 text-right align-middle text-corpo-denso font-medium text-preto">
         {formatarQuilometragem(veiculo.kmAtual)}
       </td>
 

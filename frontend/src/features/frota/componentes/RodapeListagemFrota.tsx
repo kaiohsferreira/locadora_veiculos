@@ -39,7 +39,7 @@ export function RodapeListagemFrota({
       rotuloItens={MENSAGEM_FROTA_RODAPE_ITENS}
       complemento={
         <div className="flex items-center gap-1">
-          <label htmlFor={idLinhas} className="text-legenda font-semibold text-texto-secundario">
+          <label htmlFor={idLinhas} className="text-corpo-denso font-semibold text-texto-secundario">
             {MENSAGEM_FROTA_LINHAS_POR_PAGINA}
           </label>
           <select

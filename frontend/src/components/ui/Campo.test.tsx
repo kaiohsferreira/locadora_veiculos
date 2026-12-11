@@ -9,8 +9,8 @@ describe('Campo: apoio do rótulo', () => {
   });
 
   it('aplica a classe do apoio quando ela é informada e o estilo padrão quando não é', () => {
-    const comClasse = renderToStaticMarkup(<Campo rotulo="Devolução" apoioRotulo="4 diárias" apoioRotuloClasse="text-micro" />);
-    expect(comClasse).toMatch(/<span id="[^"]*-apoio" class="text-micro">4 diárias<\/span>/);
+    const comClasse = renderToStaticMarkup(<Campo rotulo="Devolução" apoioRotulo="4 diárias" apoioRotuloClasse="text-corpo-denso" />);
+    expect(comClasse).toMatch(/<span id="[^"]*-apoio" class="text-corpo-denso">4 diárias<\/span>/);
   });
 
   it('o ícone do apoio aparece só quando a prop é passada, antes do texto', () => {
@@ -23,18 +23,18 @@ describe('Campo: apoio do rótulo', () => {
 
   it('com apoioRotuloDesce, a linha quebra e o apoio fica inteiro (sem quebrar por dentro)', () => {
     const html = renderToStaticMarkup(
-      <Campo rotulo="Validade" apoioRotulo="Informada" apoioRotuloClasse="text-legenda" apoioRotuloDesce />,
+      <Campo rotulo="Validade" apoioRotulo="Informada" apoioRotuloClasse="text-corpo-denso" apoioRotuloDesce />,
     );
     expect(html).toContain('<div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">');
-    expect(html).toMatch(/<span id="[^"]*-apoio" class="text-legenda shrink-0 whitespace-nowrap">Informada<\/span>/);
+    expect(html).toMatch(/<span id="[^"]*-apoio" class="text-corpo-denso shrink-0 whitespace-nowrap">Informada<\/span>/);
   });
 
   it('sem apoioRotuloDesce, a marcação da linha e do apoio não muda', () => {
-    const html = renderToStaticMarkup(<Campo rotulo="Validade" apoioRotulo="Informada" apoioRotuloClasse="text-legenda" />);
+    const html = renderToStaticMarkup(<Campo rotulo="Validade" apoioRotulo="Informada" apoioRotuloClasse="text-corpo-denso" />);
     expect(html).toContain('flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2');
     expect(html).not.toContain('flex-wrap');
     expect(html).not.toContain('whitespace-nowrap');
-    expect(html).toMatch(/<span id="[^"]*-apoio" class="text-legenda">Informada<\/span>/);
+    expect(html).toMatch(/<span id="[^"]*-apoio" class="text-corpo-denso">Informada<\/span>/);
   });
 
 });

@@ -243,7 +243,7 @@ describe('TabelaOrdensManutencao', () => {
     );
 
     expect(marcado).not.toContain('font-tabular');
-    expect(marcado).toContain('text-dado-tabular');
+    expect(marcado).toContain('text-corpo-denso font-medium');
   });
 
   it('carregando: linhas de esqueleto e aria-busy', () => {

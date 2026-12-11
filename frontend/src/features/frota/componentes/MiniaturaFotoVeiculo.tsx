@@ -107,7 +107,7 @@ export function MiniaturaFotoVeiculo({
       <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
         <div className="flex w-full items-center gap-2">
           {principal && (
-            <span className="flex items-center gap-0.5 rounded-pilula bg-preto px-2 py-0.5 text-micro font-bold text-branco">
+            <span className="flex items-center gap-0.5 rounded-pilula bg-preto px-2 py-0.5 text-corpo-denso font-bold text-branco">
               <Icone nome="star" tamanho={12} />
               {MENSAGEM_FOTOS_PRINCIPAL}
             </span>
@@ -128,13 +128,13 @@ export function MiniaturaFotoVeiculo({
           )}
         </div>
 
-        {estado === 'aguardando' && <p className="text-legenda text-texto-secundario">{MENSAGEM_FOTOS_AGUARDANDO}</p>}
+        {estado === 'aguardando' && <p className="text-corpo-denso text-texto-secundario">{MENSAGEM_FOTOS_AGUARDANDO}</p>}
 
-        {estado === 'enviando' && <p className="text-legenda text-texto-secundario">{mensagemFotoEnviando(percentual)}</p>}
+        {estado === 'enviando' && <p className="text-corpo-denso text-texto-secundario">{mensagemFotoEnviando(percentual)}</p>}
 
         {comErro && (
           <div className="flex w-full flex-col items-start gap-2">
-            <p role="alert" className="break-words text-legenda font-medium text-erro-texto">
+            <p role="alert" className="break-words text-corpo-denso font-medium text-erro-texto">
               {mensagemErro ?? MENSAGEM_FOTOS_ERRO_ENVIO}
             </p>
             {aoTentarDeNovo && (

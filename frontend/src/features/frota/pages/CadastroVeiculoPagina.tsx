@@ -284,7 +284,7 @@ function TelaVeiculo({ idVeiculo, veiculo, veioDoSistema, somenteLeitura }: Tela
     apoioCategoria = (
       <div role="alert" className="flex flex-wrap items-center gap-2 text-corpo-denso text-erro-texto">
         <span>{MENSAGEM_VEICULO_CATEGORIAS_ERRO}</span>
-        <Botao variante="contorno" tamanho="pequeno" onClick={() => void categorias.refetch()}>
+        <Botao variante="contorno" tamanho="medio" onClick={() => void categorias.refetch()}>
           {MENSAGEM_VEICULO_TENTAR_DE_NOVO}
         </Botao>
       </div>
@@ -306,7 +306,7 @@ function TelaVeiculo({ idVeiculo, veiculo, veioDoSistema, somenteLeitura }: Tela
         {avisoRascunho && (
           <output className="flex flex-wrap items-center justify-between gap-4 rounded-bloco bg-cinza-medio p-4">
             <span className="text-corpo-denso text-texto-secundario">{MENSAGEM_VEICULO_RASCUNHO_RECUPERADO}</span>
-            <Botao variante="contorno" tamanho="pequeno" onClick={descartarRascunho}>
+            <Botao variante="contorno" tamanho="medio" onClick={descartarRascunho}>
               {MENSAGEM_VEICULO_RASCUNHO_DESCARTAR}
             </Botao>
           </output>

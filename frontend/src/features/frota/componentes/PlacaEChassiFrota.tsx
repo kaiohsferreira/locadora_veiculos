@@ -11,7 +11,7 @@ export function ChassiEAno({ chassi, anoFabricacao, anoModelo }: { chassi: strin
   return (
     <span className="flex flex-col">
       <span className="text-corpo-denso font-medium text-preto">{chassi}</span>
-      <span className="text-apoio text-texto-secundario">{`${anoFabricacao} / ${anoModelo}`}</span>
+      <span className="text-corpo-denso text-texto-secundario">{`${anoFabricacao} / ${anoModelo}`}</span>
     </span>
   );
 }

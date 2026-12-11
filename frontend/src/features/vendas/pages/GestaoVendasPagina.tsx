@@ -269,7 +269,7 @@ export default function GestaoVendasPagina() {
       <CabecalhoPaginaBackOffice
         titulo={GESTAO_VENDAS_TITULO}
         descricao={GESTAO_VENDAS_SUBTITULO}
-        selo={<span className="rounded-pilula bg-cinza-faixa px-2.5 py-0.5 text-rotulo text-texto-apoio-escuro">{seloOperacional}</span>}
+        selo={<span className="rounded-pilula bg-cinza-faixa px-2.5 py-0.5 text-corpo-denso font-semibold text-texto-apoio-escuro">{seloOperacional}</span>}
         acoes={
           consultaLocadora.ativo ? (
             <div className="w-full sm:w-72">

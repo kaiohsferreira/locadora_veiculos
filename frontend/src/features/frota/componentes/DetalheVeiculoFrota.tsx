@@ -60,23 +60,23 @@ export function DetalheVeiculoFrota({ veiculo, podeEditar, acoesStatus }: Detalh
         <h2 className="text-titulo-secao text-preto">{nome}</h2>
         <div className="flex flex-wrap items-center gap-2">
           <EtiquetaStatusFrota status={veiculo.status} />
-          <span className="text-micro text-texto-secundario">{veiculo.categoriaNome}</span>
+          <span className="text-corpo-denso font-medium text-texto-secundario">{veiculo.categoriaNome}</span>
         </div>
       </div>
 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
         <div className="flex flex-col gap-1">
-          <dt className="text-micro text-texto-secundario">{MENSAGEM_FROTA_LISTAGEM_COLUNA_PLACA}</dt>
+          <dt className="text-corpo-denso font-medium text-texto-secundario">{MENSAGEM_FROTA_LISTAGEM_COLUNA_PLACA}</dt>
           <dd>
             <PlacaMercosul placa={veiculo.placa} />
           </dd>
         </div>
         <div className="flex flex-col gap-1">
-          <dt className="text-micro text-texto-secundario">{MENSAGEM_FROTA_COLUNA_KM}</dt>
-          <dd className="text-dado-tabular text-preto">{formatarQuilometragem(veiculo.kmAtual)}</dd>
+          <dt className="text-corpo-denso font-medium text-texto-secundario">{MENSAGEM_FROTA_COLUNA_KM}</dt>
+          <dd className="text-corpo-denso font-medium text-preto">{formatarQuilometragem(veiculo.kmAtual)}</dd>
         </div>
         <div className="col-span-2 flex flex-col gap-1">
-          <dt className="text-micro text-texto-secundario">{MENSAGEM_FROTA_LISTAGEM_COLUNA_CHASSI}</dt>
+          <dt className="text-corpo-denso font-medium text-texto-secundario">{MENSAGEM_FROTA_LISTAGEM_COLUNA_CHASSI}</dt>
           <dd>
             <ChassiEAno chassi={veiculo.chassi} anoFabricacao={veiculo.anoFabricacao} anoModelo={veiculo.anoModelo} />
           </dd>

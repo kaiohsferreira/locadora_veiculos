@@ -15,7 +15,7 @@ export function AvisoResumoFrota({ carregando, aoTentarNovamente }: AvisoResumoF
         <Icone nome="error" tamanho={18} />
         <span>{MENSAGEM_FROTA_ERRO_RESUMO}</span>
       </span>
-      <Botao variante="contorno" tamanho="pequeno" carregando={carregando} onClick={aoTentarNovamente}>
+      <Botao variante="contorno" tamanho="medio" carregando={carregando} onClick={aoTentarNovamente}>
         {MENSAGEM_FROTA_TENTAR_NOVAMENTE}
       </Botao>
     </output>

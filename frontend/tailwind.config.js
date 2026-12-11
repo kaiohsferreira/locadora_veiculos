@@ -170,24 +170,16 @@ export default {
         corpo: ['1rem', { lineHeight: '1.5rem' }],
         /** Corpo denso (tabelas e formulários do back office). */
         'corpo-denso': ['0.875rem', { lineHeight: '1.25rem' }],
-        /** Legendas, rótulos de coluna e etiquetas. */
+        /** Legenda de 12 px, só para o número dentro do marcador de avaria (não é texto de leitura). Uso: text-legenda. */
         legenda: ['0.75rem', { lineHeight: '1rem' }],
         /** Marca AutoVia na tela de acesso: 22/28, bold. */
         marca: ['1.375rem', { lineHeight: '1.75rem', fontWeight: '700', letterSpacing: '-0.01em' }],
-        /** Microtexto de 11 px (11/14, peso 500). Uso: text-micro. */
+        /** Microtexto de 11 px, só para o contador sobre o botão de filtro do celular (número dentro de bolinha, não é leitura). Uso: text-micro. */
         micro: ['0.6875rem', { lineHeight: '0.875rem', fontWeight: '500', letterSpacing: '0.03em' }],
-        /** Rótulo curto e link de apoio (12/16, semibold). */
-        rotulo: ['0.75rem', { lineHeight: '1rem', fontWeight: '600', letterSpacing: '0.02em' }],
         /** Nome do veículo no cartão de reserva (18/24, negrito). */
         'nome-veiculo': ['1.125rem', { lineHeight: '1.5rem', fontWeight: '700' }],
         /** Título de campo do cadastro de veículo: placa (16/22, semibold). */
         'titulo-md': ['1rem', { lineHeight: '1.375rem', fontWeight: '600', letterSpacing: '0em' }],
-        /** Dados tabulares do cadastro de veículo: chassi, renavam, anos e quilometragem (13/18, medium). */
-        'dado-tabular': ['0.8125rem', { lineHeight: '1.125rem', fontWeight: '500', letterSpacing: '0.02em' }],
-        /** Texto de ajuda sob os campos (12/16, com respiro de letra). */
-        apoio: ['0.75rem', { lineHeight: '1rem', fontWeight: '400', letterSpacing: '0.01em' }],
-        /** Emblema "BR" da placa (9 px). */
-        emblema: ['0.5625rem', { lineHeight: '0.875rem', fontWeight: '700' }],
         /** Valor da cobrança e do cartão nos pagamentos do cliente (18/24, bold). */
         'valor-destaque': ['1.125rem', { lineHeight: '1.5rem', fontWeight: '700', letterSpacing: '-0.005em' }],
         /** Título de cada metade da tela de tipo de conta, 24 a 32 px, peso 600, entrelinha 1,15. Uso: text-titulo-metade. */

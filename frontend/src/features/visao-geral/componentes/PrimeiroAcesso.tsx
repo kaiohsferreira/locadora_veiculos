@@ -30,7 +30,7 @@ export function FaixaBoasVindas({ nomeLocadora, progresso }: FaixaBoasVindasProp
       className="flex flex-col gap-6 rounded-painel bg-preto p-6 text-sobre-preto md:flex-row md:items-center md:justify-between"
     >
       <div className="flex min-w-0 max-w-2xl flex-col gap-2">
-        <span className="inline-flex w-fit items-center gap-2 rounded-pilula bg-preto-superficie px-3 py-1 text-legenda font-semibold text-sobre-preto-rotulo">
+        <span className="inline-flex w-fit items-center gap-2 rounded-pilula bg-preto-superficie px-3 py-1 text-corpo-denso font-semibold text-sobre-preto-rotulo">
           <span className="h-1.5 w-1.5 rounded-pilula bg-acento" aria-hidden="true" />
           {MENSAGEM_PAINEL_CONFIGURACAO_INICIAL}
         </span>
@@ -41,7 +41,7 @@ export function FaixaBoasVindas({ nomeLocadora, progresso }: FaixaBoasVindasProp
       </div>
 
       <div className="flex w-full min-w-0 flex-col gap-2 rounded-controle bg-preto-superficie p-4 md:w-auto md:min-w-[240px]">
-        <div className="flex items-center justify-between gap-2 text-legenda font-semibold">
+        <div className="flex items-center justify-between gap-2 text-corpo-denso font-semibold">
           <span className="text-sobre-preto-apagado">{MENSAGEM_PAINEL_PROGRESSO_ATIVACAO}</span>
           <span className="text-sobre-preto">{mensagemPainelProgresso(progresso.concluidos, progresso.total)}</span>
         </div>
@@ -77,7 +77,7 @@ export function PrimeirosPassos({ passos }: PrimeirosPassosProps) {
           </h2>
           <p className="mt-1 text-corpo-denso text-texto-secundario">{MENSAGEM_PAINEL_PRIMEIROS_PASSOS_DESCRICAO}</p>
         </div>
-        <span className="rounded-pilula bg-cinza-medio px-2.5 py-0.5 text-legenda font-semibold text-texto-secundario">
+        <span className="rounded-pilula bg-cinza-medio px-2.5 py-0.5 text-corpo-denso font-semibold text-texto-secundario">
           {mensagemPainelEtapaEmAndamento(etapa)}
         </span>
       </div>
@@ -116,12 +116,12 @@ function PassoItem({ passo, podeCadastrar }: PassoItemProps) {
             {passo.numero}
           </span>
           {concluido ? (
-            <span className="inline-flex items-center gap-1 text-legenda font-semibold text-situacao-disponivel-texto">
+            <span className="inline-flex items-center gap-1 text-corpo-denso font-semibold text-situacao-disponivel-texto">
               <Icone nome="check_circle" tamanho={16} preenchido />
               {MENSAGEM_PAINEL_PASSO_CONCLUIDO}
             </span>
           ) : (
-            <span className="rounded-pilula bg-situacao-pendente-fundo px-2.5 py-0.5 text-legenda font-semibold text-situacao-pendente-texto">
+            <span className="rounded-pilula bg-situacao-pendente-fundo px-2.5 py-0.5 text-corpo-denso font-semibold text-situacao-pendente-texto">
               {MENSAGEM_PAINEL_PASSO_PROXIMO}
             </span>
           )}

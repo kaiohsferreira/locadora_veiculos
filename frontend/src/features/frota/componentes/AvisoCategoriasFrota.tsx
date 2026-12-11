@@ -13,7 +13,7 @@ export interface AvisoCategoriasFrotaProps {
  */
 export function AvisoCategoriasFrota({ aoTentarNovamente }: AvisoCategoriasFrotaProps) {
   return (
-    <div role="alert" className="flex flex-wrap items-center gap-2 text-micro text-erro-texto">
+    <div role="alert" className="flex flex-wrap items-center gap-2 text-corpo-denso font-medium text-erro-texto">
       <span>{MENSAGEM_VEICULO_CATEGORIAS_ERRO}</span>
       <Botao variante="contorno" tamanho="pequeno" onClick={aoTentarNovamente}>
         {MENSAGEM_FROTA_TENTAR_NOVAMENTE}

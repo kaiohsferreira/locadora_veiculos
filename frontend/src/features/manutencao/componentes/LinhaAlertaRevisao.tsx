@@ -93,7 +93,7 @@ export function LinhaAlertaRevisao({
         </div>
       </th>
 
-      <td className="whitespace-nowrap px-3 py-3 text-right align-middle text-dado-tabular text-preto">
+      <td className="whitespace-nowrap px-3 py-3 text-right align-middle text-corpo-denso font-medium text-preto">
         <span className="block font-semibold">{formatarQuilometragem(alerta.kmAtual)}</span>
         <span className="block text-corpo-denso text-texto-secundario">
           {MENSAGEM_MANUTENCAO_PROXIMA_ROTULO} {formatarQuilometragem(alerta.kmProximaRevisao)}

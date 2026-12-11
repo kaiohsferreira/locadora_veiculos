@@ -204,7 +204,7 @@ export function BlocoFotosVeiculo({ idVeiculo, descricaoVeiculo, aoFimDoLote, so
           {MENSAGEM_FOTOS_TITULO}
         </h2>
         {contadorConhecido && (
-          <span className="shrink-0 whitespace-nowrap rounded-pilula bg-cinza-medio px-2.5 py-0.5 text-micro font-semibold text-texto-secundario">
+          <span className="shrink-0 whitespace-nowrap rounded-pilula bg-cinza-medio px-2.5 py-0.5 text-corpo-denso font-semibold text-texto-secundario">
             {formatarContadorFotos(total)}
           </span>
         )}
@@ -233,8 +233,8 @@ export function BlocoFotosVeiculo({ idVeiculo, descricaoVeiculo, aoFimDoLote, so
             <Icone nome="cloud_upload" tamanho={28} />
           </span>
           <span className="text-corpo-denso font-semibold text-preto">{MENSAGEM_FOTOS_ARRASTE}</span>
-          <span className="mt-0.5 text-legenda text-texto-secundario">{MENSAGEM_FOTOS_CLIQUE}</span>
-          <span className="mt-2 flex items-center gap-1 text-micro text-texto-secundario">
+          <span className="mt-0.5 text-corpo-denso text-texto-secundario">{MENSAGEM_FOTOS_CLIQUE}</span>
+          <span className="mt-2 flex items-center gap-1 text-corpo-denso font-medium text-texto-secundario">
             <Icone nome="info" tamanho={14} />
             <span>{MENSAGEM_FOTOS_FORMATO}</span>
           </span>
@@ -242,7 +242,7 @@ export function BlocoFotosVeiculo({ idVeiculo, descricaoVeiculo, aoFimDoLote, so
       )}
 
       {recusas.length > 0 && (
-        <ul role="alert" className="flex flex-col gap-1 rounded-miudo bg-erro-fundo p-2 text-legenda text-erro-texto">
+        <ul role="alert" className="flex flex-col gap-1 rounded-miudo bg-erro-fundo p-2 text-corpo-denso text-erro-texto">
           {recusas.map((recusa, indice) => (
             <li key={`${recusa.nome}-${indice}`} className="break-words">
               <span className="font-semibold">{recusa.nome}</span> {recusa.mensagem}
@@ -252,7 +252,7 @@ export function BlocoFotosVeiculo({ idVeiculo, descricaoVeiculo, aoFimDoLote, so
       )}
 
       <div className="flex flex-col gap-2 pt-1">
-        <p id={idSelecionadas} className="text-micro font-semibold text-texto-secundario">
+        <p id={idSelecionadas} className="text-corpo-denso font-semibold text-texto-secundario">
           {MENSAGEM_FOTOS_SELECIONADAS}
         </p>
 
@@ -261,7 +261,7 @@ export function BlocoFotosVeiculo({ idVeiculo, descricaoVeiculo, aoFimDoLote, so
         {listaComErro && (
           <div role="alert" className="flex flex-col items-start gap-2">
             <p className="text-corpo-denso font-semibold text-erro-texto">{MENSAGEM_FOTOS_ERRO_CARREGAR}</p>
-            <p className="text-legenda text-texto-secundario">{obterMensagemErro(consulta.error)}</p>
+            <p className="text-corpo-denso text-texto-secundario">{obterMensagemErro(consulta.error)}</p>
             <Botao
               variante="contorno"
               tamanho="pequeno"
@@ -328,7 +328,7 @@ export function BlocoFotosVeiculo({ idVeiculo, descricaoVeiculo, aoFimDoLote, so
         )}
       </div>
 
-      <output aria-live="polite" className="block min-h-4 text-legenda text-texto-secundario">
+      <output aria-live="polite" className="block min-h-4 text-corpo-denso text-texto-secundario">
         {textoStatus}
       </output>
 

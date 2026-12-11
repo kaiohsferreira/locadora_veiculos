@@ -191,13 +191,13 @@ function LinhaOrdemResultado({
         {ordem.descricao && <span className="block text-corpo-denso text-texto-secundario">{ordem.descricao}</span>}
       </td>
 
-      <td className="whitespace-nowrap px-3 py-3 align-middle text-dado-tabular text-preto">
+      <td className="whitespace-nowrap px-3 py-3 align-middle text-corpo-denso font-medium text-preto">
         {valorOuAusente(ordem.dataEntradaStr)}
       </td>
 
       <td className="px-3 py-3 align-middle text-preto">{ordem.oficina ?? VALOR_AUSENTE}</td>
 
-      <td className="whitespace-nowrap px-3 py-3 text-right align-middle text-dado-tabular font-semibold text-preto">
+      <td className="whitespace-nowrap px-3 py-3 text-right align-middle text-corpo-denso font-semibold text-preto">
         {ordem.aberta ? (
           <span className="font-semibold text-texto-secundario">{MENSAGEM_MANUTENCAO_EM_ABERTO}</span>
         ) : (

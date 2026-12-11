@@ -106,7 +106,7 @@ frontend/
     ├── components/
     │   ├── ui/              componentes de base (lista em "Componentes de base") + index.ts
     │   │   └── aviso/       notificações: AvisoProvider e useAviso()
-    │   ├── PaginaEsqueleto.tsx (componente sem uso nas rotas), CarregandoPagina.tsx, Logotipo.tsx, AvisoModoDesenvolvimento.tsx, TrilhaBackOffice.tsx (trilha do back office; prop `tom`: `acao` ou `oficina`)
+    │   ├── CarregandoPagina.tsx, Logotipo.tsx, AvisoModoDesenvolvimento.tsx, TrilhaBackOffice.tsx (trilha do back office; prop `tom`: `padrao` ou `sobrePreto`)
     ├── features/            uma pasta por processo, com pages/ e hooks/ (algumas telas têm subpastas próprias)
     │   ├── clientes/        acesso/ (login), cadastro/, google/ (login com Google e vínculo), recuperacao/ (recuperação de senha), hooks/, pages/
     │   ├── locadoras/       cadastro/ (cadastro da locadora, telas 35 a 38), hooks/, pages/
