@@ -2,9 +2,9 @@
  * Campos do cadastro, por tela. Cada grupo recebe o `register` e os `erros` do React Hook Form.
  * As máscaras vêm de `@/lib/formatters`; os textos, de `@/lib/mensagens`.
  *
- * - Etapa 1 (dados pessoais): `CamposDadosPessoais`, no estilo do design 20 (campo com ícone e "conferido").
- * - Etapa 2 (documentos e senha): `BlocoHabilitacao`, `BlocoEndereco` e `BlocoSenha`, em blocos no
- *   estilo do design 21 (cartões brancos com rótulo em maiúsculas).
+ * - Etapa 1 (dados pessoais): `CamposDadosPessoais`, campos em linhas (`LinhaCampos`), com a dica embaixo de cada campo.
+ * - Etapa 2 (documentos e senha): `BlocoHabilitacao`, `BlocoEndereco` e `BlocoSenha`, cada um dentro de um
+ *   `BlocoFormulario` (ou, no caso da CNH, direto na moldura do formulário).
  */
 import { useWatch, type Control, type FieldErrors, type UseFormRegister } from 'react-hook-form';
 import { Campo, CampoSenha, Select } from '@/components/ui';
@@ -12,15 +12,17 @@ import { formatarCep, formatarCpf, formatarTelefone, limitarDigitos } from '@/li
 import {
   MENSAGEM_CADASTRO_APOIO_NASCIMENTO,
   MENSAGEM_CADASTRO_APOIO_NOME,
-  MENSAGEM_CADASTRO_BLOCO_CNH_TEXTO,
-  MENSAGEM_CADASTRO_BLOCO_CNH_TITULO,
   MENSAGEM_CADASTRO_BLOCO_ENDERECO_TEXTO,
   MENSAGEM_CADASTRO_BLOCO_ENDERECO_TITULO,
   MENSAGEM_CADASTRO_BLOCO_SENHA_TITULO,
   MENSAGEM_CADASTRO_DICA_EMAIL,
   MENSAGEM_CADASTRO_DICA_SENHA,
   MENSAGEM_CADASTRO_DICA_TELEFONE,
+  MENSAGEM_CADASTRO_PLACEHOLDER_CEP,
+  MENSAGEM_CADASTRO_PLACEHOLDER_CNH_NUMERO,
+  MENSAGEM_CADASTRO_PLACEHOLDER_CPF,
   MENSAGEM_CADASTRO_PLACEHOLDER_NOME,
+  MENSAGEM_CADASTRO_PLACEHOLDER_TELEFONE,
   MENSAGEM_CADASTRO_ROTULO_BAIRRO,
   MENSAGEM_CADASTRO_ROTULO_CEP,
   MENSAGEM_CADASTRO_ROTULO_CIDADE,
@@ -41,7 +43,8 @@ import {
   MENSAGEM_CADASTRO_SELO_VALIDADE_INFORMADA,
 } from '@/lib/mensagens';
 import { CATEGORIA_CNH, criarOpcoes, ROTULO_CATEGORIA_CNH } from '@/types/enums';
-import { BlocoDadosCadastro } from './BlocoDadosCadastro';
+import { BlocoFormulario } from './estrutura/BlocoFormulario';
+import { ItemLinha, LinhaCampos } from './estrutura/LinhaCampos';
 import {
   LIMITES_CADASTRO,
   type DadosPessoaisCadastro,
@@ -51,9 +54,9 @@ import type { CamposValidosDadosPessoais } from './etapasCadastro';
 import { faixaValidadeCnh, linhaValidadeCnh } from './regrasValidadeCnh';
 import { OPCOES_UF } from './ufs';
 
-/** Pílula do selo da validade informada: verde por token, ícone à esquerda do texto. */
+/** Pílula do selo da validade informada: verde com o token de situação, ícone à esquerda do texto. */
 const CLASSES_SELO_CNH =
-  'inline-flex items-center gap-0.5 rounded bg-status-sucesso-fundo px-2 py-0.5 text-legenda font-semibold text-status-sucesso';
+  'inline-flex items-center gap-1 rounded-pilula bg-situacao-disponivel-fundo px-2.5 py-0.5 text-corpo-denso font-semibold text-situacao-disponivel-texto';
 
 const OPCOES_CATEGORIA = criarOpcoes(CATEGORIA_CNH, ROTULO_CATEGORIA_CNH);
 
@@ -61,9 +64,6 @@ const OPCOES_CATEGORIA = criarOpcoes(CATEGORIA_CNH, ROTULO_CATEGORIA_CNH);
 function mascaraCnh(valor: string): string {
   return limitarDigitos(valor, LIMITES_CADASTRO.cnhNumero);
 }
-
-/** Id do bloco da senha: o texto do cabeçalho (a regra da senha) descreve os dois campos. */
-const ID_BLOCO_SENHA = 'cadastro-bloco-senha';
 
 export interface CamposDadosPessoaisProps {
   registrar: UseFormRegister<DadosPessoaisCadastro>;
@@ -80,76 +80,80 @@ function opcoesAoSair(aoSair: (() => void) | undefined): { onBlur: () => void } 
   return aoSair === undefined ? undefined : { onBlur: () => aoSair() };
 }
 
-/** Etapa 1: nome (linha inteira), CPF e nascimento, e-mail e telefone, em grade de duas colunas. */
+/**
+ * Etapa 1: nome (linha inteira), CPF e nascimento, e-mail e telefone, em linhas de campos.
+ * Devolve os campos sem contêiner: a moldura do formulário (`MoldituraFormulario`) é quem os espaça.
+ */
 export function CamposDadosPessoais({ registrar, erros, validos, aoSairCpf, aoSairEmail }: CamposDadosPessoaisProps) {
   return (
-    <div className="grid grid-cols-1 gap-x-6 gap-y-4 pt-1 md:grid-cols-2">
-      <div className="md:col-span-2">
-        <Campo
-          variante="cadastro"
-          rotulo={MENSAGEM_CADASTRO_ROTULO_NOME}
-          apoioRotulo={MENSAGEM_CADASTRO_APOIO_NOME}
-          iconeInicial="badge"
-          placeholder={MENSAGEM_CADASTRO_PLACEHOLDER_NOME}
-          obrigatorio
-          autoComplete="name"
-          valido={validos.nome}
-          erro={erros.nome?.message}
-          {...registrar('nome')}
-        />
-      </div>
+    <>
       <Campo
-        variante="cadastro"
-        rotulo={MENSAGEM_CADASTRO_ROTULO_CPF}
-        iconeInicial="fingerprint"
+        rotulo={MENSAGEM_CADASTRO_ROTULO_NOME}
+        dica={MENSAGEM_CADASTRO_APOIO_NOME}
+        placeholder={MENSAGEM_CADASTRO_PLACEHOLDER_NOME}
         obrigatorio
-        inputMode="numeric"
-        autoComplete="off"
-        mascara={formatarCpf}
-        valido={validos.cpf}
-        erro={erros.cpf?.message}
-        {...registrar('cpf', opcoesAoSair(aoSairCpf))}
+        autoComplete="name"
+        valido={validos.nome}
+        erro={erros.nome?.message}
+        {...registrar('nome')}
       />
-      <Campo
-        variante="cadastro"
-        rotulo={MENSAGEM_CADASTRO_ROTULO_NASCIMENTO}
-        apoioRotulo={MENSAGEM_CADASTRO_APOIO_NASCIMENTO}
-        iconeInicial="calendar_today"
-        obrigatorio
-        type="date"
-        autoComplete="bday"
-        valido={validos.dataNascimento}
-        erro={erros.dataNascimento?.message}
-        {...registrar('dataNascimento')}
-      />
-      <Campo
-        variante="cadastro"
-        rotulo={MENSAGEM_CADASTRO_ROTULO_EMAIL}
-        iconeInicial="alternate_email"
-        dica={MENSAGEM_CADASTRO_DICA_EMAIL}
-        dicaIcone="mark_email_read"
-        obrigatorio
-        type="email"
-        autoComplete="email"
-        valido={validos.email}
-        erro={erros.email?.message}
-        {...registrar('email', opcoesAoSair(aoSairEmail))}
-      />
-      <Campo
-        variante="cadastro"
-        rotulo={MENSAGEM_CADASTRO_ROTULO_TELEFONE}
-        iconeInicial="call"
-        dica={MENSAGEM_CADASTRO_DICA_TELEFONE}
-        obrigatorio
-        type="tel"
-        autoComplete="tel"
-        inputMode="tel"
-        mascara={formatarTelefone}
-        valido={validos.telefone}
-        erro={erros.telefone?.message}
-        {...registrar('telefone')}
-      />
-    </div>
+      <LinhaCampos>
+        <ItemLinha>
+          <Campo
+            rotulo={MENSAGEM_CADASTRO_ROTULO_CPF}
+            placeholder={MENSAGEM_CADASTRO_PLACEHOLDER_CPF}
+            obrigatorio
+            inputMode="numeric"
+            autoComplete="off"
+            mascara={formatarCpf}
+            valido={validos.cpf}
+            erro={erros.cpf?.message}
+            {...registrar('cpf', opcoesAoSair(aoSairCpf))}
+          />
+        </ItemLinha>
+        <ItemLinha>
+          <Campo
+            rotulo={MENSAGEM_CADASTRO_ROTULO_NASCIMENTO}
+            dica={MENSAGEM_CADASTRO_APOIO_NASCIMENTO}
+            obrigatorio
+            type="date"
+            autoComplete="bday"
+            valido={validos.dataNascimento}
+            erro={erros.dataNascimento?.message}
+            {...registrar('dataNascimento')}
+          />
+        </ItemLinha>
+      </LinhaCampos>
+      <LinhaCampos>
+        <ItemLinha>
+          <Campo
+            rotulo={MENSAGEM_CADASTRO_ROTULO_EMAIL}
+            dica={MENSAGEM_CADASTRO_DICA_EMAIL}
+            obrigatorio
+            type="email"
+            autoComplete="email"
+            valido={validos.email}
+            erro={erros.email?.message}
+            {...registrar('email', opcoesAoSair(aoSairEmail))}
+          />
+        </ItemLinha>
+        <ItemLinha>
+          <Campo
+            rotulo={MENSAGEM_CADASTRO_ROTULO_TELEFONE}
+            dica={MENSAGEM_CADASTRO_DICA_TELEFONE}
+            placeholder={MENSAGEM_CADASTRO_PLACEHOLDER_TELEFONE}
+            obrigatorio
+            type="tel"
+            autoComplete="tel"
+            inputMode="tel"
+            mascara={formatarTelefone}
+            valido={validos.telefone}
+            erro={erros.telefone?.message}
+            {...registrar('telefone')}
+          />
+        </ItemLinha>
+      </LinhaCampos>
+    </>
   );
 }
 
@@ -169,7 +173,10 @@ export interface BlocoHabilitacaoProps extends BlocoDocumentosProps {
   aoSairCnh?: () => void;
 }
 
-/** Etapa 2, bloco "Dados da CNH": número do registro, categoria e validade, digitados. */
+/**
+ * Etapa 2, dados da CNH: número do registro, categoria e validade, em uma linha de campos.
+ * Não tem título próprio: a página põe o título "Dados da CNH" na moldura do formulário.
+ */
 export function BlocoHabilitacao({
   registrar,
   erros,
@@ -185,146 +192,144 @@ export function BlocoHabilitacao({
   // O campo da validade avisa a página a cada alteração (aoAlterarValidade) antes de entregar o valor ao formulário.
   const campoValidade = registrar('cnhValidade');
   return (
-    <BlocoDadosCadastro
-      icone="id_card"
-      titulo={MENSAGEM_CADASTRO_BLOCO_CNH_TITULO}
-      descricao={MENSAGEM_CADASTRO_BLOCO_CNH_TEXTO}
-      colunas={3}
-    >
-      <Campo
-        variante="cartao"
-        rotulo={MENSAGEM_CADASTRO_ROTULO_CNH_NUMERO}
-        obrigatorio
-        inputMode="numeric"
-        autoComplete="off"
-        mascara={mascaraCnh}
-        erro={erros.cnhNumero?.message}
-        {...registrar('cnhNumero', opcoesAoSair(aoSairCnh))}
-      />
-      <Select
-        variante="cartao"
-        rotulo={MENSAGEM_CADASTRO_ROTULO_CNH_CATEGORIA}
-        obrigatorio
-        opcoes={OPCOES_CATEGORIA}
-        erro={erros.cnhCategoria?.message}
-        {...registrar('cnhCategoria')}
-      />
-      <Campo
-        variante="cartao"
-        rotulo={MENSAGEM_CADASTRO_ROTULO_CNH_VALIDADE}
-        obrigatorio
-        type="date"
-        apoioRotulo={faixa === null ? undefined : MENSAGEM_CADASTRO_SELO_VALIDADE_INFORMADA}
-        apoioRotuloIcone="event_available"
-        apoioRotuloClasse={CLASSES_SELO_CNH}
-        apoioRotuloDesce
-        dica={faixa === null ? undefined : linhaValidadeCnh(faixa)}
-        erro={erros.cnhValidade?.message}
-        {...campoValidade}
-        onChange={(evento) => {
-          aoAlterarValidade?.();
-          void campoValidade.onChange(evento);
-        }}
-      />
-    </BlocoDadosCadastro>
+    <LinhaCampos>
+      <ItemLinha>
+        <Campo
+          rotulo={MENSAGEM_CADASTRO_ROTULO_CNH_NUMERO}
+          placeholder={MENSAGEM_CADASTRO_PLACEHOLDER_CNH_NUMERO}
+          obrigatorio
+          inputMode="numeric"
+          autoComplete="off"
+          mascara={mascaraCnh}
+          erro={erros.cnhNumero?.message}
+          {...registrar('cnhNumero', opcoesAoSair(aoSairCnh))}
+        />
+      </ItemLinha>
+      <ItemLinha>
+        <Select
+          rotulo={MENSAGEM_CADASTRO_ROTULO_CNH_CATEGORIA}
+          obrigatorio
+          opcoes={OPCOES_CATEGORIA}
+          erro={erros.cnhCategoria?.message}
+          {...registrar('cnhCategoria')}
+        />
+      </ItemLinha>
+      <ItemLinha>
+        <Campo
+          rotulo={MENSAGEM_CADASTRO_ROTULO_CNH_VALIDADE}
+          obrigatorio
+          type="date"
+          apoioRotulo={faixa === null ? undefined : MENSAGEM_CADASTRO_SELO_VALIDADE_INFORMADA}
+          apoioRotuloIcone="event_available"
+          apoioRotuloClasse={CLASSES_SELO_CNH}
+          apoioRotuloDesce
+          dica={faixa === null ? undefined : linhaValidadeCnh(faixa)}
+          erro={erros.cnhValidade?.message}
+          {...campoValidade}
+          onChange={(evento) => {
+            aoAlterarValidade?.();
+            void campoValidade.onChange(evento);
+          }}
+        />
+      </ItemLinha>
+    </LinhaCampos>
   );
 }
 
 /** Etapa 2, bloco "Endereço (opcional)": os mesmos campos de sempre, todos opcionais. */
 export function BlocoEndereco({ registrar, erros }: BlocoDocumentosProps) {
   return (
-    <BlocoDadosCadastro
-      icone="home_pin"
+    <BlocoFormulario
+      id="endereco"
       titulo={MENSAGEM_CADASTRO_BLOCO_ENDERECO_TITULO}
       descricao={MENSAGEM_CADASTRO_BLOCO_ENDERECO_TEXTO}
-      colunas={3}
     >
-      <Campo
-        variante="cartao"
-        rotulo={MENSAGEM_CADASTRO_ROTULO_CEP}
-        inputMode="numeric"
-        autoComplete="postal-code"
-        mascara={formatarCep}
-        erro={erros.cep?.message}
-        {...registrar('cep')}
-      />
-      <div className="md:col-span-2 [&>div]:h-full">
-        <Campo
-          variante="cartao"
-          rotulo={MENSAGEM_CADASTRO_ROTULO_LOGRADOURO}
-          autoComplete="address-line1"
-          erro={erros.logradouro?.message}
-          {...registrar('logradouro')}
-        />
-      </div>
-      <Campo
-        variante="cartao"
-        rotulo={MENSAGEM_CADASTRO_ROTULO_NUMERO}
-        autoComplete="off"
-        erro={erros.numero?.message}
-        {...registrar('numero')}
-      />
-      <Campo
-        variante="cartao"
-        rotulo={MENSAGEM_CADASTRO_ROTULO_COMPLEMENTO}
-        autoComplete="address-line2"
-        erro={erros.complemento?.message}
-        {...registrar('complemento')}
-      />
-      <Campo
-        variante="cartao"
-        rotulo={MENSAGEM_CADASTRO_ROTULO_BAIRRO}
-        erro={erros.bairro?.message}
-        {...registrar('bairro')}
-      />
-      <div className="md:col-span-2 [&>div]:h-full">
-        <Campo
-          variante="cartao"
-          rotulo={MENSAGEM_CADASTRO_ROTULO_CIDADE}
-          autoComplete="address-level2"
-          erro={erros.cidade?.message}
-          {...registrar('cidade')}
-        />
-      </div>
-      <Select
-        variante="cartao"
-        rotulo={MENSAGEM_CADASTRO_ROTULO_UF}
-        opcoes={OPCOES_UF}
-        autoComplete="address-level1"
-        erro={erros.uf?.message}
-        {...registrar('uf')}
-      />
-    </BlocoDadosCadastro>
+      <LinhaCampos>
+        <ItemLinha tamanho="medio">
+          <Campo
+            rotulo={MENSAGEM_CADASTRO_ROTULO_CEP}
+            placeholder={MENSAGEM_CADASTRO_PLACEHOLDER_CEP}
+            inputMode="numeric"
+            autoComplete="postal-code"
+            mascara={formatarCep}
+            erro={erros.cep?.message}
+            {...registrar('cep')}
+          />
+        </ItemLinha>
+        <ItemLinha>
+          <Campo
+            rotulo={MENSAGEM_CADASTRO_ROTULO_LOGRADOURO}
+            autoComplete="address-line1"
+            erro={erros.logradouro?.message}
+            {...registrar('logradouro')}
+          />
+        </ItemLinha>
+        <ItemLinha tamanho="estreito">
+          <Campo
+            rotulo={MENSAGEM_CADASTRO_ROTULO_NUMERO}
+            autoComplete="off"
+            erro={erros.numero?.message}
+            {...registrar('numero')}
+          />
+        </ItemLinha>
+        <ItemLinha>
+          <Campo
+            rotulo={MENSAGEM_CADASTRO_ROTULO_COMPLEMENTO}
+            autoComplete="address-line2"
+            erro={erros.complemento?.message}
+            {...registrar('complemento')}
+          />
+        </ItemLinha>
+        <ItemLinha>
+          <Campo rotulo={MENSAGEM_CADASTRO_ROTULO_BAIRRO} erro={erros.bairro?.message} {...registrar('bairro')} />
+        </ItemLinha>
+        <ItemLinha>
+          <Campo
+            rotulo={MENSAGEM_CADASTRO_ROTULO_CIDADE}
+            autoComplete="address-level2"
+            erro={erros.cidade?.message}
+            {...registrar('cidade')}
+          />
+        </ItemLinha>
+        <ItemLinha tamanho="estreito">
+          <Select
+            rotulo={MENSAGEM_CADASTRO_ROTULO_UF}
+            opcoes={OPCOES_UF}
+            autoComplete="address-level1"
+            erro={erros.uf?.message}
+            {...registrar('uf')}
+          />
+        </ItemLinha>
+      </LinhaCampos>
+    </BlocoFormulario>
   );
 }
 
-/** Etapa 2, bloco "Senha de acesso": senha e confirmação (a confirmação só existe no front). */
+/** Etapa 2, bloco "Senha de acesso": senha e confirmação (a confirmação só existe no front). A regra da senha fica embaixo do campo. */
 export function BlocoSenha({ registrar, erros }: BlocoDocumentosProps) {
   return (
-    <BlocoDadosCadastro
-      id={ID_BLOCO_SENHA}
-      icone="lock"
-      titulo={MENSAGEM_CADASTRO_BLOCO_SENHA_TITULO}
-      descricao={MENSAGEM_CADASTRO_DICA_SENHA}
-      colunas={2}
-    >
-      <CampoSenha
-        variante="cartao"
-        rotulo={MENSAGEM_CADASTRO_ROTULO_SENHA}
-        obrigatorio
-        autoComplete="new-password"
-        aria-describedby={`${ID_BLOCO_SENHA}-texto`}
-        erro={erros.senha?.message}
-        {...registrar('senha', { deps: ['confirmarSenha'] })}
-      />
-      <CampoSenha
-        variante="cartao"
-        rotulo={MENSAGEM_CADASTRO_ROTULO_CONFIRMAR_SENHA}
-        obrigatorio
-        autoComplete="new-password"
-        erro={erros.confirmarSenha?.message}
-        {...registrar('confirmarSenha')}
-      />
-    </BlocoDadosCadastro>
+    <BlocoFormulario id="senha" titulo={MENSAGEM_CADASTRO_BLOCO_SENHA_TITULO}>
+      <LinhaCampos>
+        <ItemLinha>
+          <CampoSenha
+            rotulo={MENSAGEM_CADASTRO_ROTULO_SENHA}
+            dica={MENSAGEM_CADASTRO_DICA_SENHA}
+            obrigatorio
+            autoComplete="new-password"
+            erro={erros.senha?.message}
+            {...registrar('senha', { deps: ['confirmarSenha'] })}
+          />
+        </ItemLinha>
+        <ItemLinha>
+          <CampoSenha
+            rotulo={MENSAGEM_CADASTRO_ROTULO_CONFIRMAR_SENHA}
+            obrigatorio
+            autoComplete="new-password"
+            erro={erros.confirmarSenha?.message}
+            {...registrar('confirmarSenha')}
+          />
+        </ItemLinha>
+      </LinhaCampos>
+    </BlocoFormulario>
   );
 }

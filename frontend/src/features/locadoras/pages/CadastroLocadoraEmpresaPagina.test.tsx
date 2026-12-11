@@ -56,14 +56,21 @@ function renderizarEmpresa(dadosEmpresa: FormularioEmpresa | null = null): strin
 }
 
 describe('CadastroLocadoraEmpresaPagina (tela 36): conteúdo', () => {
-  it('mostra o título, o subtítulo e a etapa 1 do indicador', () => {
+  it('mostra o título, o subtítulo e a etapa 1 em preenchimento no trilho', () => {
     const marcado = renderizarEmpresa();
 
     expect(marcado).toContain('Cadastre a sua locadora');
     expect(marcado).toContain('Informe os dados da empresa. Eles aparecem para os clientes no catálogo.');
     expect(marcado).toContain('aria-current="step"');
     expect(marcado).toContain('Em preenchimento');
-    expect(marcado).toContain('ETAPA 1 DE 3');
+    expect(marcado).toContain('Aguardando');
+  });
+
+  it('mostra o contexto do formulário ("Etapa 1 de 3, pessoa jurídica") no lugar do indicador antigo', () => {
+    const marcado = renderizarEmpresa();
+
+    expect(marcado).toContain('Etapa 1 de 3, pessoa jurídica');
+    expect(marcado).not.toContain('ETAPA 1 DE 3');
   });
 
   it('tem os campos do contrato com os rótulos do desenho', () => {
@@ -88,6 +95,10 @@ describe('CadastroLocadoraEmpresaPagina (tela 36): conteúdo', () => {
     }
   });
 
+  it('o endereço da sede é um bloco com título em h2 (id do bloco, para leitores de tela)', () => {
+    expect(renderizarEmpresa()).toContain('id="sede-titulo"');
+  });
+
   it('o nome fantasia traz a dica do desenho ("Nome exibido no catálogo")', () => {
     expect(renderizarEmpresa()).toContain('Nome exibido no catálogo');
   });
@@ -95,16 +106,16 @@ describe('CadastroLocadoraEmpresaPagina (tela 36): conteúdo', () => {
   it('o botão de continuar e o link de login estão na tela', () => {
     const marcado = renderizarEmpresa();
 
-    expect(marcado).toContain('Continuar para Responsável');
+    expect(marcado).toContain('Continuar para responsável');
     expect(marcado).toContain('Fazer login');
     expect(marcado).toContain(`href="${CAMINHOS.entrar}"`);
   });
 
-  it('não pede a senha nesta etapa e avisa que ela é criada na próxima', () => {
+  it('não pede a senha nesta etapa', () => {
     const marcado = renderizarEmpresa();
 
-    expect(marcado).toContain('A senha é criada na próxima etapa.');
     expect(marcado).not.toContain('type="password"');
+    expect(marcado).not.toContain('A senha é criada na próxima etapa.');
   });
 
   it('não traz a promessa de validação na Receita nem a de biometria do desenho', () => {
@@ -116,11 +127,43 @@ describe('CadastroLocadoraEmpresaPagina (tela 36): conteúdo', () => {
   });
 });
 
-describe('CadastroLocadoraEmpresaPagina (tela 36): círculos de fundo', () => {
-  it('a raiz corta os círculos decorativos com overflow-clip (sem criar rolagem lateral no celular)', () => {
+describe('CadastroLocadoraEmpresaPagina (tela 36): estrutura do desenho', () => {
+  it('tem um único h1 (o título do trilho escuro)', () => {
     const marcado = renderizarEmpresa();
 
-    expect(marcado.startsWith('<div class="relative w-full overflow-clip py-8">')).toBe(true);
-    expect(marcado).not.toContain('relative w-full overflow-hidden py-8');
+    expect(marcado.match(/<h1[\s>]/g)?.length).toBe(1);
+    expect(marcado).toMatch(/<h1 class="[^"]*text-branco[^"]*">Cadastre a sua locadora<\/h1>/);
+  });
+
+  it('o trilho é escuro (fundo preto, texto branco) e traz os três itens de apoio do desenho', () => {
+    const marcado = renderizarEmpresa();
+
+    expect(marcado).toContain('bg-preto');
+    for (const titulo of ['Cadastro em três etapas', 'Painel de gestão', 'Reservas online']) {
+      expect(marcado).toContain(titulo);
+    }
+  });
+
+  it('o formulário tem o título "Dados da empresa" em h2', () => {
+    expect(renderizarEmpresa()).toContain('<h2 class="text-titulo-secao font-bold text-preto">Dados da empresa</h2>');
+  });
+
+  it('não usa os elementos antigos (faixa de rodapé, pilares com sombra, sobra de tokens)', () => {
+    const marcado = renderizarEmpresa();
+
+    expect(marcado).not.toContain('shadow-destaque');
+    expect(marcado).not.toContain('→');
+    expect(marcado).not.toContain(' · ');
+    expect(marcado).not.toMatch(/\b(navy|steel|offwhite)[-\w]*/);
+  });
+});
+
+describe('CadastroLocadoraEmpresaPagina (tela 36): sem rolagem lateral', () => {
+  it('a raiz não corta nem recorta conteúdo (sem overflow oculto e sem círculos decorativos)', () => {
+    const marcado = renderizarEmpresa();
+
+    expect(marcado.startsWith('<div class="mx-auto w-full max-w-[1440px] ')).toBe(true);
+    expect(marcado).not.toContain('overflow-hidden');
+    expect(marcado).not.toContain('blur-3xl');
   });
 });

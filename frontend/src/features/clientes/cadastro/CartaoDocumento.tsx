@@ -23,13 +23,16 @@ import {
   MENSAGEM_DOCUMENTO_VAZIO,
 } from '@/lib/mensagensCadastro';
 import { formatarTamanhoArquivo, formatarTempoDecorrido } from '@/lib/formatters';
-import type { DocumentoClienteGravado, TipoDocumentoCliente } from '@/types/documentosCliente';
+import type { DocumentoClienteGravado } from '@/types/documentosCliente';
+import { ZonaEnvioArquivo, type SituacaoZonaEnvio } from './estrutura/ZonaEnvioArquivo';
 
 /** Tipos de arquivo que o seletor oferece (sem `capture`: nada de câmera direta). */
 const ACCEPT_DOCUMENTO = 'application/pdf,image/jpeg,image/png';
 
+/** Classe comum dos botões do cartão: 44 px de altura de toque, como no protótipo. */
+const CLASSE_BOTAO_CARTAO = '!h-11';
+
 export interface CartaoDocumentoProps {
-  tipo: TipoDocumentoCliente;
   titulo: string;
   /** Linha de formatos aceitos, como no desenho. */
   formatos: string;
@@ -48,7 +51,7 @@ export interface CartaoDocumentoProps {
   agora?: Date;
   aoEscolher: (arquivo: File) => void;
   aoTentarNovamente: () => void;
-  /** Conteúdo extra no fim do cartão (a faixa da leitura da CNH). Opcional: sem ele, o cartão fica igual. */
+  /** Conteúdo extra embaixo da zona de envio (a faixa da leitura da CNH). Opcional: sem ele, o cartão fica igual. */
   rodape?: ReactNode;
 }
 
@@ -58,27 +61,37 @@ interface SeloEstado {
   classes: string;
 }
 
+/** Selo de estado: fundo e texto dos tokens de situação (cor nunca é o único sinal: o selo tem texto e ícone). */
 const SELOS: Readonly<Record<Exclude<EstadoCartaoDocumento, 'vazio'>, SeloEstado>> = {
   selecionado: {
     icone: 'task_alt',
     texto: MENSAGEM_DOCUMENTO_SELO_SELECIONADO,
-    classes: 'bg-steel-suave text-navy',
+    classes: 'bg-situacao-neutra-fundo text-situacao-neutra-texto',
   },
   enviando: {
     icone: 'sync',
     texto: MENSAGEM_DOCUMENTO_SELO_ENVIANDO,
-    classes: 'bg-status-pendente-fundo text-status-pendente',
+    classes: 'bg-situacao-pendente-fundo text-situacao-pendente-texto',
   },
   enviado: {
     icone: 'check_circle',
     texto: MENSAGEM_DOCUMENTO_SELO_ENVIADO,
-    classes: 'bg-documento-fundo text-documento',
+    classes: 'bg-situacao-disponivel-fundo text-situacao-disponivel-texto',
   },
   erro: {
     icone: 'error',
     texto: MENSAGEM_DOCUMENTO_SELO_ERRO,
-    classes: 'bg-status-perigo-fundo text-status-perigo',
+    classes: 'bg-erro-fundo text-erro-texto',
   },
+};
+
+/** Situação da zona de envio para cada estado do cartão: enviado fica verde, erro fica vermelho, o resto tracejado. */
+const ZONA_POR_ESTADO: Readonly<Record<EstadoCartaoDocumento, SituacaoZonaEnvio>> = {
+  vazio: 'vazia',
+  selecionado: 'vazia',
+  enviando: 'vazia',
+  enviado: 'enviada',
+  erro: 'erro',
 };
 
 /** Ícone do arquivo pelo tipo: imagem ou PDF (sem prévia). */
@@ -95,23 +108,23 @@ export interface AreaPreviaProps {
 /** Área da prévia: a imagem escolhida, ou o ícone do arquivo quando não há prévia (PDF). */
 export function AreaPrevia({ previa, tipoConteudo }: AreaPreviaProps) {
   return (
-    <div className="flex h-48 items-center justify-center overflow-hidden rounded-sm bg-branco">
+    <div className="flex h-40 w-full items-center justify-center overflow-hidden rounded-bloco bg-cinza-claro">
       {previa !== null ? (
         <img src={previa} alt="" className="h-full w-full object-contain" />
       ) : (
-        <Icone nome={iconeDoArquivo(tipoConteudo)} tamanho={48} className="text-status-pendente" />
+        <Icone nome={iconeDoArquivo(tipoConteudo)} tamanho={48} className="text-texto-secundario" />
       )}
     </div>
   );
 }
 
 /**
- * Cartão de um documento do cliente (CNH ou comprovante). Mostra o estado com texto e ícone, a prévia de
- * imagem (só do arquivo escolhido na memória; o link do servidor nunca é usado como prévia) e o seletor
- * de arquivo, que abre pelo botão. Sem arrastar e soltar.
+ * Cartão de um documento do cliente (CNH ou comprovante), dentro de uma `ZonaEnvioArquivo` (`.up2` do protótipo).
+ * Mostra o título, o estado com texto e ícone, o nome e tamanho do arquivo, a prévia de imagem (só do arquivo escolhido
+ * na memória; o link do servidor nunca é usado como prévia) e o botão de escolher, trocar ou tentar de novo.
+ * O seletor de arquivo abre pelo botão. Sem arrastar e soltar.
  */
 export function CartaoDocumento({
-  tipo,
   titulo,
   formatos,
   arquivo,
@@ -175,118 +188,108 @@ export function CartaoDocumento({
   }
 
   return (
-    <section
-      aria-labelledby={idTitulo}
-      data-estado={estado}
-      className="flex min-w-0 flex-col rounded-lg bg-branco p-6 shadow-cartao"
-    >
-      <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <Icone
-            nome={tipo === 'CNH' ? 'id_card' : 'home_pin'}
-            tamanho={22}
-            className="shrink-0 text-status-pendente"
-          />
-          <h2 id={idTitulo} className="min-w-0 text-titulo-md text-navy">
-            {titulo}
-          </h2>
-        </div>
-        {selo !== null && (
-          <span className={`inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-legenda font-semibold ${selo.classes}`}>
-            <Icone nome={selo.icone} tamanho={14} />
-            {selo.texto}
-          </span>
-        )}
-      </div>
-
-      <p className="mb-4 text-legenda text-status-neutro">{formatos}</p>
-
+    <section aria-labelledby={idTitulo} data-estado={estado} className="flex min-w-0 flex-col gap-3">
       {recusa !== null && (
-        <p role="alert" className="mb-4 flex items-start gap-2 rounded-sm bg-status-perigo-fundo p-2 text-corpo-denso text-status-perigo">
+        <p role="alert" className="flex items-start gap-2 rounded-bloco bg-erro-fundo p-3 text-corpo-denso text-erro-texto">
           <Icone nome="error" tamanho={16} className="mt-0.5 shrink-0" />
           <span>{mensagemRecusaDocumento(recusa)}</span>
         </p>
       )}
 
-      <div className="flex flex-1 flex-col gap-4 rounded-lg bg-steel-fundo p-4">
-        {estado === 'vazio' ? (
-          <div className="flex min-h-[10rem] flex-col items-center justify-center gap-3 text-center">
-            <Icone nome="upload_file" tamanho={32} className="text-status-neutro" />
-            <p className="text-corpo-denso text-status-neutro">{MENSAGEM_DOCUMENTO_VAZIO}</p>
+      <ZonaEnvioArquivo situacao={ZONA_POR_ESTADO[estado]}>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <h3 id={idTitulo} className="text-titulo-md font-semibold text-preto">
+            {titulo}
+          </h3>
+          {estado === 'vazio' ? (
+            <p className="text-corpo-denso text-texto-secundario">{MENSAGEM_DOCUMENTO_VAZIO}</p>
+          ) : (
+            <p className="truncate text-corpo-denso font-semibold text-preto" title={nome}>
+              {nome}
+            </p>
+          )}
+          {estado !== 'vazio' && (
+            <p className="text-corpo-denso text-texto-secundario">
+              {[
+                tamanho !== null ? formatarTamanhoArquivo(tamanho) : null,
+                tempoEnvio !== null ? MENSAGEM_DOCUMENTO_ENVIADO_HA(tempoEnvio) : null,
+              ]
+                .filter((parte) => parte !== null)
+                .join(', ')}
+            </p>
+          )}
+          {(estado === 'vazio' || estado === 'erro') && (
+            <p className="text-corpo-denso text-texto-secundario">{formatos}</p>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          {selo !== null && (
+            <span className={`inline-flex items-center gap-1 rounded-pilula px-2.5 py-0.5 text-corpo-denso font-semibold ${selo.classes}`}>
+              <Icone nome={selo.icone} tamanho={14} />
+              {selo.texto}
+            </span>
+          )}
+          {estado === 'vazio' && (
             <Botao
-              variante="contorno"
+              variante="secundario"
+              tamanho="medio"
               icone="folder_open"
               onClick={abrirSeletor}
               disabled={ocupado}
-              className="!h-11 w-full sm:w-auto"
+              className={CLASSE_BOTAO_CARTAO}
             >
               {MENSAGEM_DOCUMENTO_SELECIONAR}
             </Botao>
-          </div>
-        ) : (
-          <>
+          )}
+          {estado !== 'vazio' && !enviando && (
+            <Botao
+              variante="secundario"
+              tamanho="medio"
+              icone="sync"
+              onClick={abrirSeletor}
+              disabled={ocupado}
+              className={CLASSE_BOTAO_CARTAO}
+            >
+              {MENSAGEM_DOCUMENTO_SUBSTITUIR}
+            </Botao>
+          )}
+          {falhou && !enviando && (
+            <Botao
+              variante="primario"
+              tamanho="medio"
+              icone="refresh"
+              onClick={aoTentarNovamente}
+              disabled={desabilitado}
+              className={CLASSE_BOTAO_CARTAO}
+            >
+              {MENSAGEM_DOCUMENTO_TENTAR_DE_NOVO}
+            </Botao>
+          )}
+        </div>
+
+        {estado !== 'vazio' && (
+          <div className="flex w-full flex-col gap-3">
             <AreaPrevia previa={previaUrl} tipoConteudo={tipoConteudo} />
-
-            <div className="flex flex-col gap-2 rounded-lg bg-branco p-2 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex min-w-0 items-center gap-2">
-                <Icone nome={iconeDoArquivo(tipoConteudo)} tamanho={24} className="shrink-0 text-status-pendente" />
-                <div className="flex min-w-0 flex-col">
-                  <span className="truncate text-corpo-denso font-semibold text-navy" title={nome}>
-                    {nome}
-                  </span>
-                  <span className="text-micro text-status-neutro">
-                    {tamanho !== null ? formatarTamanhoArquivo(tamanho) : ''}
-                    {tempoEnvio !== null ? ` • ${MENSAGEM_DOCUMENTO_ENVIADO_HA(tempoEnvio)}` : ''}
-                  </span>
-                </div>
-              </div>
-              {!enviando && (
-                <Botao
-                  variante="fantasma"
-                  icone="sync"
-                  tamanho="pequeno"
-                  onClick={abrirSeletor}
-                  disabled={ocupado}
-                  className="!h-11 w-full shrink-0 !bg-steel-suave !text-navy hover:!bg-steel-alto sm:w-auto"
-                >
-                  {MENSAGEM_DOCUMENTO_SUBSTITUIR}
-                </Botao>
-              )}
-            </div>
-
             {enviando && (
               <progress
                 aria-label={MENSAGEM_DOCUMENTO_PROGRESSO}
                 max={100}
                 value={percentualProgresso(progresso)}
-                className="h-1.5 w-full appearance-none overflow-hidden rounded-full bg-steel-linha [&::-moz-progress-bar]:bg-status-pendente [&::-webkit-progress-bar]:bg-steel-linha [&::-webkit-progress-value]:bg-status-pendente"
+                className="h-2 w-full appearance-none overflow-hidden rounded-pilula bg-linha-cinza [&::-moz-progress-bar]:bg-preto [&::-webkit-progress-bar]:bg-linha-cinza [&::-webkit-progress-value]:bg-preto"
               />
             )}
-
             {falhou && !enviando && (
-              <p className="flex items-start gap-2 text-corpo-denso text-status-perigo">
+              <p className="flex items-start gap-2 text-corpo-denso text-erro-texto">
                 <Icone nome="error" tamanho={16} className="mt-0.5 shrink-0" />
                 <span>{MENSAGEM_DOCUMENTO_ERRO_ENVIO}</span>
               </p>
             )}
-
-            {falhou && !enviando && (
-              <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-                <Botao
-                  variante="primario"
-                  icone="refresh"
-                  onClick={aoTentarNovamente}
-                  disabled={desabilitado}
-                  className="!h-11 w-full sm:w-auto"
-                >
-                  {MENSAGEM_DOCUMENTO_TENTAR_DE_NOVO}
-                </Botao>
-              </div>
-            )}
-          </>
+          </div>
         )}
-        {rodape}
-      </div>
+      </ZonaEnvioArquivo>
+
+      {rodape}
 
       <input
         ref={entradaRef}

@@ -127,7 +127,7 @@ export function BotaoGoogle({ clientId, aoCredencial, ocupado = false }: BotaoGo
     >
       {falhou && (
         <AlertaGoogle mensagem={GOOGLE_FALHA_SCRIPT}>
-          <Botao variante="contorno" tamanho="pequeno" onClick={tentarNovamente}>
+          <Botao variante="contorno" tamanho="medio" onClick={tentarNovamente}>
             {GOOGLE_TENTAR_NOVAMENTE}
           </Botao>
         </AlertaGoogle>
@@ -136,7 +136,7 @@ export function BotaoGoogle({ clientId, aoCredencial, ocupado = false }: BotaoGo
       {/* O contêiner do botão fica montado sempre (a ref precisa dele); só some quando há falha. */}
       <div className={falhou ? 'hidden' : 'relative min-h-11 w-full'}>
         <div ref={elementoRef} className="flex min-h-11 w-full items-center justify-center" />
-        {aguardando && <div aria-hidden="true" className="absolute inset-0 animate-pulse rounded bg-branco shadow-sm" />}
+        {aguardando && <div aria-hidden="true" className="absolute inset-0 animate-pulse rounded-controle bg-branco motion-reduce:animate-none" />}
         {/* A região de status existe desde o início, vazia: o texto entra quando o estado muda. */}
         <output className="sr-only">{estado === 'carregando' ? GOOGLE_CARREGANDO : ''}</output>
       </div>

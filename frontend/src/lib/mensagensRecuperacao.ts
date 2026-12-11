@@ -13,6 +13,12 @@ export const RECUPERACAO_TITULO = 'Recuperar senha';
 export const RECUPERACAO_SUBTITULO =
   'Informe o CPF e o perfil do seu cadastro. As instruções para criar uma nova senha vão para o e-mail cadastrado.';
 
+/** Rótulo do seletor de perfil na recuperação (protótipo: "Perfil do cadastro"). Acrescentado em 11/12/2026. */
+export const RECUPERACAO_ROTULO_PERFIL = 'Perfil do cadastro';
+
+/** Apoio ao lado do botão de voltar, na tela de pedido (protótipo). Acrescentado em 11/12/2026. */
+export const RECUPERACAO_APOIO_VALIDADE = 'O link vale por tempo limitado e só pode ser usado uma vez.';
+
 export const RECUPERACAO_BOTAO_ENVIAR = 'Enviar instruções';
 
 export const RECUPERACAO_LINK_VOLTAR_LOGIN = 'Voltar ao login';

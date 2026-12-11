@@ -95,8 +95,14 @@ describe('CadastroDocumentosPagina, modo cadastro', () => {
     expect(html).toContain('Informe os dados como estão na sua CNH.');
     expect(html).toContain('Endereço (opcional)');
     expect(html).toContain('Senha de acesso');
-    expect(html).toContain('Voltar aos Dados Pessoais');
-    expect(html).toContain('Confirmar Dados e Finalizar Cadastro');
+    expect(html).toContain('Confirmar dados e finalizar cadastro');
+  });
+
+  it('tem o botão "Voltar": é um link (a) que leva à etapa 1, o cadastro dos dados pessoais', () => {
+    const voltar = html.match(/<a [^>]*href="\/cadastro\/dados-pessoais"[^>]*>(?:(?!<\/a>)[\s\S])*?Voltar<\/a>/);
+
+    expect(voltar).not.toBeNull();
+    expect(voltar?.[0]).toContain('min-h-11');
   });
 
   it('mostra o CPF mascarado, não o CPF inteiro', () => {
@@ -111,17 +117,22 @@ describe('CadastroDocumentosPagina, modo cadastro', () => {
     expect(html.indexOf('CPF Vinculado')).toBeLessThan(html.indexOf('Endereço (opcional)'));
   });
 
-  it('os botões dos cartões e o botão final têm altura de toque de 44 px', () => {
+  it('os botões dos cartões têm 44 px (h-11) e o botão final usa o tamanho garagem do Botao (52 px, 17 px), sem !', () => {
     expect(html.match(/<button[^>]*>/g)?.some((botao) => botao.includes('!h-11'))).toBe(true);
-    expect(html).toContain('flex h-11 w-full items-center justify-center gap-1');
+    const botaoFinal = html.match(/<button[^>]*>(?:(?!<\/button>)[\s\S])*?Confirmar dados e finalizar cadastro<\/button>/);
+    expect(botaoFinal).not.toBeNull();
+    expect(botaoFinal?.[0]).toContain('min-h-[52px]');
+    expect(botaoFinal?.[0]).toContain('text-botao-garagem');
+    expect(botaoFinal?.[0]).not.toContain('!min-h');
   });
 
-  it('o cabeçalho e a trilha são os do desenho; o título é o de 30/38', () => {
-    expect(html).toContain('Documentos do cadastro');
-    expect(html).toContain('Envio e Validação de Documentos');
-    expect(html).toContain('text-titulo-documentos');
-    expect(html).toContain('Validação Cadastral');
-    expect(html).toContain('Envio de Documentos');
+  it('o título é o do desenho (h1 único, "Envio e validação de documentos") e não há trilha nem selo antigos', () => {
+    expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
+    expect(html).toContain('Envio e validação de documentos');
+    expect(html).toContain('text-titulo-pagina');
+    expect(html).not.toContain('Documentos do cadastro');
+    expect(html).not.toContain('Validação Cadastral');
+    expect(html).not.toContain('Trilha de navegação');
   });
 
   it('não mostra o modo só enviar', () => {
@@ -151,7 +162,7 @@ describe('CadastroDocumentosPagina, modo só enviar', () => {
   it('esconde CNH, endereço, senha e a volta aos dados pessoais', () => {
     expect(html).not.toContain('Senha de acesso');
     expect(html).not.toContain('Endereço (opcional)');
-    expect(html).not.toContain('Voltar aos Dados Pessoais');
+    expect(html).not.toContain('Voltar</a>');
     expect(html).not.toContain('CPF Vinculado');
   });
 

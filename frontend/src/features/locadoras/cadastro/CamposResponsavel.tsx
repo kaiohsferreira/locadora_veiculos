@@ -1,16 +1,18 @@
 /**
- * Campos da etapa 2 do cadastro da locadora (tela 37): responsável, e-mail de acesso, senha com medidor e
- * requisitos, confirmação e aceite dos termos. As máscaras vêm de `@/lib/formatters`; os textos, de `@/lib/mensagens`.
+ * Campos da etapa 2 do cadastro da locadora (desenho LocadoraResponsavel): responsável, e-mail do responsável,
+ * senha com medidor e requisitos, confirmação e aceite dos termos. As máscaras vêm de `@/lib/formatters`; os textos,
+ * de `@/lib/mensagens`.
  *
  * Adaptações ao desenho (decisões na entrega): sem "Cargo na empresa" e sem "Celular" (não existem no contrato);
- * a ajuda do e-mail diz que o acesso é por CPF; os campos usam a variante `portal` (rótulo de 14px semibold, campo
- * branco com sombra, como o desenho); o campo de confirmação não tem o ícone de conferido (o botão de mostrar a
- * senha ocupa a borda direita), e o texto "Senhas coincidem" aparece abaixo dele.
+ * a ajuda do e-mail diz que o acesso é por CPF (o desenho não tem essa ajuda; decisão do dono do produto, a confirmar);
+ * os campos usam a variante padrão, sem ícones dentro do campo; o texto "As senhas coincidem." aparece abaixo da confirmação.
  */
 import type { FieldErrors, UseFormRegister } from 'react-hook-form';
 import { Campo, CampoSenha, Icone } from '@/components/ui';
+import { ItemLinha, LinhaCampos } from '@/features/clientes/cadastro/estrutura';
 import { formatarCpf } from '@/lib/formatters';
 import {
+  MENSAGEM_CADASTRO_PLACEHOLDER_CPF,
   MENSAGEM_CADASTRO_ROTULO_CONFIRMAR_SENHA,
   MENSAGEM_CADASTRO_ROTULO_SENHA,
   MENSAGEM_LOCADORA_ACEITE_CONJUNCAO,
@@ -19,7 +21,6 @@ import {
   MENSAGEM_LOCADORA_ACEITE_SUFIXO,
   MENSAGEM_LOCADORA_ACEITE_TERMOS,
   MENSAGEM_LOCADORA_DICA_EMAIL_ACESSO,
-  MENSAGEM_LOCADORA_PLACEHOLDER_CPF,
   MENSAGEM_LOCADORA_PLACEHOLDER_EMAIL_RESPONSAVEL,
   MENSAGEM_LOCADORA_PLACEHOLDER_NOME_RESPONSAVEL,
   MENSAGEM_LOCADORA_REQUISITO_ATENDIDO,
@@ -29,7 +30,7 @@ import {
   MENSAGEM_LOCADORA_REQUISITO_TAMANHO,
   MENSAGEM_LOCADORA_REQUISITOS_TITULO,
   MENSAGEM_LOCADORA_ROTULO_CPF_RESPONSAVEL,
-  MENSAGEM_LOCADORA_ROTULO_EMAIL_ACESSO,
+  MENSAGEM_LOCADORA_ROTULO_EMAIL_RESPONSAVEL,
   MENSAGEM_LOCADORA_ROTULO_NOME_RESPONSAVEL,
   MENSAGEM_LOCADORA_SENHAS_COINCIDEM,
   mensagemLocadoraNivelSenha,
@@ -44,7 +45,7 @@ export interface CamposResponsavelProps {
 }
 
 export interface CamposIdentidadeResponsavelProps extends CamposResponsavelProps {
-  /** Chamado ao sair do campo de e-mail de acesso (verificação de e-mail já em uso). */
+  /** Chamado ao sair do campo de e-mail do responsável (verificação de e-mail já em uso). */
   aoSairEmail?: () => void;
 }
 
@@ -53,47 +54,51 @@ function opcoesAoSair(aoSair: (() => void) | undefined): { onBlur: () => void } 
   return aoSair === undefined ? undefined : { onBlur: () => aoSair() };
 }
 
-/** Nome e CPF lado a lado; e-mail de acesso na linha inteira, com a ajuda corrigida (acesso por CPF). */
+/**
+ * Etapa 2, identidade: o nome sozinho na linha; depois CPF e e-mail do responsável lado a lado (ordem do protótipo
+ * LocadoraResponsavel). A ajuda do e-mail diz que o acesso é por CPF.
+ */
 export function CamposIdentidadeResponsavel({ registrar, erros, aoSairEmail }: CamposIdentidadeResponsavelProps) {
   return (
-    <div className="grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2">
-      <Campo
-        variante="portal"
-        rotulo={MENSAGEM_LOCADORA_ROTULO_NOME_RESPONSAVEL}
-        iconeInicial="person"
-        placeholder={MENSAGEM_LOCADORA_PLACEHOLDER_NOME_RESPONSAVEL}
-        obrigatorio
-        autoComplete="name"
-        erro={erros.nome?.message}
-        {...registrar('nome')}
-      />
-      <Campo
-        variante="portal"
-        rotulo={MENSAGEM_LOCADORA_ROTULO_CPF_RESPONSAVEL}
-        iconeInicial="badge"
-        placeholder={MENSAGEM_LOCADORA_PLACEHOLDER_CPF}
-        obrigatorio
-        inputMode="numeric"
-        autoComplete="off"
-        mascara={formatarCpf}
-        erro={erros.cpf?.message}
-        {...registrar('cpf')}
-      />
-      <div className="md:col-span-2">
-        <Campo
-          variante="portal"
-          rotulo={MENSAGEM_LOCADORA_ROTULO_EMAIL_ACESSO}
-          iconeInicial="mail"
-          placeholder={MENSAGEM_LOCADORA_PLACEHOLDER_EMAIL_RESPONSAVEL}
-          dica={MENSAGEM_LOCADORA_DICA_EMAIL_ACESSO}
-          dicaIcone="info"
-          obrigatorio
-          type="email"
-          autoComplete="email"
-          erro={erros.email?.message}
-          {...registrar('email', opcoesAoSair(aoSairEmail))}
-        />
-      </div>
+    <div className="flex flex-col gap-5">
+      <LinhaCampos>
+        <ItemLinha>
+          <Campo
+            rotulo={MENSAGEM_LOCADORA_ROTULO_NOME_RESPONSAVEL}
+            placeholder={MENSAGEM_LOCADORA_PLACEHOLDER_NOME_RESPONSAVEL}
+            obrigatorio
+            autoComplete="name"
+            erro={erros.nome?.message}
+            {...registrar('nome')}
+          />
+        </ItemLinha>
+      </LinhaCampos>
+      <LinhaCampos>
+        <ItemLinha>
+          <Campo
+            rotulo={MENSAGEM_LOCADORA_ROTULO_CPF_RESPONSAVEL}
+            placeholder={MENSAGEM_CADASTRO_PLACEHOLDER_CPF}
+            obrigatorio
+            inputMode="numeric"
+            autoComplete="off"
+            mascara={formatarCpf}
+            erro={erros.cpf?.message}
+            {...registrar('cpf')}
+          />
+        </ItemLinha>
+        <ItemLinha>
+          <Campo
+            rotulo={MENSAGEM_LOCADORA_ROTULO_EMAIL_RESPONSAVEL}
+            placeholder={MENSAGEM_LOCADORA_PLACEHOLDER_EMAIL_RESPONSAVEL}
+            dica={MENSAGEM_LOCADORA_DICA_EMAIL_ACESSO}
+            obrigatorio
+            type="email"
+            autoComplete="email"
+            erro={erros.email?.message}
+            {...registrar('email', opcoesAoSair(aoSairEmail))}
+          />
+        </ItemLinha>
+      </LinhaCampos>
     </div>
   );
 }
@@ -101,50 +106,50 @@ export function CamposIdentidadeResponsavel({ registrar, erros, aoSairEmail }: C
 export interface BlocoSenhaResponsavelProps extends CamposResponsavelProps {
   /** Senha digitada agora (só para o medidor e os requisitos; nunca é guardada). */
   senha: string;
-  /** Confirmação digitada agora (só para o texto "Senhas coincidem"). */
+  /** Confirmação digitada agora (só para o texto "As senhas coincidem."). */
   confirmacao: string;
 }
 
-/** Senha e confirmação com o medidor, a lista de requisitos e o texto de coincidência do desenho 37. */
+/** Senha e confirmação lado a lado, com o medidor, o texto de coincidência e a caixa de requisitos. */
 export function BlocoSenhaResponsavel({ registrar, erros, senha, confirmacao }: BlocoSenhaResponsavelProps) {
   const confirmacaoIgual = confirmacao !== '' && confirmacao === senha;
 
   return (
-    <div className="grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2">
-      <div className="flex flex-col gap-2">
-        <CampoSenha
-          variante="portal"
-          rotulo={MENSAGEM_CADASTRO_ROTULO_SENHA}
-          iconeInicial="lock"
-          obrigatorio
-          autoComplete="new-password"
-          erro={erros.senha?.message}
-          {...registrar('senha', { deps: ['confirmarSenha'] })}
-        />
-        <MedidorSenha senha={senha} />
-      </div>
+    <div className="flex flex-col gap-5">
+      <LinhaCampos>
+        <ItemLinha>
+          <div className="flex flex-col gap-2">
+            <CampoSenha
+              rotulo={MENSAGEM_CADASTRO_ROTULO_SENHA}
+              obrigatorio
+              autoComplete="new-password"
+              erro={erros.senha?.message}
+              {...registrar('senha', { deps: ['confirmarSenha'] })}
+            />
+            <MedidorSenha senha={senha} />
+          </div>
+        </ItemLinha>
 
-      <div className="flex flex-col gap-2">
-        <CampoSenha
-          variante="portal"
-          rotulo={MENSAGEM_CADASTRO_ROTULO_CONFIRMAR_SENHA}
-          iconeInicial="lock_clock"
-          obrigatorio
-          autoComplete="new-password"
-          erro={erros.confirmarSenha?.message}
-          {...registrar('confirmarSenha')}
-        />
-        {confirmacaoIgual && (
-          <p className="flex items-center gap-1 text-legenda font-medium text-status-sucesso">
-            <Icone nome="done_all" tamanho={14} />
-            {MENSAGEM_LOCADORA_SENHAS_COINCIDEM}
-          </p>
-        )}
-      </div>
+        <ItemLinha>
+          <div className="flex flex-col gap-2">
+            <CampoSenha
+              rotulo={MENSAGEM_CADASTRO_ROTULO_CONFIRMAR_SENHA}
+              obrigatorio
+              autoComplete="new-password"
+              erro={erros.confirmarSenha?.message}
+              {...registrar('confirmarSenha')}
+            />
+            {confirmacaoIgual && (
+              <p className="flex items-center gap-1 text-legenda font-medium text-situacao-disponivel-texto">
+                <Icone nome="done_all" tamanho={14} />
+                {MENSAGEM_LOCADORA_SENHAS_COINCIDEM}
+              </p>
+            )}
+          </div>
+        </ItemLinha>
+      </LinhaCampos>
 
-      <div className="md:col-span-2">
-        <RequisitosSenha senha={senha} />
-      </div>
+      <RequisitosSenha senha={senha} />
     </div>
   );
 }
@@ -162,7 +167,7 @@ function MedidorSenha({ senha }: { senha: string }) {
     <div className="space-y-1">
       <div aria-hidden="true" className="grid grid-cols-4 gap-1.5">
         {Array.from({ length: TOTAL_BARRAS_FORCA_SENHA }, (_, indice) => (
-          <span key={indice} className={`h-1.5 rounded-full ${!vazia && indice < nivel ? tom.barra : 'bg-steel-linha'}`} />
+          <span key={indice} className={`h-1.5 rounded-full ${!vazia && indice < nivel ? tom.barra : 'bg-linha'}`} />
         ))}
       </div>
       {!vazia && (
@@ -171,18 +176,18 @@ function MedidorSenha({ senha }: { senha: string }) {
             <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${tom.barra}`} />
             {mensagemLocadoraNivelSenha(nivel)}
           </span>
-          <span className="text-status-neutro">{mensagemLocadoraNumeroNivelSenha(nivel, TOTAL_BARRAS_FORCA_SENHA)}</span>
+          <span className="text-texto-secundario">{mensagemLocadoraNumeroNivelSenha(nivel, TOTAL_BARRAS_FORCA_SENHA)}</span>
         </div>
       )}
     </div>
   );
 }
 
-/** Cores do medidor por nível: verde na senha forte, laranja na média, vermelho na fraca (sempre com texto). */
+/** Cores do medidor por nível: verde na senha forte, pendente na média, perigo na fraca (sempre com texto). */
 function tomDoNivel(nivel: number): { barra: string; texto: string } {
-  if (nivel >= 3) return { barra: 'bg-status-sucesso', texto: 'text-status-sucesso' };
-  if (nivel === 2) return { barra: 'bg-status-pendente', texto: 'text-status-pendente' };
-  return { barra: 'bg-status-perigo', texto: 'text-status-perigo' };
+  if (nivel >= 3) return { barra: 'bg-situacao-disponivel-bolinha', texto: 'text-situacao-disponivel-texto' };
+  if (nivel === 2) return { barra: 'bg-situacao-pendente-bolinha', texto: 'text-situacao-pendente-texto' };
+  return { barra: 'bg-erro', texto: 'text-erro-texto' };
 }
 
 /** Caixa "Requisitos de segurança da credencial": cada requisito diz se está atendido, em texto e em ícone. */
@@ -195,13 +200,13 @@ function RequisitosSenha({ senha }: { senha: string }) {
   ];
 
   return (
-    <div className="space-y-2 rounded-lg bg-steel-fundo p-4">
-      <p className="text-legenda font-semibold uppercase tracking-wider text-navy">{MENSAGEM_LOCADORA_REQUISITOS_TITULO}</p>
+    <div className="space-y-2 rounded-zona bg-cinza-claro p-4">
+      <p className="text-corpo-denso font-semibold text-preto">{MENSAGEM_LOCADORA_REQUISITOS_TITULO}</p>
       <ul className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         {itens.map((item) => (
           <li
             key={item.texto}
-            className={`flex items-center gap-1.5 text-corpo-denso ${item.atendido ? 'text-status-sucesso' : 'text-status-neutro'}`}
+            className={`flex items-center gap-1.5 text-corpo-denso ${item.atendido ? 'text-situacao-disponivel-texto' : 'text-texto-secundario'}`}
           >
             <Icone nome={item.atendido ? 'check_circle' : 'radio_button_unchecked'} tamanho={18} preenchido={item.atendido} />
             <span>{item.texto}</span>
@@ -221,20 +226,20 @@ export interface AceiteTermosResponsavelProps {
 }
 
 /**
- * Aceite obrigatório dos termos. Os nomes dos termos aparecem em negrito, sem link: não há página de termos
- * (o cadastro do cliente também não tem), então nenhum link é inventado.
+ * Aceite obrigatório dos termos, em caixa com borda (`.note` do protótipo). Os nomes dos termos aparecem em negrito,
+ * sem link: não há página de termos (o cadastro do cliente também não tem), então nenhum link é inventado.
  */
 export function AceiteTermosResponsavel({ registrar, erro }: AceiteTermosResponsavelProps) {
   return (
     <div className="flex flex-col gap-2">
-      <label className="flex cursor-pointer select-none items-start gap-3">
+      <label className="flex min-h-11 cursor-pointer select-none items-start gap-3 rounded-zona border border-linha p-4">
         <input
           type="checkbox"
           aria-invalid={erro ? true : undefined}
-          className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded accent-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"
+          className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer rounded-miudo accent-preto focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-acento"
           {...registrar('aceiteTermos')}
         />
-        <span className="text-corpo text-navy">
+        <span className="text-corpo text-preto">
           {MENSAGEM_LOCADORA_ACEITE_PREFIXO}{' '}
           <strong className="font-semibold">{MENSAGEM_LOCADORA_ACEITE_TERMOS}</strong>{' '}
           {MENSAGEM_LOCADORA_ACEITE_CONJUNCAO}{' '}
@@ -243,7 +248,7 @@ export function AceiteTermosResponsavel({ registrar, erro }: AceiteTermosRespons
         </span>
       </label>
       {erro && (
-        <p role="alert" className="flex items-center gap-1 text-legenda font-medium text-status-perigo">
+        <p role="alert" className="flex items-center gap-1 text-legenda font-medium text-erro-texto">
           <Icone nome="error" tamanho={14} />
           {erro}
         </p>

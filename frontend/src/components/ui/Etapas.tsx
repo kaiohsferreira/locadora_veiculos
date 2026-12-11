@@ -35,7 +35,7 @@ export interface EtapasProps {
   className?: string;
 }
 
-/** Classes do círculo de cada situação, por tema. A concluída tem ícone de confere, além da cor. */
+/** Classes do círculo de cada situação, por tema. A concluída tem a cor verde; o marcador dentro dela (confere ou número) vem de `marcadorConcluida`. */
 const CIRCULO_CLARO: Readonly<Record<SituacaoEtapa, string>> = {
   concluida: 'border-situacao-disponivel-bolinha bg-situacao-disponivel-fundo text-situacao-disponivel-texto',
   atual: 'border-preto bg-preto text-branco',
@@ -75,7 +75,8 @@ const NOME_COLUNA_SOBRE_PRETO: Readonly<Record<SituacaoEtapa, string>> = {
 
 /**
  * Etapas de um fluxo (`.st` em linha e `.sp` em coluna). Para que serve: mostrar em que passo o funcionário ou o cliente
- * está (retirada, cadastro). A etapa atual fica preta; as concluídas, verdes com ícone de confere; as pendentes, contornadas.
+ * está (retirada, cadastro). A etapa atual fica preta; as concluídas, verdes, com ícone de confere (padrão) ou com o número
+ * (`marcadorConcluida="numero"`); as pendentes, contornadas.
  * Exemplo: `<Etapas rotuloLista="Etapas da retirada" atual={0} etapas={[{ chave: 'c', rotulo: 'Conferência' }, { chave: 'v', rotulo: 'Vistoria' }]} />`.
  */
 export function Etapas({

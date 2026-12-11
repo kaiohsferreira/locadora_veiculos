@@ -1,7 +1,7 @@
 import { useEffect, useState, type MouseEvent } from 'react';
 import { useForm, Controller, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { Botao, Campo, CampoSenha, Icone } from '@/components/ui';
 import { aplicarErrosDeCampo, obterErroDeCampo, obterMensagemErro } from '@/lib/erros';
 import { formatarCpf } from '@/lib/formatters';
@@ -11,19 +11,22 @@ import {
   ACESSO_LINK_CRIAR_CONTA,
   ACESSO_LINK_ESQUECI_SENHA,
   ACESSO_PERGUNTA_SEM_CONTA,
-  ACESSO_PLACEHOLDER_CPF,
   ACESSO_ROTULO_CPF_CADASTRADO,
   ACESSO_ROTULO_SENHA_ACESSO,
   ACESSO_SUBTITULO,
   ACESSO_TITULO,
+  MENSAGEM_CADASTRO_PLACEHOLDER_CPF,
 } from '@/lib/mensagens';
 import { BlocoGoogle } from '@/features/clientes/google/BlocoGoogle';
 import { lerEstadoRecuperacao, montarEstadoRecuperacao } from '@/features/clientes/recuperacao/estadoRecuperacao';
 import { CAMINHOS, obterCaminhoRetorno } from '@/routes/caminhos';
 import { ErroApi } from '@/types/api';
 import type { PerfilApi } from '@/types/autenticacao';
+import { BarraCamposGaragem } from './BarraCamposGaragem';
+import { CabecalhoGaragem } from './CabecalhoGaragem';
 import { CampoLembrarDeMim } from './CampoLembrarDeMim';
 import { esquemaAcesso, type EntradaAcesso, type ValoresAcesso } from './esquemaAcesso';
+import { LinkGaragem } from './LinkGaragem';
 import { SeletorPerfil } from './SeletorPerfil';
 
 /** Campos que o backend pode apontar num erro 400 (ProblemDetails.errors). */
@@ -48,8 +51,9 @@ function impedirNavegacaoEmEnvio(ocupado: boolean) {
 }
 
 /**
- * Formulário de acesso: perfil, CPF, senha e lembrar de mim. Os textos e o link de criar conta
- * ficam aqui; o painel da marca fica em outro componente. A página decide o que acontece após o login.
+ * Tela de acesso sobre a garagem: título no alto, barra escura com perfil, CPF, senha e o botão "Entrar na conta",
+ * e embaixo a caixa "Lembrar de mim", "Criar conta" e o botão do Google (protótipo Acesso.html). A página decide o que
+ * acontece após o login. Redesenhado em 11/12/2026; a validação, o envio e o foco de erro não mudaram.
  */
 export function FormularioAcesso({ perfilInicial, enviando, erroEnvio, aoEnviar }: FormularioAcessoProps) {
   const localizacao = useLocation();
@@ -110,121 +114,120 @@ export function FormularioAcesso({ perfilInicial, enviando, erroEnvio, aoEnviar 
   }
 
   return (
-    <div className="flex w-full flex-col">
-      <div className="mb-8">
-        <h1 className="mb-2 text-titulo-acesso text-navy">{ACESSO_TITULO}</h1>
-        <p className="text-corpo-denso text-status-neutro">{ACESSO_SUBTITULO}</p>
-      </div>
+    <div className="flex flex-1 flex-col justify-between gap-12">
+      <CabecalhoGaragem titulo={ACESSO_TITULO} subtitulo={ACESSO_SUBTITULO} />
 
-      <form noValidate onSubmit={handleSubmit(aoEnviar)} className="flex flex-col gap-5">
-        <fieldset disabled={bloqueado} className="flex min-w-0 flex-col gap-5">
-          <Controller
-            name="perfil"
-            control={control}
-            render={({ field }) => (
-              <SeletorPerfil
-                valor={field.value}
-                aoMudar={(novoPerfil) => {
-                  field.onChange(novoPerfil);
-                  limparAviso();
-                }}
-                erro={errors.perfil?.message}
-                campoRef={field.ref}
-              />
-            )}
-          />
-
-          <Campo
-            rotulo={ACESSO_ROTULO_CPF_CADASTRADO}
-            variante="portal"
-            iconeInicial="fingerprint"
-            ocultarAsterisco
-            placeholder={ACESSO_PLACEHOLDER_CPF}
-            obrigatorio
-            inputMode="numeric"
-            autoComplete="username"
-            maxLength={14}
-            mascara={formatarCpf}
-            erro={errors.cpf?.message}
-            {...register('cpf', { onChange: limparAviso })}
-          />
-
-          {/* O link fica na linha do rótulo (antes do campo no Tab), por isso é uma ação do próprio CampoSenha. */}
-          <CampoSenha
-            rotulo={ACESSO_ROTULO_SENHA_ACESSO}
-            variante="portal"
-            iconeInicial="lock"
-            ocultarAsterisco
-            obrigatorio
-            autoComplete="current-password"
-            erro={errors.senha?.message}
-            acaoRotulo={
-              <Link
-                to={CAMINHOS.recuperarSenha}
-                state={montarEstadoRecuperacao(perfil, caminhoRetorno)}
-                aria-disabled={bloqueado || undefined}
-                onClick={impedirNavegacaoEmEnvio(bloqueado)}
-                className="rounded text-rotulo text-navy transition-colors hover:text-status-pendente hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"
-              >
-                {ACESSO_LINK_ESQUECI_SENHA}
-              </Link>
-            }
-            {...register('senha', { onChange: limparAviso })}
-          />
-
-          <CampoLembrarDeMim {...register('lembrar', { onChange: limparAviso })} />
-        </fieldset>
-
-        {mensagemGeral && (
-          <div
-            role="alert"
-            className="flex items-start gap-2 rounded bg-status-perigo-fundo px-4 py-3 text-corpo-denso font-medium text-status-perigo"
-          >
-            <Icone nome="error" tamanho={18} className="mt-px" />
-            <span>{mensagemGeral}</span>
-          </div>
-        )}
-
-        <Botao
-          type="submit"
-          tamanho="grande"
-          larguraTotal
-          carregando={enviando}
-          disabled={ocupadoGoogle}
-          iconeDireita="arrow_forward"
-          className="mt-2 !rounded shadow-md hover:shadow-lg"
-        >
-          {ACESSO_BOTAO_ENTRAR}
-        </Botao>
-      </form>
-
-      {/*
-        Bloco "Continuar com o Google" (N3, RF-51), abaixo do botão de entrar. Fica fora do <form>:
-        o campo de e-mail do modo de teste não pode disparar o envio do CPF com Enter.
-      */}
-      {/*
-        Área abaixo do botão principal com altura mínima igual nos dois perfis (evita o salto do bloco, que é
-        centralizado na vertical). 149px = bloco do Google (28 de margem + 73) + linha "Criar conta" (28 de
-        margem + 20 de linha). Flex coluna para as margens de cima não escaparem do mínimo.
-      */}
-      <div className="flex min-h-[149px] flex-col">
-      <BlocoGoogle perfil={perfil} lembrar={lembrar === true} aoOcupadoChange={setOcupadoGoogle} />
-
-      <div className="mt-7 text-center text-corpo-denso text-status-neutro">
-        {perfil === 'CLIENTE' ? (
-          <p>
-            {ACESSO_PERGUNTA_SEM_CONTA}{' '}
-            <Link
-              to={CAMINHOS.cadastro}
-              className="ml-1 rounded font-semibold text-status-pendente decoration-2 underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel"
+      <div className="flex flex-col gap-3">
+        <form noValidate onSubmit={handleSubmit(aoEnviar)} className="flex flex-col gap-3">
+          <BarraCamposGaragem>
+            <fieldset
+              disabled={bloqueado}
+              className="flex min-w-0 flex-col gap-4 border-0 p-0 xl:flex-row xl:flex-wrap xl:items-end"
             >
-              {ACESSO_LINK_CRIAR_CONTA}
-            </Link>
-          </p>
-        ) : (
-          <p>{ACESSO_EQUIPE_SEM_CADASTRO}</p>
-        )}
-      </div>
+              <div className="min-w-0 xl:flex-[1_1_240px]">
+                <Controller
+                  name="perfil"
+                  control={control}
+                  render={({ field }) => (
+                    <SeletorPerfil
+                      valor={field.value}
+                      aoMudar={(novoPerfil) => {
+                        field.onChange(novoPerfil);
+                        limparAviso();
+                      }}
+                      erro={errors.perfil?.message}
+                      campoRef={field.ref}
+                    />
+                  )}
+                />
+              </div>
+
+              <div className="min-w-0 xl:flex-[2_1_260px]">
+                <Campo
+                  rotulo={ACESSO_ROTULO_CPF_CADASTRADO}
+                  variante="sobrePreto"
+                  ocultarAsterisco
+                  placeholder={MENSAGEM_CADASTRO_PLACEHOLDER_CPF}
+                  obrigatorio
+                  inputMode="numeric"
+                  autoComplete="username"
+                  maxLength={14}
+                  mascara={formatarCpf}
+                  erro={errors.cpf?.message}
+                  {...register('cpf', { onChange: limparAviso })}
+                />
+              </div>
+
+              {/* O link fica na linha do rótulo (antes do campo no Tab). Margem negativa: a linha não cresce com a área de 44 px. */}
+              <div className="min-w-0 xl:flex-[2_1_260px]">
+                <CampoSenha
+                  rotulo={ACESSO_ROTULO_SENHA_ACESSO}
+                  variante="sobrePreto"
+                  ocultarAsterisco
+                  obrigatorio
+                  autoComplete="current-password"
+                  erro={errors.senha?.message}
+                  acaoRotulo={
+                    <LinkGaragem
+                      to={CAMINHOS.recuperarSenha}
+                      state={montarEstadoRecuperacao(perfil, caminhoRetorno)}
+                      aria-disabled={bloqueado || undefined}
+                      onClick={impedirNavegacaoEmEnvio(bloqueado)}
+                      className="-my-3 whitespace-nowrap text-corpo-denso"
+                    >
+                      {ACESSO_LINK_ESQUECI_SENHA}
+                    </LinkGaragem>
+                  }
+                  {...register('senha', { onChange: limparAviso })}
+                />
+              </div>
+
+              <Botao
+                type="submit"
+                variante="sobrePretoCheio"
+                tamanho="garagem"
+                carregando={enviando}
+                disabled={ocupadoGoogle}
+                className="w-full xl:w-auto xl:flex-[1_1_200px]"
+              >
+                {ACESSO_BOTAO_ENTRAR}
+              </Botao>
+            </fieldset>
+          </BarraCamposGaragem>
+
+          {mensagemGeral && (
+            <div role="alert" className="flex items-start gap-2 rounded-bloco bg-erro px-4 py-3 text-corpo-denso font-medium text-branco">
+              <Icone nome="error" tamanho={18} className="mt-px" />
+              <span>{mensagemGeral}</span>
+            </div>
+          )}
+        </form>
+
+        {/*
+          Linha de baixo: "Lembrar de mim", "Criar conta" e o botão do Google. Fica fora do <form>: o campo de e-mail do
+          modo de teste não pode disparar o envio do CPF com Enter. A caixa "Lembrar de mim" segue registrada no formulário.
+        */}
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between xl:gap-8">
+          <fieldset disabled={bloqueado} className="min-w-0 border-0 p-0">
+            <CampoLembrarDeMim {...register('lembrar', { onChange: limparAviso })} />
+          </fieldset>
+
+          <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-6">
+            {perfil === 'CLIENTE' ? (
+              <p className="text-corpo text-sobre-preto-rotulo">
+                {ACESSO_PERGUNTA_SEM_CONTA}{' '}
+                <LinkGaragem to={CAMINHOS.cadastro} className="-my-3 ml-1 font-semibold">
+                  {ACESSO_LINK_CRIAR_CONTA}
+                </LinkGaragem>
+              </p>
+            ) : (
+              <p className="text-corpo text-sobre-preto-rotulo">{ACESSO_EQUIPE_SEM_CADASTRO}</p>
+            )}
+
+            {/* Bloco do Google (N3, RF-51): só para Cliente e só quando a configuração permitir. */}
+            <BlocoGoogle perfil={perfil} lembrar={lembrar === true} aoOcupadoChange={setOcupadoGoogle} />
+          </div>
+        </div>
       </div>
     </div>
   );

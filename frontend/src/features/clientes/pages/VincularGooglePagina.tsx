@@ -5,6 +5,9 @@ import { flushSync } from 'react-dom';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Botao, BotaoLink, Campo, CampoSenha } from '@/components/ui';
 import { resolverDestinoAposLogin } from '@/features/clientes/acesso/destinoAposLogin';
+import { BarraCamposGaragem } from '@/features/clientes/acesso/BarraCamposGaragem';
+import { CabecalhoGaragem } from '@/features/clientes/acesso/CabecalhoGaragem';
+import { LinkGaragem } from '@/features/clientes/acesso/LinkGaragem';
 import { AlertaGoogle } from '@/features/clientes/google/AlertaGoogle';
 import { esquemaVinculo, type ValoresVinculo } from '@/features/clientes/google/esquemaVinculo';
 import {
@@ -21,8 +24,9 @@ import {
 } from '@/lib/credencialGoogle';
 import { formatarCpf } from '@/lib/formatters';
 import {
-  ACESSO_ROTULO_CPF,
-  ACESSO_ROTULO_SENHA,
+  ACESSO_ROTULO_CPF_CADASTRADO,
+  ACESSO_ROTULO_SENHA_ACESSO,
+  GOOGLE_VINCULAR_APOIO,
   GOOGLE_VINCULAR_BOTAO,
   GOOGLE_VINCULAR_TITULO,
   GOOGLE_VINCULAR_TITULO_PAGINA,
@@ -47,6 +51,7 @@ function lerCredencialInicial(): CredencialGuardada | null {
  * N3 (RF-51) · Vincular conta Google: CPF e senha da conta AutoVia, em /entrar/vincular-google.
  * Só funciona com a credencial guardada em memória pelo login com Google. Sem ela (acesso direto
  * ou página recarregada), volta para /entrar. O vínculo só nasce depois de provar a senha (RN3.3b).
+ * Redesenhada em 11/12/2026 sobre a garagem: o e-mail do Google aparece no subtítulo do título.
  */
 export default function VincularGooglePagina() {
   useTituloDocumento(GOOGLE_VINCULAR_TITULO_PAGINA);
@@ -159,37 +164,63 @@ export default function VincularGooglePagina() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-md px-4 py-10 sm:px-6">
-      <section className="rounded-cartao bg-branco p-6 shadow-cartao sm:p-8">
-        <h1 className="text-titulo text-navy">{GOOGLE_VINCULAR_TITULO}</h1>
-        <p className="mt-2 text-corpo text-texto-suave">{mensagemVincularEmail(credencial.email ?? '')}</p>
+    <div className="flex flex-1 flex-col justify-between gap-12">
+      <CabecalhoGaragem
+        titulo={GOOGLE_VINCULAR_TITULO}
+        subtitulo={mensagemVincularEmail(credencial.email ?? '')}
+      />
 
+      <div className="flex flex-col gap-3">
         <form
           noValidate
           onSubmit={(evento) => {
             void handleSubmit(enviar)(evento);
           }}
-          className="mt-8 flex flex-col gap-5"
+          className="flex flex-col gap-3"
         >
-          <fieldset disabled={enviando} className="flex min-w-0 flex-col gap-5 border-0 p-0">
-            <Campo
-              rotulo={ACESSO_ROTULO_CPF}
-              obrigatorio
-              inputMode="numeric"
-              autoComplete="username"
-              maxLength={14}
-              mascara={formatarCpf}
-              erro={errors.cpf?.message}
-              {...register('cpf')}
-            />
-            <CampoSenha
-              rotulo={ACESSO_ROTULO_SENHA}
-              obrigatorio
-              autoComplete="current-password"
-              erro={errors.senha?.message}
-              {...register('senha')}
-            />
-          </fieldset>
+          <BarraCamposGaragem>
+            <fieldset
+              disabled={enviando}
+              className="flex min-w-0 flex-col gap-4 border-0 p-0 xl:flex-row xl:flex-wrap xl:items-end"
+            >
+              <div className="min-w-0 xl:flex-[2_1_260px]">
+                <Campo
+                  rotulo={ACESSO_ROTULO_CPF_CADASTRADO}
+                  variante="sobrePreto"
+                  ocultarAsterisco
+                  obrigatorio
+                  inputMode="numeric"
+                  autoComplete="username"
+                  maxLength={14}
+                  mascara={formatarCpf}
+                  erro={errors.cpf?.message}
+                  {...register('cpf')}
+                />
+              </div>
+
+              <div className="min-w-0 xl:flex-[2_1_260px]">
+                <CampoSenha
+                  rotulo={ACESSO_ROTULO_SENHA_ACESSO}
+                  variante="sobrePreto"
+                  ocultarAsterisco
+                  obrigatorio
+                  autoComplete="current-password"
+                  erro={errors.senha?.message}
+                  {...register('senha')}
+                />
+              </div>
+
+              <Botao
+                type="submit"
+                variante="sobrePretoCheio"
+                tamanho="garagem"
+                carregando={enviando}
+                className="w-full xl:w-auto xl:flex-[1_1_210px]"
+              >
+                {GOOGLE_VINCULAR_BOTAO}
+              </Botao>
+            </fieldset>
+          </BarraCamposGaragem>
 
           {alerta !== null && (
             <AlertaGoogle alertaRef={alertaRef} mensagem={alerta.mensagem}>
@@ -198,7 +229,7 @@ export default function VincularGooglePagina() {
                   to={CAMINHOS.entrar}
                   state={estadoRota}
                   variante="contorno"
-                  tamanho="pequeno"
+                  tamanho="medio"
                   onClick={() => limparCredencialGoogle()}
                 >
                   {GOOGLE_VINCULAR_VOLTAR}
@@ -206,27 +237,25 @@ export default function VincularGooglePagina() {
               )}
             </AlertaGoogle>
           )}
-
-          <Botao type="submit" larguraTotal carregando={enviando} iconeDireita="arrow_forward">
-            {GOOGLE_VINCULAR_BOTAO}
-          </Botao>
         </form>
 
         {/* Com o alerta já oferecendo "Voltar ao login", a saída aparece uma vez só. */}
-        {alerta?.voltarAoLogin !== true && (
-          <p className="mt-6 text-center text-corpo-denso">
-            <BotaoLink
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          {alerta?.voltarAoLogin !== true ? (
+            <LinkGaragem
               to={CAMINHOS.entrar}
               state={estadoRota}
-              variante="fantasma"
-              tamanho="pequeno"
+              comSetaVoltar
               onClick={() => limparCredencialGoogle()}
             >
               {GOOGLE_VINCULAR_VOLTAR}
-            </BotaoLink>
-          </p>
-        )}
-      </section>
+            </LinkGaragem>
+          ) : (
+            <span />
+          )}
+          <p className="text-corpo text-sobre-preto-rotulo">{GOOGLE_VINCULAR_APOIO}</p>
+        </div>
+      </div>
     </div>
   );
 }

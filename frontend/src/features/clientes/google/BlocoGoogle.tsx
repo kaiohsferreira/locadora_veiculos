@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useConfiguracaoGoogle } from '@/features/clientes/hooks/useConfiguracaoGoogle';
 import { useLoginGoogle } from '@/features/clientes/hooks/useLoginGoogle';
 import { guardarCredencialGoogle } from '@/lib/credencialGoogle';
-import { GOOGLE_ENTRANDO, GOOGLE_SEPARADOR } from '@/lib/mensagens';
+import { GOOGLE_ENTRANDO } from '@/lib/mensagens';
 import { guardarPreenchimentoGoogle } from '@/lib/preenchimentoGoogle';
 import { CAMINHOS } from '@/routes/caminhos';
 import type { PerfilApi } from '@/types/autenticacao';
@@ -21,11 +21,11 @@ const BlocoGoogleTeste = import.meta.env.DEV
   : null;
 
 /**
- * Altura reservada ao bloco do Google (sem a margem de cima). Valor único, igual para todos os estados:
- * divisor 1px + espaço 28px (gap-7) + botão do Google 44px (iframe `large`) = 73px. Mais a margem `mt-7`
- * (28px), a área ocupa 101px. O modo de teste (só em desenvolvimento) é mais alto e cresce.
+ * Altura reservada ao bloco do Google: o botão do Google (iframe `large`) tem 44 px. Valor único para os estados que
+ * mostram o botão, para a linha ao lado não pular quando ele aparece. O modo de teste (só em desenvolvimento) é mais alto.
+ * Redesenhado em 11/12/2026: o bloco fica na linha de baixo da tela de acesso, sem o separador "ou".
  */
-const CLASSES_RESERVA_GOOGLE = 'mt-7 min-h-[73px]';
+const CLASSES_RESERVA_GOOGLE = 'min-h-11';
 
 export interface BlocoGoogleProps {
   /** Perfil escolhido no seletor. O bloco só existe para Cliente (RN3.1). */
@@ -42,8 +42,8 @@ interface AlertaBloco {
 }
 
 /**
- * "Continuar com o Google" na tela de acesso (N3, RF-51). Fica abaixo do botão de entrar, depois
- * de um separador "ou". Sem configuração habilitada, não aparece e não mostra erro (RN3.1).
+ * "Continuar com o Google" na tela de acesso (N3, RF-51). Fica na linha de baixo da tela, ao lado de "Criar conta".
+ * Sem configuração habilitada, não aparece e não mostra erro (RN3.1).
  * A situação devolvida pela API decide o próximo passo (AUTENTICADO, vínculo, cadastro, conta ambígua).
  */
 export function BlocoGoogle({ perfil, lembrar, aoOcupadoChange }: BlocoGoogleProps) {
@@ -146,12 +146,7 @@ export function BlocoGoogle({ perfil, lembrar, aoOcupadoChange }: BlocoGooglePro
   if (modo.tipo === 'oculto') return <div aria-hidden="true" className={CLASSES_RESERVA_GOOGLE} />;
 
   return (
-    <div className={`${CLASSES_RESERVA_GOOGLE} flex flex-col gap-7`}>
-      <div className="relative flex items-center justify-center">
-        <div aria-hidden="true" className="h-px w-full bg-borda" />
-        <span className="absolute bg-offwhite px-4 text-legenda text-status-neutro">{GOOGLE_SEPARADOR}</span>
-      </div>
-
+    <div className={`${CLASSES_RESERVA_GOOGLE} flex flex-col gap-3`}>
       {modo.tipo === 'teste' && BlocoGoogleTeste !== null ? (
         <Suspense fallback={null}>
           <BlocoGoogleTeste ocupado={entrandoGoogle} aoCredencial={tratarCredencial} />
@@ -161,7 +156,7 @@ export function BlocoGoogle({ perfil, lembrar, aoOcupadoChange }: BlocoGooglePro
       ) : null}
 
       {/* Região de status: existe sempre; sem texto não ocupa espaço (empty:hidden). */}
-      <output className="block text-center text-corpo-denso text-status-neutro empty:hidden">
+      <output className="block text-center text-corpo-denso text-sobre-preto-secundario empty:hidden">
         {entrandoGoogle ? GOOGLE_ENTRANDO : null}
       </output>
 

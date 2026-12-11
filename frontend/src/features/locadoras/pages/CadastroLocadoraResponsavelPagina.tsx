@@ -2,21 +2,25 @@ import { forwardRef, useCallback, useEffect, useRef, useState, type MouseEvent }
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { flushSync } from 'react-dom';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { Botao, Icone } from '@/components/ui';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { Botao, BotaoLink, Icone } from '@/components/ui';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { useEntrar } from '@/features/clientes/hooks/useEntrar';
 import {
-  MENSAGEM_CADASTRO_ABERTURA,
-  MENSAGEM_CADASTRO_TRILHA_ROTULO,
-  MENSAGEM_CADASTRO_VOLTAR_INICIO,
+  BlocoFormulario,
+  MoldituraFormulario,
+  RodapeFormulario,
+  TrilhoCadastro,
+} from '@/features/clientes/cadastro/estrutura';
+import {
+  MENSAGEM_CADASTRO_ETAPAS_ROTULO,
   MENSAGEM_LOCADORA_BOTAO_CRIAR_CONTA,
   MENSAGEM_LOCADORA_BOTAO_VOLTAR_EMPRESA,
-  MENSAGEM_LOCADORA_ETIQUETA_PESSOA_JURIDICA,
-  MENSAGEM_LOCADORA_FAIXA_ETAPA_2,
-  MENSAGEM_LOCADORA_FAIXA_SEGURANCA_RESPONSAVEL,
+  MENSAGEM_LOCADORA_CONTEXTO_RESPONSAVEL,
+  MENSAGEM_LOCADORA_ETAPA_2_TITULO,
   MENSAGEM_LOCADORA_RESPONSAVEL_EMAIL_JA_CADASTRADO,
   MENSAGEM_LOCADORA_SUBTITULO_RESPONSAVEL,
+  MENSAGEM_LOCADORA_TITULO_BLOCO_SENHA,
   MENSAGEM_LOCADORA_TITULO_PAGINA_RESPONSAVEL,
   MENSAGEM_LOCADORA_TITULO_RESPONSAVEL,
 } from '@/lib/mensagens';
@@ -24,7 +28,7 @@ import { useAutenticacao } from '@/routes/autenticacao/useAutenticacao';
 import { CAMINHOS } from '@/routes/caminhos';
 import { AceiteTermosResponsavel, BlocoSenhaResponsavel, CamposIdentidadeResponsavel } from '@/features/locadoras/cadastro/CamposResponsavel';
 import { useCadastroLocadora } from '@/features/locadoras/cadastro/ContextoCadastroLocadora';
-import { IndicadorEtapasDesenhoLocadora } from '@/features/locadoras/cadastro/IndicadorEtapasDesenhoLocadora';
+import { ETAPAS_LOCADORA_RESPONSAVEL, ITENS_APOIO_LOCADORA } from '@/features/locadoras/cadastro/trilhoLocadora';
 import { executarCadastroLocadora } from '@/features/locadoras/cadastro/fluxoCadastroLocadora';
 import { montarRequisicaoCadastroLocadora } from '@/features/locadoras/cadastro/conversaoLocadora';
 import {
@@ -54,9 +58,6 @@ import { useCadastrarLocadora } from '@/features/locadoras/hooks/useCadastrarLoc
 import { useVerificarLocadora } from '@/features/locadoras/hooks/useVerificarLocadora';
 import type { RequisicaoCadastroLocadora } from '@/types/empresas';
 
-const FOCO_LINK =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel';
-
 interface AlertaGeralProps {
   mensagem: string | null;
 }
@@ -69,7 +70,7 @@ const AlertaGeral = forwardRef<HTMLDivElement, AlertaGeralProps>(function Alerta
       ref={ref}
       role="alert"
       tabIndex={-1}
-      className="flex items-start gap-2 rounded-md border border-status-perigo bg-status-perigo-fundo p-3 text-corpo-denso font-medium text-status-perigo focus:outline-none focus-visible:ring-2 focus-visible:ring-status-perigo/30"
+      className="flex items-start gap-2 rounded-zona border border-erro bg-erro-fundo p-3 text-corpo-denso font-medium text-erro-texto focus:outline-none focus-visible:ring-2 focus-visible:ring-acento-foco-sobre-preto"
     >
       <Icone nome="error" tamanho={20} className="mt-0.5" />
       <p>{mensagem}</p>
@@ -85,8 +86,8 @@ function impedirNavegacaoEmEnvio(enviando: boolean) {
 }
 
 /**
- * P10-FE-02 · Cadastro da locadora, etapa 2: responsável e acesso (RF-53, RF-55, desenho 37). Valida pelo esquema
- * e envia tudo de uma vez (POST /api/empresas + login automático do responsável). A senha só existe aqui e na
+ * P10-FE-02 · Cadastro da locadora, etapa 2: responsável e acesso (RF-53, RF-55, desenho LocadoraResponsavel). Valida pelo
+ * esquema e envia tudo de uma vez (POST /api/empresas + login automático do responsável). A senha só existe aqui e na
  * chamada: não vai para o provedor nem para o armazenamento do navegador. Ao sair, guarda só os dados sem senha.
  */
 export default function CadastroLocadoraResponsavelPagina() {
@@ -330,98 +331,68 @@ export default function CadastroLocadoraResponsavelPagina() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-6 py-8">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
-        <nav aria-label={MENSAGEM_CADASTRO_TRILHA_ROTULO}>
-          <ol className="flex flex-wrap items-center gap-1 text-corpo-denso text-status-neutro">
-            <li>
-              <Link
-                to={CAMINHOS.inicio}
-                aria-disabled={enviando || undefined}
-                onClick={impedirNavegacaoEmEnvio(enviando)}
-                className={`flex items-center gap-1 rounded transition-colors hover:text-navy ${FOCO_LINK}`}
-              >
-                <Icone nome="arrow_back" tamanho={16} />
-                {MENSAGEM_CADASTRO_VOLTAR_INICIO}
-              </Link>
-            </li>
-            <li aria-hidden="true" className="text-borda-forte">
-              /
-            </li>
-            <li aria-current="page" className="text-navy">
-              {MENSAGEM_CADASTRO_ABERTURA}
-            </li>
-          </ol>
-        </nav>
-        <span className="inline-flex items-center gap-1.5 rounded-sm bg-steel-suave px-2 py-1 text-legenda uppercase tracking-wider text-navy">
-          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-orange" />
-          <span className="font-semibold">{MENSAGEM_LOCADORA_ETIQUETA_PESSOA_JURIDICA}</span>
-        </span>
-      </div>
+    <div className="mx-auto w-full max-w-[1440px] px-[clamp(20px,5vw,72px)] pb-[88px] pt-9">
+      <div className="flex flex-wrap items-start gap-x-14 gap-y-10">
+        <TrilhoCadastro
+          escuro
+          titulo={MENSAGEM_LOCADORA_TITULO_RESPONSAVEL}
+          descricao={MENSAGEM_LOCADORA_SUBTITULO_RESPONSAVEL}
+          etapas={ETAPAS_LOCADORA_RESPONSAVEL}
+          atual={1}
+          rotuloLista={MENSAGEM_CADASTRO_ETAPAS_ROTULO}
+          apoio={ITENS_APOIO_LOCADORA}
+        />
 
-      <section className="overflow-hidden rounded-lg bg-branco shadow-destaque">
-        <IndicadorEtapasDesenhoLocadora etapaAtual={2} />
+        <MoldituraFormulario
+          titulo={MENSAGEM_LOCADORA_ETAPA_2_TITULO}
+          contexto={MENSAGEM_LOCADORA_CONTEXTO_RESPONSAVEL}
+          rotuloFormulario={MENSAGEM_LOCADORA_ETAPA_2_TITULO}
+          noValidate
+          onSubmit={(evento) => {
+            void handleSubmit(enviar)(evento);
+          }}
+        >
+          <fieldset disabled={enviando} className="contents">
+            <CamposIdentidadeResponsavel registrar={register} erros={errors} aoSairEmail={aoSairEmailResponsavel} />
 
-        <div className="px-6 pb-6 pt-8 md:px-8 md:pb-8">
-          <div className="mb-6">
-            <h1 className="text-titulo tracking-tight text-navy">{MENSAGEM_LOCADORA_TITULO_RESPONSAVEL}</h1>
-            <p className="mt-1 text-corpo text-status-neutro">{MENSAGEM_LOCADORA_SUBTITULO_RESPONSAVEL}</p>
-          </div>
-
-          <form
-            noValidate
-            onSubmit={(evento) => {
-              void handleSubmit(enviar)(evento);
-            }}
-            className="space-y-6"
-          >
-            <fieldset disabled={enviando} className="min-w-0 space-y-6 border-0 p-0">
-              <CamposIdentidadeResponsavel registrar={register} erros={errors} aoSairEmail={aoSairEmailResponsavel} />
+            <BlocoFormulario id="senha" titulo={MENSAGEM_LOCADORA_TITULO_BLOCO_SENHA}>
               <BlocoSenhaResponsavel
                 registrar={register}
                 erros={errors}
                 senha={senhaDigitada}
                 confirmacao={confirmacaoDigitada}
               />
-              <AceiteTermosResponsavel registrar={register} erro={errors.aceiteTermos?.message} />
-            </fieldset>
+            </BlocoFormulario>
 
-            <div className="flex flex-col gap-6 pt-2">
-              <AlertaGeral ref={alertaRef} mensagem={alertaGeral} />
+            <AceiteTermosResponsavel registrar={register} erro={errors.aceiteTermos?.message} />
+          </fieldset>
 
-              <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-                <Link
-                  to={CAMINHOS.cadastroLocadoraEmpresa}
-                  aria-disabled={enviando || undefined}
-                  onClick={impedirNavegacaoEmEnvio(enviando)}
-                  className={`flex h-10 w-full items-center justify-center gap-1 rounded-sm bg-steel-suave px-6 text-corpo text-navy transition-colors hover:bg-steel-alto sm:w-auto ${FOCO_LINK}`}
-                >
-                  <Icone nome="arrow_back" tamanho={18} />
-                  {MENSAGEM_LOCADORA_BOTAO_VOLTAR_EMPRESA}
-                </Link>
+          <AlertaGeral ref={alertaRef} mensagem={alertaGeral} />
 
-                <Botao
-                  type="submit"
-                  tamanho="grande"
-                  iconeDireita="arrow_forward"
-                  carregando={enviando}
-                  className="w-full !h-11 !rounded-sm !px-8 shadow-md sm:w-auto"
-                >
-                  {MENSAGEM_LOCADORA_BOTAO_CRIAR_CONTA}
-                </Botao>
-              </div>
-            </div>
-          </form>
-        </div>
+          <RodapeFormulario>
+            <BotaoLink
+              to={CAMINHOS.cadastroLocadoraEmpresa}
+              variante="secundario"
+              tamanho="medio"
+              icone="chevron_left"
+              aria-disabled={enviando || undefined}
+              onClick={impedirNavegacaoEmEnvio(enviando)}
+              className="min-h-11"
+            >
+              {MENSAGEM_LOCADORA_BOTAO_VOLTAR_EMPRESA}
+            </BotaoLink>
 
-        <div className="flex flex-col items-center justify-between gap-1 bg-steel-fundo px-6 py-2 text-status-neutro sm:flex-row md:px-8">
-          <span className="flex items-center gap-1.5 text-corpo">
-            <Icone nome="lock" tamanho={16} className="text-status-pendente" />
-            {MENSAGEM_LOCADORA_FAIXA_SEGURANCA_RESPONSAVEL}
-          </span>
-          <span className="font-mono text-micro font-normal tracking-normal">{MENSAGEM_LOCADORA_FAIXA_ETAPA_2}</span>
-        </div>
-      </section>
+            <Botao
+              type="submit"
+              tamanho="garagem"
+              carregando={enviando}
+              className="w-full sm:w-auto"
+            >
+              {MENSAGEM_LOCADORA_BOTAO_CRIAR_CONTA}
+            </Botao>
+          </RodapeFormulario>
+        </MoldituraFormulario>
+      </div>
     </div>
   );
 }

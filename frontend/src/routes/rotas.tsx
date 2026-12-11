@@ -77,10 +77,16 @@ import { RotaSomenteLocadora } from './RotaSomenteLocadora';
 /** Todas as rotas da aplicação. Os caminhos vêm de `CAMINHOS` (fonte única). */
 export const rotas: RouteObject[] = [
   {
-    // Tela de acesso: tela cheia, sem menu do topo nem rodapé (layout próprio).
+    // Telas sobre a garagem (acesso, recuperação de senha e vínculo com o Google): tela cheia, sem menu do topo nem
+    // rodapé do site (layout próprio). Movidas para cá em 11/12/2026 (antes estavam no LayoutPublico).
     element: <LayoutAcesso />,
     errorElement: <ErroInesperado />,
-    children: [{ path: CAMINHOS.entrar, element: <AcessoPortalPagina /> }],
+    children: [
+      { path: CAMINHOS.entrar, element: <AcessoPortalPagina /> },
+      { path: CAMINHOS.vincularGoogle, element: <VincularGooglePagina /> },
+      { path: CAMINHOS.recuperarSenha, element: <RecuperarSenhaPagina /> },
+      { path: CAMINHOS.redefinirSenha, element: <RedefinirSenhaPagina /> },
+    ],
   },
   {
     path: CAMINHOS.inicio,
@@ -89,9 +95,6 @@ export const rotas: RouteObject[] = [
     children: [
       // Públicas
       { index: true, element: <InicioPagina /> },
-      { path: CAMINHOS.vincularGoogle, element: <VincularGooglePagina /> },
-      { path: CAMINHOS.recuperarSenha, element: <RecuperarSenhaPagina /> },
-      { path: CAMINHOS.redefinirSenha, element: <RedefinirSenhaPagina /> },
       // Escolha do tipo de conta (tela 35): cliente segue para o cadastro do cliente; locadora para a etapa 1.
       { path: CAMINHOS.cadastro, element: <TipoContaPagina /> },
       {

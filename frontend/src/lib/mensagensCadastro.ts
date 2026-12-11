@@ -70,7 +70,6 @@ export const MENSAGEM_CADASTRO_CNH_JA_CADASTRADA = 'Já existe um cliente ativo 
 
 // Textos comuns às duas etapas ------------------------------------------------
 
-export const MENSAGEM_CADASTRO_TRILHA_ROTULO = 'Trilha de navegação';
 export const MENSAGEM_CADASTRO_ETAPAS_ROTULO = 'Etapas do cadastro';
 export const MENSAGEM_CADASTRO_ETAPA_1_TITULO = 'Dados pessoais';
 export const MENSAGEM_CADASTRO_ETAPA_1_SITUACAO = 'Em preenchimento';
@@ -78,29 +77,37 @@ export const MENSAGEM_CADASTRO_ETAPA_2_TITULO = 'Documentos';
 export const MENSAGEM_CADASTRO_ETAPA_2_SITUACAO = 'Dados da CNH';
 export const MENSAGEM_CADASTRO_ETAPA_3_TITULO = 'Confirmação';
 export const MENSAGEM_CADASTRO_ETAPA_3_SITUACAO = 'Conferência pela equipe';
+/** Etapa 1 depois de concluída, no trilho da segunda tela (o protótipo diz "Concluída", no feminino). */
+export const MENSAGEM_CADASTRO_ETAPA_1_CONCLUIDA = 'Concluída';
+/** Etapa 2 enquanto a pessoa preenche, no trilho da segunda tela. */
+export const MENSAGEM_CADASTRO_ETAPA_2_EM_PREENCHIMENTO = 'Em preenchimento';
+/** Situação de cada etapa para leitores de tela (o trilho também mostra o texto visível de apoio). */
+export const MENSAGEM_CADASTRO_ETAPA_SR_CONCLUIDA = 'concluída';
+export const MENSAGEM_CADASTRO_ETAPA_SR_ATUAL = 'etapa atual';
+export const MENSAGEM_CADASTRO_ETAPA_SR_PENDENTE = 'pendente';
 
-/** Situação das etapas no indicador da segunda tela. */
-export const MENSAGEM_CADASTRO_SITUACAO_CONCLUIDO = 'Concluído';
-export const MENSAGEM_CADASTRO_SITUACAO_ATUAL = 'Etapa atual';
-export const MENSAGEM_CADASTRO_SITUACAO_PENDENTE = 'Pendente';
+/** Contexto da etapa no cabeçalho do formulário (protótipo: "Etapa 1 de 3, pessoa física"). */
+export const MENSAGEM_CADASTRO_CONTEXTO_DADOS = 'Etapa 1 de 3, pessoa física';
+export const MENSAGEM_CADASTRO_CONTEXTO_DOCUMENTOS = 'Etapa 2 de 3, pessoa física';
+
+/** Exemplos de preenchimento dos campos (o protótipo mostra o formato esperado). */
+export const MENSAGEM_CADASTRO_PLACEHOLDER_CPF = '000.000.000-00';
+export const MENSAGEM_CADASTRO_PLACEHOLDER_TELEFONE = '(00) 00000-0000';
+export const MENSAGEM_CADASTRO_PLACEHOLDER_CNH_NUMERO = '00000000000';
+export const MENSAGEM_CADASTRO_PLACEHOLDER_CEP = '00000-000';
+
+/** Título do bloco dos arquivos (CNH e comprovante), no formulário de documentos. */
+export const MENSAGEM_CADASTRO_BLOCO_ARQUIVOS_TITULO = 'Arquivos';
 
 export const MENSAGEM_CADASTRO_DICA_SENHA = 'De 8 a 64 caracteres, com ao menos uma letra e um número.';
 
 // Etapa 1: dados pessoais (/cadastro/dados-pessoais) ---------------------------
 
 export const MENSAGEM_CADASTRO_TITULO_PAGINA = 'Cadastro: dados pessoais';
-export const MENSAGEM_CADASTRO_VOLTAR_INICIO = 'Voltar ao início';
-export const MENSAGEM_CADASTRO_ABERTURA = 'Abertura de cadastro';
-export const MENSAGEM_CADASTRO_ETIQUETA_PESSOA_FISICA = 'Pessoa física';
 
-export const MENSAGEM_CADASTRO_SELO = 'Cadastro gratuito';
 export const MENSAGEM_CADASTRO_TITULO_CARTAO = 'Crie sua conta AutoVia';
 export const MENSAGEM_CADASTRO_SUBTITULO =
   'Cadastre-se para reservar veículos e acompanhar suas locações pelo portal.';
-
-export const MENSAGEM_CADASTRO_VERIFICADO_TITULO = 'Cadastro verificado';
-export const MENSAGEM_CADASTRO_VERIFICADO_TEXTO =
-  'A equipe confere seus documentos antes da primeira reserva.';
 
 export const MENSAGEM_CADASTRO_ROTULO_NOME = 'Nome completo';
 export const MENSAGEM_CADASTRO_APOIO_NOME = 'Conforme documento oficial';
@@ -118,10 +125,9 @@ export const MENSAGEM_CADASTRO_DECLARACAO_TITULAR =
 
 export const MENSAGEM_CADASTRO_JA_POSSUI_CADASTRO = 'Já possui cadastro?';
 export const MENSAGEM_CADASTRO_LINK_LOGIN = 'Fazer login';
-export const MENSAGEM_CADASTRO_BOTAO_CONTINUAR = 'Continuar para Documentos';
+export const MENSAGEM_CADASTRO_BOTAO_CONTINUAR = 'Continuar para documentos';
 
 export const MENSAGEM_CADASTRO_FAIXA_SENHA = 'A senha é criada na próxima etapa.';
-export const MENSAGEM_CADASTRO_FAIXA_ETAPA_1 = 'ETAPA 1 DE 3';
 
 export const MENSAGEM_CADASTRO_PILAR_RESERVA_TITULO = 'Reserva online';
 export const MENSAGEM_CADASTRO_PILAR_RESERVA_TEXTO = 'Escolha o veículo e reserve pelo portal.';
@@ -131,20 +137,10 @@ export const MENSAGEM_CADASTRO_PILAR_VERIFICADO_TITULO = 'Cadastro verificado';
 export const MENSAGEM_CADASTRO_PILAR_VERIFICADO_TEXTO =
   'A equipe confere seus documentos antes da primeira reserva.';
 
-export const MENSAGEM_CADASTRO_FAIXA_ESCURA_TITULO = 'Já escolheu seu modelo?';
-export const MENSAGEM_CADASTRO_FAIXA_ESCURA_TEXTO = 'Conheça os seminovos das locadoras parceiras.';
-export const MENSAGEM_CADASTRO_FAIXA_ESCURA_BOTAO = 'Explorar catálogo';
-
 // Etapa 2: documentos e acesso (/cadastro/documentos) --------------------------
 
 export const MENSAGEM_CADASTRO_TITULO_PAGINA_DOCUMENTOS = 'Cadastro: documentos e acesso';
-export const MENSAGEM_CADASTRO_TRILHA_CADASTRO = 'Cadastro AutoVia';
-export const MENSAGEM_CADASTRO_TRILHA_DADOS_PESSOAIS = 'Dados pessoais';
-export const MENSAGEM_CADASTRO_TRILHA_DOCUMENTOS = 'Envio de Documentos';
-export const MENSAGEM_CADASTRO_TRILHA_VALIDACAO = 'Validação Cadastral';
-
-export const MENSAGEM_CADASTRO_SELO_DOCUMENTOS = 'Documentos do cadastro';
-export const MENSAGEM_CADASTRO_TITULO_DOCUMENTOS = 'Envio e Validação de Documentos';
+export const MENSAGEM_CADASTRO_TITULO_DOCUMENTOS = 'Envio e validação de documentos';
 export const MENSAGEM_CADASTRO_SUBTITULO_DOCUMENTOS =
   'Para sua segurança e agilidade na retirada do carro, envie sua CNH e comprovante residencial.';
 
@@ -167,7 +163,7 @@ export const MENSAGEM_CADASTRO_VALIDADE_MAIS_3_ANOS = 'Mais de 3 anos até o ven
 export const MENSAGEM_CADASTRO_BLOCO_ENDERECO_TITULO = 'Endereço (opcional)';
 export const MENSAGEM_CADASTRO_BLOCO_ENDERECO_TEXTO = 'Você pode informar agora ou depois.';
 export const MENSAGEM_CADASTRO_ROTULO_CEP = 'CEP';
-export const MENSAGEM_CADASTRO_ROTULO_LOGRADOURO = 'Logradouro';
+export const MENSAGEM_CADASTRO_ROTULO_LOGRADOURO = 'Endereço';
 export const MENSAGEM_CADASTRO_ROTULO_NUMERO = 'Número';
 export const MENSAGEM_CADASTRO_ROTULO_COMPLEMENTO = 'Complemento';
 export const MENSAGEM_CADASTRO_ROTULO_BAIRRO = 'Bairro';
@@ -178,10 +174,8 @@ export const MENSAGEM_CADASTRO_BLOCO_SENHA_TITULO = 'Senha de acesso';
 export const MENSAGEM_CADASTRO_ROTULO_SENHA = 'Senha';
 export const MENSAGEM_CADASTRO_ROTULO_CONFIRMAR_SENHA = 'Confirmar senha';
 
-export const MENSAGEM_CADASTRO_VOLTAR_DADOS_PESSOAIS = 'Voltar aos Dados Pessoais';
-export const MENSAGEM_CADASTRO_BOTAO_FINALIZAR = 'Confirmar Dados e Finalizar Cadastro';
-export const MENSAGEM_CADASTRO_FAIXA_CONFERENCIA =
-  'A equipe confere seu cadastro antes da primeira reserva.';
+export const MENSAGEM_CADASTRO_VOLTAR_DADOS_PESSOAIS = 'Voltar';
+export const MENSAGEM_CADASTRO_BOTAO_FINALIZAR = 'Confirmar dados e finalizar cadastro';
 
 // Envio e resultado ----------------------------------------------------------
 
@@ -204,7 +198,7 @@ export const MENSAGEM_DOCUMENTO_SELO_ENVIADO = 'Enviado';
 export const MENSAGEM_DOCUMENTO_SELO_ERRO = 'Erro no envio';
 export const MENSAGEM_DOCUMENTO_VAZIO = 'Nenhum arquivo selecionado.';
 export const MENSAGEM_DOCUMENTO_SELECIONAR = 'Selecionar arquivo';
-export const MENSAGEM_DOCUMENTO_SUBSTITUIR = 'Substituir arquivo';
+export const MENSAGEM_DOCUMENTO_SUBSTITUIR = 'Trocar arquivo';
 export const MENSAGEM_DOCUMENTO_TENTAR_DE_NOVO = 'Tentar de novo';
 export const MENSAGEM_DOCUMENTO_ERRO_ENVIO = 'Não foi possível enviar este arquivo.';
 export const MENSAGEM_DOCUMENTO_RECUSA_FORMATO = 'Use um arquivo PDF, JPG ou PNG.';

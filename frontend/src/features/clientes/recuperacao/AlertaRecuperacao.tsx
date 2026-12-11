@@ -8,7 +8,10 @@ export interface AlertaRecuperacaoProps {
   alertaRef?: Ref<HTMLDivElement>;
 }
 
-/** Alerta geral da tela (erros que não são de um campo). Ícone e texto, sem depender só da cor. */
+/**
+ * Alerta geral da tela (erros que não são de um campo). Ícone e texto, sem depender só da cor. Sobre a barra escura da
+ * garagem, o fundo é o vermelho de erro com texto branco (contraste AA). Redesenhado em 11/12/2026.
+ */
 export function AlertaRecuperacao({ mensagem, alertaRef }: AlertaRecuperacaoProps) {
   if (mensagem === null) return null;
   return (
@@ -16,7 +19,7 @@ export function AlertaRecuperacao({ mensagem, alertaRef }: AlertaRecuperacaoProp
       ref={alertaRef}
       role="alert"
       tabIndex={-1}
-      className="flex items-start gap-2 rounded-md border border-status-perigo bg-status-perigo-fundo p-3 text-corpo-denso font-medium text-status-perigo focus:outline-none focus-visible:ring-2 focus-visible:ring-status-perigo/30"
+      className="flex items-start gap-2 rounded-bloco bg-erro p-3 text-corpo-denso font-medium text-branco focus:outline-none focus-visible:ring-2 focus-visible:ring-acento-foco-sobre-preto"
     >
       <Icone nome="error" tamanho={20} className="mt-0.5" />
       <p>{mensagem}</p>

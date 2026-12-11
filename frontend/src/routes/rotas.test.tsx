@@ -5,7 +5,17 @@ import type { CargoFuncionario } from '@/types/enums';
 import { CARGOS_CONTRATO_LOCACAO } from '@/features/locacoes/contrato/permissoesContrato';
 import { CAMINHOS } from './caminhos';
 import { rotas } from './rotas';
-import { CadastroVeiculoPagina, EntradaRetiradaPagina, PainelReservasPagina } from './paginas';
+import {
+  AcessoPortalPagina,
+  CadastroVeiculoPagina,
+  EntradaRetiradaPagina,
+  PainelReservasPagina,
+  RecuperarSenhaPagina,
+  RedefinirSenhaPagina,
+  VincularGooglePagina,
+} from './paginas';
+import { LayoutAcesso } from '@/layouts/LayoutAcesso';
+import { LayoutPublico } from '@/layouts/LayoutPublico';
 import { RotaPlataforma } from './RotaPlataforma';
 import { RotaSomenteLocadora } from './RotaSomenteLocadora';
 
@@ -229,5 +239,26 @@ describe('rotas da plataforma em rotas.tsx: toda rota da área fica dentro da gu
       expect(caminhosDaArea, chave).toContain(caminho);
       expect(foraDaGuarda, chave).not.toContain(caminho);
     }
+  });
+});
+
+describe('telas sobre a garagem em rotas.tsx: página certa e dentro do LayoutAcesso, fora do LayoutPublico', () => {
+  const telas = [
+    { caminho: CAMINHOS.entrar, pagina: AcessoPortalPagina },
+    { caminho: CAMINHOS.vincularGoogle, pagina: VincularGooglePagina },
+    { caminho: CAMINHOS.recuperarSenha, pagina: RecuperarSenhaPagina },
+    { caminho: CAMINHOS.redefinirSenha, pagina: RedefinirSenhaPagina },
+  ];
+
+  it.each(telas)('$caminho abre a página certa', ({ caminho, pagina }) => {
+    const elemento = elementoDaRota(caminho, rotas);
+    expect(isValidElement(elemento) ? elemento.type : null).toBe(pagina);
+  });
+
+  it.each(telas)('$caminho fica dentro do LayoutAcesso e não dentro do LayoutPublico', ({ caminho }) => {
+    const cadeia = rotasComAncestrais(rotas).find((rota) => rota.caminho === caminho)?.cadeia ?? [];
+
+    expect(cadeia.some((rota) => isValidElement(rota.element) && rota.element.type === LayoutAcesso)).toBe(true);
+    expect(cadeia.some((rota) => isValidElement(rota.element) && rota.element.type === LayoutPublico)).toBe(false);
   });
 });

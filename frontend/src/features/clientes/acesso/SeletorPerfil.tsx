@@ -1,5 +1,5 @@
 import { useId, type Ref } from 'react';
-import { Icone } from '@/components/ui';
+import { CLASSES_ERRO_SOBRE_PRETO } from '@/components/ui/estilosCampo';
 import { ACESSO_OPCAO_CLIENTE, ACESSO_OPCAO_EQUIPE, ACESSO_ROTULO_PERFIL } from '@/lib/mensagens';
 import type { PerfilApi } from '@/types/autenticacao';
 
@@ -11,33 +11,35 @@ export interface SeletorPerfilProps {
   erro?: string;
   /** Ref do campo para o foco (ex.: `field.ref` do Controller). Vai para a opção marcada. */
   campoRef?: Ref<HTMLInputElement>;
+  /** Rótulo do grupo. Padrão: "Perfil de acesso". A recuperação usa "Perfil do cadastro". */
+  rotulo?: string;
 }
 
 interface OpcaoPerfil {
   valor: PerfilApi;
   rotulo: string;
-  icone: string;
 }
 
 const OPCOES_PERFIL: readonly OpcaoPerfil[] = [
-  { valor: 'CLIENTE', rotulo: ACESSO_OPCAO_CLIENTE, icone: 'person' },
-  { valor: 'FUNCIONARIO', rotulo: ACESSO_OPCAO_EQUIPE, icone: 'badge' },
+  { valor: 'CLIENTE', rotulo: ACESSO_OPCAO_CLIENTE },
+  { valor: 'FUNCIONARIO', rotulo: ACESSO_OPCAO_EQUIPE },
 ];
 
 /**
- * Escolha entre Cliente e Equipe. Grupo de rádios nativos (setas e Tab funcionam pelo
- * teclado). O estado escolhido aparece também pelo ícone e pelo texto, não só pela cor.
+ * Escolha entre Cliente e Equipe, sobre a barra escura (protótipo: `.sw`, dois segmentos em 52 px; o marcado fica
+ * branco com texto preto e negrito). Grupo de rádios nativos: setas e Tab funcionam pelo teclado. Redesenhado em
+ * 11/12/2026; o estado marcado aparece também pelo texto em negrito, não só pela cor.
  */
-export function SeletorPerfil({ valor, aoMudar, erro, campoRef }: SeletorPerfilProps) {
+export function SeletorPerfil({ valor, aoMudar, erro, campoRef, rotulo = ACESSO_ROTULO_PERFIL }: SeletorPerfilProps) {
   const idGerado = useId();
   const idRotulo = `${idGerado}-rotulo`;
   const idErro = `${idGerado}-erro`;
   const nomeGrupo = `${idGerado}-perfil`;
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <span id={idRotulo} className="block text-corpo-denso font-semibold text-navy">
-        {ACESSO_ROTULO_PERFIL}
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <span id={idRotulo} className="block text-corpo-denso font-semibold text-sobre-preto-rotulo">
+        {rotulo}
       </span>
 
       <div
@@ -45,7 +47,7 @@ export function SeletorPerfil({ valor, aoMudar, erro, campoRef }: SeletorPerfilP
         aria-labelledby={idRotulo}
         aria-required="true"
         aria-describedby={erro ? idErro : undefined}
-        className="grid grid-cols-2 gap-2"
+        className="grid h-[52px] grid-cols-2 gap-1 rounded-bloco border-[1.5px] border-preto-campo-borda bg-preto-campo-fundo p-1"
       >
         {OPCOES_PERFIL.map((opcao) => {
           const selecionado = valor === opcao.valor;
@@ -53,11 +55,9 @@ export function SeletorPerfil({ valor, aoMudar, erro, campoRef }: SeletorPerfilP
             <label
               key={opcao.valor}
               className={
-                'flex h-11 cursor-pointer items-center gap-2 rounded px-3.5 text-corpo-denso font-medium shadow-sm transition-all ' +
-                'focus-within:ring-2 focus-within:ring-steel ' +
-                (selecionado
-                  ? 'bg-steel-claro text-navy ring-2 ring-navy'
-                  : 'bg-branco text-texto hover:bg-steel-claro/50')
+                'relative flex cursor-pointer items-center justify-center rounded-controle text-corpo transition-colors motion-reduce:transition-none ' +
+                'focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-2 focus-within:outline-acento-foco-sobre-preto ' +
+                (selecionado ? 'bg-branco font-semibold text-preto' : 'font-medium text-sobre-preto-rotulo hover:text-branco')
               }
             >
               <input
@@ -69,17 +69,14 @@ export function SeletorPerfil({ valor, aoMudar, erro, campoRef }: SeletorPerfilP
                 onChange={() => aoMudar(opcao.valor)}
                 className="sr-only"
               />
-              <Icone nome={opcao.icone} tamanho={20} className="text-texto-suave" />
               <span>{opcao.rotulo}</span>
-              {selecionado && <Icone nome="check_circle" tamanho={18} className="ml-auto text-navy" />}
             </label>
           );
         })}
       </div>
 
       {erro && (
-        <p id={idErro} role="alert" className="flex items-center gap-1 text-legenda font-medium text-status-perigo">
-          <Icone nome="error" tamanho={14} />
+        <p id={idErro} role="alert" className={CLASSES_ERRO_SOBRE_PRETO}>
           {erro}
         </p>
       )}

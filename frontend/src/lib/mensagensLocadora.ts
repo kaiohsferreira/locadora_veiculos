@@ -69,9 +69,12 @@ export const MENSAGEM_LOCADORA_ROTULO_UF = 'UF';
 export const MENSAGEM_LOCADORA_CNPJ_JA_CADASTRADO = 'Este CNPJ já está em uso.';
 export const MENSAGEM_LOCADORA_EMAIL_JA_CADASTRADO = 'Este e-mail já está em uso.';
 
-export const MENSAGEM_LOCADORA_BOTAO_CONTINUAR = 'Continuar para Responsável';
+export const MENSAGEM_LOCADORA_BOTAO_CONTINUAR = 'Continuar para responsável';
 export const MENSAGEM_LOCADORA_LINK_JA_POSSUI_CADASTRO = 'Já possui cadastro?';
-export const MENSAGEM_LOCADORA_FAIXA_ETAPA_1 = 'ETAPA 1 DE 3';
+/** Contexto do formulário (`MoldituraFormulario`), como no protótipo LocadoraEmpresa. Acrescentado em 11/12/2026. */
+export const MENSAGEM_LOCADORA_CONTEXTO_EMPRESA = 'Etapa 1 de 3, pessoa jurídica';
+export const MENSAGEM_LOCADORA_PLACEHOLDER_CNPJ = '00.000.000/0000-00';
+export const MENSAGEM_LOCADORA_PLACEHOLDER_TELEFONE_COMERCIAL = '(00) 0000-0000';
 
 /** Três cartões de apoio do desenho, com o texto ajustado ao que o sistema faz (ver relatório). */
 export const MENSAGEM_LOCADORA_PILAR_ETAPAS_TITULO = 'Cadastro em três etapas';
@@ -107,10 +110,14 @@ export const MENSAGEM_LOCADORA_TITULO_RESPONSAVEL = 'Quem vai administrar a cont
 export const MENSAGEM_LOCADORA_SUBTITULO_RESPONSAVEL = 'Esta pessoa será a administradora da locadora na AutoVia.';
 export const MENSAGEM_LOCADORA_ROTULO_NOME_RESPONSAVEL = 'Nome completo do responsável';
 export const MENSAGEM_LOCADORA_PLACEHOLDER_NOME_RESPONSAVEL = 'Nome do gestor ou procurador';
-export const MENSAGEM_LOCADORA_PLACEHOLDER_CPF = '000.000.000-00';
 export const MENSAGEM_LOCADORA_PLACEHOLDER_EMAIL_RESPONSAVEL = 'email.corporativo@locadora.com.br';
 export const MENSAGEM_LOCADORA_ROTULO_CPF_RESPONSAVEL = 'CPF';
-export const MENSAGEM_LOCADORA_ROTULO_EMAIL_ACESSO = 'E-mail de acesso';
+/** Rótulo do campo de e-mail na etapa 2 (desenho LocadoraResponsavel). Acrescentado em 11/12/2026. */
+export const MENSAGEM_LOCADORA_ROTULO_EMAIL_RESPONSAVEL = 'E-mail do responsável';
+/** Contexto do formulário da etapa 2. Acrescentado em 11/12/2026. */
+export const MENSAGEM_LOCADORA_CONTEXTO_RESPONSAVEL = 'Etapa 2 de 3, pessoa jurídica';
+/** Título do bloco de senha na etapa 2. Acrescentado em 11/12/2026. */
+export const MENSAGEM_LOCADORA_TITULO_BLOCO_SENHA = 'Senha de acesso';
 /** Texto de ajuda do desenho 37, corrigido pela decisão do dono do produto: o acesso é por CPF. */
 export const MENSAGEM_LOCADORA_DICA_EMAIL_ACESSO = 'Usado para recuperar a senha. O acesso é feito com o CPF.';
 
@@ -134,7 +141,7 @@ export function mensagemLocadoraNumeroNivelSenha(nivel: number, total: number): 
   return `Nível ${nivel} de ${total}`;
 }
 
-export const MENSAGEM_LOCADORA_SENHAS_COINCIDEM = 'Senhas coincidem perfeitamente.';
+export const MENSAGEM_LOCADORA_SENHAS_COINCIDEM = 'As senhas coincidem.';
 
 export const MENSAGEM_LOCADORA_ACEITE_PREFIXO = 'Li e aceito os';
 export const MENSAGEM_LOCADORA_ACEITE_TERMOS = 'Termos de Uso';
@@ -144,9 +151,6 @@ export const MENSAGEM_LOCADORA_ACEITE_SUFIXO = 'da AutoVia.';
 
 export const MENSAGEM_LOCADORA_BOTAO_VOLTAR_EMPRESA = 'Voltar';
 export const MENSAGEM_LOCADORA_BOTAO_CRIAR_CONTA = 'Criar conta da locadora';
-export const MENSAGEM_LOCADORA_FAIXA_SEGURANCA_RESPONSAVEL =
-  'A senha é criada nesta etapa e não é guardada no navegador.';
-export const MENSAGEM_LOCADORA_FAIXA_ETAPA_2 = 'ETAPA 2 DE 3';
 
 /** Validação da etapa 2 (ConstantsMessage.Locadora.cs, contrato empresa v1). */
 export const MENSAGEM_LOCADORA_RESPONSAVEL_NOME_OBRIGATORIO = 'Informe o nome do responsável.';
@@ -181,13 +185,23 @@ export const MENSAGEM_LOCADORA_TITULO_PAGINA_CONFIRMACAO = 'Cadastro de locadora
 export const MENSAGEM_LOCADORA_TITULO_CONFIRMACAO = 'Locadora cadastrada';
 export const MENSAGEM_LOCADORA_TEXTO_CONFIRMACAO_INICIO = 'A conta da';
 export const MENSAGEM_LOCADORA_TEXTO_CONFIRMACAO_COM_SESSAO =
-  'está ativa. Você já pode acessar o painel de gestão da sua frota.';
+  'está ativa. Você entrou como administrador e pode começar pelo cadastro da frota.';
 export const MENSAGEM_LOCADORA_TEXTO_CONFIRMACAO_SEM_SESSAO =
   'está ativa. Entre com o CPF do responsável para acessar o painel de gestão da sua frota.';
 export const MENSAGEM_LOCADORA_AVISO_SEM_LOGIN =
   'A conta foi criada, mas não foi possível entrar automaticamente. Entre com o CPF do responsável e a senha.';
 export const MENSAGEM_LOCADORA_RESUMO_TITULO = 'Resumo do cadastro';
-export const MENSAGEM_LOCADORA_RESUMO_ATIVO = 'Ativo no Sistema';
+export const MENSAGEM_LOCADORA_RESUMO_ATIVO = 'Ativo no sistema';
+/** Texto da faixa preta da confirmação (desenho LocadoraConfirmacao). Acrescentado em 11/12/2026. */
+export const MENSAGEM_LOCADORA_ETAPA_CONCLUIDA_CONFIRMACAO = 'Etapa 3 de 3 concluída';
+/** Título da lista "Próximos passos" da confirmação. Textos fixos do protótipo, sem dado da API. Acrescentado em 11/12/2026. */
+export const MENSAGEM_LOCADORA_PROXIMOS_PASSOS_TITULO = 'Próximos passos';
+export const MENSAGEM_LOCADORA_PROXIMO_PASSO_1_TITULO = 'Cadastre os veículos da frota';
+export const MENSAGEM_LOCADORA_PROXIMO_PASSO_1_TEXTO = 'Eles aparecem no catálogo assim que forem ativados.';
+export const MENSAGEM_LOCADORA_PROXIMO_PASSO_2_TITULO = 'Defina as cobranças extras';
+export const MENSAGEM_LOCADORA_PROXIMO_PASSO_2_TEXTO = 'Km excedente, combustível e atraso, por categoria.';
+export const MENSAGEM_LOCADORA_PROXIMO_PASSO_3_TITULO = 'Adicione a equipe';
+export const MENSAGEM_LOCADORA_PROXIMO_PASSO_3_TEXTO = 'Atendentes e gestores de frota com o acesso certo.';
 export const MENSAGEM_LOCADORA_RESUMO_EMPRESA = 'Dados da empresa';
 export const MENSAGEM_LOCADORA_RESUMO_ACESSO = 'Dados de acesso';
 export const MENSAGEM_LOCADORA_RESUMO_CIDADE_UF = 'Cidade e UF';
@@ -195,7 +209,6 @@ export const MENSAGEM_LOCADORA_RESUMO_RESPONSAVEL = 'Responsável';
 export const MENSAGEM_LOCADORA_BOTAO_PAINEL = 'Ir para o meu painel';
 export const MENSAGEM_LOCADORA_BOTAO_PRIMEIRO_VEICULO = 'Cadastrar o primeiro veículo';
 export const MENSAGEM_LOCADORA_FAIXA_SEGURANCA_CONFIRMACAO = 'Nenhuma senha foi guardada neste navegador.';
-export const MENSAGEM_LOCADORA_FAIXA_ETAPA_3 = 'ETAPA 3 DE 3 · FINALIZADO';
 
 // Indicador de etapas dos desenhos 37 e 38 ------------------------------------
 

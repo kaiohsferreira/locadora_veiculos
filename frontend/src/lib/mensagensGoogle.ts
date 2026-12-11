@@ -5,9 +5,6 @@
 
 // Bloco do Google na tela de acesso -----------------------------------------------
 
-/** Separador entre o botão de CPF e a opção do Google. */
-export const GOOGLE_SEPARADOR = 'ou continue com';
-
 /** Leitura para quem usa leitor de tela enquanto o botão do Google ainda carrega. */
 export const GOOGLE_CARREGANDO = 'Carregando o login com o Google...';
 
@@ -58,6 +55,9 @@ export function mensagemVincularEmail(email: string): string {
 export const GOOGLE_VINCULAR_BOTAO = 'Vincular e entrar';
 
 export const GOOGLE_VINCULAR_VOLTAR = 'Voltar ao login';
+
+/** Apoio ao lado do botão de voltar, na tela de vínculo (protótipo VincularGoogle). Acrescentado em 11/12/2026. */
+export const GOOGLE_VINCULAR_APOIO = 'Depois de vincular, você entra com o Google sem digitar a senha.';
 
 /** Mesmo texto que a API devolve no 401 de CPF ou senha (ErroCredenciaisInvalidas). Usado para distinguir do 401 da prova do Google. */
 export const MENSAGEM_CREDENCIAIS_INVALIDAS = 'CPF ou senha inválidos.';

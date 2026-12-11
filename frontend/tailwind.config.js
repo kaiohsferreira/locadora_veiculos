@@ -355,6 +355,14 @@ export default {
         'margem-pagina': 'clamp(16px, 3.5vw, 48px)',
         /** Redesign (voucher da reserva): selo circular de 52 px. Uso: h-selo-voucher w-selo-voucher. Acrescentado em 11/12/2026. */
         'selo-voucher': '52px',
+        /** Back office (backoffice.css, `.two > .side`): coluna lateral fixa de 360 px ao lado do conteúdo. Uso: lg:grid-cols-[minmax(0,1fr)_coluna-lateral-backoffice]. Acrescentado em 11/12/2026 (O5). */
+        'coluna-lateral-backoffice': '360px',
+        /** Contrato digital (`.pp` do protótipo BoContrato.html): preenchimento da folha do contrato, de 20 a 44 px. Uso: p-folha-contrato. Acrescentado em 11/12/2026 (O5). */
+        'folha-contrato': 'clamp(20px, 4vw, 44px)',
+        /** Contrato digital (protótipo BoContrato.html, `.fu`): altura da área de assinatura, 170 px. Uso: h-altura-quadro-assinatura. Acrescentado em 11/12/2026 (O5). */
+        'altura-quadro-assinatura': '170px',
+        /** Vistoria (protótipo BoVistoria.html, `.mk`): marcador de avaria no desenho, 26 px. Uso: h-marcador-avaria w-marcador-avaria. Acrescentado em 11/12/2026 (O5). */
+        'marcador-avaria': '26px',
       },
       fontSize: {
         /** Título de página: semibold grande. */
@@ -403,16 +411,18 @@ export default {
         'titulo-secao': ['1.25rem', { lineHeight: '1.3', fontWeight: '700' }],
         /** Redesign: subtítulo de bloco, 16 px, peso 700. Uso: text-subtitulo. */
         subtitulo: ['1rem', { lineHeight: '1.4', fontWeight: '700' }],
-        /** Redesign (cadastro, protótipo): texto do botão de avanço, 17 px, peso 600. Valor novo, acrescentado em 11/12/2026. Uso: text-acao-destaque. */
-        'acao-destaque': ['1.0625rem', { lineHeight: '1.5rem', fontWeight: '600' }],
         /** Redesign: texto de apoio de 15 px, entrelinha 1,5. Uso: text-apoio-leitura. (Texto corrido: text-corpo; apoio curto e tabela: text-corpo-denso, 14 px.) */
         'apoio-leitura': ['0.9375rem', { lineHeight: '1.5' }],
+        /** Redesign, back office (BoCustos.html, `.dkb` do painel escuro): número de 56 px do painel "Veículos parados", peso 600. Valor novo, acrescentado em 12/12/2026 para a tela 10. Use com a classe largura-125. Uso: text-numero-painel. */
+        'numero-painel': ['3.5rem', { lineHeight: '1', fontWeight: '600' }],
         /** Redesign: nome do modelo no cartão (Locacoes.html e Reservas.html, 24 px, peso 600). Valor novo, acrescentado em 11/12/2026. Use com a classe largura-125. Uso: text-nome-modelo. */
         'nome-modelo': ['1.5rem', { lineHeight: '1.2', fontWeight: '600', letterSpacing: '-0.01em' }],
         /** Redesign: número do cronômetro da devolução (Locacoes.html), de 30 px no celular a 44 px no computador, peso 600. Valor novo, acrescentado em 11/12/2026. Use com a classe largura-125. Uso: text-numero-cronometro. */
         'numero-cronometro': ['clamp(30px, 3.2vw, 44px)', { lineHeight: '1', fontWeight: '600' }],
         /** Redesign: número grande (indicador, preço), 34 px, peso 600. Use com a classe largura-125. */
         'numero-grande': ['2.125rem', { lineHeight: '1.1', fontWeight: '600' }],
+        /** Redesign, plataforma (PlVisao.html, `.sr b.n`): número de cada linha da seção Agora, 30 px, peso 600. Valor novo, acrescentado em 11/12/2026 para a visão da plataforma. Use com a classe largura-125. Uso: text-numero-linha. */
+        'numero-linha': ['1.875rem', { lineHeight: '1', fontWeight: '600' }],
         /** Redesign: valor do total da lista chave e valor, 26 px, peso 600. Use com a classe largura-125. */
         'valor-total': ['1.625rem', { lineHeight: '1.1', fontWeight: '600' }],
         /** Marca AutoVia no portal do cliente: 19 px, peso 700, espaçamento de 0,06 em (protótipo). Uso: text-marca-portal. */
@@ -488,6 +498,8 @@ export default {
         palco: '14px',
         /** Redesign (carrossel da proposta, `.pt` do protótipo): barra dos indicadores de foto, 3 px. Uso: rounded-indicador. Acrescentado em 11/12/2026. */
         indicador: '3px',
+        /** Redesign (tela de acesso, protótipo Acesso.html:68): fio de brilho no topo da barra de campos, 2 px. Uso: rounded-brilho. Acrescentado em 11/12/2026. */
+        brilho: '2px',
       },
       transitionDuration: {
         /** Troca de foto do carrossel da proposta (0,55 s, DESIGN.md). Uso: duration-carrossel. */
@@ -522,6 +534,8 @@ export default {
         'painel-busca': '0 16px 40px rgba(12, 13, 15, 0.14)',
         /** Caixa de resumo fixa da locação (sombra do protótipo Checkout.html: 0 16px 40px, 8% de preto). Uma das três exceções de sombra do DESIGN.md. Acrescentado em 11/12/2026. Uso: shadow-resumo-fixo. */
         'resumo-fixo': '0 16px 40px rgb(12 13 15 / 0.08)',
+        /** Folha do contrato (`.pp` do protótipo BoContrato.html: 0 12px 32px, 6% de preto). Uma das três exceções de sombra do DESIGN.md. Acrescentado em 11/12/2026 (O5). Uso: shadow-folha-contrato. */
+        'folha-contrato': '0 12px 32px rgba(12, 13, 15, 0.06)',
       },
     },
   },

@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { flushSync } from 'react-dom';
-import { Link, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { Botao, Campo } from '@/components/ui';
+import { BarraCamposGaragem } from '@/features/clientes/acesso/BarraCamposGaragem';
+import { CabecalhoGaragem } from '@/features/clientes/acesso/CabecalhoGaragem';
+import { LinkGaragem } from '@/features/clientes/acesso/LinkGaragem';
 import { SeletorPerfil } from '@/features/clientes/acesso/SeletorPerfil';
 import { useSolicitarRecuperacaoSenha } from '@/features/clientes/hooks/useSolicitarRecuperacaoSenha';
 import { AlertaRecuperacao } from '@/features/clientes/recuperacao/AlertaRecuperacao';
-import { CartaoRecuperacao } from '@/features/clientes/recuperacao/CartaoRecuperacao';
 import { ConfirmacaoRecuperacao } from '@/features/clientes/recuperacao/ConfirmacaoRecuperacao';
 import { esquemaSolicitacao, type ValoresSolicitacao } from '@/features/clientes/recuperacao/esquemaSolicitacao';
 import {
@@ -20,9 +22,11 @@ import { montarEstadoRecuperacao } from '@/features/clientes/recuperacao/estadoR
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { formatarCpf } from '@/lib/formatters';
 import {
-  ACESSO_ROTULO_CPF,
+  ACESSO_ROTULO_CPF_CADASTRADO,
+  RECUPERACAO_APOIO_VALIDADE,
   RECUPERACAO_BOTAO_ENVIAR,
   RECUPERACAO_LINK_VOLTAR_LOGIN,
+  RECUPERACAO_ROTULO_PERFIL,
   RECUPERACAO_SUBTITULO,
   RECUPERACAO_TITULO,
 } from '@/lib/mensagens';
@@ -34,6 +38,7 @@ import type { PerfilApi } from '@/types/autenticacao';
  * A resposta é sempre a mesma (202): a tela nunca diz se a conta existe.
  * Quem já tem sessão pode abrir a tela normalmente (trocar a senha em outro dispositivo é um caso válido).
  * O perfil marcado e o caminho de retorno do login ficam em `location.state` e voltam com "Voltar ao login".
+ * Redesenhada em 11/12/2026 sobre a garagem: título no alto e a barra de campos embaixo.
  */
 export default function RecuperarSenhaPagina() {
   useTituloDocumento(RECUPERACAO_TITULO);
@@ -132,69 +137,87 @@ export default function RecuperarSenhaPagina() {
 
   if (enviado) {
     return (
-      <CartaoRecuperacao>
-        <ConfirmacaoRecuperacao
-          tituloRef={tituloConfirmacaoRef}
-          estadoVoltar={montarEstadoRecuperacao(perfilEnviado, deEntrada)}
-        />
-      </CartaoRecuperacao>
+      <ConfirmacaoRecuperacao
+        tituloRef={tituloConfirmacaoRef}
+        estadoVoltar={montarEstadoRecuperacao(perfilEnviado, deEntrada)}
+      />
     );
   }
 
   return (
-    <CartaoRecuperacao>
-      <h1 className="text-titulo text-navy">{RECUPERACAO_TITULO}</h1>
-      <p className="mt-2 text-corpo text-texto-suave">{RECUPERACAO_SUBTITULO}</p>
+    <div className="flex flex-1 flex-col justify-between gap-12">
+      <CabecalhoGaragem titulo={RECUPERACAO_TITULO} subtitulo={RECUPERACAO_SUBTITULO} />
 
-      <form
-        noValidate
-        onSubmit={(evento) => {
-          void handleSubmit(enviar)(evento);
-        }}
-        className="mt-8 flex flex-col gap-5"
-      >
-        <fieldset disabled={enviando} className="flex min-w-0 flex-col gap-5 border-0 p-0">
-          <Controller
-            name="perfil"
-            control={control}
-            render={({ field }) => (
-              <SeletorPerfil
-                valor={field.value}
-                aoMudar={(novoPerfil) => field.onChange(novoPerfil)}
-                erro={errors.perfil?.message}
-                campoRef={field.ref}
-              />
-            )}
-          />
-
-          <Campo
-            rotulo={ACESSO_ROTULO_CPF}
-            obrigatorio
-            inputMode="numeric"
-            autoComplete="username"
-            maxLength={14}
-            mascara={formatarCpf}
-            erro={errors.cpf?.message}
-            {...register('cpf')}
-          />
-        </fieldset>
-
-        <AlertaRecuperacao alertaRef={alertaRef} mensagem={alertaGeral} />
-
-        <Botao type="submit" larguraTotal carregando={enviando} iconeDireita="arrow_forward">
-          {RECUPERACAO_BOTAO_ENVIAR}
-        </Botao>
-      </form>
-
-      <p className="mt-6 text-center text-corpo-denso">
-        <Link
-          to={CAMINHOS.entrar}
-          state={montarEstadoRecuperacao(perfilMarcado, deEntrada)}
-          className="font-semibold text-navy underline underline-offset-4 hover:text-navy-claro"
+      <div className="flex flex-col gap-3">
+        <form
+          noValidate
+          onSubmit={(evento) => {
+            void handleSubmit(enviar)(evento);
+          }}
+          className="flex flex-col gap-3"
         >
-          {RECUPERACAO_LINK_VOLTAR_LOGIN}
-        </Link>
-      </p>
-    </CartaoRecuperacao>
+          <BarraCamposGaragem>
+            <fieldset
+              disabled={enviando}
+              className="flex min-w-0 flex-col gap-4 border-0 p-0 xl:flex-row xl:flex-wrap xl:items-end"
+            >
+              <div className="min-w-0 xl:flex-[1_1_240px]">
+                <Controller
+                  name="perfil"
+                  control={control}
+                  render={({ field }) => (
+                    <SeletorPerfil
+                      valor={field.value}
+                      aoMudar={(novoPerfil) => field.onChange(novoPerfil)}
+                      erro={errors.perfil?.message}
+                      campoRef={field.ref}
+                      rotulo={RECUPERACAO_ROTULO_PERFIL}
+                    />
+                  )}
+                />
+              </div>
+
+              <div className="min-w-0 xl:flex-[3_1_280px]">
+                <Campo
+                  rotulo={ACESSO_ROTULO_CPF_CADASTRADO}
+                  variante="sobrePreto"
+                  ocultarAsterisco
+                  obrigatorio
+                  inputMode="numeric"
+                  autoComplete="username"
+                  maxLength={14}
+                  mascara={formatarCpf}
+                  erro={errors.cpf?.message}
+                  {...register('cpf')}
+                />
+              </div>
+
+              <Botao
+                type="submit"
+                variante="sobrePretoCheio"
+                tamanho="garagem"
+                carregando={enviando}
+                className="w-full xl:w-auto xl:flex-[1_1_210px]"
+              >
+                {RECUPERACAO_BOTAO_ENVIAR}
+              </Botao>
+            </fieldset>
+          </BarraCamposGaragem>
+
+          <AlertaRecuperacao alertaRef={alertaRef} mensagem={alertaGeral} />
+        </form>
+
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <LinkGaragem
+            to={CAMINHOS.entrar}
+            state={montarEstadoRecuperacao(perfilMarcado, deEntrada)}
+            comSetaVoltar
+          >
+            {RECUPERACAO_LINK_VOLTAR_LOGIN}
+          </LinkGaragem>
+          <p className="text-corpo text-sobre-preto-rotulo">{RECUPERACAO_APOIO_VALIDADE}</p>
+        </div>
+      </div>
+    </div>
   );
 }

@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { Botao, CampoSenha, useAviso } from '@/components/ui';
+import { BarraCamposGaragem } from '@/features/clientes/acesso/BarraCamposGaragem';
+import { CabecalhoGaragem } from '@/features/clientes/acesso/CabecalhoGaragem';
+import { LinkGaragem } from '@/features/clientes/acesso/LinkGaragem';
 import { useRedefinirSenha } from '@/features/clientes/hooks/useRedefinirSenha';
 import { AlertaRecuperacao } from '@/features/clientes/recuperacao/AlertaRecuperacao';
-import { CartaoRecuperacao } from '@/features/clientes/recuperacao/CartaoRecuperacao';
 import { EstadoLinkInvalido } from '@/features/clientes/recuperacao/EstadoLinkInvalido';
 import { esquemaRedefinicao, type ValoresRedefinicao } from '@/features/clientes/recuperacao/esquemaRedefinicao';
 import {
@@ -16,6 +18,7 @@ import {
 } from '@/features/clientes/recuperacao/fluxoRedefinicao';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import {
+  RECUPERACAO_LINK_VOLTAR_LOGIN,
   MENSAGEM_CADASTRO_DICA_SENHA,
   REDEFINICAO_BOTAO_SALVAR,
   REDEFINICAO_ROTULO_CONFIRMAR_SENHA,
@@ -31,7 +34,7 @@ import { CAMINHOS } from '@/routes/caminhos';
 /**
  * N1 (RF-49) · Definir nova senha, em /redefinir-senha. O token vem do fragmento (#token=) do link.
  * Ele é lido UMA vez, na montagem, guardado só em memória e tirado da barra. Sem login automático:
- * depois do 204 a pessoa vai para /entrar.
+ * depois do 204 a pessoa vai para /entrar. Redesenhada em 11/12/2026 sobre a garagem.
  */
 export default function RedefinirSenhaPagina() {
   useTituloDocumento(REDEFINICAO_TITULO);
@@ -40,6 +43,7 @@ export default function RedefinirSenhaPagina() {
   const { autenticado, sair } = useAutenticacao();
   const redefinir = useRedefinirSenha();
   const { reset: resetarRedefinicao } = redefinir;
+  const idApoioSenha = useId();
 
   // Inicializador do estado: lê o fragmento na primeira renderização. O StrictMode repete o
   // inicializador e os efeitos, mas o estado é preservado, então o token não se perde.
@@ -151,49 +155,77 @@ export default function RedefinirSenhaPagina() {
   // Depois do 204 a tela só espera a navegação para /entrar: não mostra nada no meio.
   if (concluida) return null;
 
+  if (token === null) {
+    return <EstadoLinkInvalido tituloRef={tituloInvalidoRef} />;
+  }
+
   return (
-    <CartaoRecuperacao>
-      {token === null ? (
-        <EstadoLinkInvalido tituloRef={tituloInvalidoRef} />
-      ) : (
-        <>
-          <h1 className="text-titulo text-navy">{REDEFINICAO_TITULO}</h1>
-          <p className="mt-2 text-corpo text-texto-suave">{REDEFINICAO_SUBTITULO}</p>
+    <div className="flex flex-1 flex-col justify-between gap-12">
+      <CabecalhoGaragem titulo={REDEFINICAO_TITULO} subtitulo={REDEFINICAO_SUBTITULO} />
 
-          <form
-            noValidate
-            onSubmit={(evento) => {
-              void handleSubmit(enviar)(evento);
-            }}
-            className="mt-8 flex flex-col gap-5"
-          >
-            <fieldset disabled={enviando} className="flex min-w-0 flex-col gap-5 border-0 p-0">
-              <CampoSenha
-                rotulo={REDEFINICAO_ROTULO_NOVA_SENHA}
-                obrigatorio
-                autoComplete="new-password"
-                dica={MENSAGEM_CADASTRO_DICA_SENHA}
-                erro={errors.novaSenha?.message}
-                {...register('novaSenha', { deps: ['confirmacaoSenha'] })}
-              />
+      <div className="flex flex-col gap-3">
+        <form
+          noValidate
+          onSubmit={(evento) => {
+            void handleSubmit(enviar)(evento);
+          }}
+          className="flex flex-col gap-3"
+        >
+          <BarraCamposGaragem>
+            <fieldset
+              disabled={enviando}
+              className="flex min-w-0 flex-col gap-4 border-0 p-0 xl:flex-row xl:flex-wrap xl:items-end"
+            >
+              <div className="min-w-0 xl:flex-[2_1_260px]">
+                <CampoSenha
+                  rotulo={REDEFINICAO_ROTULO_NOVA_SENHA}
+                  variante="sobrePreto"
+                  ocultarAsterisco
+                  obrigatorio
+                  autoComplete="new-password"
+                  aria-describedby={`${idApoioSenha}-apoio`}
+                  erro={errors.novaSenha?.message}
+                  {...register('novaSenha', { deps: ['confirmacaoSenha'] })}
+                />
+              </div>
 
-              <CampoSenha
-                rotulo={REDEFINICAO_ROTULO_CONFIRMAR_SENHA}
-                obrigatorio
-                autoComplete="new-password"
-                erro={errors.confirmacaoSenha?.message}
-                {...register('confirmacaoSenha')}
-              />
+              <div className="min-w-0 xl:flex-[2_1_260px]">
+                <CampoSenha
+                  rotulo={REDEFINICAO_ROTULO_CONFIRMAR_SENHA}
+                  variante="sobrePreto"
+                  ocultarAsterisco
+                  obrigatorio
+                  autoComplete="new-password"
+                  aria-describedby={`${idApoioSenha}-apoio`}
+                  erro={errors.confirmacaoSenha?.message}
+                  {...register('confirmacaoSenha')}
+                />
+              </div>
+
+              <Botao
+                type="submit"
+                variante="sobrePretoCheio"
+                tamanho="garagem"
+                carregando={enviando}
+                className="w-full xl:w-auto xl:flex-[1_1_210px]"
+              >
+                {REDEFINICAO_BOTAO_SALVAR}
+              </Botao>
             </fieldset>
+          </BarraCamposGaragem>
 
-            <AlertaRecuperacao alertaRef={alertaRef} mensagem={alertaGeral} />
+          <AlertaRecuperacao alertaRef={alertaRef} mensagem={alertaGeral} />
+        </form>
 
-            <Botao type="submit" larguraTotal carregando={enviando} iconeDireita="arrow_forward">
-              {REDEFINICAO_BOTAO_SALVAR}
-            </Botao>
-          </form>
-        </>
-      )}
-    </CartaoRecuperacao>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          <LinkGaragem to={CAMINHOS.entrar} comSetaVoltar>
+            {RECUPERACAO_LINK_VOLTAR_LOGIN}
+          </LinkGaragem>
+          <p id={`${idApoioSenha}-apoio`} className="text-corpo text-sobre-preto-rotulo">
+            {MENSAGEM_CADASTRO_DICA_SENHA}
+          </p>
+        </div>
+      </div>
+    </div>
   );
 }

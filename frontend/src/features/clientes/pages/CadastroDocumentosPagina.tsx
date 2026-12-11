@@ -2,8 +2,8 @@ import { forwardRef, useCallback, useEffect, useRef, useState, type MouseEvent }
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { flushSync } from 'react-dom';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { Botao, EstadoErro, Icone, useAviso } from '@/components/ui';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { Botao, BotaoLink, EstadoErro, Icone, Nota, useAviso } from '@/components/ui';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { useCadastrarCliente } from '@/features/clientes/hooks/useCadastrarCliente';
 import { useDocumentosCliente, useEnviarDocumentoCliente } from '@/features/clientes/hooks/useDocumentosCliente';
@@ -22,7 +22,14 @@ import {
   type PreenchimentoCnh,
 } from '@/features/clientes/cadastro/regrasLeituraCnh';
 import { useLerCnh } from '@/features/clientes/hooks/useLerCnh';
-import { IndicadorEtapasProgresso } from '@/features/clientes/cadastro/IndicadorEtapas';
+import {
+  BlocoFormulario,
+  ETAPAS_CLIENTE_DOCUMENTOS,
+  ITENS_APOIO_CLIENTE,
+  MoldituraFormulario,
+  RodapeFormulario,
+  TrilhoCadastro,
+} from '@/features/clientes/cadastro/estrutura';
 import {
   DOCUMENTOS_INICIAL,
   ESQUEMA_DOCUMENTOS,
@@ -73,18 +80,17 @@ import {
 import { aplicarErrosDeCampo, obterMensagemErro } from '@/lib/erros';
 import {
   MENSAGEM_CARREGANDO,
+  MENSAGEM_CADASTRO_BLOCO_ARQUIVOS_TITULO,
+  MENSAGEM_CADASTRO_BLOCO_CNH_TEXTO,
+  MENSAGEM_CADASTRO_BLOCO_CNH_TITULO,
   MENSAGEM_CADASTRO_BOTAO_FINALIZAR,
-  MENSAGEM_CADASTRO_FAIXA_CONFERENCIA,
-  MENSAGEM_CADASTRO_SELO_DOCUMENTOS,
+  MENSAGEM_CADASTRO_CONTEXTO_DOCUMENTOS,
+  MENSAGEM_CADASTRO_ETAPAS_ROTULO,
   MENSAGEM_CADASTRO_SUBTITULO_DOCUMENTOS,
   MENSAGEM_CADASTRO_SUCESSO_COM_LOGIN,
   MENSAGEM_CADASTRO_SUCESSO_SEM_LOGIN,
   MENSAGEM_CADASTRO_TITULO_DOCUMENTOS,
   MENSAGEM_CADASTRO_TITULO_PAGINA_DOCUMENTOS,
-  MENSAGEM_CADASTRO_TRILHA_CADASTRO,
-  MENSAGEM_CADASTRO_TRILHA_DOCUMENTOS,
-  MENSAGEM_CADASTRO_TRILHA_ROTULO,
-  MENSAGEM_CADASTRO_TRILHA_VALIDACAO,
   MENSAGEM_CADASTRO_VOLTAR_DADOS_PESSOAIS,
   MENSAGEM_DOCUMENTO_BOTAO_ENVIANDO,
   MENSAGEM_DOCUMENTO_BOTAO_ENVIAR,
@@ -103,9 +109,6 @@ import { CAMINHOS } from '@/routes/caminhos';
 import { ErroApi } from '@/types/api';
 import type { DocumentoClienteGravado, TipoDocumentoCliente } from '@/types/documentosCliente';
 
-const FOCO_LINK =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel';
-
 interface AlertaGeralProps {
   mensagem: string | null;
 }
@@ -118,7 +121,7 @@ const AlertaGeral = forwardRef<HTMLDivElement, AlertaGeralProps>(function Alerta
       ref={ref}
       role="alert"
       tabIndex={-1}
-      className="flex items-start gap-2 rounded-md border border-status-perigo bg-status-perigo-fundo p-3 text-corpo-denso font-medium text-status-perigo focus:outline-none focus-visible:ring-2 focus-visible:ring-status-perigo/30"
+      className="flex items-start gap-2 rounded-bloco border border-erro bg-erro-fundo p-3 text-corpo-denso font-medium text-erro-texto focus:outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-acento"
     >
       <Icone nome="error" tamanho={20} className="mt-0.5" />
       <p>{mensagem}</p>
@@ -622,39 +625,55 @@ export default function CadastroDocumentosPagina() {
   const situacaoSoEnviar = soEnviar ? situacaoModoSoEnviar(noServidor, documentosPendentes(arquivosDocumentos, enviados)) : null;
   const mostrarBotaoEnvio = situacaoSoEnviar === null || situacaoSoEnviar.mostrarBotao;
 
+  // Arquivos: as duas zonas de envio (CNH com a leitura embaixo, comprovante). Iguais nos dois modos.
+  const zonasDeArquivos = (
+    <>
+      <CartaoDocumento
+        titulo={MENSAGEM_DOCUMENTO_TITULO_CNH}
+        formatos={MENSAGEM_DOCUMENTO_FORMATOS_CNH}
+        arquivo={arquivoPendente('CNH')}
+        enviado={documentoGravado('CNH')}
+        enviando={documentoEnviando === 'CNH'}
+        progresso={progressos.CNH ?? 0}
+        falhou={falhas.CNH === true}
+        recusa={recusas.CNH ?? null}
+        desabilitado={enviando}
+        aoEscolher={(arquivo) => void escolherArquivo('CNH', arquivo)}
+        aoTentarNovamente={() => void enviarPendentes()}
+        rodape={soEnviar ? undefined : <AvisoLeituraCnh estado={leituraCnh} />}
+      />
+      <CartaoDocumento
+        titulo={MENSAGEM_DOCUMENTO_TITULO_COMPROVANTE}
+        formatos={MENSAGEM_DOCUMENTO_FORMATOS_COMPROVANTE}
+        arquivo={arquivoPendente('COMPROVANTE_RESIDENCIA')}
+        enviado={documentoGravado('COMPROVANTE_RESIDENCIA')}
+        enviando={documentoEnviando === 'COMPROVANTE_RESIDENCIA'}
+        progresso={progressos.COMPROVANTE_RESIDENCIA ?? 0}
+        falhou={falhas.COMPROVANTE_RESIDENCIA === true}
+        recusa={recusas.COMPROVANTE_RESIDENCIA ?? null}
+        desabilitado={enviando}
+        aoEscolher={(arquivo) => void escolherArquivo('COMPROVANTE_RESIDENCIA', arquivo)}
+        aoTentarNovamente={() => void enviarPendentes()}
+      />
+    </>
+  );
+
   return (
-    <div className="mx-auto w-full max-w-[1360px] px-4 py-8 md:px-6">
-      <nav aria-label={MENSAGEM_CADASTRO_TRILHA_ROTULO} className="mb-6">
-        <ol className="flex flex-wrap items-center gap-1 text-corpo-denso text-status-neutro">
-          <li>{MENSAGEM_CADASTRO_TRILHA_CADASTRO}</li>
-          <li aria-hidden="true" className="flex items-center">
-            <Icone nome="chevron_right" tamanho={14} />
-          </li>
-          <li>{MENSAGEM_CADASTRO_TRILHA_VALIDACAO}</li>
-          <li aria-hidden="true" className="flex items-center">
-            <Icone nome="chevron_right" tamanho={14} />
-          </li>
-          <li aria-current="page" className="text-navy">
-            {MENSAGEM_CADASTRO_TRILHA_DOCUMENTOS}
-          </li>
-        </ol>
-      </nav>
+    <div className="mx-auto w-full max-w-[1440px] px-[clamp(20px,5vw,72px)] pb-[88px] pt-9">
+      <div className="flex flex-wrap items-start gap-x-[72px] gap-y-10">
+        <TrilhoCadastro
+          titulo={MENSAGEM_CADASTRO_TITULO_DOCUMENTOS}
+          descricao={MENSAGEM_CADASTRO_SUBTITULO_DOCUMENTOS}
+          etapas={ETAPAS_CLIENTE_DOCUMENTOS}
+          atual={1}
+          rotuloLista={MENSAGEM_CADASTRO_ETAPAS_ROTULO}
+          apoio={ITENS_APOIO_CLIENTE}
+        />
 
-      <IndicadorEtapasProgresso />
-
-      <section className="w-full rounded-lg bg-branco p-6 shadow-md md:p-8">
-        <header className="pb-6">
-          <div className="max-w-3xl">
-            <div className="mb-1 inline-flex items-center gap-1 rounded-xl bg-steel-alto px-2 py-0.5 text-legenda font-semibold text-navy">
-              <Icone nome="document_scanner" tamanho={16} className="text-status-pendente" />
-              {MENSAGEM_CADASTRO_SELO_DOCUMENTOS}
-            </div>
-            <h1 className="text-titulo-documentos tracking-tight text-navy">{MENSAGEM_CADASTRO_TITULO_DOCUMENTOS}</h1>
-            <p className="mt-1 text-corpo-denso text-status-neutro">{MENSAGEM_CADASTRO_SUBTITULO_DOCUMENTOS}</p>
-          </div>
-        </header>
-
-        <form
+        <MoldituraFormulario
+          titulo={soEnviar ? MENSAGEM_CADASTRO_BLOCO_ARQUIVOS_TITULO : MENSAGEM_CADASTRO_BLOCO_CNH_TITULO}
+          contexto={soEnviar ? undefined : MENSAGEM_CADASTRO_CONTEXTO_DOCUMENTOS}
+          rotuloFormulario={MENSAGEM_CADASTRO_TITULO_PAGINA_DOCUMENTOS}
           noValidate
           onSubmit={(evento) => {
             if (soEnviar) {
@@ -665,57 +684,23 @@ export default function CadastroDocumentosPagina() {
             void handleSubmit(enviarCadastro)(evento);
           }}
         >
-          {situacaoSoEnviar !== null && (
-            <p className="mb-6 flex items-start gap-2 rounded-sm bg-steel-suave p-3 text-corpo-denso text-navy">
-              <Icone nome="info" tamanho={18} className="mt-0.5 shrink-0 text-steel" />
-              <span>{situacaoSoEnviar.aviso}</span>
-            </p>
-          )}
+          {situacaoSoEnviar !== null && <Nota>{situacaoSoEnviar.aviso}</Nota>}
 
-          {soEnviar && consultaDocumentos.isPending && <p className="mb-4 text-corpo-denso text-status-neutro">{MENSAGEM_CARREGANDO}</p>}
+          {soEnviar && consultaDocumentos.isPending && (
+            <p className="text-corpo-denso text-texto-secundario">{MENSAGEM_CARREGANDO}</p>
+          )}
           {soEnviar && consultaDocumentos.isError && (
-            <div className="mb-6">
-              <EstadoErro
-                mensagem={obterMensagemErro(consultaDocumentos.error)}
-                aoTentarNovamente={() => void consultaDocumentos.refetch()}
-              />
-            </div>
+            <EstadoErro
+              mensagem={obterMensagemErro(consultaDocumentos.error)}
+              aoTentarNovamente={() => void consultaDocumentos.refetch()}
+            />
           )}
 
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <CartaoDocumento
-              tipo="CNH"
-              titulo={MENSAGEM_DOCUMENTO_TITULO_CNH}
-              formatos={MENSAGEM_DOCUMENTO_FORMATOS_CNH}
-              arquivo={arquivoPendente('CNH')}
-              enviado={documentoGravado('CNH')}
-              enviando={documentoEnviando === 'CNH'}
-              progresso={progressos.CNH ?? 0}
-              falhou={falhas.CNH === true}
-              recusa={recusas.CNH ?? null}
-              desabilitado={enviando}
-              aoEscolher={(arquivo) => void escolherArquivo('CNH', arquivo)}
-              aoTentarNovamente={() => void enviarPendentes()}
-              rodape={soEnviar ? undefined : <AvisoLeituraCnh estado={leituraCnh} />}
-            />
-            <CartaoDocumento
-              tipo="COMPROVANTE_RESIDENCIA"
-              titulo={MENSAGEM_DOCUMENTO_TITULO_COMPROVANTE}
-              formatos={MENSAGEM_DOCUMENTO_FORMATOS_COMPROVANTE}
-              arquivo={arquivoPendente('COMPROVANTE_RESIDENCIA')}
-              enviado={documentoGravado('COMPROVANTE_RESIDENCIA')}
-              enviando={documentoEnviando === 'COMPROVANTE_RESIDENCIA'}
-              progresso={progressos.COMPROVANTE_RESIDENCIA ?? 0}
-              falhou={falhas.COMPROVANTE_RESIDENCIA === true}
-              recusa={recusas.COMPROVANTE_RESIDENCIA ?? null}
-              desabilitado={enviando}
-              aoEscolher={(arquivo) => void escolherArquivo('COMPROVANTE_RESIDENCIA', arquivo)}
-              aoTentarNovamente={() => void enviarPendentes()}
-            />
-          </div>
-
-          {!soEnviar && (
-            <fieldset disabled={enviando} className="mt-8 min-w-0 border-0 p-0">
+          {soEnviar ? (
+            zonasDeArquivos
+          ) : (
+            <fieldset disabled={enviando} className="contents">
+              <p className="text-corpo-denso text-texto-secundario">{MENSAGEM_CADASTRO_BLOCO_CNH_TEXTO}</p>
               <BlocoHabilitacao
                 registrar={register}
                 erros={errors}
@@ -725,57 +710,53 @@ export default function CadastroDocumentosPagina() {
                 aoSairCnh={aoSairCnh}
               />
               {cpfMascarado !== '' && (
-                <div className="mb-6 flex flex-wrap items-center gap-2 rounded-lg bg-steel-fundo/70 p-4">
-                  <span className="text-corpo-denso text-status-neutro">{MENSAGEM_DOCUMENTO_INFORMACOES_COMPLEMENTARES}</span>
-                  <span className="inline-flex items-center gap-1 rounded-sm bg-steel-suave px-2 py-1 text-legenda text-navy">
-                    <Icone nome="assignment_ind" tamanho={16} className="text-status-pendente" />
+                <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-corpo-denso text-texto-secundario">
+                  <span>{MENSAGEM_DOCUMENTO_INFORMACOES_COMPLEMENTARES}</span>
+                  <span className="rounded-miudo bg-cinza-medio px-2 py-1 font-semibold text-preto">
                     {MENSAGEM_DOCUMENTO_CPF_VINCULADO} {cpfMascarado}
                   </span>
-                </div>
+                </p>
               )}
+              <BlocoFormulario id="arquivos" titulo={MENSAGEM_CADASTRO_BLOCO_ARQUIVOS_TITULO}>
+                {zonasDeArquivos}
+              </BlocoFormulario>
               <BlocoEndereco registrar={register} erros={errors} />
               <BlocoSenha registrar={register} erros={errors} />
             </fieldset>
           )}
 
-          <div className="flex flex-col gap-6 pt-4">
-            <AlertaGeral ref={alertaRef} mensagem={alertaGeral} />
+          <AlertaGeral ref={alertaRef} mensagem={alertaGeral} />
 
-            <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
-              {soEnviar ? (
-                <span aria-hidden="true" />
-              ) : (
-                <Link
-                  to={CAMINHOS.cadastroDadosPessoais}
-                  aria-disabled={enviando || undefined}
-                  onClick={impedirNavegacaoEmEnvio(enviando)}
-                  className={`flex h-11 w-full items-center justify-center gap-1 rounded-sm bg-steel-suave px-6 text-corpo-denso font-semibold text-navy transition-colors hover:bg-steel-alto sm:w-auto ${FOCO_LINK}`}
-                >
-                  <Icone nome="arrow_back" tamanho={18} />
-                  {MENSAGEM_CADASTRO_VOLTAR_DADOS_PESSOAIS}
-                </Link>
-              )}
+          <RodapeFormulario>
+            {soEnviar ? (
+              <span aria-hidden="true" />
+            ) : (
+              <BotaoLink
+                to={CAMINHOS.cadastroDadosPessoais}
+                variante="secundario"
+                tamanho="medio"
+                icone="chevron_left"
+                aria-disabled={enviando || undefined}
+                onClick={impedirNavegacaoEmEnvio(enviando)}
+                className="w-full sm:w-auto"
+              >
+                {MENSAGEM_CADASTRO_VOLTAR_DADOS_PESSOAIS}
+              </BotaoLink>
+            )}
 
-              {mostrarBotaoEnvio && (
-                <Botao
-                  type="submit"
-                  tamanho="grande"
-                  iconeDireita="arrow_forward"
-                  carregando={enviando}
-                  className="w-full !h-11 !rounded-sm !px-8 shadow-md sm:w-auto"
-                >
-                  {rotuloBotao}
-                </Botao>
-              )}
-            </div>
-
-            <div className="flex items-center justify-center gap-2 rounded bg-steel-fundo/70 px-4 py-2 text-center text-micro text-status-neutro">
-              <Icone nome="lock" tamanho={18} className="text-status-pendente" />
-              <span>{MENSAGEM_CADASTRO_FAIXA_CONFERENCIA}</span>
-            </div>
-          </div>
-        </form>
-      </section>
+            {mostrarBotaoEnvio && (
+              <Botao
+                type="submit"
+                tamanho="garagem"
+                carregando={enviando}
+                className="w-full sm:w-auto"
+              >
+                {rotuloBotao}
+              </Botao>
+            )}
+          </RodapeFormulario>
+        </MoldituraFormulario>
+      </div>
     </div>
   );
 }

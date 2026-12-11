@@ -63,6 +63,24 @@ describe('Etapas', () => {
     expect(html).not.toContain('Não aparece');
   });
 
+  it('com o marcador padrão, a etapa concluída mostra o ícone de confere (e não o número)', () => {
+    const html = renderToStaticMarkup(
+      <Etapas etapas={etapas} atual={1} rotuloLista="Etapas" descricoes={descricoes} />,
+    );
+    const circuloConcluido = html.match(/bg-situacao-disponivel-fundo[^>]*>([\s\S]*?)<span class="sr-only">/);
+    expect(circuloConcluido?.[1]).toContain('>check<');
+    expect(circuloConcluido?.[1]).not.toContain('>1<');
+  });
+
+  it('com marcadorConcluida="numero", a etapa concluída mostra o número e não o ícone de confere', () => {
+    const html = renderToStaticMarkup(
+      <Etapas etapas={etapas} atual={1} rotuloLista="Etapas" descricoes={descricoes} marcadorConcluida="numero" />,
+    );
+    const circuloConcluido = html.match(/bg-situacao-disponivel-fundo[^>]*>([\s\S]*?)<span class="sr-only">/);
+    expect(circuloConcluido?.[1]).toContain('1');
+    expect(circuloConcluido?.[1]).not.toContain('check');
+  });
+
   it('no tema sobre preto, o foco vira o anel de foco sobre preto', () => {
     const html = renderToStaticMarkup(
       <Etapas etapas={etapas} atual={0} rotuloLista="Etapas" tema="sobrePreto" descricoes={descricoes} />,

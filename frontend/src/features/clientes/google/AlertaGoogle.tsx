@@ -10,14 +10,17 @@ export interface AlertaGoogleProps {
   children?: ReactNode;
 }
 
-/** Alerta de erro do login com Google. Ícone e texto, sem depender só da cor. */
+/**
+ * Alerta de erro do login com Google. Ícone e texto, sem depender só da cor. Sobre a barra escura da tela de acesso,
+ * o fundo é o vermelho de erro com texto branco (contraste AA). Redesenhado em 11/12/2026.
+ */
 export function AlertaGoogle({ mensagem, alertaRef, children }: AlertaGoogleProps) {
   return (
     <div
       ref={alertaRef}
       role="alert"
       tabIndex={-1}
-      className="flex flex-col gap-3 rounded-md border border-status-perigo bg-status-perigo-fundo p-3 text-corpo-denso font-medium text-status-perigo focus:outline-none focus-visible:ring-2 focus-visible:ring-status-perigo/30"
+      className="flex flex-col gap-3 rounded-bloco bg-erro p-3 text-corpo-denso font-medium text-branco focus:outline-none focus-visible:ring-2 focus-visible:ring-acento-foco-sobre-preto"
     >
       <div className="flex items-start gap-2">
         <Icone nome="error" tamanho={20} className="mt-0.5" />

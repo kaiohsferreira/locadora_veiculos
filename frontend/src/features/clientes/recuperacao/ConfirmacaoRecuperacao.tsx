@@ -1,5 +1,7 @@
 import type { Ref } from 'react';
 import { BotaoLink, Icone } from '@/components/ui';
+import { BarraCamposGaragem } from '@/features/clientes/acesso/BarraCamposGaragem';
+import { CabecalhoGaragem } from '@/features/clientes/acesso/CabecalhoGaragem';
 import {
   RECUPERACAO_CONFIRMACAO_BOTAO_VOLTAR,
   RECUPERACAO_CONFIRMACAO_MENSAGEM,
@@ -17,26 +19,35 @@ export interface ConfirmacaoRecuperacaoProps {
 }
 
 /**
- * Confirmação depois do 202. O texto é o mesmo em qualquer resposta: a tela nunca diz se a conta existe.
+ * Confirmação depois do 202, sobre a garagem: título no alto e a barra com a mensagem e o botão de voltar. O texto é o
+ * mesmo em qualquer resposta: a tela nunca diz se a conta existe. Redesenhado em 11/12/2026.
  */
 export function ConfirmacaoRecuperacao({ tituloRef, estadoVoltar }: ConfirmacaoRecuperacaoProps) {
   return (
-    <div className="flex flex-col">
-      <h1 ref={tituloRef} tabIndex={-1} className="text-titulo text-navy focus:outline-none">
-        {RECUPERACAO_CONFIRMACAO_TITULO}
-      </h1>
+    <div className="flex flex-1 flex-col justify-between gap-12">
+      <CabecalhoGaragem titulo={RECUPERACAO_CONFIRMACAO_TITULO} tituloRef={tituloRef} />
 
-      <div className="mt-6 flex items-start gap-3 rounded-md border border-steel bg-steel-claro p-4 text-corpo-denso text-navy">
-        <Icone nome="mail" tamanho={20} className="mt-0.5 text-steel" />
-        <div className="flex flex-col gap-2">
-          <output className="block">{RECUPERACAO_CONFIRMACAO_MENSAGEM}</output>
-          <p>{RECUPERACAO_CONFIRMACAO_VALIDADE}</p>
+      <BarraCamposGaragem>
+        <div className="flex flex-col gap-4">
+          <div className="flex items-start gap-3 text-corpo text-branco">
+            <Icone nome="mail" tamanho={20} className="mt-0.5 text-sobre-preto-rotulo" />
+            <div className="flex flex-col gap-2">
+              <output className="block">{RECUPERACAO_CONFIRMACAO_MENSAGEM}</output>
+              <p className="text-sobre-preto-secundario">{RECUPERACAO_CONFIRMACAO_VALIDADE}</p>
+            </div>
+          </div>
+
+          <BotaoLink
+            to={CAMINHOS.entrar}
+            state={estadoVoltar}
+            variante="sobrePretoCheio"
+            tamanho="garagem"
+            larguraTotal
+          >
+            {RECUPERACAO_CONFIRMACAO_BOTAO_VOLTAR}
+          </BotaoLink>
         </div>
-      </div>
-
-      <BotaoLink to={CAMINHOS.entrar} state={estadoVoltar} larguraTotal className="mt-8">
-        {RECUPERACAO_CONFIRMACAO_BOTAO_VOLTAR}
-      </BotaoLink>
+      </BarraCamposGaragem>
     </div>
   );
 }

@@ -8,7 +8,6 @@ const AGORA = new Date(2026, 10, 19, 10, 0);
 
 function propsBase(extra: Partial<CartaoDocumentoProps> = {}): CartaoDocumentoProps {
   return {
-    tipo: 'CNH',
     titulo: 'Foto da CNH (frente e verso)',
     formatos: 'Formatos aceitos: PDF, JPG ou PNG (máx. 10MB)',
     arquivo: null,
@@ -47,7 +46,7 @@ describe('CartaoDocumento em cada estado', () => {
     expect(html).not.toContain('<img');
   });
 
-  it('selecionado (PDF, sem prévia): selo, nome, tamanho em MB e "Substituir arquivo"; sem "Enviado há"', () => {
+  it('selecionado (PDF, sem prévia): selo, nome, tamanho em MB e "Trocar arquivo"; sem "Enviado há"', () => {
     const html = renderToStaticMarkup(<CartaoDocumento {...propsBase({ arquivo: PDF_GRANDE })} />);
 
     expect(html).toContain('data-estado="selecionado"');
@@ -55,7 +54,7 @@ describe('CartaoDocumento em cada estado', () => {
     expect(html).toContain('cnh.pdf');
     expect(html).toContain('2,4 MB');
     expect(html).toContain('picture_as_pdf');
-    expect(html).toContain('Substituir arquivo');
+    expect(html).toContain('Trocar arquivo');
     expect(html).not.toContain('<img');
     expect(html).not.toContain('Enviado há');
   });
@@ -67,7 +66,7 @@ describe('CartaoDocumento em cada estado', () => {
     expect(html).toContain('Enviando</span>');
     expect(html).toContain('<progress');
     expect(html).toContain('value="40"');
-    expect(html).not.toContain('Substituir arquivo');
+    expect(html).not.toContain('Trocar arquivo');
   });
 
   it('enviado: selo "Enviado", "Enviado há 2 minutos" pela hora do servidor e o nome gravado', () => {
@@ -78,7 +77,7 @@ describe('CartaoDocumento em cada estado', () => {
     expect(html).toContain('Enviado há 2 minutos');
     expect(html).toContain('cnh-antiga.pdf');
     expect(html).toContain('1,8 MB');
-    expect(html).toContain('Substituir arquivo');
+    expect(html).toContain('Trocar arquivo');
     expect(html).not.toContain('Tentar de novo');
   });
 
@@ -132,11 +131,12 @@ describe('CartaoDocumento: desenho e toque', () => {
     expect(html).not.toContain('text-cartao-titulo');
   });
 
-  it('os ícones do cartão usam a cor de destaque do desenho (status pendente), não o azul', () => {
+  it('o cartão usa só os tokens do redesign: nenhuma cor do cadastro antigo (steel, navy, status-, documento)', () => {
     const html = renderToStaticMarkup(<CartaoDocumento {...propsBase({ arquivo: PDF_GRANDE })} />);
 
-    expect(html).toContain('text-status-pendente');
-    expect(html).not.toMatch(/class="[^"]*\btext-steel\b[^-]/);
+    expect(html).toContain('text-texto-secundario');
+    expect(html).not.toMatch(/\b(text|bg|border)-(steel|navy|orange|status-|documento|cartao)/);
+    expect(html).not.toContain('shadow-cartao');
   });
 
   it('todo botão do cartão tem altura de toque de 44 px (h-11), inclusive no estado vazio e no erro', () => {

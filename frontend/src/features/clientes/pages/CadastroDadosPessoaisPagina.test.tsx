@@ -51,11 +51,12 @@ function renderizarEtapa1(): string {
   );
 }
 
-describe('CadastroDadosPessoaisPagina (etapa 1 do cliente): círculos de fundo', () => {
-  it('a raiz corta os círculos decorativos com overflow-clip (sem criar rolagem lateral no celular)', () => {
+describe('CadastroDadosPessoaisPagina (etapa 1 do cliente): sem círculos de fundo', () => {
+  it('não tem os círculos decorativos com blur (o desenho não os traz) e a raiz não cria rolagem lateral no celular', () => {
     const marcado = renderizarEtapa1();
 
-    expect(marcado.startsWith('<div class="relative w-full overflow-clip py-8">')).toBe(true);
-    expect(marcado).not.toContain('relative w-full overflow-hidden py-8');
+    expect(marcado).not.toContain('blur-3xl');
+    expect(marcado).not.toContain('overflow-hidden py-8');
+    expect(marcado.startsWith('<div class="mx-auto w-full max-w-[1440px]')).toBe(true);
   });
 });

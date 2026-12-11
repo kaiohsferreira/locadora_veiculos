@@ -96,7 +96,7 @@ function campo(rotulo: RegExp): HTMLInputElement {
 }
 
 function campoEmail(): HTMLInputElement {
-  return campo(/E-mail de acesso/);
+  return campo(/E-mail do responsável/);
 }
 
 function botaoCriar(): HTMLElement {
@@ -107,7 +107,8 @@ function botaoCriar(): HTMLElement {
 async function preencherResponsavel(usuario: Usuario): Promise<void> {
   await usuario.type(campo(/Nome completo do responsável/), 'Marina Costa');
   await usuario.type(campo(/^CPF/), '52998224725');
-  await usuario.type(campo(/^Senha/), 'Rotasul@2025!');
+  // O rótulo do campo é "Senha" (com o asterisco do obrigatório); a seção "Senha de acesso" também tem nome, e fica de fora.
+  await usuario.type(campo(/^Senha\*?$/), 'Rotasul@2025!');
   await usuario.type(campo(/Confirmar senha/), 'Rotasul@2025!');
   await usuario.click(screen.getByRole('checkbox'));
   await usuario.type(campoEmail(), EMAIL);

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { AutenticacaoContexto, type AutenticacaoContextoValor } from '@/routes/autenticacao/AutenticacaoContexto';
+import { MENSAGEM_LOCADORA_SELO_AMBIENTE } from '@/lib/mensagens';
 import { CAMINHOS } from '@/routes/caminhos';
 import type { UsuarioSessao } from '@/types/autenticacao';
 import TipoContaPagina from './TipoContaPagina';
@@ -88,8 +89,12 @@ describe('TipoContaPagina (tela 35): os três destinos', () => {
     expect(hrefs(renderizarTipoConta())).toContain(CAMINHOS.entrar);
   });
 
-  it('a volta da trilha aponta para o início', () => {
-    expect(hrefs(renderizarTipoConta())).toContain(CAMINHOS.inicio);
+  it('não tem trilha de navegação, selo nem "Voltar ao início" (o desenho não os traz)', () => {
+    const marcado = renderizarTipoConta();
+
+    expect(marcado).not.toContain('Trilha de navegação');
+    expect(marcado).not.toContain(MENSAGEM_LOCADORA_SELO_AMBIENTE);
+    expect(marcado).not.toContain('Voltar ao início');
   });
 });
 
@@ -101,11 +106,35 @@ describe('TipoContaPagina (tela 35): sessão ativa', () => {
   });
 });
 
-describe('TipoContaPagina (tela 35): círculos de fundo', () => {
-  it('a raiz corta os círculos decorativos com overflow-clip (sem criar rolagem lateral no celular)', () => {
+describe('TipoContaPagina (tela 35): layout do desenho', () => {
+  it('não tem círculos decorativos com blur nem imagens (as fotos do protótipo ficam de fora: imagem não aprovada para o repositório)', () => {
     const marcado = renderizarTipoConta();
 
-    expect(marcado.startsWith('<div class="relative w-full overflow-clip py-8">')).toBe(true);
-    expect(marcado).not.toContain('relative w-full overflow-hidden py-8');
+    expect(marcado).not.toContain('blur-3xl');
+    expect(marcado).not.toContain('<img');
+  });
+
+  it('tem um único h1, com a pergunta da tela', () => {
+    const marcado = renderizarTipoConta();
+
+    expect(marcado.match(/<h1[\s>]/g)).toHaveLength(1);
+  });
+
+  it('os dois botões de ação usam o tamanho garagem do Botao (52 px de altura e 17 px de texto), sem sobrescrita com !', () => {
+    const marcado = renderizarTipoConta();
+    const botoes = [...marcado.matchAll(/<a[^>]*href="\/cadastro(?:\/dados-pessoais|\/locadora\/empresa)"[^>]*>/g)];
+
+    expect(botoes).toHaveLength(2);
+    for (const botao of botoes) {
+      expect(botao[0]).toContain('min-h-[52px]');
+      expect(botao[0]).toContain('text-botao-garagem');
+      expect(botao[0]).not.toContain('!min-h');
+    }
+  });
+
+  it('a altura das metades vai até o rodapé pela altura mínima da raiz, sem depender de flex-1 do layout', () => {
+    const marcado = renderizarTipoConta();
+
+    expect(marcado).toContain('min-h-[calc(100dvh-177px)]');
   });
 });

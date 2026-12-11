@@ -84,14 +84,21 @@ function renderizar(
 }
 
 describe('CadastroLocadoraResponsavelPagina (tela 37): conteúdo', () => {
-  it('mostra o título, o subtítulo e a etapa 2 do indicador', () => {
+  it('mostra o título, o subtítulo e a etapa 2 em preenchimento, com a etapa 1 concluída', () => {
     const marcado = renderizar();
 
     expect(marcado).toContain('Quem vai administrar a conta?');
     expect(marcado).toContain('Esta pessoa será a administradora da locadora na AutoVia.');
     expect(marcado).toContain('aria-current="step"');
-    expect(marcado).toContain('Em andamento');
-    expect(marcado).toContain('ETAPA 2 DE 3');
+    expect(marcado).toContain('Em preenchimento');
+    expect(marcado).toContain('Concluída');
+  });
+
+  it('mostra o contexto do formulário ("Etapa 2 de 3, pessoa jurídica") no lugar do indicador antigo', () => {
+    const marcado = renderizar();
+
+    expect(marcado).toContain('Etapa 2 de 3, pessoa jurídica');
+    expect(marcado).not.toContain('ETAPA 2 DE 3');
   });
 
   it('tem os campos do contrato com os rótulos do desenho', () => {
@@ -100,7 +107,7 @@ describe('CadastroLocadoraResponsavelPagina (tela 37): conteúdo', () => {
     for (const rotulo of [
       'Nome completo do responsável',
       'CPF',
-      'E-mail de acesso',
+      'E-mail do responsável',
       'Senha',
       'Confirmar senha',
       'Requisitos de segurança da credencial',
@@ -164,6 +171,45 @@ describe('CadastroLocadoraResponsavelPagina (tela 37): conteúdo', () => {
     expect(marcado).not.toContain('Empresarial AutoVia');
     expect(marcado).not.toContain('Enviamos um e-mail');
     expect(marcado).not.toContain('criptografia de ponta a ponta');
+  });
+});
+
+describe('CadastroLocadoraResponsavelPagina (tela 37): estrutura do desenho', () => {
+  it('tem um único h1 (o título do trilho escuro) e o trilho é escuro', () => {
+    const marcado = renderizar();
+
+    expect(marcado.match(/<h1[\s>]/g)?.length).toBe(1);
+    expect(marcado).toMatch(/<h1 class="[^"]*text-branco[^"]*">Quem vai administrar a conta\?<\/h1>/);
+    expect(marcado).toContain('bg-preto');
+  });
+
+  it('o formulário tem o título "Responsável e acesso" em h2 e o bloco "Senha de acesso" em h2 com id', () => {
+    const marcado = renderizar();
+
+    expect(marcado).toContain('<h2 class="text-titulo-secao font-bold text-preto">Responsável e acesso</h2>');
+    expect(marcado).toContain('id="senha-titulo"');
+    expect(marcado).toContain('Senha de acesso');
+  });
+
+  it('a caixa de requisitos não usa caixa alta e o aceite usa a borda do desenho', () => {
+    const marcado = renderizar();
+
+    expect(marcado).not.toContain('uppercase');
+    expect(marcado).toContain('rounded-zona border border-linha');
+  });
+
+  it('não usa os elementos antigos (faixa de rodapé, sombra, tokens antigos, separador de texto)', () => {
+    const marcado = renderizar();
+
+    expect(marcado).not.toContain('shadow-destaque');
+    expect(marcado).not.toContain('ETAPA 2 DE 3');
+    expect(marcado).not.toContain('Senha forte');
+    expect(marcado).not.toContain(' · ');
+    expect(marcado).not.toContain('→');
+    expect(marcado).not.toMatch(/\b(navy|steel|offwhite)[-\w]*/);
+    // O asterisco do obrigatório vem do campo compartilhado (components/ui/Campo) e ainda usa text-status-perigo;
+    // esta tela não usa outro token de status.
+    expect(marcado).not.toMatch(/bg-status-|text-status-(?!perigo)/);
   });
 });
 

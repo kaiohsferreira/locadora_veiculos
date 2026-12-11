@@ -40,17 +40,17 @@ export function BlocoGoogleTeste({ ocupado, aoCredencial }: BlocoGoogleTesteProp
     <form
       noValidate
       onSubmit={enviar}
-      className="flex flex-col gap-3 rounded border border-dashed border-borda-forte bg-branco p-4 shadow-sm"
+      className="flex flex-col gap-3 rounded-bloco border border-dashed border-sobre-preto-apagado bg-preto-superficie p-4"
     >
-      <p className="text-corpo-denso font-semibold text-navy">{GOOGLE_TESTE_TITULO}</p>
+      <p className="text-corpo-denso font-semibold text-branco">{GOOGLE_TESTE_TITULO}</p>
       <fieldset disabled={ocupado} className="flex min-w-0 flex-col gap-3 border-0 p-0">
         <Campo
           ref={campoRef}
+          variante="sobrePreto"
           rotulo={GOOGLE_TESTE_ROTULO_EMAIL}
           dica={GOOGLE_TESTE_DICA}
           type="email"
           autoComplete="off"
-          variante="portal"
           iconeInicial="mail"
           ocultarAsterisco
           obrigatorio
@@ -61,7 +61,7 @@ export function BlocoGoogleTeste({ ocupado, aoCredencial }: BlocoGoogleTesteProp
             if (erro !== null) setErro(null);
           }}
         />
-        <Botao type="submit" variante="contorno" larguraTotal carregando={ocupado}>
+        <Botao type="submit" variante="sobrePretoCheio" tamanho="garagem" larguraTotal carregando={ocupado}>
           {GOOGLE_TESTE_BOTAO}
         </Botao>
       </fieldset>

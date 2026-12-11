@@ -2,33 +2,31 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { Botao, Icone } from '@/components/ui';
+import { Botao } from '@/components/ui';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import {
-  MENSAGEM_CADASTRO_ABERTURA,
-  MENSAGEM_CADASTRO_FAIXA_SENHA,
+  BlocoFormulario,
+  MoldituraFormulario,
+  RodapeFormulario,
+  TrilhoCadastro,
+} from '@/features/clientes/cadastro/estrutura';
+import {
+  MENSAGEM_CADASTRO_ETAPAS_ROTULO,
   MENSAGEM_CADASTRO_LINK_LOGIN,
-  MENSAGEM_CADASTRO_TRILHA_ROTULO,
-  MENSAGEM_CADASTRO_VOLTAR_INICIO,
   MENSAGEM_LOCADORA_BOTAO_CONTINUAR,
-  MENSAGEM_LOCADORA_ETIQUETA_PESSOA_JURIDICA,
-  MENSAGEM_LOCADORA_FAIXA_ETAPA_1,
+  MENSAGEM_LOCADORA_CONTEXTO_EMPRESA,
+  MENSAGEM_LOCADORA_ETAPA_1_TITULO,
   MENSAGEM_LOCADORA_LINK_JA_POSSUI_CADASTRO,
-  MENSAGEM_LOCADORA_PILAR_ETAPAS_TEXTO,
-  MENSAGEM_LOCADORA_PILAR_ETAPAS_TITULO,
-  MENSAGEM_LOCADORA_PILAR_PAINEL_TEXTO,
-  MENSAGEM_LOCADORA_PILAR_PAINEL_TITULO,
-  MENSAGEM_LOCADORA_PILAR_RESERVAS_TEXTO,
-  MENSAGEM_LOCADORA_PILAR_RESERVAS_TITULO,
   MENSAGEM_LOCADORA_SUBTITULO_EMPRESA,
   MENSAGEM_LOCADORA_TITULO_EMPRESA,
+  MENSAGEM_LOCADORA_TITULO_ENDERECO,
   MENSAGEM_LOCADORA_TITULO_PAGINA_EMPRESA,
 } from '@/lib/mensagens';
 import { useAutenticacao } from '@/routes/autenticacao/useAutenticacao';
 import { CAMINHOS } from '@/routes/caminhos';
 import { CamposEnderecoSede, CamposIdentificacaoEmpresa } from '@/features/locadoras/cadastro/CamposEmpresa';
-import { IndicadorEtapasLocadora } from '@/features/locadoras/cadastro/IndicadorEtapasLocadora';
 import { useCadastroLocadora } from '@/features/locadoras/cadastro/ContextoCadastroLocadora';
+import { ETAPAS_LOCADORA_EMPRESA, ITENS_APOIO_LOCADORA } from '@/features/locadoras/cadastro/trilhoLocadora';
 import {
   CAMPOS_EMPRESA,
   calcularCnpjValido,
@@ -57,47 +55,15 @@ import {
   errosDaEtapaLocadora,
 } from '@/features/locadoras/cadastro/mapeamentoErroLocadora';
 
-interface PilarLocadora {
-  icone: string;
-  titulo: string;
-  texto: string;
-  /** Classes do quadrado do ícone (fundo e cor, só tokens). */
-  classesIcone: string;
-}
-
-/** Cartões de apoio do desenho 36, com o texto ajustado ao que o sistema faz (ver relatório). */
-const PILARES: readonly PilarLocadora[] = [
-  {
-    icone: 'checklist',
-    titulo: MENSAGEM_LOCADORA_PILAR_ETAPAS_TITULO,
-    texto: MENSAGEM_LOCADORA_PILAR_ETAPAS_TEXTO,
-    classesIcone: 'bg-steel-suave text-navy',
-  },
-  {
-    icone: 'dashboard',
-    titulo: MENSAGEM_LOCADORA_PILAR_PAINEL_TITULO,
-    texto: MENSAGEM_LOCADORA_PILAR_PAINEL_TEXTO,
-    classesIcone: 'bg-status-pendente-fundo text-status-pendente',
-  },
-  {
-    icone: 'schedule',
-    titulo: MENSAGEM_LOCADORA_PILAR_RESERVAS_TITULO,
-    texto: MENSAGEM_LOCADORA_PILAR_RESERVAS_TEXTO,
-    classesIcone: 'bg-steel-linha text-navy-escuro',
-  },
-];
-
 /** O que a tela lembra de cada verificação (CNPJ e e-mail): para qual valor vale e em que ponto está. */
 type RegistrosVerificacaoEmpresa = Partial<Record<CampoVerificavelLocadora, RegistroVerificacaoLocadora>>;
 
-const FOCO_LINK =
-  'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-steel';
-
 /**
- * P10-FE-01 · Cadastro da locadora, etapa 1: dados da empresa (RF-53, desenho 36). Só valida e guarda os dados
- * em memória (provedor das etapas). A única chamada à API é a verificação de CNPJ e e-mail já cadastrados (ao
+ * P10-FE-01 · Cadastro da locadora, etapa 1: dados da empresa (RF-53, desenho LocadoraEmpresa). Só valida e guarda os
+ * dados em memória (provedor das etapas). A única chamada à API é a verificação de CNPJ e e-mail já cadastrados (ao
  * sair do campo e ao continuar), que nunca bloqueia por falha: só um `existe` impede de avançar.
- * A senha não é desta etapa.
+ * A senha não é desta etapa. Em 1360 px o trilho escuro fica à esquerda e o formulário à direita; em telas estreitas
+ * o trilho desce para cima do formulário.
  */
 export default function CadastroLocadoraEmpresaPagina() {
   useTituloDocumento(MENSAGEM_LOCADORA_TITULO_PAGINA_EMPRESA);
@@ -151,7 +117,7 @@ export default function CadastroLocadoraEmpresaPagina() {
 
   // Verificação de CNPJ e e-mail já cadastrados. O registro diz para qual valor (normalizado) a resposta
   // vale: resposta de valor antigo é descartada. A ref guarda o mesmo dado de forma síncrona (o estado só
-  // serve para redesenhar o ícone de "conferido").
+  // serve para redesenhar o indicador de "conferido").
   const [registros, setRegistros] = useState<RegistrosVerificacaoEmpresa>({});
   const registrosRef = useRef<RegistrosVerificacaoEmpresa>({});
   const emAndamento = useRef<Partial<Record<CampoVerificavelLocadora, Promise<ResultadoVerificacaoLocadora>>>>({});
@@ -280,121 +246,62 @@ export default function CadastroLocadoraEmpresaPagina() {
   }
 
   return (
-    <div className="relative w-full overflow-clip py-8">
-      {/* Brilhos de fundo do desenho (decorativos). */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -left-24 -top-32 h-96 w-96 rounded-xl bg-status-pendente/5 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-32 top-1/2 h-[32rem] w-[32rem] rounded-xl bg-navy/5 blur-3xl"
-      />
+    <div className="mx-auto w-full max-w-[1440px] px-[clamp(20px,5vw,72px)] pb-[88px] pt-9">
+      <div className="flex flex-wrap items-start gap-x-14 gap-y-10">
+        <TrilhoCadastro
+          escuro
+          titulo={MENSAGEM_LOCADORA_TITULO_EMPRESA}
+          descricao={MENSAGEM_LOCADORA_SUBTITULO_EMPRESA}
+          etapas={ETAPAS_LOCADORA_EMPRESA}
+          atual={0}
+          rotuloLista={MENSAGEM_CADASTRO_ETAPAS_ROTULO}
+          apoio={ITENS_APOIO_LOCADORA}
+        />
 
-      <div className="relative mx-auto max-w-4xl px-6">
-        <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
-          <nav aria-label={MENSAGEM_CADASTRO_TRILHA_ROTULO}>
-            <ol className="flex flex-wrap items-center gap-1 text-corpo-denso text-status-neutro">
-              <li>
-                <Link
-                  to={CAMINHOS.inicio}
-                  className={`flex items-center gap-1 rounded transition-colors hover:text-navy ${FOCO_LINK}`}
-                >
-                  <Icone nome="arrow_back" tamanho={16} />
-                  {MENSAGEM_CADASTRO_VOLTAR_INICIO}
-                </Link>
-              </li>
-              <li aria-hidden="true" className="text-borda-forte">
-                /
-              </li>
-              <li aria-current="page" className="text-navy">
-                {MENSAGEM_CADASTRO_ABERTURA}
-              </li>
-            </ol>
-          </nav>
-          <span className="inline-flex items-center gap-1 rounded-sm bg-steel-suave px-2 py-1 text-legenda uppercase tracking-wider text-navy">
-            <Icone nome="verified_user" tamanho={15} className="text-status-pendente" />
-            {MENSAGEM_LOCADORA_ETIQUETA_PESSOA_JURIDICA}
-          </span>
-        </div>
+        <MoldituraFormulario
+          titulo={MENSAGEM_LOCADORA_ETAPA_1_TITULO}
+          contexto={MENSAGEM_LOCADORA_CONTEXTO_EMPRESA}
+          rotuloFormulario={MENSAGEM_LOCADORA_ETAPA_1_TITULO}
+          noValidate
+          onSubmit={(evento) => {
+            void handleSubmit(continuar)(evento);
+          }}
+        >
+          <CamposIdentificacaoEmpresa
+            registrar={register}
+            erros={errors}
+            cnpjConferido={cnpjConferido}
+            aoSairCnpj={aoSairCnpj}
+            aoSairEmail={aoSairEmail}
+          />
 
-        <section className="overflow-hidden rounded-lg bg-branco shadow-destaque">
-          <IndicadorEtapasLocadora etapaAtual={1} />
+          <BlocoFormulario id="sede" titulo={MENSAGEM_LOCADORA_TITULO_ENDERECO}>
+            <CamposEnderecoSede registrar={register} erros={errors} />
+          </BlocoFormulario>
 
-          <div className="px-6 pb-6 pt-8 md:px-8 md:pb-8">
-            <div className="mb-6">
-              <h1 className="text-titulo tracking-tight text-navy">{MENSAGEM_LOCADORA_TITULO_EMPRESA}</h1>
-              <p className="mt-1 text-corpo text-status-neutro">{MENSAGEM_LOCADORA_SUBTITULO_EMPRESA}</p>
-            </div>
-
-            <form
-              noValidate
-              onSubmit={(evento) => {
-                void handleSubmit(continuar)(evento);
-              }}
-              className="space-y-6"
+          <RodapeFormulario>
+            <Link
+              to={CAMINHOS.entrar}
+              className="flex min-h-11 items-center rounded-controle text-corpo text-texto-secundario transition-colors hover:text-preto"
             >
-              <CamposIdentificacaoEmpresa
-                registrar={register}
-                erros={errors}
-                cnpjConferido={cnpjConferido}
-                aoSairCnpj={aoSairCnpj}
-                aoSairEmail={aoSairEmail}
-              />
-
-              <CamposEnderecoSede registrar={register} erros={errors} />
-
-              <div className="flex flex-col items-center justify-between gap-4 pt-4 sm:flex-row">
-                <Link
-                  to={CAMINHOS.entrar}
-                  className={`order-2 flex items-center gap-1 rounded text-corpo text-status-neutro transition-colors hover:text-navy sm:order-1 ${FOCO_LINK}`}
-                >
-                  <span>
-                    {MENSAGEM_LOCADORA_LINK_JA_POSSUI_CADASTRO}{' '}
-                    <strong className="ml-1 text-navy underline decoration-status-pendente">
-                      {MENSAGEM_CADASTRO_LINK_LOGIN}
-                    </strong>
-                  </span>
-                </Link>
-
-                <Botao
-                  type="submit"
-                  tamanho="grande"
-                  iconeDireita="arrow_forward"
-                  carregando={verificandoAvanco}
-                  className="order-1 w-full tracking-wide shadow-lg sm:order-2 sm:w-auto"
-                >
-                  {MENSAGEM_LOCADORA_BOTAO_CONTINUAR}
-                </Botao>
-              </div>
-            </form>
-          </div>
-
-          <div className="flex items-center justify-between bg-steel-fundo px-6 py-2 text-status-neutro md:px-8">
-            <span className="flex items-center gap-1 text-corpo">
-              <Icone nome="lock" tamanho={16} className="text-status-pendente" />
-              {MENSAGEM_CADASTRO_FAIXA_SENHA}
-            </span>
-            <span className="font-mono text-micro font-normal tracking-normal">{MENSAGEM_LOCADORA_FAIXA_ETAPA_1}</span>
-          </div>
-        </section>
-
-        <ul className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-          {PILARES.map((pilar) => (
-            <li key={pilar.titulo} className="flex items-start gap-3 rounded-lg bg-branco p-4 shadow-sm">
-              <span
-                aria-hidden="true"
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded ${pilar.classesIcone}`}
-              >
-                <Icone nome={pilar.icone} tamanho={22} />
+              <span>
+                {MENSAGEM_LOCADORA_LINK_JA_POSSUI_CADASTRO}{' '}
+                <strong className="font-semibold text-preto underline underline-offset-[3px]">
+                  {MENSAGEM_CADASTRO_LINK_LOGIN}
+                </strong>
               </span>
-              <div className="min-w-0">
-                <h2 className="text-corpo-denso font-semibold text-navy">{pilar.titulo}</h2>
-                <p className="mt-0.5 text-legenda text-status-neutro">{pilar.texto}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
+            </Link>
+
+            <Botao
+              type="submit"
+              tamanho="garagem"
+              carregando={verificandoAvanco}
+              className="w-full sm:w-auto"
+            >
+              {MENSAGEM_LOCADORA_BOTAO_CONTINUAR}
+            </Botao>
+          </RodapeFormulario>
+        </MoldituraFormulario>
       </div>
     </div>
   );
