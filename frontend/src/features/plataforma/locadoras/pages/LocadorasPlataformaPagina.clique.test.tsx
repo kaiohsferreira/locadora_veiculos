@@ -30,6 +30,7 @@ const CAMINHO_DETALHE_2 = `${CAMINHO_LISTA}/2`;
 const CAMINHO_SITUACAO_1 = `${CAMINHO_LISTA}/1/situacao`;
 const CAMINHO_SITUACAO_2 = `${CAMINHO_LISTA}/2/situacao`;
 const ROTA_LISTA = '/back-office/plataforma/locadoras';
+const NOME_PAINEL = 'Detalhes da locadora';
 
 const ATLAS: LocadoraPlataforma = {
   idEmpresa: 1,
@@ -94,11 +95,13 @@ const TEXTO_CONFIRMACAO_ATLAS =
   'Há 3 reservas e 2 locações em andamento. Elas não são canceladas, mas ninguém da locadora poderá atendê-las até você reativar. ' +
   'Você pode reativar depois.';
 
+type Usuario = ReturnType<typeof userEvent.setup>;
+
 function prepararLista(lista: Pagina<LocadoraPlataforma> = LISTA): void {
   definirRota('GET', CAMINHO_LISTA, respondeCom(lista));
 }
 
-/** Valor do campo da gaveta: o dd que vem logo depois do dt com o rótulo. */
+/** Valor do campo do painel: o dd que vem logo depois do dt com o rótulo. */
 function valorDoCampo(container: HTMLElement, rotulo: string): string | null {
   const termo = within(container).getByText(rotulo, { selector: 'dt' });
   return termo.nextElementSibling?.textContent ?? null;
@@ -106,6 +109,22 @@ function valorDoCampo(container: HTMLElement, rotulo: string): string | null {
 
 function titulo(): HTMLElement {
   return screen.getByRole('heading', { level: 1, name: MENSAGEM_PLATAFORMA_TITULO_LOCADORAS });
+}
+
+/**
+ * Abre o painel de detalhe pelo nome da locadora: na lista, o nome é o botão que abre o painel. Devolve o painel
+ * (a região com o título "Detalhes da locadora").
+ */
+async function abrirPainel(user: Usuario, nome: string): Promise<HTMLElement> {
+  await user.click(await screen.findByRole('button', { name: `Detalhes da locadora ${nome}` }));
+  return screen.findByRole('complementary', { name: NOME_PAINEL });
+}
+
+/** Painel da Atlas aberto pelo nome, com o detalhe carregado (o e-mail dela aparece). */
+async function abrirPainelCarregado(user: Usuario, nome: string): Promise<HTMLElement> {
+  const painel = await abrirPainel(user, nome);
+  await within(painel).findByText('contato@atlas.example');
+  return painel;
 }
 
 /** Sonda: anota a query da URL a cada mudança de navegação (a rota em si não basta para ler `?locadora=`). */
@@ -132,28 +151,33 @@ function renderizarPagina(rota?: string): ResultadoRenderizacao & { buscaUrl: ()
 }
 
 describe('LocadorasPlataformaPagina em clique: lista', () => {
-  it('mostra nome, razão social, CNPJ, cidade e UF, situação, veículos e equipe', async () => {
+  it('mostra nome, cidade e UF, CNPJ, situação e equipe; sem colunas de veículos nem de ações', async () => {
     prepararLista();
     renderizarComoFuncionario(<LocadorasPlataformaPagina />);
 
     expect(await screen.findByText('Atlas Locadora')).toBeTruthy();
-    expect(screen.getByText('Atlas Veículos Ltda · Campinas/SP')).toBeTruthy();
+    expect(screen.getByText('Campinas, SP')).toBeTruthy();
     expect(screen.getByText('12.345.678/0001-90')).toBeTruthy();
     expect(screen.queryByRole('columnheader', { name: 'Cidade' })).toBeNull();
+    expect(screen.queryByRole('columnheader', { name: 'Veículos' })).toBeNull();
     expect(screen.getByText('Ativa')).toBeTruthy();
     expect(screen.getByText('Desativada')).toBeTruthy();
-    expect(screen.getByText('12')).toBeTruthy();
+    expect(screen.getByText('4')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Detalhes da locadora Atlas Locadora' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Desativar locadora Atlas Locadora' })).toBeTruthy();
+    // Redesign de 11/12/2026: desativar e reativar ficam no painel de detalhe, não na linha.
+    expect(screen.queryByRole('button', { name: /^Desativar locadora / })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Reativar locadora / })).toBeNull();
   });
 
-  it('locadora desativada não tem Desativar: só Reativar', async () => {
+  it('a locadora desativada aparece com a situação Desativada; o painel dela oferece Reativar e não Desativar', async () => {
     prepararLista();
+    definirRota('GET', CAMINHO_DETALHE_2, respondeCom(DETALHE_ORION));
     renderizarComoFuncionario(<LocadorasPlataformaPagina />);
+    const user = userEvent.setup();
 
-    await screen.findByText('Orion Rent');
-    expect(screen.queryByRole('button', { name: 'Desativar locadora Orion Rent' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Reativar locadora Orion Rent' })).toBeTruthy();
+    const painel = await abrirPainel(user, 'Orion Rent');
+    expect(await within(painel).findByRole('button', { name: 'Reativar' })).toBeTruthy();
+    expect(within(painel).queryByRole('button', { name: 'Desativar locadora' })).toBeNull();
   });
 
   it('a tabela mostra só a data de cadastro (a hora fica na gaveta)', async () => {
@@ -183,11 +207,7 @@ describe('LocadorasPlataformaPagina em clique: lista', () => {
   });
 
   it('erro da lista: título, a mensagem pronta e Tentar novamente que refaz a consulta', async () => {
-    definirRota(
-      'GET',
-      CAMINHO_LISTA,
-      respostasEmSequencia(falhaCom(0, MENSAGEM_FALHA_CONEXAO), respondeCom(LISTA)),
-    );
+    definirRota('GET', CAMINHO_LISTA, respostasEmSequencia(falhaCom(0, MENSAGEM_FALHA_CONEXAO), respondeCom(LISTA)));
     renderizarComoFuncionario(<LocadorasPlataformaPagina />);
     const user = userEvent.setup();
 
@@ -273,54 +293,52 @@ describe('LocadorasPlataformaPagina em clique: lista', () => {
   });
 });
 
-describe('LocadorasPlataformaPagina em clique: gaveta de detalhe', () => {
-  it('Detalhes abre a gaveta com os números e a URL leva só o id', async () => {
+describe('LocadorasPlataformaPagina em clique: painel de detalhe', () => {
+  it('Detalhes abre o painel com os dados e os números, e a URL leva só o id', async () => {
     prepararLista();
     definirRota('GET', CAMINHO_DETALHE_1, respondeCom(DETALHE_ATLAS));
     const tela = renderizarPagina();
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Detalhes da locadora Atlas Locadora' }));
+    const painel = await abrirPainel(user, 'Atlas Locadora');
 
-    const gaveta = await screen.findByRole('dialog', { name: 'Detalhes da locadora' });
-    expect(await within(gaveta).findByText('contato@atlas.example')).toBeTruthy();
-    expect(valorDoCampo(gaveta, 'Funcionários inativos')).toBe('2');
-    expect(valorDoCampo(gaveta, 'Clientes aprovados')).toBe('30');
-    expect(valorDoCampo(gaveta, 'Reservas em andamento')).toBe('3');
-    expect(valorDoCampo(gaveta, 'Locações em andamento')).toBe('2');
-    expect(within(gaveta).getByText('Rua A, 100 - Centro - 13010-000')).toBeTruthy();
-    expect(valorDoCampo(gaveta, 'Telefone')).toBe('(19) 3000-0000');
-    expect(valorDoCampo(gaveta, 'Cadastro')).toBe('01/11/2026 14:32');
+    expect(await within(painel).findByText('contato@atlas.example')).toBeTruthy();
+    expect(valorDoCampo(painel, 'Funcionários inativos')).toBe('2');
+    expect(valorDoCampo(painel, 'Clientes aprovados')).toBe('30');
+    expect(valorDoCampo(painel, 'Reservas em andamento')).toBe('3');
+    expect(valorDoCampo(painel, 'Locações em andamento')).toBe('2');
+    expect(within(painel).getByText('Rua A, 100 - Centro - 13010-000')).toBeTruthy();
+    expect(valorDoCampo(painel, 'Telefone')).toBe('(19) 3000-0000');
+    expect(valorDoCampo(painel, 'Cadastro')).toBe('01/11/2026 14:32');
     expect(tela.buscaUrl()).toBe('?locadora=1');
     expect(tela.buscaUrl()).not.toContain('Atlas');
   });
 
-  it('Esc fecha a gaveta e o foco volta ao botão Detalhes que a abriu', async () => {
+  it('Fechar fecha o painel e o foco volta ao botão Detalhes que o abriu', async () => {
     prepararLista();
     definirRota('GET', CAMINHO_DETALHE_1, respondeCom(DETALHE_ATLAS));
     renderizarComoFuncionario(<LocadorasPlataformaPagina />);
     const user = userEvent.setup();
     const botaoDetalhes = await screen.findByRole('button', { name: 'Detalhes da locadora Atlas Locadora' });
     await user.click(botaoDetalhes);
-    const gaveta = await screen.findByRole('dialog', { name: 'Detalhes da locadora' });
-    await within(gaveta).findByText('contato@atlas.example');
+    const painel = await screen.findByRole('complementary', { name: NOME_PAINEL });
+    await within(painel).findByText('contato@atlas.example');
 
-    fireEvent(gaveta, new Event('cancel', { cancelable: true }));
+    await user.click(within(painel).getByRole('button', { name: 'Fechar' }));
 
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Detalhes da locadora' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: NOME_PAINEL })).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(botaoDetalhes));
   });
 
-  it('fechar a gaveta tira o id da URL', async () => {
+  it('fechar o painel tira o id da URL', async () => {
     prepararLista();
     definirRota('GET', CAMINHO_DETALHE_1, respondeCom(DETALHE_ATLAS));
     const tela = renderizarPagina();
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Detalhes da locadora Atlas Locadora' }));
-    const gaveta = await screen.findByRole('dialog', { name: 'Detalhes da locadora' });
-    await within(gaveta).findByText('contato@atlas.example');
+    const painel = await abrirPainel(user, 'Atlas Locadora');
+    await within(painel).findByText('contato@atlas.example');
     expect(tela.buscaUrl()).toBe('?locadora=1');
 
-    await user.click(within(gaveta).getByRole('button', { name: 'Fechar' }));
+    await user.click(within(painel).getByRole('button', { name: 'Fechar' }));
 
     await waitFor(() => expect(tela.buscaUrl()).toBe(''));
   });
@@ -330,42 +348,45 @@ describe('LocadorasPlataformaPagina em clique: gaveta de detalhe', () => {
     definirRota('GET', CAMINHO_DETALHE_2, respondeCom(DETALHE_ORION));
     renderizarComoFuncionario(<LocadorasPlataformaPagina />, { rota: `${ROTA_LISTA}?locadora=2` });
 
-    const gaveta = await screen.findByRole('dialog', { name: 'Detalhes da locadora' });
-    expect(await within(gaveta).findByText('Orion Locações ME')).toBeTruthy();
+    const painel = await screen.findByRole('complementary', { name: NOME_PAINEL });
+    expect(await within(painel).findByText('Orion Locações ME')).toBeTruthy();
     expect(chamadasDe('GET', CAMINHO_DETALHE_2).length).toBeGreaterThanOrEqual(1);
   });
 
-  it('?locadora com valor que não é id não abre a gaveta e não consulta o detalhe', async () => {
+  it('?locadora com valor que não é id não abre o painel e não consulta o detalhe', async () => {
     prepararLista();
     renderizarComoFuncionario(<LocadorasPlataformaPagina />, { rota: `${ROTA_LISTA}?locadora=abc` });
 
     await screen.findByText('Atlas Locadora');
-    expect(screen.queryByRole('dialog', { name: 'Detalhes da locadora' })).toBeNull();
+    expect(screen.queryByRole('complementary', { name: NOME_PAINEL })).toBeNull();
     expect(chamadasDe('GET', `${CAMINHO_LISTA}/abc`)).toHaveLength(0);
   });
 
-  it('detalhe que falha mostra o erro com Tentar novamente dentro da gaveta', async () => {
+  it('detalhe que falha mostra o erro com Tentar novamente dentro do painel', async () => {
     prepararLista();
     definirRota('GET', CAMINHO_DETALHE_1, falhaCom(404, 'A locadora informada não foi encontrada.'));
     renderizarComoFuncionario(<LocadorasPlataformaPagina />, { rota: `${ROTA_LISTA}?locadora=1` });
 
-    const gaveta = await screen.findByRole('dialog', { name: 'Detalhes da locadora' });
-    expect(await within(gaveta).findByText('Não foi possível carregar os dados da locadora.')).toBeTruthy();
-    expect(within(gaveta).getByText('A locadora informada não foi encontrada.')).toBeTruthy();
-    expect(within(gaveta).getByRole('button', { name: 'Tentar novamente' })).toBeTruthy();
+    const painel = await screen.findByRole('complementary', { name: NOME_PAINEL });
+    expect(await within(painel).findByText(MENSAGEM_LOCADORAS_ERRO_DETALHE)).toBeTruthy();
+    expect(within(painel).getByText('A locadora informada não foi encontrada.')).toBeTruthy();
+    expect(within(painel).getByRole('button', { name: 'Tentar novamente' })).toBeTruthy();
   });
 });
 
 describe('LocadorasPlataformaPagina em clique: desativar', () => {
-  it('a confirmação mostra o nome e os dois números do detalhe', async () => {
+  it('a confirmação mostra o nome e os dois números do detalhe, e avisa que a equipe perde o acesso', async () => {
     prepararLista();
     definirRota('GET', CAMINHO_DETALHE_1, respondeCom(DETALHE_ATLAS));
     renderizarComoFuncionario(<LocadorasPlataformaPagina />);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Desativar locadora Atlas Locadora' }));
+    const painel = await abrirPainelCarregado(user, 'Atlas Locadora');
+    await user.click(within(painel).getByRole('button', { name: 'Desativar locadora' }));
 
     const confirmacao = screen.getByRole('dialog', { name: 'Desativar locadora' });
     expect(await within(confirmacao).findByText(TEXTO_CONFIRMACAO_ATLAS)).toBeTruthy();
+    // O aviso que o operador lê antes de confirmar: a equipe da locadora perde o acesso.
+    expect(within(confirmacao).getByText(/A equipe perde o acesso em até 1 minuto/)).toBeTruthy();
     expect(within(confirmacao).getByRole('button', { name: 'Desativar' }).hasAttribute('disabled')).toBe(false);
   });
 
@@ -374,7 +395,8 @@ describe('LocadorasPlataformaPagina em clique: desativar', () => {
     definirRota('GET', CAMINHO_DETALHE_1, respondeCom({ ...DETALHE_ATLAS, totalReservasAbertas: 1, totalLocacoesAbertas: 0 }));
     renderizarComoFuncionario(<LocadorasPlataformaPagina />);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Desativar locadora Atlas Locadora' }));
+    const painel = await abrirPainelCarregado(user, 'Atlas Locadora');
+    await user.click(within(painel).getByRole('button', { name: 'Desativar locadora' }));
 
     const confirmacao = screen.getByRole('dialog', { name: 'Desativar locadora' });
     expect(
@@ -387,21 +409,25 @@ describe('LocadorasPlataformaPagina em clique: desativar', () => {
     ).toBeTruthy();
   });
 
-  it('enquanto o detalhe carrega, o botão de confirmar fica ocupado', async () => {
+  it('enquanto o detalhe da confirmação carrega, o botão de confirmar fica ocupado', async () => {
     prepararLista();
-    definirRota('GET', CAMINHO_DETALHE_1, respostaAdiada().resposta);
+    // Primeira leitura (o painel) responde; a releitura que a confirmação faz fica pendente.
+    const adiada = respostaAdiada();
+    definirRota('GET', CAMINHO_DETALHE_1, respostasEmSequencia(respondeCom(DETALHE_ATLAS), adiada.resposta));
     renderizarComoFuncionario(<LocadorasPlataformaPagina />);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Desativar locadora Atlas Locadora' }));
+    const painel = await abrirPainelCarregado(user, 'Atlas Locadora');
+    await user.click(within(painel).getByRole('button', { name: 'Desativar locadora' }));
 
     const confirmacao = screen.getByRole('dialog', { name: 'Desativar locadora' });
     const confirmar = within(confirmacao).getByRole('button', { name: 'Desativar' });
     expect(confirmar.getAttribute('aria-busy')).toBe('true');
     expect(confirmar.hasAttribute('disabled')).toBe(true);
+    adiada.liberar(DETALHE_ATLAS);
   });
 
   it('confirmar manda PATCH com ativo false, avisa, atualiza a lista e o foco vai para o título', async () => {
-    // A lista responde como o servidor depois do PATCH: a locadora sai de ativa, e a linha troca de botão.
+    // A lista responde como o servidor depois do PATCH: a locadora sai de ativa.
     let desativada = false;
     definirRota('GET', CAMINHO_LISTA, () => ({
       ...LISTA,
@@ -414,7 +440,8 @@ describe('LocadorasPlataformaPagina em clique: desativar', () => {
     });
     renderizarComoFuncionario(<LocadorasPlataformaPagina />);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Desativar locadora Atlas Locadora' }));
+    const painel = await abrirPainelCarregado(user, 'Atlas Locadora');
+    await user.click(within(painel).getByRole('button', { name: 'Desativar locadora' }));
     const confirmacao = screen.getByRole('dialog', { name: 'Desativar locadora' });
     await within(confirmacao).findByText(TEXTO_CONFIRMACAO_ATLAS);
 
@@ -426,14 +453,15 @@ describe('LocadorasPlataformaPagina em clique: desativar', () => {
     expect(chamadasDe('GET', CAMINHO_LISTA).length).toBeGreaterThanOrEqual(2);
   });
 
-  it('cancelar não manda nada e devolve o foco ao botão Desativar da linha', async () => {
+  it('cancelar não manda nada e devolve o foco ao botão Desativar locadora do painel', async () => {
     prepararLista();
     definirRota('GET', CAMINHO_DETALHE_1, respondeCom(DETALHE_ATLAS));
     definirRota('PATCH', CAMINHO_SITUACAO_1, respondeCom(undefined));
     renderizarComoFuncionario(<LocadorasPlataformaPagina />);
     const user = userEvent.setup();
-    const botaoLinha = await screen.findByRole('button', { name: 'Desativar locadora Atlas Locadora' });
-    await user.click(botaoLinha);
+    const painel = await abrirPainelCarregado(user, 'Atlas Locadora');
+    const botaoDesativar = within(painel).getByRole('button', { name: 'Desativar locadora' });
+    await user.click(botaoDesativar);
     const confirmacao = screen.getByRole('dialog', { name: 'Desativar locadora' });
     await within(confirmacao).findByText(TEXTO_CONFIRMACAO_ATLAS);
 
@@ -441,47 +469,45 @@ describe('LocadorasPlataformaPagina em clique: desativar', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Desativar locadora' })).toBeNull());
     expect(chamadasDe('PATCH', CAMINHO_SITUACAO_1)).toHaveLength(0);
-    await waitFor(() => expect(document.activeElement).toBe(botaoLinha));
+    await waitFor(() => expect(document.activeElement).toBe(botaoDesativar));
   });
 
-  it('409 vira aviso e a linha fica como estava', async () => {
+  it('409 vira aviso e o painel continua com a locadora como estava', async () => {
     prepararLista();
     definirRota('GET', CAMINHO_DETALHE_1, respondeCom(DETALHE_ATLAS));
     definirRota('PATCH', CAMINHO_SITUACAO_1, falhaCom(409, TEXTO_SERVIDOR_OPERADORA_NAO_DESATIVA));
     renderizarComoFuncionario(<LocadorasPlataformaPagina />);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Desativar locadora Atlas Locadora' }));
+    const painel = await abrirPainelCarregado(user, 'Atlas Locadora');
+    await user.click(within(painel).getByRole('button', { name: 'Desativar locadora' }));
     const confirmacao = screen.getByRole('dialog', { name: 'Desativar locadora' });
     await within(confirmacao).findByText(TEXTO_CONFIRMACAO_ATLAS);
 
     await user.click(within(confirmacao).getByRole('button', { name: 'Desativar' }));
 
     expect(await screen.findByText(TEXTO_SERVIDOR_OPERADORA_NAO_DESATIVA)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Desativar locadora Atlas Locadora' })).toBeTruthy();
+    expect(within(painel).getByRole('button', { name: 'Desativar locadora' })).toBeTruthy();
   });
 
-  it('429 vira aviso e a linha fica como estava', async () => {
+  it('429 vira aviso e o painel continua com a locadora como estava', async () => {
     prepararLista();
     definirRota('GET', CAMINHO_DETALHE_1, respondeCom(DETALHE_ATLAS));
     // Texto de ConstantsMessage.ErroLimiteRequisicoes (back-end), o mesmo que o servidor devolve no 429.
-    definirRota(
-      'PATCH',
-      CAMINHO_SITUACAO_1,
-      falhaCom(429, 'Muitas tentativas. Aguarde alguns instantes e tente novamente.'),
-    );
+    definirRota('PATCH', CAMINHO_SITUACAO_1, falhaCom(429, 'Muitas tentativas. Aguarde alguns instantes e tente novamente.'));
     renderizarComoFuncionario(<LocadorasPlataformaPagina />);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Desativar locadora Atlas Locadora' }));
+    const painel = await abrirPainelCarregado(user, 'Atlas Locadora');
+    await user.click(within(painel).getByRole('button', { name: 'Desativar locadora' }));
     const confirmacao = screen.getByRole('dialog', { name: 'Desativar locadora' });
     await within(confirmacao).findByText(TEXTO_CONFIRMACAO_ATLAS);
 
     await user.click(within(confirmacao).getByRole('button', { name: 'Desativar' }));
 
     expect(await screen.findByText('Muitas tentativas. Aguarde alguns instantes e tente novamente.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Desativar locadora Atlas Locadora' })).toBeTruthy();
+    expect(within(painel).getByRole('button', { name: 'Desativar locadora' })).toBeTruthy();
   });
 
-  it('desativar no filtro Ativas: a linha some e o foco vai para o título', async () => {
+  it('desativar no filtro Ativas: a locadora some da lista e o foco vai para o título', async () => {
     let desativada = false;
     definirRota('GET', CAMINHO_LISTA, (chamada) => {
       const situacao = (chamada.parametros as { situacao: string }).situacao;
@@ -496,7 +522,8 @@ describe('LocadorasPlataformaPagina em clique: desativar', () => {
     renderizarComoFuncionario(<LocadorasPlataformaPagina />);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Ativas' }));
-    await user.click(await screen.findByRole('button', { name: 'Desativar locadora Atlas Locadora' }));
+    const painel = await abrirPainelCarregado(user, 'Atlas Locadora');
+    await user.click(within(painel).getByRole('button', { name: 'Desativar locadora' }));
     const confirmacao = screen.getByRole('dialog', { name: 'Desativar locadora' });
     await within(confirmacao).findByText(TEXTO_CONFIRMACAO_ATLAS);
     await user.click(within(confirmacao).getByRole('button', { name: 'Desativar' }));
@@ -505,24 +532,22 @@ describe('LocadorasPlataformaPagina em clique: desativar', () => {
     await waitFor(() => expect(document.activeElement).toBe(titulo()));
   });
 
-  it('desativar pela gaveta: a confirmação sai da gaveta, a gaveta fecha e o foco vai para o título', async () => {
+  it('desativar pelo painel: a confirmação sai do painel, o painel fecha e o foco vai para o título', async () => {
     prepararLista();
     definirRota('GET', CAMINHO_DETALHE_1, respondeCom(DETALHE_ATLAS));
     definirRota('PATCH', CAMINHO_SITUACAO_1, respondeCom(undefined));
     const tela = renderizarPagina();
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Detalhes da locadora Atlas Locadora' }));
-    const gaveta = await screen.findByRole('dialog', { name: 'Detalhes da locadora' });
-    await within(gaveta).findByText('contato@atlas.example');
+    const painel = await abrirPainelCarregado(user, 'Atlas Locadora');
 
-    await user.click(within(gaveta).getByRole('button', { name: 'Desativar' }));
+    await user.click(within(painel).getByRole('button', { name: 'Desativar locadora' }));
     const confirmacao = screen.getByRole('dialog', { name: 'Desativar locadora' });
     expect(await within(confirmacao).findByText(TEXTO_CONFIRMACAO_ATLAS)).toBeTruthy();
     await user.click(within(confirmacao).getByRole('button', { name: 'Desativar' }));
 
     expect(await screen.findByText(MENSAGEM_LOCADORAS_SUCESSO_DESATIVADA)).toBeTruthy();
     expect(chamadasDe('PATCH', CAMINHO_SITUACAO_1)[0].corpo).toEqual({ ativo: false });
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Detalhes da locadora' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: NOME_PAINEL })).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(titulo()));
     expect(tela.buscaUrl()).toBe('');
   });
@@ -533,7 +558,8 @@ describe('LocadorasPlataformaPagina em clique: desativar', () => {
     definirRota('PATCH', CAMINHO_SITUACAO_1, respondeCom(undefined));
     renderizarComoFuncionario(<LocadorasPlataformaPagina />);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Desativar locadora Atlas Locadora' }));
+    const painel = await abrirPainelCarregado(user, 'Atlas Locadora');
+    await user.click(within(painel).getByRole('button', { name: 'Desativar locadora' }));
     const confirmacao = screen.getByRole('dialog', { name: 'Desativar locadora' });
     await within(confirmacao).findByText(TEXTO_CONFIRMACAO_ATLAS);
     const detalhesAntes = chamadasDe('GET', CAMINHO_DETALHE_1).length;
@@ -547,7 +573,7 @@ describe('LocadorasPlataformaPagina em clique: desativar', () => {
   });
 });
 
-describe('confirmação lê o detalhe de novo e a gaveta mostra ação em andamento e recusa', () => {
+describe('confirmação lê o detalhe de novo e o painel mostra ação em andamento e recusa', () => {
   it('com um detalhe guardado (30 s, como na aplicação), abrir a confirmação refaz a leitura e mostra o número novo', async () => {
     let reservas = 3;
     prepararLista();
@@ -556,15 +582,14 @@ describe('confirmação lê o detalhe de novo e a gaveta mostra ação em andame
     const clienteComFrescor = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } });
     renderizarComoFuncionario(<LocadorasPlataformaPagina />, { cliente: clienteComFrescor });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Detalhes da locadora Atlas Locadora' }));
-    const gaveta = await screen.findByRole('dialog', { name: 'Detalhes da locadora' });
-    await within(gaveta).findByText('contato@atlas.example');
-    await user.click(within(gaveta).getByRole('button', { name: 'Fechar' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Detalhes da locadora' })).toBeNull());
+    const painel = await abrirPainelCarregado(user, 'Atlas Locadora');
+    await user.click(within(painel).getByRole('button', { name: 'Fechar' }));
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: NOME_PAINEL })).toBeNull());
     const leiturasAntes = chamadasDe('GET', CAMINHO_DETALHE_1).length;
     reservas = 5;
 
-    await user.click(screen.getByRole('button', { name: 'Desativar locadora Atlas Locadora' }));
+    const painelDeNovo = await abrirPainel(user, 'Atlas Locadora');
+    await user.click(within(painelDeNovo).getByRole('button', { name: 'Desativar locadora' }));
 
     const confirmacao = screen.getByRole('dialog', { name: 'Desativar locadora' });
     expect(await within(confirmacao).findByText(/Há 5 reservas e 2 locações em andamento\./)).toBeTruthy();
@@ -575,10 +600,11 @@ describe('confirmação lê o detalhe de novo e a gaveta mostra ação em andame
   it('a região de anúncio existe desde a abertura, vazia enquanto o detalhe carrega, e recebe o texto no mesmo nó', async () => {
     prepararLista();
     const adiada = respostaAdiada();
-    definirRota('GET', CAMINHO_DETALHE_1, adiada.resposta);
+    definirRota('GET', CAMINHO_DETALHE_1, respostasEmSequencia(respondeCom(DETALHE_ATLAS), adiada.resposta));
     renderizarComoFuncionario(<LocadorasPlataformaPagina />);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Desativar locadora Atlas Locadora' }));
+    const painel = await abrirPainelCarregado(user, 'Atlas Locadora');
+    await user.click(within(painel).getByRole('button', { name: 'Desativar locadora' }));
     const confirmacao = screen.getByRole('dialog', { name: 'Desativar locadora' });
     const regiao = confirmacao.querySelector('[aria-live="polite"]');
 
@@ -592,15 +618,15 @@ describe('confirmação lê o detalhe de novo e a gaveta mostra ação em andame
     expect(regiao?.textContent).toContain('Há 3 reservas e 2 locações em andamento.');
   });
 
-  it('gaveta com ação em andamento: o botão fica em aria-disabled (sem disabled) e um segundo clique não manda outro PATCH', async () => {
+  it('painel com ação em andamento: o botão fica em aria-disabled (sem disabled) e um segundo clique não manda outro PATCH', async () => {
     prepararLista();
     definirRota('GET', CAMINHO_DETALHE_2, respondeCom(DETALHE_ORION));
     const adiada = respostaAdiada();
     definirRota('PATCH', CAMINHO_SITUACAO_2, adiada.resposta);
     renderizarComoFuncionario(<LocadorasPlataformaPagina />, { rota: `${ROTA_LISTA}?locadora=2` });
     const user = userEvent.setup();
-    const gaveta = await screen.findByRole('dialog', { name: 'Detalhes da locadora' });
-    const reativar = await within(gaveta).findByRole('button', { name: 'Reativar' });
+    const painel = await screen.findByRole('complementary', { name: NOME_PAINEL });
+    const reativar = await within(painel).findByRole('button', { name: 'Reativar' });
 
     await user.click(reativar);
 
@@ -613,22 +639,22 @@ describe('confirmação lê o detalhe de novo e a gaveta mostra ação em andame
     expect(await screen.findByText(MENSAGEM_LOCADORAS_SUCESSO_REATIVADA)).toBeTruthy();
   });
 
-  it('409 da operadora ao desativar pela gaveta vira aviso e a gaveta continua aberta', async () => {
+  it('409 da operadora ao desativar pelo painel vira aviso e o painel continua aberto', async () => {
     prepararLista();
     definirRota('GET', CAMINHO_DETALHE_1, respondeCom(DETALHE_ATLAS));
     definirRota('PATCH', CAMINHO_SITUACAO_1, falhaCom(409, TEXTO_SERVIDOR_OPERADORA_NAO_DESATIVA));
     renderizarComoFuncionario(<LocadorasPlataformaPagina />, { rota: `${ROTA_LISTA}?locadora=1` });
     const user = userEvent.setup();
-    const gaveta = await screen.findByRole('dialog', { name: 'Detalhes da locadora' });
-    await within(gaveta).findByText('contato@atlas.example');
+    const painel = await screen.findByRole('complementary', { name: NOME_PAINEL });
+    await within(painel).findByText('contato@atlas.example');
 
-    await user.click(within(gaveta).getByRole('button', { name: 'Desativar' }));
+    await user.click(within(painel).getByRole('button', { name: 'Desativar locadora' }));
     const confirmacao = screen.getByRole('dialog', { name: 'Desativar locadora' });
     await within(confirmacao).findByText(TEXTO_CONFIRMACAO_ATLAS);
     await user.click(within(confirmacao).getByRole('button', { name: 'Desativar' }));
 
     expect(await screen.findByText(TEXTO_SERVIDOR_OPERADORA_NAO_DESATIVA)).toBeTruthy();
-    expect(screen.getByRole('dialog', { name: 'Detalhes da locadora' })).toBeTruthy();
+    expect(screen.getByRole('complementary', { name: NOME_PAINEL })).toBeTruthy();
   });
 });
 
@@ -638,7 +664,8 @@ describe('confirmação sem reservas nem locações em andamento: a frase não t
     definirRota('GET', CAMINHO_DETALHE_1, respondeCom({ ...DETALHE_ATLAS, totalReservasAbertas: 0, totalLocacoesAbertas: 0 }));
     renderizarComoFuncionario(<LocadorasPlataformaPagina />);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Desativar locadora Atlas Locadora' }));
+    const painel = await abrirPainelCarregado(user, 'Atlas Locadora');
+    await user.click(within(painel).getByRole('button', { name: 'Desativar locadora' }));
 
     const confirmacao = screen.getByRole('dialog', { name: 'Desativar locadora' });
     expect(
@@ -659,22 +686,18 @@ describe('confirmação com a releitura falha: o erro vem antes do número guard
     definirRota(
       'GET',
       CAMINHO_DETALHE_1,
-      respostasEmSequencia(
-        respondeCom(DETALHE_ATLAS),
-        falhaCom(429, 'Muitas tentativas. Aguarde alguns instantes e tente novamente.'),
-      ),
+      respostasEmSequencia(respondeCom(DETALHE_ATLAS), falhaCom(429, 'Muitas tentativas. Aguarde alguns instantes e tente novamente.')),
     );
     definirRota('PATCH', CAMINHO_SITUACAO_1, respondeCom(undefined));
     const clienteComFrescor = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } });
     renderizarComoFuncionario(<LocadorasPlataformaPagina />, { cliente: clienteComFrescor });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Detalhes da locadora Atlas Locadora' }));
-    const gaveta = await screen.findByRole('dialog', { name: 'Detalhes da locadora' });
-    await within(gaveta).findByText('contato@atlas.example');
-    await user.click(within(gaveta).getByRole('button', { name: 'Fechar' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Detalhes da locadora' })).toBeNull());
+    const painel = await abrirPainelCarregado(user, 'Atlas Locadora');
+    await user.click(within(painel).getByRole('button', { name: 'Fechar' }));
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: NOME_PAINEL })).toBeNull());
 
-    await user.click(screen.getByRole('button', { name: 'Desativar locadora Atlas Locadora' }));
+    const painelDeNovo = await abrirPainel(user, 'Atlas Locadora');
+    await user.click(within(painelDeNovo).getByRole('button', { name: 'Desativar locadora' }));
 
     const confirmacao = screen.getByRole('dialog', { name: 'Desativar locadora' });
     expect(await within(confirmacao).findByText(MENSAGEM_LOCADORAS_ERRO_DETALHE)).toBeTruthy();
@@ -694,13 +717,12 @@ describe('confirmação com a releitura falha: o erro vem antes do número guard
     const clienteComFrescor = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30_000 } } });
     renderizarComoFuncionario(<LocadorasPlataformaPagina />, { cliente: clienteComFrescor });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Detalhes da locadora Atlas Locadora' }));
-    const gaveta = await screen.findByRole('dialog', { name: 'Detalhes da locadora' });
-    await within(gaveta).findByText('contato@atlas.example');
-    await user.click(within(gaveta).getByRole('button', { name: 'Fechar' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Detalhes da locadora' })).toBeNull());
+    const painel = await abrirPainelCarregado(user, 'Atlas Locadora');
+    await user.click(within(painel).getByRole('button', { name: 'Fechar' }));
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: NOME_PAINEL })).toBeNull());
 
-    await user.click(screen.getByRole('button', { name: 'Desativar locadora Atlas Locadora' }));
+    const painelDeNovo = await abrirPainel(user, 'Atlas Locadora');
+    await user.click(within(painelDeNovo).getByRole('button', { name: 'Desativar locadora' }));
 
     const confirmacao = screen.getByRole('dialog', { name: 'Desativar locadora' });
     expect(await within(confirmacao).findByText(TEXTO_CONFIRMACAO_ATLAS)).toBeTruthy();
@@ -710,7 +732,7 @@ describe('confirmação com a releitura falha: o erro vem antes do número guard
 });
 
 describe('foco pendente: a pessoa digitando na busca não perde o campo quando a ação conclui', () => {
-  it('reativar no filtro Desativadas com o PATCH pendente: a pessoa vai para a busca, a linha some e o foco fica no campo', async () => {
+  it('reativar no filtro Desativadas com o PATCH pendente: a pessoa vai para a busca, a locadora some e o foco fica no campo', async () => {
     let reativada = false;
     definirRota('GET', CAMINHO_LISTA, (chamada) => {
       const situacao = (chamada.parametros as { situacao: string }).situacao;
@@ -719,6 +741,7 @@ describe('foco pendente: a pessoa digitando na busca não perde o campo quando a
         ? { itens: [], total: 0, pagina: 1, tamanhoPagina: 20 }
         : { itens: [ORION], total: 1, pagina: 1, tamanhoPagina: 20 };
     });
+    definirRota('GET', CAMINHO_DETALHE_2, respondeCom(DETALHE_ORION));
     const adiada = respostaAdiada();
     definirRota('PATCH', CAMINHO_SITUACAO_2, (chamada) => {
       reativada = true;
@@ -727,14 +750,15 @@ describe('foco pendente: a pessoa digitando na busca não perde o campo quando a
     renderizarComoFuncionario(<LocadorasPlataformaPagina />);
     const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Desativadas' }));
-    await user.click(await screen.findByRole('button', { name: 'Reativar locadora Orion Rent' }));
+    const painel = await abrirPainel(user, 'Orion Rent');
+    await user.click(await within(painel).findByRole('button', { name: 'Reativar' }));
 
     const campo = screen.getByRole('searchbox');
     await user.click(campo);
     adiada.liberar(undefined);
 
     expect(await screen.findByText(MENSAGEM_LOCADORAS_VAZIO_COM_FILTRO)).toBeTruthy();
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Reativar locadora Orion Rent' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: NOME_PAINEL })).toBeNull());
     expect(document.activeElement).toBe(campo);
   });
 });
@@ -742,33 +766,36 @@ describe('foco pendente: a pessoa digitando na busca não perde o campo quando a
 describe('foco pendente: a recarga de uma ação não deixa pedido para mudanças posteriores', () => {
   it('ação cuja recarga devolve dados iguais; depois uma mudança de dados SEM ação não move o foco', async () => {
     let mudou = false;
-    definirRota('GET', CAMINHO_LISTA, () =>
-      mudou ? { itens: [ATLAS], total: 1, pagina: 1, tamanhoPagina: 20 } : LISTA,
-    );
+    definirRota('GET', CAMINHO_LISTA, () => (mudou ? { itens: [ATLAS], total: 1, pagina: 1, tamanhoPagina: 20 } : LISTA));
+    definirRota('GET', CAMINHO_DETALHE_2, respondeCom(DETALHE_ORION));
     definirRota('PATCH', CAMINHO_SITUACAO_2, respondeCom(undefined));
     const tela = renderizarComoFuncionario(<LocadorasPlataformaPagina />);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Reativar locadora Orion Rent' }));
+    const painel = await abrirPainel(user, 'Orion Rent');
+    await user.click(await within(painel).findByRole('button', { name: 'Reativar' }));
     expect(await screen.findByText(MENSAGEM_LOCADORAS_SUCESSO_REATIVADA)).toBeTruthy();
-    expect(document.activeElement).not.toBe(titulo());
+    // O painel fechou e o botão dele saiu da tela: a decisão do foco cai no título.
+    await waitFor(() => expect(document.activeElement).toBe(titulo()));
 
     (document.activeElement as HTMLElement | null)?.blur();
     mudou = true;
     await tela.cliente.invalidateQueries({ queryKey: [CHAVE_PLATAFORMA_LOCADORAS] });
 
-    // A linha da locadora reativada SAI da lista: o botão some, mas a mudança é posterior à ação e não pode levar o foco.
+    // A locadora reativada SAI da lista: a mudança é posterior à ação e não pode levar o foco.
     await waitFor(() => expect(screen.queryByText('Orion Rent')).toBeNull());
     expect(document.activeElement).not.toBe(titulo());
   });
 });
 
 describe('LocadorasPlataformaPagina em clique: reativar e acessibilidade', () => {
-  it('reativar manda ativo true direto, sem confirmação, e avisa', async () => {
+  it('reativar pelo painel manda ativo true direto, sem confirmação, e avisa', async () => {
     prepararLista();
+    definirRota('GET', CAMINHO_DETALHE_2, respondeCom(DETALHE_ORION));
     definirRota('PATCH', CAMINHO_SITUACAO_2, respondeCom(undefined));
     renderizarComoFuncionario(<LocadorasPlataformaPagina />);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Reativar locadora Orion Rent' }));
+    const painel = await abrirPainel(user, 'Orion Rent');
+    await user.click(await within(painel).findByRole('button', { name: 'Reativar' }));
 
     expect(await screen.findByText(MENSAGEM_LOCADORAS_SUCESSO_REATIVADA)).toBeTruthy();
     expect(chamadasDe('PATCH', CAMINHO_SITUACAO_2)[0].corpo).toEqual({ ativo: true });
@@ -777,11 +804,13 @@ describe('LocadorasPlataformaPagina em clique: reativar e acessibilidade', () =>
 
   it('reativar com a resposta pendente: aria-disabled sem disabled, o foco fica no botão, e um segundo clique não manda outro PATCH', async () => {
     prepararLista();
+    definirRota('GET', CAMINHO_DETALHE_2, respondeCom(DETALHE_ORION));
     const adiada = respostaAdiada();
     definirRota('PATCH', CAMINHO_SITUACAO_2, adiada.resposta);
     renderizarComoFuncionario(<LocadorasPlataformaPagina />);
     const user = userEvent.setup();
-    const botao = await screen.findByRole('button', { name: 'Reativar locadora Orion Rent' });
+    const painel = await abrirPainel(user, 'Orion Rent');
+    const botao = await within(painel).findByRole('button', { name: 'Reativar' });
 
     await user.click(botao);
 
@@ -795,33 +824,35 @@ describe('LocadorasPlataformaPagina em clique: reativar e acessibilidade', () =>
     expect(await screen.findByText(MENSAGEM_LOCADORAS_SUCESSO_REATIVADA)).toBeTruthy();
   });
 
-  it('a chave de cada ação: depois de reativar, o botão Reativar sai da tela e aparece o Desativar', async () => {
+  it('depois de reativar, a lista traz a locadora de volta como ativa e o painel fecha', async () => {
     let reativada = false;
     definirRota('GET', CAMINHO_LISTA, () => ({
       ...LISTA,
       itens: [ATLAS, reativada ? { ...ORION, ativo: true } : ORION],
     }));
+    definirRota('GET', CAMINHO_DETALHE_2, respondeCom(DETALHE_ORION));
     definirRota('PATCH', CAMINHO_SITUACAO_2, () => {
       reativada = true;
       return undefined;
     });
     renderizarComoFuncionario(<LocadorasPlataformaPagina />);
     const user = userEvent.setup();
-    const botaoReativar = await screen.findByRole('button', { name: 'Reativar locadora Orion Rent' });
+    const painel = await abrirPainel(user, 'Orion Rent');
 
-    await user.click(botaoReativar);
+    await user.click(await within(painel).findByRole('button', { name: 'Reativar' }));
 
-    expect(await screen.findByRole('button', { name: 'Desativar locadora Orion Rent' })).toBeTruthy();
-    expect(botaoReativar.isConnected).toBe(false);
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: NOME_PAINEL })).toBeNull());
+    await waitFor(() => expect(screen.getByText('Orion Rent').closest('tr')?.textContent).toContain('Ativa'));
   });
 
-  it('reativar no filtro Desativadas: a linha some e o foco vai para o título', async () => {
+  it('reativar no filtro Desativadas: a locadora some da lista e o foco vai para o título', async () => {
     let reativada = false;
     definirRota('GET', CAMINHO_LISTA, (chamada) => {
       const situacao = (chamada.parametros as { situacao: string }).situacao;
       if (situacao !== 'DESATIVADAS') return LISTA;
       return reativada ? { itens: [], total: 0, pagina: 1, tamanhoPagina: 20 } : { itens: [ORION], total: 1, pagina: 1, tamanhoPagina: 20 };
     });
+    definirRota('GET', CAMINHO_DETALHE_2, respondeCom(DETALHE_ORION));
     definirRota('PATCH', CAMINHO_SITUACAO_2, () => {
       reativada = true;
       return undefined;
@@ -829,27 +860,123 @@ describe('LocadorasPlataformaPagina em clique: reativar e acessibilidade', () =>
     renderizarComoFuncionario(<LocadorasPlataformaPagina />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Desativadas' }));
-    await user.click(await screen.findByRole('button', { name: 'Reativar locadora Orion Rent' }));
+    const painel = await abrirPainel(user, 'Orion Rent');
+    await user.click(await within(painel).findByRole('button', { name: 'Reativar' }));
 
     expect(await screen.findByText(MENSAGEM_LOCADORAS_VAZIO_COM_FILTRO)).toBeTruthy();
     await waitFor(() => expect(document.activeElement).toBe(titulo()));
   });
 
-  it('reativar pela gaveta: a gaveta fecha e o foco vai para o título', async () => {
+  it('reativar pelo painel: o painel fecha e o foco vai para o título', async () => {
     prepararLista();
     definirRota('GET', CAMINHO_DETALHE_2, respondeCom(DETALHE_ORION));
     definirRota('PATCH', CAMINHO_SITUACAO_2, respondeCom(undefined));
     renderizarComoFuncionario(<LocadorasPlataformaPagina />);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Detalhes da locadora Orion Rent' }));
-    const gaveta = await screen.findByRole('dialog', { name: 'Detalhes da locadora' });
-    await within(gaveta).findByText('Orion Locações ME');
+    const painel = await abrirPainel(user, 'Orion Rent');
+    await within(painel).findByText('Orion Locações ME');
 
-    await user.click(within(gaveta).getByRole('button', { name: 'Reativar' }));
+    await user.click(within(painel).getByRole('button', { name: 'Reativar' }));
 
     expect(await screen.findByText(MENSAGEM_LOCADORAS_SUCESSO_REATIVADA)).toBeTruthy();
     expect(chamadasDe('PATCH', CAMINHO_SITUACAO_2)[0].corpo).toEqual({ ativo: true });
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Detalhes da locadora' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: NOME_PAINEL })).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(titulo()));
+  });
+});
+
+describe('painel de detalhe: Esc de confirmação, erro do detalhe e saída (11/12/2026)', () => {
+  it('Esc dentro da confirmação de desativar: o painel não fecha, e a confirmação fecha sem PATCH', async () => {
+    prepararLista();
+    definirRota('GET', CAMINHO_DETALHE_1, respondeCom(DETALHE_ATLAS));
+    renderizarComoFuncionario(<LocadorasPlataformaPagina />);
+    const user = userEvent.setup();
+    const painel = await abrirPainelCarregado(user, 'Atlas Locadora');
+    await user.click(within(painel).getByRole('button', { name: 'Desativar locadora' }));
+    const confirmacao = screen.getByRole('dialog', { name: 'Desativar locadora' });
+    await within(confirmacao).findByText(TEXTO_CONFIRMACAO_ATLAS);
+
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('complementary', { name: NOME_PAINEL })).toBeTruthy();
+    // Como no navegador, o Esc também manda "cancel" ao diálogo nativo, que o Modal fecha.
+    fireEvent(confirmacao, new Event('cancel', { cancelable: true }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Desativar locadora' })).toBeNull());
+    expect(screen.getByRole('complementary', { name: NOME_PAINEL })).toBeTruthy();
+    expect(chamadasDe('PATCH', CAMINHO_SITUACAO_1)).toHaveLength(0);
+  });
+
+  it('detalhe que falha: o painel traz Fechar e Tentar novamente (sem Desativar); Tentar novamente refaz a leitura e libera a ação', async () => {
+    prepararLista();
+    definirRota(
+      'GET',
+      CAMINHO_DETALHE_1,
+      respostasEmSequencia(falhaCom(500, 'Falha ao carregar a locadora.'), respondeCom(DETALHE_ATLAS)),
+    );
+    renderizarComoFuncionario(<LocadorasPlataformaPagina />, { rota: `${ROTA_LISTA}?locadora=1` });
+    const user = userEvent.setup();
+    const painel = await screen.findByRole('complementary', { name: NOME_PAINEL });
+
+    expect(await within(painel).findByText(MENSAGEM_LOCADORAS_ERRO_DETALHE)).toBeTruthy();
+    expect(within(painel).getByRole('button', { name: 'Fechar' })).toBeTruthy();
+    expect(within(painel).queryByRole('button', { name: 'Desativar locadora' })).toBeNull();
+
+    await user.click(within(painel).getByRole('button', { name: 'Tentar novamente' }));
+
+    expect(await within(painel).findByText('contato@atlas.example')).toBeTruthy();
+    expect(within(painel).getByRole('button', { name: 'Desativar locadora' })).toBeTruthy();
+    expect(chamadasDe('GET', CAMINHO_DETALHE_1).length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+describe('painel de detalhe: foco, Esc e ação em andamento (11/12/2026)', () => {
+  it('ao abrir, o foco vai ao título do painel', async () => {
+    prepararLista();
+    definirRota('GET', CAMINHO_DETALHE_1, respondeCom(DETALHE_ATLAS));
+    renderizarComoFuncionario(<LocadorasPlataformaPagina />);
+    const user = userEvent.setup();
+    const painel = await abrirPainelCarregado(user, 'Atlas Locadora');
+
+    await waitFor(() => expect(document.activeElement).toBe(within(painel).getByRole('heading', { level: 2, name: NOME_PAINEL })));
+  });
+
+  it('Esc fecha o painel (sem diálogo) e o foco volta ao botão Detalhes que o abriu', async () => {
+    prepararLista();
+    definirRota('GET', CAMINHO_DETALHE_1, respondeCom(DETALHE_ATLAS));
+    renderizarComoFuncionario(<LocadorasPlataformaPagina />);
+    const user = userEvent.setup();
+    const botaoDetalhes = await screen.findByRole('button', { name: 'Detalhes da locadora Atlas Locadora' });
+    await user.click(botaoDetalhes);
+    await screen.findByRole('complementary', { name: NOME_PAINEL });
+    await within(await screen.findByRole('complementary', { name: NOME_PAINEL })).findByText('contato@atlas.example');
+
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: NOME_PAINEL })).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(botaoDetalhes));
+  });
+
+  it('Desativar locadora com a ação em andamento: aria-disabled sem disabled, sem segunda confirmação e sem outro PATCH', async () => {
+    prepararLista();
+    definirRota('GET', CAMINHO_DETALHE_1, respondeCom(DETALHE_ATLAS));
+    const adiada = respostaAdiada();
+    definirRota('PATCH', CAMINHO_SITUACAO_1, adiada.resposta);
+    renderizarComoFuncionario(<LocadorasPlataformaPagina />);
+    const user = userEvent.setup();
+    const painel = await abrirPainelCarregado(user, 'Atlas Locadora');
+    await user.click(within(painel).getByRole('button', { name: 'Desativar locadora' }));
+    const confirmacao = screen.getByRole('dialog', { name: 'Desativar locadora' });
+    await within(confirmacao).findByText(TEXTO_CONFIRMACAO_ATLAS);
+    await user.click(within(confirmacao).getByRole('button', { name: 'Desativar' }));
+
+    const botao = within(painel).getByRole('button', { name: 'Desativar locadora' });
+    await waitFor(() => expect(botao.getAttribute('aria-disabled')).toBe('true'));
+    expect(botao.hasAttribute('disabled')).toBe(false);
+    fireEvent.click(botao);
+    expect(chamadasDe('PATCH', CAMINHO_SITUACAO_1)).toHaveLength(1);
+    expect(screen.getAllByRole('dialog', { name: 'Desativar locadora' })).toHaveLength(1);
+
+    adiada.liberar(undefined);
+    expect(await screen.findByText(MENSAGEM_LOCADORAS_SUCESSO_DESATIVADA)).toBeTruthy();
   });
 });

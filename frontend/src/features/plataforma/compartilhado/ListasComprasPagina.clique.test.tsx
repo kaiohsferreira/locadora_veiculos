@@ -162,7 +162,7 @@ const COLUNAS_ESPERADAS: Record<string, readonly string[]> = {
     'Valor estimado',
   ],
   locações: [
-    'Nº',
+    'Código',
     'Reserva de origem',
     'Locadora',
     'Veículo',
@@ -173,8 +173,8 @@ const COLUNAS_ESPERADAS: Record<string, readonly string[]> = {
     'Diária',
     'Valor total',
   ],
-  vendas: ['Nº', 'Locadora', 'Veículo', 'Data da venda', 'Forma', 'Documentação', 'Valor da venda'],
-  propostas: ['Nº', 'Locadora', 'Veículo', 'Data da proposta', 'Situação', 'Valor do veículo', 'Entrada', 'Parcelas'],
+  vendas: ['Código', 'Locadora', 'Veículo', 'Data da venda', 'Forma', 'Documentação', 'Valor total'],
+  propostas: ['Código', 'Locadora', 'Veículo', 'Data da proposta', 'Valor do veículo', 'Entrada', 'Parcelas', 'Situação'],
 };
 
 describe('Listas de compras: o aviso de corte das locadoras aparece na página, nas quatro listas', () => {

@@ -1,7 +1,8 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Botao, Campo, Icone } from '@/components/ui';
+import { CLASSES_ERRO, CLASSES_ROTULO } from '@/components/ui/estilosCampo';
 import { mascararMoedaDigitada } from '@/lib/formatters';
 import {
   MENSAGEM_PLATAFORMA_AJUDA_DIARIA,
@@ -16,6 +17,10 @@ import type { CampoCategoria, ErrosCamposCategoria } from '../erros/mapeamentoEr
 
 /** Ordem dos campos na tela: o primeiro com erro do servidor recebe o foco. */
 const CAMPOS_NA_ORDEM: readonly CampoCategoria[] = ['nome', 'descricao', 'valorDiariaBase'];
+
+/** Caixa de texto do formulário (protótipo `.f`, em 1,5 px de borda). Erro troca a borda. */
+const CLASSES_CAIXA =
+  'w-full rounded-controle border-1.5 border-borda-campo bg-branco px-3 py-2 text-apoio-leitura text-preto hover:border-preto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-acento aria-[invalid=true]:border-erro disabled:bg-cinza-faixa disabled:text-texto-secundario';
 
 export interface FormularioCategoriaProps {
   valoresIniciais: ValoresFormulario;
@@ -34,7 +39,10 @@ export interface FormularioCategoriaProps {
   blocoFoto?: ReactNode;
 }
 
-/** Campos da categoria (nome, descrição e diária base) com as regras do servidor e os botões Cancelar e Salvar. */
+/**
+ * Campos da categoria (nome, descrição e diária base) com as regras do servidor e os botões Cancelar e Salvar. Nome é o
+ * primeiro campo e recebe o foco ao abrir (`data-foco-inicial`). A descrição é uma área de texto, como no protótipo.
+ */
 export function FormularioCategoria({
   valoresIniciais,
   enviando,
@@ -54,6 +62,8 @@ export function FormularioCategoria({
     defaultValues: valoresIniciais,
     resolver: zodResolver(ESQUEMA_CATEGORIA),
   });
+  const idDescricao = useId();
+  const idErroDescricao = useId();
 
   /** Campo com erro do servidor que ainda espera o foco (o foco só vai depois que o envio termina). */
   const focoPendente = useRef<CampoCategoria | null>(null);
@@ -79,9 +89,9 @@ export function FormularioCategoria({
   return (
     <form onSubmit={handleSubmit(aoEnviar)} noValidate className="flex min-h-0 flex-1 flex-col" aria-busy={enviando || undefined}>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <fieldset disabled={enviando} className="min-w-0 space-y-4 border-0 px-6 py-4">
+        <fieldset disabled={enviando} className="flex min-w-0 flex-col gap-5 border-0 px-6 pt-5 pb-6">
           {erroGeral !== null && (
-            <div role="alert" className="flex items-start gap-2 rounded-lg bg-status-perigo-fundo p-3 text-corpo-denso text-status-perigo">
+            <div role="alert" className="flex items-start gap-2 rounded-bloco bg-erro-fundo p-3 text-corpo-denso text-erro-texto">
               <Icone nome="error" tamanho={18} className="mt-0.5" />
               <span>{erroGeral}</span>
             </div>
@@ -90,25 +100,35 @@ export function FormularioCategoria({
           <Campo
             rotulo={MENSAGEM_PLATAFORMA_ROTULO_NOME}
             obrigatorio
-            iconeInicial="label"
             autoComplete="off"
             data-foco-inicial
             erro={errors.nome?.message}
             {...register('nome')}
           />
 
-          <Campo
-            rotulo={MENSAGEM_PLATAFORMA_ROTULO_DESCRICAO}
-            iconeInicial="notes"
-            autoComplete="off"
-            erro={errors.descricao?.message}
-            {...register('descricao')}
-          />
+          <div className="flex flex-col gap-2">
+            <label htmlFor={idDescricao} className={CLASSES_ROTULO}>
+              {MENSAGEM_PLATAFORMA_ROTULO_DESCRICAO}
+            </label>
+            <textarea
+              id={idDescricao}
+              rows={4}
+              autoComplete="off"
+              aria-invalid={errors.descricao !== undefined || undefined}
+              aria-describedby={errors.descricao !== undefined ? idErroDescricao : undefined}
+              className={`${CLASSES_CAIXA} resize-y`}
+              {...register('descricao')}
+            />
+            {errors.descricao?.message && (
+              <p id={idErroDescricao} className={CLASSES_ERRO}>
+                {errors.descricao.message}
+              </p>
+            )}
+          </div>
 
           <Campo
             rotulo={MENSAGEM_PLATAFORMA_ROTULO_DIARIA}
             obrigatorio
-            iconeInicial="payments"
             mascara={mascararMoedaDigitada}
             inputMode="numeric"
             autoComplete="off"
@@ -120,12 +140,12 @@ export function FormularioCategoria({
         {blocoFoto}
       </div>
 
-      <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-borda bg-steel-fundo px-6 py-4">
-        <Botao variante="contorno" onClick={aoCancelar} disabled={enviando}>
-          {MENSAGEM_PLATAFORMA_BOTAO_CANCELAR}
-        </Botao>
+      <footer className="flex flex-wrap items-center justify-end gap-3 border-t border-linha bg-cinza-claro px-6 py-4">
         <Botao type="submit" icone="save" carregando={enviando}>
           {MENSAGEM_PLATAFORMA_BOTAO_SALVAR}
+        </Botao>
+        <Botao variante="contorno" onClick={aoCancelar} disabled={enviando}>
+          {MENSAGEM_PLATAFORMA_BOTAO_CANCELAR}
         </Botao>
       </footer>
     </form>

@@ -48,16 +48,23 @@ export function AbrirPorCodigo({ rotulo, aceitaPrefixo, aoAbrir, erroServidor, a
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit(aoEnviar)} className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
+    <form noValidate onSubmit={handleSubmit(aoEnviar)} className="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-2">
       <div className="w-full sm:w-56">
         <Campo
           rotulo={rotulo}
+          altura="filtro"
           placeholder={aceitaPrefixo ? MENSAGEM_COMPRAS_CODIGO_EXEMPLO : undefined}
           erro={errors.codigo?.message ?? (erroServidorEscondido ? undefined : erroServidor)}
           {...register('codigo', { onChange: () => definirErroServidorEscondido(true) })}
         />
       </div>
-      <Botao type="submit" variante="contorno" carregando={abrindo} className={`w-full sm:w-auto ${CLASSE_ALINHAR_BOTAO_AO_CAMPO_SM}`}>
+      <Botao
+        type="submit"
+        variante="secundario"
+        tamanho="medio"
+        carregando={abrindo}
+        className={`w-full sm:w-auto ${CLASSE_ALINHAR_BOTAO_AO_CAMPO_SM}`}
+      >
         {MENSAGEM_COMPRAS_ABRIR}
       </Botao>
     </form>

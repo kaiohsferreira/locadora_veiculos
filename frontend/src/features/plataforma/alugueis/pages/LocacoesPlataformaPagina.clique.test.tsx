@@ -103,7 +103,7 @@ describe('LocacoesPlataformaPagina em clique', () => {
     definirRota('GET', CAMINHO_OPCOES_LOCADORAS, respondeCom({ itens: [], truncado: false, limite: 200 }));
     renderizarPagina();
 
-    await screen.findByRole('link', { name: '12' });
+    await screen.findByRole('link', { name: 'nº 12' });
     const tabela = screen.getByRole('table');
     expect(within(tabela).getByText('AV-00007')).toBeTruthy();
     expect(within(tabela).queryByText('XYZ9W87')).toBeNull();
@@ -146,7 +146,7 @@ describe('LocacoesPlataformaPagina em clique', () => {
     const tela = renderizarPagina();
     const user = userEvent.setup();
 
-    const link = await screen.findByRole('link', { name: '12' });
+    const link = await screen.findByRole('link', { name: 'nº 12' });
     await user.click(link);
 
     const gaveta = await screen.findByRole('dialog');
@@ -182,7 +182,7 @@ describe('LocacoesPlataformaPagina em clique', () => {
     definirRota('GET', CAMINHO_OPCOES_LOCADORAS, respondeCom({ itens: [], truncado: false, limite: 200 }));
     renderizarPagina('/back-office/plataforma/alugueis/locacoes?de=2026-11-30&ate=2026-11-01');
 
-    await screen.findByRole('link', { name: '12' });
+    await screen.findByRole('link', { name: 'nº 12' });
     for (const chamada of chamadasDe('GET', CAMINHO_LOCACOES)) {
       expect(chamada.parametros).not.toMatchObject({ de: '2026-11-30' });
     }
@@ -193,7 +193,7 @@ describe('LocacoesPlataformaPagina em clique', () => {
     definirRota('GET', CAMINHO_OPCOES_LOCADORAS, respondeCom({ itens: [], truncado: false, limite: 200 }));
     renderizarPagina();
 
-    await screen.findByRole('link', { name: '12' });
+    await screen.findByRole('link', { name: 'nº 12' });
     const filtro = screen.getByRole('combobox', { name: MENSAGEM_COMPRAS_FILTRO_SITUACAO });
     const textos = within(filtro)
       .getAllByRole('option')
@@ -220,7 +220,7 @@ describe('LocacoesPlataformaPagina em clique', () => {
     definirRota('GET', CAMINHO_OPCOES_LOCADORAS, respondeCom({ itens: [], truncado: false, limite: 200 }));
     renderizarPagina();
 
-    await screen.findByRole('link', { name: '21' });
+    await screen.findByRole('link', { name: 'nº 21' });
     expect(screen.queryByText(/300,00/)).toBeNull();
   });
 

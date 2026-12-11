@@ -88,11 +88,11 @@ describe('textos de tela de usuários (contrato plataforma-usuarios)', () => {
 });
 
 describe('resumo dos vínculos numa linha', () => {
-  it('só as contagens maiores que zero, separadas por " · "', () => {
-    expect(mensagemVinculosResumo(2, 1, 0)).toBe('2 aprovadas · 1 pendente');
+  it('só as contagens maiores que zero, separadas por vírgula', () => {
+    expect(mensagemVinculosResumo(2, 1, 0)).toBe('2 aprovadas, 1 pendente');
     expect(mensagemVinculosResumo(0, 0, 1)).toBe('1 recusada');
-    expect(mensagemVinculosResumo(1, 0, 2)).toBe('1 aprovada · 2 recusadas');
-    expect(mensagemVinculosResumo(1, 1, 1)).toBe('1 aprovada · 1 pendente · 1 recusada');
+    expect(mensagemVinculosResumo(1, 0, 2)).toBe('1 aprovada, 2 recusadas');
+    expect(mensagemVinculosResumo(1, 1, 1)).toBe('1 aprovada, 1 pendente, 1 recusada');
   });
 
   it('três zeros: null (a tela mostra "Nenhuma locadora")', () => {

@@ -41,7 +41,7 @@ import { PARAMETRO_RESERVA, SITUACOES_RESERVA } from '../listagem/parametros';
  */
 export default function ReservasPlataformaPagina() {
   useTituloDocumento(MENSAGEM_COMPRAS_MENU_ALUGUEIS);
-  const { refTitulo, refFocoAba } = useOutletContext<ContextoAbasPlataforma>();
+  const { refTitulo, refFocoAba, slotCodigo } = useOutletContext<ContextoAbasPlataforma>();
   const [busca, definirBusca] = useSearchParams();
   const estado = lerEstadoListagem(busca, SITUACOES_RESERVA, PARAMETRO_RESERVA);
   const filtro: FiltroReservas = montarFiltroLista<SituacaoReserva>(estado);
@@ -102,6 +102,7 @@ export default function ReservasPlataformaPagina() {
         aoLimparFiltros={lista.limparFiltros}
         erroCodigo={lista.erroCodigo}
         abrindoCodigo={lista.abrindoCodigo}
+        slotCodigo={slotCodigo}
       />
 
       <CartaoListaComGaveta

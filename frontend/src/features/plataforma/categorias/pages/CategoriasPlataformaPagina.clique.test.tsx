@@ -1,19 +1,20 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { chamadasDe, definirRota, falhaCom, respondeCom, respostaAdiada, respostasEmSequencia } from '@/test/apiDeMentira';
 import { renderizarComoFuncionario } from '@/test/clique';
-import { formatarMoeda } from '@/lib/formatters';
 import { chaveCategorias } from '@/features/frota/hooks/chavesVeiculos';
 import {
   MENSAGEM_PLATAFORMA_TITULO_CATEGORIAS,
   MENSAGEM_FALHA_CONEXAO,
   MENSAGEM_PLATAFORMA_ACAO_DESATIVAR,
+  MENSAGEM_PLATAFORMA_BOTAO_CANCELAR,
   MENSAGEM_PLATAFORMA_BOTAO_NOVA,
   MENSAGEM_PLATAFORMA_BOTAO_SALVAR,
   MENSAGEM_PLATAFORMA_CONFIRMAR_TITULO,
   MENSAGEM_PLATAFORMA_ERRO_LISTA,
+  MENSAGEM_PLATAFORMA_ETIQUETA_DESATIVADA,
   MENSAGEM_PLATAFORMA_ERRO_REATIVAR_NOME_DUPLICADO,
   MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR,
   MENSAGEM_PLATAFORMA_SUCESSO_DESATIVADA,
@@ -127,13 +128,13 @@ describe('categorias da plataforma em clique: 429 aparece como aviso na lista e 
     renderizarComoFuncionario(<CategoriasPlataformaPagina />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: MENSAGEM_PLATAFORMA_BOTAO_NOVA }));
-    const dialogo = screen.getByRole('dialog', { name: MENSAGEM_PLATAFORMA_BOTAO_NOVA });
+    const dialogo = screen.getByRole('complementary', { name: MENSAGEM_PLATAFORMA_BOTAO_NOVA });
 
     await preencherGaveta(dialogo, user, 'Pickup', '25000');
     await user.click(within(dialogo).getByRole('button', { name: MENSAGEM_PLATAFORMA_BOTAO_SALVAR }));
 
     expect(await within(dialogo).findByText(MENSAGEM_LIMITE_REQUISICOES)).toBeTruthy();
-    expect(screen.getByRole('dialog', { name: MENSAGEM_PLATAFORMA_BOTAO_NOVA })).toBeTruthy();
+    expect(screen.getByRole('complementary', { name: MENSAGEM_PLATAFORMA_BOTAO_NOVA })).toBeTruthy();
     expect(screen.queryByText(MENSAGEM_PLATAFORMA_SUCESSO_SALVA)).toBeNull();
     expect(chamadasDe('POST', CAMINHO_CATEGORIAS)).toHaveLength(1);
   });
@@ -144,27 +145,28 @@ describe('categorias da plataforma em clique: 429 aparece como aviso na lista e 
     renderizarComoFuncionario(<CategoriasPlataformaPagina />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Editar categoria SUV' }));
-    const dialogo = screen.getByRole('dialog', { name: MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR });
+    const dialogo = screen.getByRole('complementary', { name: MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR });
 
     await user.click(within(dialogo).getByRole('button', { name: MENSAGEM_PLATAFORMA_BOTAO_SALVAR }));
 
     expect(await within(dialogo).findByText(MENSAGEM_LIMITE_REQUISICOES)).toBeTruthy();
-    expect(screen.getByRole('dialog', { name: MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR })).toBeTruthy();
+    expect(screen.getByRole('complementary', { name: MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR })).toBeTruthy();
     expect(screen.queryByText(MENSAGEM_PLATAFORMA_SUCESSO_SALVA)).toBeNull();
     expect(chamadasDe('PUT', `${CAMINHO_CATEGORIAS}/1`)).toHaveLength(1);
   });
 });
 
 describe('CategoriasPlataformaPagina em clique', () => {
-  it('lista: mostra nome, situação, diária e veículos; o botão da linha leva o nome da categoria', async () => {
+  it('lista: mostra nome, situação, veículos e as ações; o botão da linha leva o nome da categoria; a diária base não aparece na lista', async () => {
     prepararLista();
     renderizarComoFuncionario(<CategoriasPlataformaPagina />);
 
     expect(await screen.findByText('SUV')).toBeTruthy();
     expect(screen.getByText('Desativada')).toBeTruthy();
-    // Diária pela formatação do projeto (formatarMoeda); a regex dispensa o espaço do Intl na comparação.
-    expect(formatarMoeda(180)).toContain('180,00');
-    expect(screen.getByText(/180,00/)).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: 'Veículos' })).toBeTruthy();
+    // Redesign de 11/12/2026 (protótipo PlCategorias.html): a coluna Diária base saiu da lista; o valor fica no formulário.
+    expect(screen.queryByRole('columnheader', { name: 'Diária base' })).toBeNull();
+    expect(screen.queryByText(/180,00/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Editar categoria SUV' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Desativar categoria SUV' })).toBeTruthy();
   });
@@ -215,7 +217,7 @@ describe('CategoriasPlataformaPagina em clique', () => {
     renderizarComoFuncionario(<CategoriasPlataformaPagina />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: MENSAGEM_PLATAFORMA_BOTAO_NOVA }));
-    const dialogo = screen.getByRole('dialog', { name: MENSAGEM_PLATAFORMA_BOTAO_NOVA });
+    const dialogo = screen.getByRole('complementary', { name: MENSAGEM_PLATAFORMA_BOTAO_NOVA });
 
     await preencherGaveta(dialogo, user, '  Pickup  ', '25000');
     await user.click(within(dialogo).getByRole('button', { name: MENSAGEM_PLATAFORMA_BOTAO_SALVAR }));
@@ -233,13 +235,13 @@ describe('CategoriasPlataformaPagina em clique', () => {
     renderizarComoFuncionario(<CategoriasPlataformaPagina />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: MENSAGEM_PLATAFORMA_BOTAO_NOVA }));
-    const dialogo = screen.getByRole('dialog', { name: MENSAGEM_PLATAFORMA_BOTAO_NOVA });
+    const dialogo = screen.getByRole('complementary', { name: MENSAGEM_PLATAFORMA_BOTAO_NOVA });
 
     await preencherGaveta(dialogo, user, 'SUV', '18000');
     await user.click(within(dialogo).getByRole('button', { name: MENSAGEM_PLATAFORMA_BOTAO_SALVAR }));
 
     expect(await within(dialogo).findByText(TEXTO_SERVIDOR_CATEGORIA_NOME_DUPLICADO)).toBeTruthy();
-    expect(screen.getByRole('dialog', { name: MENSAGEM_PLATAFORMA_BOTAO_NOVA })).toBeTruthy();
+    expect(screen.getByRole('complementary', { name: MENSAGEM_PLATAFORMA_BOTAO_NOVA })).toBeTruthy();
     expect(screen.queryByText(MENSAGEM_PLATAFORMA_SUCESSO_SALVA)).toBeNull();
   });
 
@@ -249,7 +251,7 @@ describe('CategoriasPlataformaPagina em clique', () => {
     renderizarComoFuncionario(<CategoriasPlataformaPagina />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: MENSAGEM_PLATAFORMA_BOTAO_NOVA }));
-    const dialogo = screen.getByRole('dialog', { name: MENSAGEM_PLATAFORMA_BOTAO_NOVA });
+    const dialogo = screen.getByRole('complementary', { name: MENSAGEM_PLATAFORMA_BOTAO_NOVA });
 
     await preencherGaveta(dialogo, user, 'SUV', '18000');
     await user.click(within(dialogo).getByRole('button', { name: MENSAGEM_PLATAFORMA_BOTAO_SALVAR }));
@@ -261,7 +263,7 @@ describe('CategoriasPlataformaPagina em clique', () => {
     expect(idsDescricao.some((id) => document.getElementById(id) === frase)).toBe(true);
     await waitFor(() => expect(document.activeElement).toBe(campoNome));
     expect(screen.getAllByText(TEXTO_SERVIDOR_CATEGORIA_NOME_OBRIGATORIO)).toHaveLength(1);
-    expect(screen.getByRole('dialog', { name: MENSAGEM_PLATAFORMA_BOTAO_NOVA })).toBeTruthy();
+    expect(screen.getByRole('complementary', { name: MENSAGEM_PLATAFORMA_BOTAO_NOVA })).toBeTruthy();
   });
 
   it('editar: a gaveta abre com os valores da linha e o PUT leva os valores novos', async () => {
@@ -270,7 +272,7 @@ describe('CategoriasPlataformaPagina em clique', () => {
     renderizarComoFuncionario(<CategoriasPlataformaPagina />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Editar categoria SUV' }));
-    const dialogo = screen.getByRole('dialog', { name: MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR });
+    const dialogo = screen.getByRole('complementary', { name: MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR });
     expect((within(dialogo).getByRole('textbox', { name: /^Nome/ }) as HTMLInputElement).value).toBe('SUV');
 
     await user.click(within(dialogo).getByRole('button', { name: MENSAGEM_PLATAFORMA_BOTAO_SALVAR }));
@@ -356,18 +358,91 @@ describe('CategoriasPlataformaPagina em clique', () => {
     expect(screen.queryByRole('button', { name: 'Reativar categoria Sedan' })).toBeNull();
   });
 
-  it('gaveta: Esc fecha e o foco volta ao botão Editar que abriu a gaveta', async () => {
+  it('painel: Cancelar fecha o painel e o foco volta ao botão Editar que o abriu', async () => {
     prepararLista();
     renderizarComoFuncionario(<CategoriasPlataformaPagina />);
     const user = userEvent.setup();
     const botaoEditar = await screen.findByRole('button', { name: 'Editar categoria SUV' });
     await user.click(botaoEditar);
-    const dialogo = screen.getByRole('dialog', { name: MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR });
+    const painel = screen.getByRole('complementary', { name: MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR });
 
-    fireEvent(dialogo, new Event('cancel', { cancelable: true }));
+    await user.click(within(painel).getByRole('button', { name: MENSAGEM_PLATAFORMA_BOTAO_CANCELAR }));
 
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR })).toBeNull());
     await waitFor(() => expect(document.activeElement).toBe(botaoEditar));
+  });
+
+  it('painel: ao abrir, o foco vai ao título do painel e a linha aberta fica marcada (aria-current)', async () => {
+    prepararLista();
+    renderizarComoFuncionario(<CategoriasPlataformaPagina />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Editar categoria SUV' }));
+    const painel = screen.getByRole('complementary', { name: MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR });
+
+    await waitFor(() =>
+      expect(document.activeElement).toBe(within(painel).getByRole('heading', { level: 2, name: MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR })),
+    );
+    expect(screen.getByRole('cell', { name: 'SUV' }).closest('tr')?.getAttribute('aria-current')).toBe('true');
+  });
+
+  it('painel: Esc fecha o painel (sem diálogo) e o foco volta ao botão Editar que o abriu', async () => {
+    prepararLista();
+    renderizarComoFuncionario(<CategoriasPlataformaPagina />);
+    const user = userEvent.setup();
+    const botaoEditar = await screen.findByRole('button', { name: 'Editar categoria SUV' });
+    await user.click(botaoEditar);
+    const painel = screen.getByRole('complementary', { name: MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR });
+    await waitFor(() => expect(document.activeElement).toBe(within(painel).getByRole('heading', { level: 2 })));
+
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR })).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(botaoEditar));
+  });
+
+  it('categoria desativada: o nome abre o painel só de leitura (descrição, diária base e Fechar), sem formulário nem Salvar', async () => {
+    prepararLista();
+    renderizarComoFuncionario(<CategoriasPlataformaPagina />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Sedan' }));
+
+    const painel = screen.getByRole('complementary', { name: 'Sedan' });
+    expect(within(painel).getByText(/90,00/)).toBeTruthy();
+    expect(within(painel).getByText(MENSAGEM_PLATAFORMA_ETIQUETA_DESATIVADA)).toBeTruthy();
+    expect(within(painel).queryByRole('button', { name: MENSAGEM_PLATAFORMA_BOTAO_SALVAR })).toBeNull();
+    expect(within(painel).queryByRole('textbox')).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(within(painel).getByRole('heading', { level: 2, name: 'Sedan' })));
+  });
+
+  it('leitura: Fechar fecha o painel e o foco volta ao nome da categoria', async () => {
+    prepararLista();
+    renderizarComoFuncionario(<CategoriasPlataformaPagina />);
+    const user = userEvent.setup();
+    const nome = await screen.findByRole('button', { name: 'Sedan' });
+    await user.click(nome);
+    const painel = screen.getByRole('complementary', { name: 'Sedan' });
+
+    await user.click(within(painel).getByRole('button', { name: 'Fechar' }));
+
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Sedan' })).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(nome));
+  });
+
+  it('painel: Esc com envio em curso não fecha o painel', async () => {
+    prepararLista();
+    const adiada = respostaAdiada();
+    definirRota('PUT', `${CAMINHO_CATEGORIAS}/1`, adiada.resposta);
+    renderizarComoFuncionario(<CategoriasPlataformaPagina />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Editar categoria SUV' }));
+    const painel = screen.getByRole('complementary', { name: MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR });
+    await user.click(within(painel).getByRole('button', { name: MENSAGEM_PLATAFORMA_BOTAO_SALVAR }));
+    await waitFor(() => expect(chamadasDe('PUT', `${CAMINHO_CATEGORIAS}/1`)).toHaveLength(1));
+
+    await user.keyboard('{Escape}');
+
+    expect(screen.getByRole('complementary', { name: MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR })).toBeTruthy();
+    adiada.liberar(SUV);
   });
 
   it('paginação: a próxima página pede a página 2; se a última encolhe, volta para a última que existe', async () => {
@@ -401,14 +476,14 @@ describe('CategoriasPlataformaPagina em clique', () => {
 
     tela.cliente.setQueryData(chaveCategorias(), { marcador: 'criar' });
     await user.click(screen.getByRole('button', { name: MENSAGEM_PLATAFORMA_BOTAO_NOVA }));
-    const dialogoNova = screen.getByRole('dialog', { name: MENSAGEM_PLATAFORMA_BOTAO_NOVA });
+    const dialogoNova = screen.getByRole('complementary', { name: MENSAGEM_PLATAFORMA_BOTAO_NOVA });
     await preencherGaveta(dialogoNova, user, 'Pickup', '25000');
     await user.click(within(dialogoNova).getByRole('button', { name: MENSAGEM_PLATAFORMA_BOTAO_SALVAR }));
     await waitFor(() => expect(publica()).toBe(true));
 
     tela.cliente.setQueryData(chaveCategorias(), { marcador: 'editar' });
     await user.click(screen.getByRole('button', { name: 'Editar categoria SUV' }));
-    const dialogoEdicao = screen.getByRole('dialog', { name: MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR });
+    const dialogoEdicao = screen.getByRole('complementary', { name: MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR });
     await user.click(within(dialogoEdicao).getByRole('button', { name: MENSAGEM_PLATAFORMA_BOTAO_SALVAR }));
     await waitFor(() => expect(publica()).toBe(true));
 

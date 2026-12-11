@@ -368,7 +368,7 @@ describe('ReservasPlataformaPagina em clique: foco depois de trocar de página',
     const user = userEvent.setup();
 
     await screen.findByRole('link', { name: 'AV-00007' });
-    await user.click(screen.getByRole('button', { name: 'Página 2' }));
+    await user.click(screen.getByRole('button', { name: 'Próxima página' }));
     await waitFor(() =>
       expect(chamadasDe('GET', CAMINHO_RESERVAS).some((chamada) => paginaDoPedido(chamada.parametros) === 2)).toBe(true),
     );
@@ -376,7 +376,7 @@ describe('ReservasPlataformaPagina em clique: foco depois de trocar de página',
     await waitFor(() => expect(document.activeElement?.tagName).toBe('H1'));
 
     const pedidosPagina1 = chamadasDe('GET', CAMINHO_RESERVAS).filter((chamada) => paginaDoPedido(chamada.parametros) === 1);
-    await user.click(screen.getByRole('button', { name: 'Página 1' }));
+    await user.click(screen.getByRole('button', { name: 'Página anterior' }));
     await waitFor(() => expect(document.activeElement?.tagName).toBe('H1'));
     expect(chamadasDe('GET', CAMINHO_RESERVAS).filter((chamada) => paginaDoPedido(chamada.parametros) === 1)).toHaveLength(
       pedidosPagina1.length,
@@ -403,7 +403,7 @@ describe('ReservasPlataformaPagina em clique: foco depois de trocar de página',
     const user = userEvent.setup();
 
     await screen.findByRole('link', { name: 'AV-00007' });
-    await user.click(screen.getByRole('button', { name: 'Página 2' }));
+    await user.click(screen.getByRole('button', { name: 'Próxima página' }));
     expect(await screen.findByText(MENSAGEM_COMPRAS_ERRO_RESERVAS)).toBeTruthy();
 
     const situacao = screen.getByRole('combobox', { name: MENSAGEM_COMPRAS_FILTRO_SITUACAO });

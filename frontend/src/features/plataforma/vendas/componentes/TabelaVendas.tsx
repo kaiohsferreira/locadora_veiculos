@@ -3,21 +3,23 @@ import type { ReactNode } from 'react';
 import { Tabela, type ColunaTabela } from '@/components/ui';
 import { formatarMoeda } from '@/lib/formatters';
 import {
+  MENSAGEM_COMPRAS_COLUNA_CODIGO,
   MENSAGEM_COMPRAS_COLUNA_DATA_VENDA,
   MENSAGEM_COMPRAS_COLUNA_DOCUMENTACAO,
   MENSAGEM_COMPRAS_COLUNA_FORMA,
   MENSAGEM_COMPRAS_COLUNA_LOCADORA,
-  MENSAGEM_COMPRAS_COLUNA_NUMERO,
   MENSAGEM_COMPRAS_COLUNA_VALOR_VENDA,
   MENSAGEM_COMPRAS_COLUNA_VEICULO,
   MENSAGEM_COMPRAS_ABA_VENDAS,
   ROTULO_COMPRAS_ESTAGIO_VENDA,
   ROTULO_COMPRAS_FORMA_VENDA,
+  mensagemComprasEstagio,
+  mensagemComprasNumeroCodigo,
 } from '@/lib/mensagens';
 import { formatarDataPlataforma } from '@/features/plataforma/compartilhado/datasPlataforma';
 import { juntarPartes, textoOuAusente } from '@/features/plataforma/compartilhado/apresentacao';
 import { ehCliqueSimples } from '@/features/plataforma/compartilhado/cliqueSimples';
-import type { LinhaVenda } from '@/types/plataformaCompras';
+import type { EstagioDocumentacaoVenda, LinhaVenda } from '@/types/plataformaCompras';
 
 export interface TabelaVendasProps {
   itens: readonly LinhaVenda[];
@@ -29,6 +31,37 @@ export interface TabelaVendasProps {
   aoAbrir: (idVenda: number, gatilho: HTMLElement) => void;
 }
 
+/** Posição de cada estágio da documentação na barra (a API tem três estágios, em ordem). */
+const POSICAO_ESTAGIO: Readonly<Record<EstagioDocumentacaoVenda, number>> = {
+  PENDENTE: 1,
+  EM_TRANSFERENCIA: 2,
+  CONCLUIDA: 3,
+};
+const TOTAL_ESTAGIOS = 3;
+
+/**
+ * Documentação da venda (protótipo `PlVendas.html`): uma barra de três segmentos, preenchidos até o estágio atual, e o rótulo do
+ * estágio embaixo. O texto do rótulo é o que diz a situação; a barra só reforça.
+ */
+function IndicadorDocumentacao({ estagio }: { estagio: EstagioDocumentacaoVenda }) {
+  const posicao = POSICAO_ESTAGIO[estagio];
+  return (
+    <div className="flex flex-col gap-1">
+      {/* `figure` com nome acessível ("Estágio N de 3"): a barra é só desenho, os segmentos ficam ocultos para leitor de tela. */}
+      <figure aria-label={mensagemComprasEstagio(posicao, TOTAL_ESTAGIOS)} className="m-0 flex w-28 gap-1">
+        {Array.from({ length: TOTAL_ESTAGIOS }, (_, indice) => (
+          <i
+            key={indice}
+            aria-hidden="true"
+            className={`h-1.5 flex-1 rounded-full ${indice < posicao ? 'bg-preto' : 'bg-linha'}`}
+          />
+        ))}
+      </figure>
+      <span className="text-corpo-denso text-texto-secundario">{ROTULO_COMPRAS_ESTAGIO_VENDA[estagio]}</span>
+    </div>
+  );
+}
+
 /**
  * Lista de vendas de seminovos de todas as locadoras. Só consulta: nenhum botão de ação. A placa não aparece aqui (só na
  * gaveta). A data da venda é DateOnly e é cortada do texto, sem fuso. Valores por linha; nenhuma soma.
@@ -37,7 +70,7 @@ export function TabelaVendas({ itens, carregando, vazio, hrefGaveta, aoAbrir }: 
   const colunas: ColunaTabela<LinhaVenda>[] = [
     {
       chave: 'numero',
-      titulo: MENSAGEM_COMPRAS_COLUNA_NUMERO,
+      titulo: MENSAGEM_COMPRAS_COLUNA_CODIGO,
       classe: 'whitespace-nowrap',
       renderizar: (venda) => (
         <a
@@ -47,9 +80,9 @@ export function TabelaVendas({ itens, carregando, vazio, hrefGaveta, aoAbrir }: 
             evento.preventDefault();
             aoAbrir(venda.idVenda, evento.currentTarget);
           }}
-          className="font-semibold text-navy underline-offset-2 hover:underline"
+          className="inline-flex min-h-10 items-center font-semibold text-preto underline-offset-2 hover:underline"
         >
-          {venda.idVenda}
+          {mensagemComprasNumeroCodigo(venda.idVenda)}
         </a>
       ),
     },
@@ -58,7 +91,7 @@ export function TabelaVendas({ itens, carregando, vazio, hrefGaveta, aoAbrir }: 
       titulo: MENSAGEM_COMPRAS_COLUNA_LOCADORA,
       classe: 'max-w-0 w-full min-w-56',
       renderizar: (venda) => (
-          <CelulaLocadora nome={venda.nomeLocadora} cidade={venda.cidadeLocadora} uf={venda.ufLocadora} desativada={venda.locadoraDesativada} />
+        <CelulaLocadora nome={venda.nomeLocadora} cidade={venda.cidadeLocadora} uf={venda.ufLocadora} desativada={venda.locadoraDesativada} />
       ),
     },
     {
@@ -68,7 +101,7 @@ export function TabelaVendas({ itens, carregando, vazio, hrefGaveta, aoAbrir }: 
       renderizar: (venda) => {
         const texto = textoOuAusente(juntarPartes([venda.marcaVeiculo, venda.modeloVeiculo, String(venda.anoModelo)], ' '));
         return (
-          <span className="block truncate text-texto" title={texto}>
+          <span className="block truncate text-preto" title={texto}>
             {texto}
           </span>
         );
@@ -84,20 +117,20 @@ export function TabelaVendas({ itens, carregando, vazio, hrefGaveta, aoAbrir }: 
       chave: 'forma',
       titulo: MENSAGEM_COMPRAS_COLUNA_FORMA,
       classe: 'whitespace-nowrap',
-      renderizar: (venda) => ROTULO_COMPRAS_FORMA_VENDA[venda.formaPagamento],
+      renderizar: (venda) => <span className="text-preto">{ROTULO_COMPRAS_FORMA_VENDA[venda.formaPagamento]}</span>,
     },
     {
       chave: 'documentacao',
       titulo: MENSAGEM_COMPRAS_COLUNA_DOCUMENTACAO,
       classe: 'whitespace-nowrap',
-      renderizar: (venda) => ROTULO_COMPRAS_ESTAGIO_VENDA[venda.statusDocumentacao],
+      renderizar: (venda) => <IndicadorDocumentacao estagio={venda.statusDocumentacao} />,
     },
     {
       chave: 'valorVenda',
       titulo: MENSAGEM_COMPRAS_COLUNA_VALOR_VENDA,
       alinhamento: 'direita',
       classe: 'whitespace-nowrap',
-      renderizar: (venda) => <span className="tabular-nums">{formatarMoeda(venda.valorVenda)}</span>,
+      renderizar: (venda) => <span className="font-semibold tabular-nums">{formatarMoeda(venda.valorVenda)}</span>,
     },
   ];
 

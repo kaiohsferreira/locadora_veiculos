@@ -47,7 +47,7 @@ import {
  */
 export default function VendasPlataformaPagina() {
   useTituloDocumento(MENSAGEM_COMPRAS_MENU_VENDAS);
-  const { refTitulo, refFocoAba } = useOutletContext<ContextoAbasPlataforma>();
+  const { refTitulo, refFocoAba, slotCodigo } = useOutletContext<ContextoAbasPlataforma>();
   const [busca, definirBusca] = useSearchParams();
   const estado = lerEstadoVendas(busca);
   const filtro = montarFiltroVendas(estado);
@@ -84,20 +84,7 @@ export default function VendasPlataformaPagina() {
         limiteLocadoras={opcoesLocadora.data?.limite ?? 0}
         extras={
           <>
-            <div className="w-full sm:w-56">
-              <Select
-                rotulo={MENSAGEM_COMPRAS_FILTRO_ESTAGIO}
-                opcoes={ESTAGIOS_VENDA.map((valor: EstagioDocumentacaoVenda) => ({
-                  valor,
-                  rotulo: ROTULO_COMPRAS_ESTAGIO_VENDA[valor],
-                }))}
-                opcaoVazia={MENSAGEM_COMPRAS_FILTRO_ESTAGIO_TODOS}
-                value={estado.estagio ?? ''}
-                onChange={(evento) =>
-                  lista.alterarFiltro({ [PARAMETRO_ESTAGIO]: evento.target.value === '' ? undefined : evento.target.value })
-                }
-              />
-            </div>
+            {/* Ordem do protótipo `PlVendas`: Forma de pagamento e depois Estágio da documentação. */}
             <div className="w-full sm:w-56">
               <Select
                 rotulo={MENSAGEM_COMPRAS_FILTRO_FORMA}
@@ -112,6 +99,20 @@ export default function VendasPlataformaPagina() {
                 }
               />
             </div>
+            <div className="w-full sm:w-56">
+              <Select
+                rotulo={MENSAGEM_COMPRAS_FILTRO_ESTAGIO}
+                opcoes={ESTAGIOS_VENDA.map((valor: EstagioDocumentacaoVenda) => ({
+                  valor,
+                  rotulo: ROTULO_COMPRAS_ESTAGIO_VENDA[valor],
+                }))}
+                opcaoVazia={MENSAGEM_COMPRAS_FILTRO_ESTAGIO_TODOS}
+                value={estado.estagio ?? ''}
+                onChange={(evento) =>
+                  lista.alterarFiltro({ [PARAMETRO_ESTAGIO]: evento.target.value === '' ? undefined : evento.target.value })
+                }
+              />
+            </div>
           </>
         }
         periodo={dados === undefined ? undefined : { de: dados.de, ate: dados.ate }}
@@ -122,6 +123,7 @@ export default function VendasPlataformaPagina() {
         aoLimparFiltros={lista.limparFiltros}
         erroCodigo={lista.erroCodigo}
         abrindoCodigo={lista.abrindoCodigo}
+        slotCodigo={slotCodigo}
       />
 
       <CartaoListaComGaveta

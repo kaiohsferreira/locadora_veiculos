@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import {
   mensagemComprasAvisoCorteLocadoras,
   MENSAGEM_COMPRAS_ERRO_FILTRO_LOCADORAS,
@@ -25,8 +26,8 @@ export interface FiltrosComprasProps {
   /** Limite de opções que a resposta devolveu (aparece no aviso de corte). */
   limiteLocadoras: number;
   /**
-   * Filtros próprios da aba (estágio e forma nas vendas; situação nas propostas). Quem passar um campo com rótulo escondido
-   * (`ocultarRotulo`) deixa o "Limpar filtros" 24 px abaixo dele, porque o botão assume rótulo visível nos vizinhos.
+   * Filtros próprios da aba (estágio e forma nas vendas; situação nas propostas e nas reservas e locações). Ficam na mesma
+   * linha da locadora e do período.
    */
   extras: ReactNode;
   /** Período que o servidor aplicou (undefined enquanto a primeira resposta não chega). */
@@ -45,12 +46,17 @@ export interface FiltrosComprasProps {
    */
   comFiltro: boolean;
   aoLimparFiltros: () => void;
+  /**
+   * Lugar do cabeçalho onde o campo "Abrir ... pelo número" fica (à direita do título, como no protótipo). Sem ele (undefined),
+   * o campo sai logo acima dos filtros. Nulo = o cabeçalho ainda não montou: o campo espera.
+   */
+  slotCodigo?: HTMLElement | null;
 }
 
 /**
- * Filtros das quatro listas de compras (reservas, locações, vendas e propostas): locadora, filtros da aba (extras), período e
- * abrir pelo número. Todos controlados pelo endereço; a tela decide o que muda na URL. O campo do número aceita só o número,
- * exceto na aba de reservas, que aceita também o prefixo AV-.
+ * Filtros das quatro listas de compras (reservas, locações, vendas e propostas), numa linha só (`.flt` do protótipo):
+ * locadora, filtros da aba (extras), De, Até e Aplicar, e o Limpar filtros. O campo "Abrir ... pelo número" vai para o
+ * cabeçalho (`slotCodigo`). Todos controlados pelo endereço; a tela decide o que muda na URL.
  */
 export function FiltrosCompras({
   idLocadora,
@@ -70,13 +76,25 @@ export function FiltrosCompras({
   aceitaPrefixoCodigo = false,
   comFiltro,
   aoLimparFiltros,
+  slotCodigo,
 }: FiltrosComprasProps) {
+  const campoCodigo = (
+    <AbrirPorCodigo
+      rotulo={rotuloCodigo}
+      aceitaPrefixo={aceitaPrefixoCodigo}
+      aoAbrir={aoAbrirCodigo}
+      erroServidor={erroCodigo}
+      abrindo={abrindoCodigo}
+    />
+  );
+
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start">
+      <div className="flex flex-wrap items-start gap-4">
         <div className="flex w-full flex-col gap-1 sm:w-64">
           <Select
             rotulo={MENSAGEM_COMPRAS_FILTRO_LOCADORA}
+            altura="filtro"
             opcoes={opcoesDoFiltroLocadora(opcoesLocadora, idLocadora, carregandoLocadoras)}
             opcaoVazia={MENSAGEM_COMPRAS_FILTRO_LOCADORA_TODAS}
             value={idLocadora === undefined ? '' : String(idLocadora)}
@@ -85,29 +103,28 @@ export function FiltrosCompras({
             }
           />
           {erroLocadoras && (
-            <p role="alert" className="text-legenda text-status-perigo">
+            <p role="alert" className="text-corpo-denso text-erro-texto">
               {MENSAGEM_COMPRAS_ERRO_FILTRO_LOCADORAS}
             </p>
           )}
           {truncadoLocadoras && (
-            <p className="text-legenda text-texto-suave">{mensagemComprasAvisoCorteLocadoras(limiteLocadoras)}</p>
+            <p className="text-corpo-denso text-texto-secundario">{mensagemComprasAvisoCorteLocadoras(limiteLocadoras)}</p>
           )}
         </div>
         {extras}
+        <FiltroPeriodoPlataforma aplicado={periodo} aoAplicar={aoAplicarPeriodo} emLinha />
         {comFiltro && (
-          <Botao variante="contorno" onClick={aoLimparFiltros} className={`w-full sm:w-auto ${CLASSE_ALINHAR_BOTAO_AO_CAMPO_SM}`}>
+          <Botao
+            variante="contorno"
+            tamanho="medio"
+            onClick={aoLimparFiltros}
+            className={`w-full sm:w-auto ${CLASSE_ALINHAR_BOTAO_AO_CAMPO_SM}`}
+          >
             {MENSAGEM_COMPRAS_LIMPAR_FILTROS}
           </Botao>
         )}
       </div>
-      <FiltroPeriodoPlataforma aplicado={periodo} aoAplicar={aoAplicarPeriodo} />
-      <AbrirPorCodigo
-        rotulo={rotuloCodigo}
-        aceitaPrefixo={aceitaPrefixoCodigo}
-        aoAbrir={aoAbrirCodigo}
-        erroServidor={erroCodigo}
-        abrindo={abrindoCodigo}
-      />
+      {slotCodigo === undefined ? campoCodigo : slotCodigo !== null && createPortal(campoCodigo, slotCodigo)}
     </div>
   );
 }

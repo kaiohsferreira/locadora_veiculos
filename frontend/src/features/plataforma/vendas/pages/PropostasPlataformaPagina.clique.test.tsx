@@ -102,7 +102,7 @@ describe('PropostasPlataformaPagina em clique', () => {
     opcoesVazias();
     renderizarPagina();
 
-    await screen.findByRole('link', { name: '9' });
+    await screen.findByRole('link', { name: 'nº 9' });
     const tabela = screen.getByRole('table');
     expect(within(tabela).getByText(/48x de R\$\s?890,00/)).toBeTruthy();
     expect(within(tabela).getByText('Recusada')).toBeTruthy();
@@ -116,7 +116,7 @@ describe('PropostasPlataformaPagina em clique', () => {
     opcoesVazias();
     renderizarPagina();
 
-    await screen.findByRole('link', { name: '9' });
+    await screen.findByRole('link', { name: 'nº 9' });
     const situacao = screen.getByRole('combobox', { name: MENSAGEM_COMPRAS_FILTRO_SITUACAO });
     const textos = within(situacao)
       .getAllByRole('option')
@@ -138,7 +138,7 @@ describe('PropostasPlataformaPagina em clique', () => {
     opcoesVazias();
     renderizarPagina();
 
-    await screen.findByRole('link', { name: '31' });
+    await screen.findByRole('link', { name: 'nº 31' });
     expect(screen.queryByText(/30\.000,00/)).toBeNull();
     expect(screen.queryByText(/30000/)).toBeNull();
   });
@@ -179,7 +179,7 @@ describe('PropostasPlataformaPagina em clique', () => {
     const tela = renderizarPagina();
     const user = userEvent.setup();
 
-    const link = await screen.findByRole('link', { name: '9' });
+    const link = await screen.findByRole('link', { name: 'nº 9' });
     await user.click(link);
 
     const gaveta = await screen.findByRole('dialog');
@@ -192,7 +192,7 @@ describe('PropostasPlataformaPagina em clique', () => {
     expect(document.activeElement).not.toBe(link);
     // O evento cancel simula a tecla Esc do diálogo nativo.
     fireEvent(gaveta, new Event('cancel', { cancelable: true }));
-    const linkDeVolta = await screen.findByRole('link', { name: '9' });
+    const linkDeVolta = await screen.findByRole('link', { name: 'nº 9' });
     expect(screen.queryByRole('dialog')).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(linkDeVolta));
   });

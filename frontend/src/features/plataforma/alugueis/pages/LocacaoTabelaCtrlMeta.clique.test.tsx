@@ -76,7 +76,7 @@ describe('Tabela de locações: clique com Ctrl ou Meta', () => {
       { rota: '/back-office/plataforma/alugueis/locacoes' },
     );
 
-    const link = await screen.findByRole('link', { name: '5' });
+    const link = await screen.findByRole('link', { name: 'nº 5' });
     fireEvent.click(link, teclas);
 
     expect(observador.lerCancelado()).toBe(false);

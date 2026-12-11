@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react';
-import { Select } from '@/components/ui';
+import { FiltroSegmentado, Select } from '@/components/ui';
 import {
   MENSAGEM_EQUIPE_CARGO_ROTULO,
   MENSAGEM_EQUIPE_CARGO_TODOS,
@@ -11,7 +11,11 @@ import {
 } from '@/lib/mensagens';
 import { CARGO_FUNCIONARIO, ROTULO_CARGO_FUNCIONARIO, type CargoFuncionario } from '@/types/enums';
 import { CampoBuscaPessoa } from './CampoBuscaPessoa';
-import { OPCOES_SITUACAO_FUNCIONARIOS, type FiltrosFuncionarios } from '../listagem/parametros';
+import {
+  OPCOES_SITUACAO_FUNCIONARIOS,
+  type FiltrosFuncionarios,
+  type SituacaoFiltroFuncionarios,
+} from '../listagem/parametros';
 
 const OPCOES_CARGO = CARGO_FUNCIONARIO.map((cargo) => ({ valor: cargo, rotulo: ROTULO_CARGO_FUNCIONARIO[cargo] }));
 
@@ -48,16 +52,17 @@ export function FiltrosFuncionarios({
   return (
     <CampoBuscaPessoa
       rotuloBusca={MENSAGEM_FUNCIONARIOS_BUSCA}
+      dicaAjuda={MENSAGEM_FUNCIONARIOS_DICA_BUSCA}
       dicaRecusa={termoRecusado ? MENSAGEM_FUNCIONARIOS_DICA_BUSCA : undefined}
       valor={termo}
       aoMudar={aoMudarTermo}
       aoEnviar={aoEnviarBusca}
       filtros={
         <>
-          <div className="w-full sm:w-56">
+          <div className="w-full sm:w-64">
             <Select
               rotulo={MENSAGEM_FUNCIONARIOS_COLUNA_LOCADORA}
-              ocultarRotulo
+              altura="filtro"
               opcaoVazia={MENSAGEM_FUNCIONARIOS_FILTRO_LOCADORA}
               opcoes={opcoesLocadora}
               value={filtros.idLocadora === null ? '' : String(filtros.idLocadora)}
@@ -69,32 +74,22 @@ export function FiltrosFuncionarios({
           <div className="w-full sm:w-48">
             <Select
               rotulo={MENSAGEM_EQUIPE_CARGO_ROTULO}
-              ocultarRotulo
+              altura="filtro"
               opcaoVazia={MENSAGEM_EQUIPE_CARGO_TODOS}
               opcoes={OPCOES_CARGO}
               value={filtros.cargo}
               onChange={(evento) => aoMudarFiltros({ cargo: paraCargo(evento.target.value) })}
             />
           </div>
-          <fieldset className="flex min-w-0 shrink-0 items-center gap-1 self-start rounded-md bg-offwhite p-1">
-            <legend className="sr-only">{MENSAGEM_EQUIPE_SITUACAO_GRUPO}</legend>
-            {OPCOES_SITUACAO_FUNCIONARIOS.map((opcao) => {
-              const selecionada = filtros.situacao === opcao.valor;
-              return (
-                <button
-                  key={opcao.valor}
-                  type="button"
-                  aria-pressed={selecionada}
-                  onClick={() => aoMudarFiltros({ situacao: opcao.valor })}
-                  className={`rounded px-4 py-1.5 text-corpo-denso transition-colors ${
-                    selecionada ? 'bg-branco font-semibold text-navy shadow-cartao' : 'text-texto-suave hover:text-navy'
-                  }`}
-                >
-                  {opcao.rotulo}
-                </button>
-              );
-            })}
-          </fieldset>
+          <div className="flex w-full flex-col gap-1 sm:w-auto">
+            <span className="text-corpo-denso font-semibold text-texto-secundario">{MENSAGEM_EQUIPE_SITUACAO_GRUPO}</span>
+            <FiltroSegmentado
+              rotuloGrupo={MENSAGEM_EQUIPE_SITUACAO_GRUPO}
+              opcoes={OPCOES_SITUACAO_FUNCIONARIOS}
+              valor={filtros.situacao}
+              aoMudar={(valor) => aoMudarFiltros({ situacao: valor as SituacaoFiltroFuncionarios })}
+            />
+          </div>
         </>
       }
     />

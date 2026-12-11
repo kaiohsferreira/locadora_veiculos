@@ -38,15 +38,19 @@ function contextoCom(usuario: UsuarioSessao): AutenticacaoContextoValor {
   };
 }
 
-function menuDe(usuario: UsuarioSessao): string {
+/** Cabeçalho do layout numa rota: a da plataforma mostra os itens da plataforma; a da locadora, só o link para ela. */
+function menuDe(usuario: UsuarioSessao, rota: string = CAMINHOS.plataformaVisaoGeral): string {
   return renderToStaticMarkup(
     <AutenticacaoContexto.Provider value={contextoCom(usuario)}>
-      <MemoryRouter initialEntries={[CAMINHOS.visaoGeral]}>
+      <MemoryRouter initialEntries={[rota]}>
         <LayoutBackOffice />
       </MemoryRouter>
     </AutenticacaoContexto.Provider>,
   );
 }
+
+const LINK_IR_PLATAFORMA = '>Administração da plataforma</a>';
+const LINK_VOLTAR_LOCADORA = '>Back office da locadora</a>';
 
 /** Tela protegida pela guarda real (RotaPlataforma), com um conteúdo de teste dentro. */
 function protegidoPara(usuario: UsuarioSessao): string {
@@ -75,13 +79,29 @@ function acharRota(lista: readonly RouteObject[], caminho: string): RouteObject 
 }
 
 describe('menu: "Aluguéis das locadoras" no grupo Plataforma', () => {
-  it('aparece para o ADMINISTRADOR da empresa operadora', () => {
-    expect(menuDe(usuarioCom('ADMINISTRADOR', true))).toContain(ITEM_ALUGUEIS);
+  it('na rota da plataforma, aparece para o ADMINISTRADOR da empresa operadora, com aria-current no item da rota', () => {
+    const marcado = menuDe(usuarioCom('ADMINISTRADOR', true), CAMINHOS.plataformaAlugueisReservas);
+    expect(marcado).toContain(ITEM_ALUGUEIS);
+    expect(marcado).toMatch(new RegExp(`aria-current="page"[^>]*${ITEM_ALUGUEIS.replace(/\//g, '\\/')}`));
   });
 
-  it('não aparece para o ADMINISTRADOR de locadora comum nem para outro cargo da operadora', () => {
-    expect(menuDe(usuarioCom('ADMINISTRADOR', false))).not.toContain(ITEM_ALUGUEIS);
-    expect(menuDe(usuarioCom('GESTOR_FROTA', true))).not.toContain(ITEM_ALUGUEIS);
+  it('na rota da locadora, quem vê os dois mundos vê o link para a plataforma e não o item', () => {
+    const marcado = menuDe(usuarioCom('ADMINISTRADOR', true), CAMINHOS.visaoGeral);
+    expect(marcado).not.toContain(ITEM_ALUGUEIS);
+    expect(marcado).toContain(LINK_IR_PLATAFORMA);
+  });
+
+  it('não aparece na plataforma para o ADMINISTRADOR de locadora comum nem para outro cargo da operadora, e sem link', () => {
+    for (const usuario of [usuarioCom('ADMINISTRADOR', false), usuarioCom('GESTOR_FROTA', true)]) {
+      const marcado = menuDe(usuario, CAMINHOS.plataformaAlugueisReservas);
+      expect(marcado).not.toContain(ITEM_ALUGUEIS);
+      expect(marcado).not.toContain(LINK_VOLTAR_LOCADORA);
+    }
+  });
+
+  it('o ADMINISTRADOR de locadora comum e o outro cargo da operadora não veem o link para a plataforma', () => {
+    expect(menuDe(usuarioCom('ADMINISTRADOR', false), CAMINHOS.visaoGeral)).not.toContain(LINK_IR_PLATAFORMA);
+    expect(menuDe(usuarioCom('GESTOR_FROTA', true), CAMINHOS.visaoGeral)).not.toContain(LINK_IR_PLATAFORMA);
   });
 
   it('fica DEPOIS de "Usuários" no menu (mesmo grupo)', () => {

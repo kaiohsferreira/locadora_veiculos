@@ -20,6 +20,6 @@ export function dataSemHora(valor: string): string {
 }
 
 /** Junta as partes que têm texto, com o separador. Partes vazias ou ausentes não deixam separador sobrando. */
-export function juntarPartes(partes: readonly (string | null | undefined)[], separador = ' · '): string {
+export function juntarPartes(partes: readonly (string | null | undefined)[], separador = ', '): string {
   return partes.filter((parte): parte is string => temTexto(parte)).join(separador);
 }

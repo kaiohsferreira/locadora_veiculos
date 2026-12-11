@@ -382,6 +382,13 @@ interface RotasLista {
   caminhoDetalhe: string;
 }
 
+/**
+ * Nome acessível do link da linha: o código numérico sai como "nº 12" (protótipo, 11/12/2026); a reserva (AV-) sai como está.
+ */
+function nomeDoLinkDaLinha(codigo: string): string {
+  return codigo.startsWith('AV-') ? codigo : `nº ${codigo}`;
+}
+
 /** Uma lista de compras com o que o teste precisa para os estados e a gaveta. */
 interface ListaDeTeste<TLinha, TDetalhe> extends RotasLista {
   nome: string;
@@ -560,7 +567,7 @@ function casosDaLista<TLinha, TDetalhe>(lista: ListaDeTeste<TLinha, TDetalhe>): 
       ...base,
       nome: `${lista.nome} com dados`,
       definir: semPendencia(() => definirLista(lista, dadosNaLista)),
-      pronta: () => screen.findByRole('link', { name: lista.linkDaLinha }),
+      pronta: () => screen.findByRole('link', { name: nomeDoLinkDaLinha(lista.linkDaLinha) }),
       comPaginacao: true,
     },
     {
@@ -592,7 +599,7 @@ function casosDaLista<TLinha, TDetalhe>(lista: ListaDeTeste<TLinha, TDetalhe>): 
       },
       pronta: async () => {
         // A lista carrega antes; só então a gaveta carregando conta (a tabela também pode ter aria-busy).
-        await screen.findByRole('link', { name: lista.linkDaLinha });
+        await screen.findByRole('link', { name: nomeDoLinkDaLinha(lista.linkDaLinha) });
         await screen.findByRole('dialog');
         await esperarCarregando(marcadorDaGaveta);
       },

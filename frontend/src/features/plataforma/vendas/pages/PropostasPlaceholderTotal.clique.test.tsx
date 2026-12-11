@@ -96,7 +96,7 @@ describe('Propostas: total da página com dado anterior (placeholder) não mexe 
     );
     const user = userEvent.setup();
 
-    await screen.findByRole('link', { name: '5' });
+    await screen.findByRole('link', { name: 'nº 5' });
     await user.click(screen.getByRole('button', { name: 'Ir para a página 4 com outro filtro' }));
     await waitFor(() =>
       expect(chamadasDe('GET', CAMINHO_PROPOSTAS).some((chamada) => paginaDoPedido(chamada.parametros) === 4)).toBe(true),

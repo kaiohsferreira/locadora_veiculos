@@ -35,15 +35,20 @@ const PROPS_PADRAO: FiltrosComprasProps = {
 };
 
 // Trava de classe (R14), não prova de layout: a prova no navegador é do orquestrador.
-describe('FiltrosCompras: primeira linha (R10-C)', () => {
+describe('FiltrosCompras: uma linha só (protótipo .flt)', () => {
   const html = renderToStaticMarkup(<FiltrosCompras {...PROPS_PADRAO} />);
 
-  it('a linha de controles empilha abaixo de sm e vira linha com quebra a partir de sm', () => {
-    expect(html).toContain('class="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start"');
+  it('locadora, filtros da aba, período e Limpar ficam na mesma linha, com quebra e alinhados pelo topo', () => {
+    expect(html).toContain('class="flex flex-wrap items-start gap-4"');
   });
 
   it('o select de locadora ocupa a largura abaixo de sm e 16rem a partir de sm', () => {
     expect(html).toContain('class="flex w-full flex-col gap-1 sm:w-64"');
+  });
+
+  it('o período entra na linha (sem caixa própria) e o Aplicar fica alinhado ao campo', () => {
+    expect(html).toContain('De');
+    expect(todasAsClasses(html)).toContain('sm:w-40');
   });
 
   it('o Limpar filtros ocupa a largura abaixo de sm, volta à natural em sm e alinha com sm:mt-6', () => {
@@ -58,5 +63,15 @@ describe('FiltrosCompras: primeira linha (R10-C)', () => {
 
   it('os filtros próprios da aba chegam sem mudança (o envoltório fica com quem o montou)', () => {
     expect(html).toContain('filtro extra');
+  });
+
+  it('com slotCodigo nulo (cabeçalho ainda sem montar), o campo de código não aparece no meio dos filtros', () => {
+    const semCodigo = renderToStaticMarkup(<FiltrosCompras {...PROPS_PADRAO} slotCodigo={null} />);
+
+    expect(semCodigo).not.toContain('Abrir reserva pelo código');
+  });
+
+  it('sem slotCodigo (undefined), o campo de código sai embaixo da linha de filtros, no próprio lugar', () => {
+    expect(html).toContain('Abrir reserva pelo código');
   });
 });

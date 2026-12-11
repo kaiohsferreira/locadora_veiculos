@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { ConteudoBackOffice } from '@/components/backoffice';
 import { Esqueleto, EstadoErro } from '@/components/ui';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { obterMensagemErro } from '@/lib/erros';
@@ -7,7 +8,7 @@ import {
   MENSAGEM_COMPRAS_MENU_VISAO,
   MENSAGEM_COMPRAS_SUBTITULO,
   MENSAGEM_COMPRAS_VISAO_ERRO,
-  MENSAGEM_PLATAFORMA_MENU,
+  MENSAGEM_COMPRAS_VISAO_NO_PERIODO,
 } from '@/lib/mensagens';
 import { FiltroPeriodoPlataforma } from '@/features/plataforma/compartilhado/FiltroPeriodoPlataforma';
 import { PARAMETRO_ATE, PARAMETRO_DE, montarBuscaListagem } from '@/features/plataforma/compartilhado/parametrosListagem';
@@ -18,8 +19,8 @@ import { useVisaoGeralPlataforma } from './useVisaoGeralPlataforma';
 import { lerPeriodoVisao } from './visaoGeralParametros';
 
 /**
- * Visão da plataforma (administrador geral): só quantidades, de todas as locadoras. Duas seções: "Agora"
- * (não depende do período) e "No período" (datas do servidor, que aparecem nos campos; `de` e `ate` só vão para o endereço
+ * Visão da plataforma (administrador geral): só quantidades, de todas as locadoras. À esquerda, "Agora" (não depende do
+ * período); no cartão preto, "No período" (datas do servidor, que aparecem nos campos; `de` e `ate` só vão para o endereço
  * quando o usuário aplica). Só consulta: nenhuma ação sobre os dados.
  */
 export default function VisaoGeralPlataformaPagina() {
@@ -40,49 +41,60 @@ export default function VisaoGeralPlataformaPagina() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col">
-        <div className="mb-1 flex flex-wrap items-center gap-2 text-legenda font-semibold uppercase tracking-wide text-texto-suave">
-          <span className="text-texto">{MENSAGEM_PLATAFORMA_MENU}</span>
-          <span aria-hidden="true">•</span>
-          <span>{MENSAGEM_COMPRAS_MENU_VISAO}</span>
-        </div>
-        <h1 ref={refTitulo} tabIndex={-1} className="text-titulo text-navy focus:outline-none">
+    <ConteudoBackOffice>
+      <header className="flex flex-col gap-1">
+        <h1 ref={refTitulo} tabIndex={-1} className="text-titulo-pagina largura-125 text-preto focus:outline-none">
           {MENSAGEM_COMPRAS_MENU_VISAO}
         </h1>
-        <p className="mt-1 text-corpo text-texto-suave">{MENSAGEM_COMPRAS_SUBTITULO}</p>
+        <p className="text-corpo text-texto-secundario">{MENSAGEM_COMPRAS_SUBTITULO}</p>
       </header>
 
-      <section className="rounded-cartao bg-branco p-4 shadow-cartao">
-        <FiltroPeriodoPlataforma
-          aplicado={dados === undefined ? undefined : { de: dados.de, ate: dados.ate }}
-          aoAplicar={aplicarPeriodo}
-        />
-      </section>
-
-      {consulta.isError ? (
-        <EstadoErro
-          titulo={MENSAGEM_COMPRAS_VISAO_ERRO}
-          mensagem={obterMensagemErro(consulta.error)}
-          aoTentarNovamente={() => void consulta.refetch()}
-          tentando={consulta.isFetching}
-        />
-      ) : dados === undefined ? (
-        <div aria-busy="true" className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 6 }, (_, indice) => (
-            <Esqueleto key={indice} className="h-40 w-full rounded-cartao" />
-          ))}
+      <div className="grid gap-9 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start">
+        <div className="min-w-0">
+          {consulta.isError ? (
+            <EstadoErro
+              titulo={MENSAGEM_COMPRAS_VISAO_ERRO}
+              mensagem={obterMensagemErro(consulta.error)}
+              aoTentarNovamente={() => void consulta.refetch()}
+              tentando={consulta.isFetching}
+            />
+          ) : dados === undefined ? (
+            <div aria-busy="true" className="flex flex-col gap-4">
+              {Array.from({ length: 4 }, (_, indice) => (
+                <Esqueleto key={indice} className="h-20 w-full rounded-painel" />
+              ))}
+            </div>
+          ) : (
+            <SecaoAgora agora={dados.agora} />
+          )}
         </div>
-      ) : (
-        <>
-          <SecaoAgora agora={dados.agora} />
-          <SecaoNoPeriodo
-            visao={dados.noPeriodo}
-            periodo={{ de: dados.de, ate: dados.ate }}
-            buscando={consulta.isFetching}
+
+        <section
+          aria-labelledby="visao-no-periodo"
+          aria-busy={consulta.isFetching || undefined}
+          className="flex min-w-0 flex-col gap-5 rounded-painel bg-preto p-7 text-sobre-preto"
+        >
+          <h2 id="visao-no-periodo" className="text-titulo-secao text-sobre-preto">
+            {MENSAGEM_COMPRAS_VISAO_NO_PERIODO}
+          </h2>
+          <FiltroPeriodoPlataforma
+            aplicado={dados === undefined ? undefined : { de: dados.de, ate: dados.ate }}
+            aoAplicar={aplicarPeriodo}
+            sobrePreto
           />
-        </>
-      )}
-    </div>
+          {dados === undefined ? (
+            consulta.isError ? null : (
+              <div aria-busy="true" className="grid grid-cols-2 gap-x-7">
+                {Array.from({ length: 4 }, (_, indice) => (
+                  <Esqueleto key={indice} className="h-24 w-full rounded-painel" />
+                ))}
+              </div>
+            )
+          ) : (
+            <SecaoNoPeriodo visao={dados.noPeriodo} periodo={{ de: dados.de, ate: dados.ate }} />
+          )}
+        </section>
+      </div>
+    </ConteudoBackOffice>
   );
 }

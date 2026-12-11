@@ -39,7 +39,7 @@ import { PARAMETRO_PROPOSTA, SITUACOES_PROPOSTA } from '../listagem/parametros';
  */
 export default function PropostasPlataformaPagina() {
   useTituloDocumento(MENSAGEM_COMPRAS_MENU_VENDAS);
-  const { refTitulo, refFocoAba } = useOutletContext<ContextoAbasPlataforma>();
+  const { refTitulo, refFocoAba, slotCodigo } = useOutletContext<ContextoAbasPlataforma>();
   const [busca, definirBusca] = useSearchParams();
   const estado = lerEstadoListagem(busca, SITUACOES_PROPOSTA, PARAMETRO_PROPOSTA);
   const filtro: FiltroPropostas = montarFiltroLista<SituacaoPropostaCompra>(estado);
@@ -98,6 +98,7 @@ export default function PropostasPlataformaPagina() {
         aoLimparFiltros={lista.limparFiltros}
         erroCodigo={lista.erroCodigo}
         abrindoCodigo={lista.abrindoCodigo}
+        slotCodigo={slotCodigo}
       />
 
       <CartaoListaComGaveta

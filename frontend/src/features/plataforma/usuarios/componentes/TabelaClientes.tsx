@@ -47,8 +47,8 @@ function situacaoDoCliente(cliente: Pick<ClientePlataforma, 'ativo'>): 'ativo' |
  */
 function ContagemLocadoras({ cliente }: { cliente: ClientePlataforma }) {
   const resumo = mensagemVinculosResumo(cliente.vinculosAprovados, cliente.vinculosPendentes, cliente.vinculosRecusados);
-  if (resumo === null) return <span className="text-texto-suave">{MENSAGEM_CLIENTES_NENHUMA_LOCADORA}</span>;
-  return <span className="block whitespace-nowrap text-legenda text-texto">{resumo}</span>;
+  if (resumo === null) return <span className="text-texto-secundario">{MENSAGEM_CLIENTES_NENHUMA_LOCADORA}</span>;
+  return <span className="block whitespace-nowrap text-corpo-denso text-preto">{resumo}</span>;
 }
 
 /**
@@ -63,11 +63,11 @@ export function TabelaClientes({ itens, carregando, vazio, idEmAndamento, aoBloq
       classe: 'w-full min-w-56 max-w-0',
       renderizar: (cliente) => (
         <div className="flex min-w-0 flex-col">
-          <span className="block truncate font-semibold text-navy" title={cliente.nome}>
+          <span className="block truncate text-preto" title={cliente.nome}>
             {cliente.nome}
           </span>
           {cliente.email !== null && cliente.email.trim() !== '' && (
-            <span className="block truncate text-legenda text-texto-suave" title={cliente.email}>
+            <span className="block truncate text-corpo-denso text-texto-secundario" title={cliente.email}>
               {cliente.email}
             </span>
           )}
@@ -75,15 +75,9 @@ export function TabelaClientes({ itens, carregando, vazio, idEmAndamento, aoBloq
       ),
     },
     {
-      chave: 'cpf',
-      titulo: MENSAGEM_CLIENTES_COLUNA_CPF,
-      renderizar: (cliente) => <span className="tabular-nums text-texto">{textoOuAusente(cliente.cpfMascarado)}</span>,
-      classe: 'whitespace-nowrap',
-    },
-    {
       chave: 'cadastro',
       titulo: MENSAGEM_CLIENTES_COLUNA_CADASTRO,
-      renderizar: (cliente) => <span className="tabular-nums text-texto-suave">{dataSemHora(cliente.dataCadastro)}</span>,
+      renderizar: (cliente) => <span className="tabular-nums text-preto">{dataSemHora(cliente.dataCadastro)}</span>,
       classe: 'whitespace-nowrap',
     },
     {
@@ -99,8 +93,14 @@ export function TabelaClientes({ itens, carregando, vazio, idEmAndamento, aoBloq
         const situacao = situacaoDoCliente(cliente);
         if (situacao === 'ativo') return <Etiqueta rotulo={MENSAGEM_CLIENTES_ETIQUETA_ATIVO} tom="sucesso" />;
         if (situacao === 'bloqueado') return <Etiqueta rotulo={MENSAGEM_CLIENTES_ETIQUETA_BLOQUEADO} tom="perigo" />;
-        return <span className="text-texto-suave">{VALOR_AUSENTE}</span>;
+        return <span className="text-texto-secundario">{VALOR_AUSENTE}</span>;
       },
+      classe: 'whitespace-nowrap',
+    },
+    {
+      chave: 'cpf',
+      titulo: MENSAGEM_CLIENTES_COLUNA_CPF,
+      renderizar: (cliente) => <span className="tabular-nums text-preto">{textoOuAusente(cliente.cpfMascarado)}</span>,
       classe: 'whitespace-nowrap',
     },
     {
@@ -116,7 +116,7 @@ export function TabelaClientes({ itens, carregando, vazio, idEmAndamento, aoBloq
                 key="bloquear"
                 titulo={MENSAGEM_CLIENTES_ACAO_BLOQUEAR}
                 nomeAcessivel={mensagemClienteAcao(MENSAGEM_CLIENTES_ACAO_BLOQUEAR, cliente.nome)}
-                icone="lock"
+                texto={MENSAGEM_CLIENTES_ACAO_BLOQUEAR}
                 desabilitado={emAndamento}
                 destrutiva
                 aoClicar={(gatilho) => aoBloquear(cliente, gatilho)}
@@ -126,7 +126,7 @@ export function TabelaClientes({ itens, carregando, vazio, idEmAndamento, aoBloq
                 key="desbloquear"
                 titulo={MENSAGEM_CLIENTES_ACAO_DESBLOQUEAR}
                 nomeAcessivel={mensagemClienteAcao(MENSAGEM_CLIENTES_ACAO_DESBLOQUEAR, cliente.nome)}
-                icone="lock_open"
+                texto={MENSAGEM_CLIENTES_ACAO_DESBLOQUEAR}
                 desabilitado={emAndamento}
                 aoClicar={(gatilho) => aoDesbloquear(cliente, gatilho)}
               />

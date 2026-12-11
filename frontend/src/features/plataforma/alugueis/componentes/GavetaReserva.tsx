@@ -81,7 +81,7 @@ function Detalhes({ detalhe }: { detalhe: DetalheReserva }) {
       </SecaoGaveta>
 
       <SecaoGaveta titulo={MENSAGEM_COMPRAS_CAMPO_LOCACAO_ORIGINADA}>
-        <p className="text-corpo-denso text-texto">{locacaoOriginada ?? VALOR_AUSENTE}</p>
+        <p className="text-corpo-denso text-preto">{locacaoOriginada ?? VALOR_AUSENTE}</p>
       </SecaoGaveta>
     </div>
   );

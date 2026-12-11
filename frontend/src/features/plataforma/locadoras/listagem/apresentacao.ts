@@ -8,6 +8,14 @@ export function rotuloCidadeUf(cidade: string, uf: string): string {
   return partes.length > 0 ? partes.join('/') : VALOR_AUSENTE;
 }
 
+/**
+ * Cidade e UF da célula da tabela, como no protótipo PlLocadoras.html: "São Paulo, SP". Acrescentada em 11/12/2026; a
+ * `rotuloCidadeUf` segue igual (a peça compartilhada LocadoraCompras usa a outra forma).
+ */
+export function cidadeUfLocadora(cidade: string, uf: string): string {
+  return juntarPartes([cidade, uf], ', ');
+}
+
 /** Endereço numa linha só: logradouro e número, complemento e bairro, e o CEP formatado. Sem dados, o valor ausente. */
 export function montarEnderecoLocadora(detalhe: LocadoraPlataformaDetalhe): string {
   const linhaRua = [detalhe.logradouro, detalhe.numero].filter(temTexto).join(', ');
@@ -17,8 +25,3 @@ export function montarEnderecoLocadora(detalhe: LocadoraPlataformaDetalhe): stri
   return partes.length > 0 ? partes.join(' - ') : VALOR_AUSENTE;
 }
 
-/** Segunda linha da célula Locadora: "{razão social} · {cidade/UF}" (o que houver). */
-export function linhaSecundariaLocadora(razaoSocial: string, cidade: string, uf: string): string {
-  const cidadeUf = juntarPartes([cidade, uf], '/');
-  return juntarPartes([razaoSocial, cidadeUf]);
-}

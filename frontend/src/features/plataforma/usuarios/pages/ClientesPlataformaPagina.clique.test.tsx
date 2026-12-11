@@ -117,7 +117,7 @@ describe('clientes da plataforma em clique: busca só por CPF completo ou e-mail
     const tabela = screen.getByRole('table');
     expect(within(tabela).getByText('111.***.***-44')).toBeTruthy();
     expect(within(tabela).getByText(EMAIL_ANA)).toBeTruthy();
-    expect(within(tabela).getByText('1 aprovada · 2 recusadas')).toBeTruthy();
+    expect(within(tabela).getByText('1 aprovada, 2 recusadas')).toBeTruthy();
     expect(within(tabela).getByText('Ativo')).toBeTruthy();
   });
 

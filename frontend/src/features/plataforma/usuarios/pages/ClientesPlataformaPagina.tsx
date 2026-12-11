@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import type { ContextoUsuariosPlataforma } from './LayoutUsuariosPlataforma';
-import { Botao, EstadoErro, EstadoVazio, Modal, useAviso } from '@/components/ui';
+import { Botao, EstadoErro, EstadoVazio, Modal, Nota, useAviso } from '@/components/ui';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { obterMensagemErro } from '@/lib/erros';
 import {
@@ -11,6 +11,7 @@ import {
   MENSAGEM_CLIENTES_DICA_BUSCA,
   MENSAGEM_CLIENTES_ERRO_BUSCA,
   MENSAGEM_CLIENTES_ACAO_BLOQUEAR,
+  MENSAGEM_CLIENTES_NOTA_BLOQUEIO,
   MENSAGEM_CLIENTES_ORIENTACAO,
   MENSAGEM_CLIENTES_SUCESSO_BLOQUEADO,
   MENSAGEM_CLIENTES_SUCESSO_DESBLOQUEADO,
@@ -117,6 +118,7 @@ export default function ClientesPlataformaPagina() {
     <div className="flex flex-col gap-6">
       <CampoBuscaPessoa
         rotuloBusca={MENSAGEM_CLIENTES_BUSCA}
+        dicaAjuda={MENSAGEM_CLIENTES_DICA_BUSCA}
         dicaRecusa={termoRecusado ? MENSAGEM_CLIENTES_DICA_BUSCA : undefined}
         valor={termoDigitado}
         aoMudar={(valor) => {
@@ -126,9 +128,9 @@ export default function ClientesPlataformaPagina() {
         aoEnviar={enviarBusca}
       />
 
-      <section className="overflow-hidden rounded-cartao bg-branco shadow-cartao">
+      <section className="flex flex-col gap-4">
         {!buscaFeita ? (
-          <p className="px-6 py-10 text-center text-corpo text-texto-suave">{MENSAGEM_CLIENTES_ORIENTACAO}</p>
+          <p className="py-10 text-center text-corpo text-texto-secundario">{MENSAGEM_CLIENTES_ORIENTACAO}</p>
         ) : consulta.isError && !dados ? (
           <EstadoErro
             titulo={MENSAGEM_CLIENTES_ERRO_BUSCA}
@@ -148,6 +150,7 @@ export default function ClientesPlataformaPagina() {
             />
           </>
         )}
+        <Nota>{MENSAGEM_CLIENTES_NOTA_BLOQUEIO}</Nota>
       </section>
 
       <Modal
@@ -169,7 +172,7 @@ export default function ClientesPlataformaPagina() {
           </>
         }
       >
-        {paraBloquear !== null && <p className="text-texto-suave">{mensagemClienteConfirmarBloqueio(paraBloquear.nome)}</p>}
+        {paraBloquear !== null && <p className="text-corpo text-texto-secundario">{mensagemClienteConfirmarBloqueio(paraBloquear.nome)}</p>}
       </Modal>
     </div>
   );

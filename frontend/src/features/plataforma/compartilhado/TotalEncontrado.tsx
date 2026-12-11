@@ -10,5 +10,5 @@ export interface TotalEncontradoProps {
 
 /** Total da lista: "1 reserva", "2 reservas" (e o mesmo para locações, vendas e propostas). Usa `<output>`. */
 export function TotalEncontrado({ item, total }: TotalEncontradoProps) {
-  return <output className="text-corpo-denso text-texto-suave">{mensagemComprasRodapeItens(item, total)}</output>;
+  return <output className="text-corpo-denso text-texto-secundario">{mensagemComprasRodapeItens(item, total)}</output>;
 }

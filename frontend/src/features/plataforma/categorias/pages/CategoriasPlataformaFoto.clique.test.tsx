@@ -60,7 +60,7 @@ function pagina(itens: CategoriaPlataforma[]): Pagina<CategoriaPlataforma> {
 /** Abre a gaveta de editar da SUV e devolve o diálogo. */
 async function abrirEdicaoSuv(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole('button', { name: 'Editar categoria SUV' }));
-  return screen.getByRole('dialog', { name: MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR });
+  return screen.getByRole('complementary', { name: MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR });
 }
 
 /** Clica em Remover foto e devolve a caixa de confirmação que abriu. */
@@ -93,7 +93,7 @@ describe('foto da categoria na gaveta (clique)', () => {
     renderizarComoFuncionario(<CategoriasPlataformaPagina />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: MENSAGEM_PLATAFORMA_BOTAO_NOVA }));
-    const dialogo = screen.getByRole('dialog', { name: MENSAGEM_PLATAFORMA_BOTAO_NOVA });
+    const dialogo = screen.getByRole('complementary', { name: MENSAGEM_PLATAFORMA_BOTAO_NOVA });
 
     expect(within(dialogo).getByText(MENSAGEM_PLATAFORMA_FOTO_ORIENTACAO_NOVA)).toBeTruthy();
     expect(within(dialogo).queryByRole('button', { name: MENSAGEM_PLATAFORMA_FOTO_ENVIAR })).toBeNull();
@@ -276,6 +276,27 @@ describe('foto da categoria na gaveta (clique)', () => {
     expect(within(dialogo).getByRole('button', { name: MENSAGEM_PLATAFORMA_FOTO_REMOVER })).toBeTruthy();
   });
 
+  it('Esc dentro da confirmação de remover foto: o painel não fecha com o Esc, o que foi digitado continua e nada é removido', async () => {
+    definirRota('GET', CAMINHO_LISTA, respondeCom(pagina([SUV_COM_FOTO])));
+    renderizarComoFuncionario(<CategoriasPlataformaPagina />);
+    const user = userEvent.setup();
+    const dialogo = await abrirEdicaoSuv(user);
+    const campoNome = within(dialogo).getByRole('textbox', { name: /^Nome/ }) as HTMLInputElement;
+    await user.clear(campoNome);
+    await user.type(campoNome, 'SUV Nova');
+
+    const confirmacao = await pedirRemocao(dialogo, user);
+    await user.keyboard('{Escape}');
+    // O navegador manda "cancel" ao diálogo nativo no Esc; o Modal fecha por esse evento. O jsdom não faz isso sozinho.
+    expect(screen.getByRole('complementary', { name: MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR })).toBeTruthy();
+    fireEvent(confirmacao, new Event('cancel', { cancelable: true }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: MENSAGEM_FOTOS_CONFIRMAR_REMOCAO_TITULO })).toBeNull());
+    expect(screen.getByRole('complementary', { name: MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR })).toBeTruthy();
+    expect(campoNome.value).toBe('SUV Nova');
+    expect(chamadasDe('DELETE', CAMINHO_FOTO_SUV)).toHaveLength(0);
+  });
+
   it('Esc na confirmação de remover fecha só a confirmação: a foto fica, a gaveta segue aberta com o que foi digitado e o foco volta ao Remover foto', async () => {
     definirRota('GET', CAMINHO_LISTA, respondeCom(pagina([SUV_COM_FOTO])));
     renderizarComoFuncionario(<CategoriasPlataformaPagina />);
@@ -290,7 +311,7 @@ describe('foto da categoria na gaveta (clique)', () => {
     fireEvent(confirmacao, new Event('cancel', { cancelable: true }));
 
     await waitFor(() => expect(screen.queryByRole('dialog', { name: MENSAGEM_FOTOS_CONFIRMAR_REMOCAO_TITULO })).toBeNull());
-    expect(screen.getByRole('dialog', { name: MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR })).toBeTruthy();
+    expect(screen.getByRole('complementary', { name: MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR })).toBeTruthy();
     expect(campoNome.value).toBe('SUV Nova');
     expect(chamadasDe('DELETE', CAMINHO_FOTO_SUV)).toHaveLength(0);
     expect(dialogo.querySelector('img')?.getAttribute('src')).toBe(URL_SUV);
@@ -308,7 +329,7 @@ describe('foto da categoria na gaveta (clique)', () => {
     fireEvent.click(within(confirmacao).getByRole('button', { name: 'Fechar' }));
 
     await waitFor(() => expect(screen.queryByRole('dialog', { name: MENSAGEM_FOTOS_CONFIRMAR_REMOCAO_TITULO })).toBeNull());
-    expect(screen.getByRole('dialog', { name: MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR })).toBeTruthy();
+    expect(screen.getByRole('complementary', { name: MENSAGEM_PLATAFORMA_FORMULARIO_EDITAR })).toBeTruthy();
     expect(chamadasDe('DELETE', CAMINHO_FOTO_SUV)).toHaveLength(0);
     expect(within(dialogo).getByRole('button', { name: MENSAGEM_PLATAFORMA_FOTO_REMOVER })).toBe(botaoRemover);
     expect(dialogo.querySelector('img')?.getAttribute('src')).toBe(URL_SUV);

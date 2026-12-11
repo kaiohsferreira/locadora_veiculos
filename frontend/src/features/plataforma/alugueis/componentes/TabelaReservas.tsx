@@ -52,7 +52,7 @@ export function TabelaReservas({ itens, carregando, vazio, hrefGaveta, aoAbrir }
             evento.preventDefault();
             aoAbrir(reserva.idReserva, evento.currentTarget);
           }}
-          className="font-semibold text-navy underline-offset-2 hover:underline"
+          className="inline-flex min-h-10 items-center font-semibold text-preto underline-offset-2 hover:underline"
         >
           {reserva.codigo}
         </a>
@@ -63,7 +63,7 @@ export function TabelaReservas({ itens, carregando, vazio, hrefGaveta, aoAbrir }
       titulo: MENSAGEM_COMPRAS_COLUNA_LOCADORA,
       classe: 'max-w-0 w-full min-w-56',
       renderizar: (reserva) => (
-          <CelulaLocadora nome={reserva.nomeLocadora} cidade={reserva.cidadeLocadora} uf={reserva.ufLocadora} desativada={reserva.locadoraDesativada} />
+        <CelulaLocadora nome={reserva.nomeLocadora} cidade={reserva.cidadeLocadora} uf={reserva.ufLocadora} desativada={reserva.locadoraDesativada} />
       ),
     },
     {
@@ -74,10 +74,10 @@ export function TabelaReservas({ itens, carregando, vazio, hrefGaveta, aoAbrir }
         const veiculo = linhasVeiculo(reserva.marcaVeiculo, reserva.modeloVeiculo, reserva.nomeCategoria);
         return (
           <div className="flex min-w-0 flex-col">
-            <span className="block truncate text-texto" title={veiculo.principal}>
+            <span className="block truncate text-preto" title={veiculo.principal}>
               {textoOuAusente(veiculo.principal)}
             </span>
-            <span className="block truncate text-legenda text-texto-suave">{textoOuAusente(veiculo.secundaria)}</span>
+            <span className="block truncate text-corpo-denso text-texto-secundario">{textoOuAusente(veiculo.secundaria)}</span>
           </div>
         );
       },

@@ -5,16 +5,18 @@ import { formatarMoeda } from '@/lib/formatters';
 import { formatarDataHoraPlataforma } from '@/features/plataforma/compartilhado/datasPlataforma';
 import {
   MENSAGEM_COMPRAS_ABA_LOCACOES,
+  MENSAGEM_COMPRAS_COLUNA_CODIGO,
   MENSAGEM_COMPRAS_COLUNA_DEVOLUCAO_EFETIVA,
   MENSAGEM_COMPRAS_COLUNA_DEVOLUCAO_PREVISTA,
   MENSAGEM_COMPRAS_COLUNA_DIARIA,
   MENSAGEM_COMPRAS_COLUNA_LOCADORA,
-  MENSAGEM_COMPRAS_COLUNA_NUMERO,
   MENSAGEM_COMPRAS_COLUNA_RESERVA_ORIGEM,
   MENSAGEM_COMPRAS_COLUNA_RETIRADA,
   MENSAGEM_COMPRAS_COLUNA_SITUACAO,
   MENSAGEM_COMPRAS_COLUNA_VALOR_TOTAL,
   MENSAGEM_COMPRAS_COLUNA_VEICULO,
+  MENSAGEM_COMPRAS_VALOR_EM_ABERTO,
+  mensagemComprasNumeroCodigo,
 } from '@/lib/mensagens';
 import { textoOuAusente } from '@/features/plataforma/compartilhado/apresentacao';
 import { ehCliqueSimples } from '@/features/plataforma/compartilhado/cliqueSimples';
@@ -37,13 +39,14 @@ export interface TabelaLocacoesProps {
 
 /**
  * Lista de locações de todas as locadoras. Só consulta: nenhum botão de ação. O número é o link que abre a gaveta; a placa não
- * aparece aqui. A situação é a que o servidor manda (inclusive "Atrasada"). Valores por linha; nenhuma soma.
+ * aparece aqui. A situação é a que o servidor manda (inclusive "Atrasada"). Valores por linha; nenhuma soma. Locação sem total
+ * apurado mostra "Em aberto".
  */
 export function TabelaLocacoes({ itens, carregando, vazio, hrefGaveta, aoAbrir }: TabelaLocacoesProps) {
   const colunas: ColunaTabela<LinhaLocacao>[] = [
     {
       chave: 'numero',
-      titulo: MENSAGEM_COMPRAS_COLUNA_NUMERO,
+      titulo: MENSAGEM_COMPRAS_COLUNA_CODIGO,
       classe: 'whitespace-nowrap',
       renderizar: (locacao) => (
         <a
@@ -53,9 +56,9 @@ export function TabelaLocacoes({ itens, carregando, vazio, hrefGaveta, aoAbrir }
             evento.preventDefault();
             aoAbrir(locacao.idLocacao, evento.currentTarget);
           }}
-          className="font-semibold text-navy underline-offset-2 hover:underline"
+          className="inline-flex min-h-10 items-center font-semibold text-preto underline-offset-2 hover:underline"
         >
-          {locacao.idLocacao}
+          {mensagemComprasNumeroCodigo(locacao.idLocacao)}
         </a>
       ),
     },
@@ -70,7 +73,7 @@ export function TabelaLocacoes({ itens, carregando, vazio, hrefGaveta, aoAbrir }
       titulo: MENSAGEM_COMPRAS_COLUNA_LOCADORA,
       classe: 'max-w-0 w-full min-w-56',
       renderizar: (locacao) => (
-          <CelulaLocadora nome={locacao.nomeLocadora} cidade={locacao.cidadeLocadora} uf={locacao.ufLocadora} desativada={locacao.locadoraDesativada} />
+        <CelulaLocadora nome={locacao.nomeLocadora} cidade={locacao.cidadeLocadora} uf={locacao.ufLocadora} desativada={locacao.locadoraDesativada} />
       ),
     },
     {
@@ -80,7 +83,7 @@ export function TabelaLocacoes({ itens, carregando, vazio, hrefGaveta, aoAbrir }
       renderizar: (locacao) => {
         const veiculo = linhasVeiculo(locacao.marcaVeiculo, locacao.modeloVeiculo, null);
         return (
-          <span className="block truncate text-texto" title={veiculo.principal}>
+          <span className="block truncate text-preto" title={veiculo.principal}>
             {textoOuAusente(veiculo.principal)}
           </span>
         );
@@ -124,7 +127,12 @@ export function TabelaLocacoes({ itens, carregando, vazio, hrefGaveta, aoAbrir }
       titulo: MENSAGEM_COMPRAS_COLUNA_VALOR_TOTAL,
       alinhamento: 'direita',
       classe: 'whitespace-nowrap',
-      renderizar: (locacao) => <span className="tabular-nums">{formatarMoeda(locacao.valorTotal)}</span>,
+      renderizar: (locacao) =>
+        locacao.valorTotal === null ? (
+          <span className="text-texto-secundario">{MENSAGEM_COMPRAS_VALOR_EM_ABERTO}</span>
+        ) : (
+          <span className="font-semibold tabular-nums">{formatarMoeda(locacao.valorTotal)}</span>
+        ),
     },
   ];
 

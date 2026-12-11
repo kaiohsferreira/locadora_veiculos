@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ConteudoBackOffice } from '@/components/backoffice';
 import { Botao, EstadoErro, EstadoVazio, Modal, Paginacao, useAviso } from '@/components/ui';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { obterMensagemErro } from '@/lib/erros';
@@ -8,13 +9,11 @@ import {
   MENSAGEM_PLATAFORMA_ACAO_DESATIVAR,
   MENSAGEM_PLATAFORMA_BOTAO_CANCELAR,
   MENSAGEM_PLATAFORMA_BOTAO_NOVA,
-  MENSAGEM_PLATAFORMA_CATEGORIAS,
   MENSAGEM_PLATAFORMA_CONFIRMAR_TEXTO,
   MENSAGEM_PLATAFORMA_CONFIRMAR_TITULO,
   MENSAGEM_PLATAFORMA_DESCRICAO_CATEGORIAS,
   MENSAGEM_PLATAFORMA_ERRO_LISTA,
   MENSAGEM_PLATAFORMA_ERRO_REATIVAR_NOME_DUPLICADO,
-  MENSAGEM_PLATAFORMA_MENU,
   MENSAGEM_PLATAFORMA_SUCESSO_DESATIVADA,
   MENSAGEM_PLATAFORMA_SUCESSO_REATIVADA,
   MENSAGEM_PLATAFORMA_TITULO_CATEGORIAS,
@@ -46,9 +45,9 @@ function mensagemErroReativar(erro: unknown): string {
 }
 
 /**
- * Categorias de veículos na área da plataforma (administrador geral, parte 1). Lista com as desativadas conforme o
- * filtro, nova e editar pela gaveta, desativar com confirmação e reativar direto. Só a empresa operadora chega aqui
- * (a rota e o servidor conferem).
+ * Categorias de veículos na área da plataforma (administrador geral, parte 1; redesign de 11/12/2026). Lista à esquerda com o
+ * filtro de situação; nova categoria e editar abrem o painel lateral ao lado da lista; desativar pede confirmação; reativar
+ * é direto. Só a empresa operadora chega aqui (a rota e o servidor conferem).
  */
 export default function CategoriasPlataformaPagina() {
   useTituloDocumento(MENSAGEM_PLATAFORMA_TITULO_CATEGORIAS);
@@ -71,12 +70,14 @@ export default function CategoriasPlataformaPagina() {
 
   const [painel, setPainel] = useState<ModoPainelCategoria | null>(null);
   const [paraDesativar, setParaDesativar] = useState<CategoriaPlataforma | null>(null);
-  /** Botão que abriu a gaveta (ou a confirmação): recebe o foco de volta quando ela fecha. */
+  /** Botão que abriu o painel (ou a confirmação): recebe o foco de volta quando ela fecha. */
   const refGatilho = useRef<HTMLElement | null>(null);
   /** Título da página: destino do foco quando o botão da linha saiu da lista (filtro de ativas). */
   const refTitulo = useRef<HTMLHeadingElement>(null);
   /** Desativação concluída: ao fechar a confirmação, a página decide o foco (ver o efeito abaixo). */
   const focarTituloAoFecharDesativacao = useRef(false);
+  /** Painel fechado pela ação da própria tela (Cancelar ou salvar): o foco volta ao botão que o abriu, ou ao título. */
+  const focarAoFecharPainel = useRef(false);
   /**
    * Ação de linha concluída (reativar ou desativar) cujo botão ainda estava na tela quando o foco foi decidido: o botão
    * sai na lista nova (troca de ação ou linha que some), então o foco vai para o título quando essa lista chega.
@@ -96,12 +97,22 @@ export default function CategoriasPlataformaPagina() {
 
   // Ao fechar a confirmação depois de desativar, o Modal devolve o foco ao botão que o abriu. Se esse botão saiu da
   // lista, a devolução não acha nada: então o foco vai para o título. O efeito roda depois da limpeza do Modal.
-  // Se o botão ainda está na tela quando a gaveta fecha (a lista nova não chegou), fica pendente até a lista chegar.
+  // Se o botão ainda está na tela quando a confirmação fecha (a lista nova não chegou), fica pendente até a lista chegar.
   useEffect(() => {
     if (paraDesativar !== null || !focarTituloAoFecharDesativacao.current) return;
     focarTituloAoFecharDesativacao.current = false;
     focarTituloAposLista.current = !focarTituloSeGatilhoSaiu();
   }, [paraDesativar]);
+
+  // Painel fechado: o foco volta ao botão que o abriu (se ainda está na tela), senão ao título. Só quando o fechamento veio
+  // da própria tela; o painel não guarda foco ao abrir.
+  useEffect(() => {
+    if (painel !== null || !focarAoFecharPainel.current) return;
+    focarAoFecharPainel.current = false;
+    const gatilho = refGatilho.current;
+    if (gatilho !== null && gatilho.isConnected) gatilho.focus();
+    else refTitulo.current?.focus();
+  }, [painel]);
 
   // Ação de linha concluída: quando a lista chega depois da mutação e o botão que a abriu saiu da tela, o foco vai para o
   // título. Este efeito só resgata foco perdido (null ou body): se a pessoa já está em outro controle (um filtro, por
@@ -114,18 +125,18 @@ export default function CategoriasPlataformaPagina() {
   }, [dados]);
 
   /**
-   * Foto que não abre: refaz a consulta da lista uma vez por visita (o link assinado vence), e a gaveta lê a categoria
+   * Foto que não abre: refaz a consulta da lista uma vez por visita (o link assinado vence), e o painel lê a categoria
    * de novo da lista. Nas falhas seguintes não há nova consulta: a miniatura mostra o erro.
    */
   function aoFalharFotoCategoria() {
     aoFalharFotoCapa(controleFoto, () => void consulta.refetch());
   }
 
-  /** A gaveta de edição mostra a categoria como está na lista agora (com a foto nova ou a troca), não o retrato da abertura. */
-  function modoAtualDaGaveta(modo: ModoPainelCategoria): ModoPainelCategoria {
+  /** O painel de edição mostra a categoria como está na lista agora (com a foto nova ou a troca), não o retrato da abertura. */
+  function modoAtualDoPainel(modo: ModoPainelCategoria): ModoPainelCategoria {
     if (modo.tipo === 'nova') return modo;
     const atual = dados?.itens.find((item) => item.idCategoria === modo.categoria.idCategoria);
-    return atual === undefined ? modo : { tipo: 'edicao', categoria: atual };
+    return atual === undefined ? modo : { ...modo, categoria: atual };
   }
 
   /** Qualquer mudança de filtro volta para a primeira página. */
@@ -142,6 +153,17 @@ export default function CategoriasPlataformaPagina() {
   function abrirEdicao(categoria: CategoriaPlataforma, gatilho: HTMLElement) {
     refGatilho.current = gatilho;
     setPainel({ tipo: 'edicao', categoria });
+  }
+
+  /** Categoria desativada: o painel só mostra a leitura (nome, descrição e diária base). */
+  function abrirLeitura(categoria: CategoriaPlataforma, gatilho: HTMLElement) {
+    refGatilho.current = gatilho;
+    setPainel({ tipo: 'leitura', categoria });
+  }
+
+  function fecharPainel() {
+    focarAoFecharPainel.current = true;
+    setPainel(null);
   }
 
   function pedirDesativacao(categoria: CategoriaPlataforma, gatilho: HTMLElement) {
@@ -184,65 +206,79 @@ export default function CategoriasPlataformaPagina() {
   const idEmAndamento = alterarSituacao.isPending ? (alterarSituacao.variables?.idCategoria ?? null) : null;
   const modalAberto = paraDesativar !== null;
   const filtrado = temFiltroCategorias(situacao);
+  const painelAtual = painel === null ? null : modoAtualDoPainel(painel);
+  const idSelecionado = painelAtual !== null && painelAtual.tipo !== 'nova' ? painelAtual.categoria.idCategoria : null;
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div className="flex flex-col">
-          <div className="mb-1 flex flex-wrap items-center gap-2 text-legenda font-semibold uppercase tracking-wide text-texto-suave">
-            <span className="text-texto">{MENSAGEM_PLATAFORMA_MENU}</span>
-            <span aria-hidden="true">•</span>
-            <span>{MENSAGEM_PLATAFORMA_CATEGORIAS}</span>
-          </div>
-          <h1 ref={refTitulo} tabIndex={-1} className="text-titulo text-navy focus:outline-none">
+    <ConteudoBackOffice>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-x-8">
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <h1 ref={refTitulo} tabIndex={-1} className="text-titulo-pagina largura-125 text-preto focus:outline-none">
             {MENSAGEM_PLATAFORMA_TITULO_CATEGORIAS}
           </h1>
-          <p className="mt-1 text-corpo text-texto-suave">{MENSAGEM_PLATAFORMA_DESCRICAO_CATEGORIAS}</p>
+          <p className="text-corpo text-texto-secundario">{MENSAGEM_PLATAFORMA_DESCRICAO_CATEGORIAS}</p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-3">
           <Botao icone="add" onClick={(evento) => abrirNova(evento.currentTarget)}>
             {MENSAGEM_PLATAFORMA_BOTAO_NOVA}
           </Botao>
         </div>
-      </header>
+      </div>
 
-      <section className="flex flex-col gap-4 rounded-cartao bg-branco p-4 shadow-cartao">
-        <FiltroSituacaoCategorias valor={situacao} aoMudar={alterarFiltro} />
-      </section>
+      <div
+        className={`grid gap-7 ${painelAtual !== null ? 'lg:grid-cols-[minmax(0,1fr)_theme(spacing.coluna-lateral-backoffice)]' : ''}`}
+      >
+        <div className="flex min-w-0 flex-col gap-5">
+          <FiltroSituacaoCategorias valor={situacao} aoMudar={alterarFiltro} />
 
-      <section className="overflow-hidden rounded-cartao bg-branco shadow-cartao">
-        {consulta.isError && !dados ? (
-          <EstadoErro
-            titulo={MENSAGEM_PLATAFORMA_ERRO_LISTA}
-            mensagem={obterMensagemErro(consulta.error)}
-            aoTentarNovamente={() => void consulta.refetch()}
-            tentando={consulta.isFetching}
-          />
-        ) : (
-          <>
-            <TabelaCategorias
-              itens={dados?.itens ?? []}
-              carregando={consulta.isPending}
-              idEmAndamento={idEmAndamento}
-              aoEditar={abrirEdicao}
-              aoDesativar={pedirDesativacao}
-              aoReativar={reativar}
-              vazio={<EstadoVazio titulo={filtrado ? MENSAGEM_PLATAFORMA_VAZIO_COM_FILTRO : MENSAGEM_PLATAFORMA_VAZIO} />}
-            />
-            {dados && (
-              <div className="border-t border-borda">
-                <Paginacao
-                  pagina={dados.pagina}
-                  tamanhoPagina={dados.tamanhoPagina}
-                  total={dados.total}
-                  aoMudarPagina={setPagina}
-                  desabilitada={consulta.isFetching}
+          <section className="overflow-hidden rounded-painel border border-linha bg-branco">
+            {consulta.isError && !dados ? (
+              <EstadoErro
+                titulo={MENSAGEM_PLATAFORMA_ERRO_LISTA}
+                mensagem={obterMensagemErro(consulta.error)}
+                aoTentarNovamente={() => void consulta.refetch()}
+                tentando={consulta.isFetching}
+              />
+            ) : (
+              <>
+                <TabelaCategorias
+                  itens={dados?.itens ?? []}
+                  carregando={consulta.isPending}
+                  idEmAndamento={idEmAndamento}
+                  idSelecionado={idSelecionado}
+                  aoEditar={abrirEdicao}
+                  aoVer={abrirLeitura}
+                  aoDesativar={pedirDesativacao}
+                  aoReativar={reativar}
+                  vazio={<EstadoVazio titulo={filtrado ? MENSAGEM_PLATAFORMA_VAZIO_COM_FILTRO : MENSAGEM_PLATAFORMA_VAZIO} />}
                 />
-              </div>
+                {dados && (
+                  <div className="border-t border-linha">
+                    <Paginacao
+                      pagina={dados.pagina}
+                      tamanhoPagina={dados.tamanhoPagina}
+                      total={dados.total}
+                      aoMudarPagina={setPagina}
+                      desabilitada={consulta.isFetching}
+                      variante="textual"
+                      rotuloItens="categorias"
+                    />
+                  </div>
+                )}
+              </>
             )}
-          </>
+          </section>
+        </div>
+
+        {painelAtual !== null && (
+          <PainelCategoria
+            key={painelAtual.tipo === 'nova' ? 'nova' : `${painelAtual.tipo}-${painelAtual.categoria.idCategoria}`}
+            modo={painelAtual}
+            aoFechar={fecharPainel}
+            aoFalharFoto={aoFalharFotoCategoria}
+          />
         )}
-      </section>
+      </div>
 
       <Modal
         aberto={modalAberto}
@@ -263,17 +299,8 @@ export default function CategoriasPlataformaPagina() {
           </>
         }
       >
-        <p className="text-texto-suave">{MENSAGEM_PLATAFORMA_CONFIRMAR_TEXTO}</p>
+        <p className="text-texto-secundario">{MENSAGEM_PLATAFORMA_CONFIRMAR_TEXTO}</p>
       </Modal>
-
-      {painel !== null && (
-        <PainelCategoria
-          modo={modoAtualDaGaveta(painel)}
-          refGatilho={refGatilho}
-          aoFechar={() => setPainel(null)}
-          aoFalharFoto={aoFalharFotoCategoria}
-        />
-      )}
-    </div>
+    </ConteudoBackOffice>
   );
 }

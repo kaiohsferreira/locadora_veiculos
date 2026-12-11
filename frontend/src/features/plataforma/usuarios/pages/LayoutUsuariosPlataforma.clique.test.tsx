@@ -13,7 +13,6 @@ import {
   MENSAGEM_FUNCIONARIOS_BUSCA,
   MENSAGEM_FUNCIONARIOS_DESCRICAO,
   MENSAGEM_PLATAFORMA_ABAS_GRUPO,
-  MENSAGEM_PLATAFORMA_USUARIOS,
 } from '@/lib/mensagens';
 import LayoutUsuariosPlataforma from './LayoutUsuariosPlataforma';
 import FuncionariosPlataformaPagina from './FuncionariosPlataformaPagina';
@@ -60,7 +59,7 @@ function vemDepois(a: Element, b: Element): boolean {
   return (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 }
 
-describe('ordem do cabeçalho: trilha, título, descrição, abas, conteúdo', () => {
+describe('ordem do cabeçalho: título, descrição, abas, conteúdo', () => {
   it.each([
     [CAMINHOS.plataformaUsuariosFuncionarios, MENSAGEM_FUNCIONARIOS_DESCRICAO],
     [CAMINHOS.plataformaUsuariosClientes, MENSAGEM_CLIENTES_DESCRICAO],
@@ -69,14 +68,12 @@ describe('ordem do cabeçalho: trilha, título, descrição, abas, conteúdo', (
     renderizarComoFuncionario(telasDeUsuarios(), { rota });
     await screen.findByRole('navigation', { name: MENSAGEM_PLATAFORMA_ABAS_GRUPO });
 
-    const trilha = screen.getByText(MENSAGEM_PLATAFORMA_USUARIOS);
     const titulo = screen.getByRole('heading', { level: 1 });
     const texto = screen.getByText(descricao);
     const abas = screen.getByRole('navigation', { name: MENSAGEM_PLATAFORMA_ABAS_GRUPO });
     const conteudo = screen.getByRole('form', { name: rota === CAMINHOS.plataformaUsuariosClientes ? MENSAGEM_CLIENTES_BUSCA : MENSAGEM_FUNCIONARIOS_BUSCA });
 
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(vemDepois(trilha, titulo)).toBe(true);
     expect(vemDepois(titulo, texto)).toBe(true);
     expect(vemDepois(texto, abas)).toBe(true);
     expect(vemDepois(abas, conteudo)).toBe(true);

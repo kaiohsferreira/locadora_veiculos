@@ -75,7 +75,7 @@ describe('Locadoras: número inválido em ?locadora= sai do endereço sem pedido
     await waitFor(() => expect(sonda.busca).not.toContain('locadora='));
     await esperarUmTique();
     expect(sonda.chaves.length - 1).toBe(1);
-    expect(screen.queryByRole('dialog', { name: 'Detalhes da locadora' })).toBeNull();
+    expect(screen.queryByRole('complementary', { name: 'Detalhes da locadora' })).toBeNull();
     expect(chamadasDe('GET', `${CAMINHO_LISTA}/${valor}`)).toHaveLength(0);
   });
 
@@ -95,7 +95,7 @@ describe('Locadoras: número inválido em ?locadora= sai do endereço sem pedido
     await esperarUmTique();
     expect(chamadasDe('GET', `${CAMINHO_LISTA}/7`)).toHaveLength(0);
     expect(chamadasDe('GET', `${CAMINHO_LISTA}/007`)).toHaveLength(0);
-    expect(screen.queryByRole('dialog', { name: 'Detalhes da locadora' })).toBeNull();
+    expect(screen.queryByRole('complementary', { name: 'Detalhes da locadora' })).toBeNull();
   });
 
   it('?locadora=12 abre o detalhe com os dados da locadora e fica no endereço', async () => {
@@ -110,8 +110,9 @@ describe('Locadoras: número inválido em ?locadora= sai do endereço sem pedido
       { rota: `${ROTA_LISTA}?locadora=12` },
     );
 
-    const gaveta = await screen.findByRole('dialog', { name: 'Detalhes da locadora' });
-    expect(await within(gaveta).findByText(DETALHE_LOCADORA_12.nomeFantasia)).toBeTruthy();
+    const gaveta = await screen.findByRole('complementary', { name: 'Detalhes da locadora' });
+    // O nome aparece no subtítulo do painel e na linha "Nome fantasia": basta que apareça.
+    expect((await within(gaveta).findAllByText(DETALHE_LOCADORA_12.nomeFantasia)).length).toBeGreaterThan(0);
     expect(chamadasDe('GET', `${CAMINHO_LISTA}/12`).length).toBeGreaterThan(0);
     expect(sonda.busca).toContain('locadora=12');
   });
@@ -141,6 +142,6 @@ describe('Locadoras em modo estrito: ?locadora= inválido sai do endereço sem d
     expect(trocas).toBeLessThanOrEqual(2);
     expect(chamadasDe('GET', `${CAMINHO_LISTA}/007`)).toHaveLength(0);
     expect(chamadasDe('GET', `${CAMINHO_LISTA}/7`)).toHaveLength(0);
-    expect(screen.queryByRole('dialog', { name: 'Detalhes da locadora' })).toBeNull();
+    expect(screen.queryByRole('complementary', { name: 'Detalhes da locadora' })).toBeNull();
   });
 });

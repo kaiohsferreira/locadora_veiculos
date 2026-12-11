@@ -69,7 +69,7 @@ describe('propostas: linha com entrada, parcelas e data com hora do servidor', (
       { rota: '/back-office/plataforma/vendas/propostas' },
     );
 
-    await screen.findByRole('link', { name: '9' });
+    await screen.findByRole('link', { name: 'nº 9' });
     const tabela = screen.getByRole('table');
     expect(within(tabela).getByText('02/12/2026 13:55')).toBeTruthy();
     expect(within(tabela).queryByText(/2026-12-02T13:55:26/)).toBeNull();

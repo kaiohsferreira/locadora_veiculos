@@ -60,7 +60,7 @@ function MiniaturaFotoCategoria({
   const falhou = url !== null && url === urlComFalha;
 
   return (
-    <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded bg-steel-fundo shadow-sm">
+    <div className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-controle bg-cinza-medio">
       {exibida !== null && (
         <img
           src={exibida}
@@ -73,12 +73,12 @@ function MiniaturaFotoCategoria({
         />
       )}
       {exibida === null && falhou && (
-        <div role="alert" className="flex flex-col items-center gap-2 p-4 text-center text-status-perigo">
+        <div role="alert" className="flex flex-col items-center gap-2 p-4 text-center text-erro-texto">
           <Icone nome="image_not_supported" tamanho={32} />
-          <p className="text-legenda font-medium">{MENSAGEM_AVARIA_FOTO_COM_ERRO}</p>
+          <p className="text-corpo-denso font-medium">{MENSAGEM_AVARIA_FOTO_COM_ERRO}</p>
         </div>
       )}
-      {exibida === null && !falhou && <Icone nome="directions_car" tamanho={64} className="text-borda-forte" />}
+      {exibida === null && !falhou && <Icone nome="directions_car" tamanho={64} className="text-linha-cinza" />}
     </div>
   );
 }
@@ -191,8 +191,8 @@ export function BlocoFotoCategoria({ categoria, aoFalharImagem }: BlocoFotoCateg
   const classeOcupado = ocupado ? CLASSE_OCUPADO : undefined;
 
   return (
-    <section aria-labelledby={idTitulo} aria-busy={ocupado || undefined} className="flex flex-col gap-3 border-t border-borda px-6 py-4">
-      <h3 id={idTitulo} className="text-corpo-denso font-semibold text-navy">
+    <section aria-labelledby={idTitulo} aria-busy={ocupado || undefined} className="flex flex-col gap-3 border-t border-linha px-6 py-4">
+      <h3 id={idTitulo} className="text-corpo-denso font-semibold text-preto">
         {MENSAGEM_PLATAFORMA_FOTO_TITULO}
       </h3>
 
@@ -205,20 +205,20 @@ export function BlocoFotoCategoria({ categoria, aoFalharImagem }: BlocoFotoCateg
         }}
       />
 
-      {!temReferencia && <p className="text-legenda text-texto-suave">{MENSAGEM_PLATAFORMA_FOTO_SEM}</p>}
+      {!temReferencia && <p className="text-corpo-denso text-texto-secundario">{MENSAGEM_PLATAFORMA_FOTO_SEM}</p>}
       {erroFoto !== null && erroFoto !== '' && !miniaturaFalhou && (
         // Arquivo que não pode ser lido: tentar de novo não resolve, então a frase orienta a trocar ou remover.
-        <p role="alert" className="break-words text-legenda font-medium text-status-perigo">
+        <p role="alert" className="break-words text-corpo-denso font-medium text-erro-texto">
           {MENSAGEM_AVARIA_FOTO_COM_ERRO}
         </p>
       )}
       {erroAcao !== null && (
-        <p role="alert" className="break-words text-legenda font-medium text-status-perigo">
+        <p role="alert" className="break-words text-corpo-denso font-medium text-erro-texto">
           {erroAcao}
         </p>
       )}
 
-      <p className="text-legenda text-texto-suave">{MENSAGEM_PLATAFORMA_FOTO_FORMATO}</p>
+      <p className="text-corpo-denso text-texto-secundario">{MENSAGEM_PLATAFORMA_FOTO_FORMATO}</p>
 
       <div className="flex flex-wrap items-center gap-2">
         {/* Sem tabIndex no campo escondido: quem chega pelo teclado usa o botão visível, que abre o seletor. */}

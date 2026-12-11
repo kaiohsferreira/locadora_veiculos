@@ -50,10 +50,10 @@ export function TabelaFuncionarios({ itens, carregando, vazio, idEmAndamento, ao
         const secundaria = linhaMatriculaEmail(funcionario.matricula, funcionario.email);
         return (
           <div className="flex min-w-0 flex-col">
-            <span className="block truncate font-semibold text-navy" title={funcionario.nome}>
+            <span className="block truncate text-preto" title={funcionario.nome}>
               {funcionario.nome}
             </span>
-            <span className="block truncate text-legenda text-texto-suave" title={secundaria}>
+            <span className="block truncate text-corpo-denso text-texto-secundario" title={secundaria}>
               {secundaria}
             </span>
           </div>
@@ -61,16 +61,10 @@ export function TabelaFuncionarios({ itens, carregando, vazio, idEmAndamento, ao
       },
     },
     {
-      chave: 'cpf',
-      titulo: MENSAGEM_FUNCIONARIOS_COLUNA_CPF,
-      renderizar: (funcionario) => <span className="tabular-nums text-texto">{textoOuAusente(funcionario.cpfMascarado)}</span>,
-      classe: 'whitespace-nowrap',
-    },
-    {
       chave: 'cargo',
       titulo: MENSAGEM_FUNCIONARIOS_COLUNA_CARGO,
       renderizar: (funcionario) => (
-        <span className="block max-w-28 truncate text-texto" title={ROTULO_CARGO_FUNCIONARIO[funcionario.cargo]}>
+        <span className="block max-w-32 truncate text-preto" title={ROTULO_CARGO_FUNCIONARIO[funcionario.cargo]}>
           {ROTULO_CARGO_FUNCIONARIO[funcionario.cargo]}
         </span>
       ),
@@ -79,25 +73,34 @@ export function TabelaFuncionarios({ itens, carregando, vazio, idEmAndamento, ao
       chave: 'locadora',
       titulo: MENSAGEM_FUNCIONARIOS_COLUNA_LOCADORA,
       renderizar: (funcionario) => (
-        <div className="flex flex-col items-start gap-1">
-          <span className="block max-w-32 truncate text-texto" title={funcionario.locadoraNomeFantasia}>
-            {funcionario.locadoraNomeFantasia}
-          </span>
-          {!funcionario.locadoraAtiva && (
-            <Etiqueta rotulo={MENSAGEM_FUNCIONARIOS_ETIQUETA_LOCADORA_DESATIVADA} tom="pendente" />
-          )}
-        </div>
+        <span className="block max-w-40 truncate text-preto" title={funcionario.locadoraNomeFantasia}>
+          {funcionario.locadoraNomeFantasia}
+        </span>
       ),
     },
     {
       chave: 'situacao',
       titulo: MENSAGEM_FUNCIONARIOS_COLUNA_SITUACAO,
-      renderizar: (funcionario) =>
-        funcionario.ativo ? (
-          <Etiqueta rotulo={MENSAGEM_FUNCIONARIOS_ETIQUETA_ATIVO} tom="sucesso" />
-        ) : (
-          <Etiqueta rotulo={MENSAGEM_FUNCIONARIOS_ETIQUETA_INATIVO} tom="neutro" />
-        ),
+      // Como no protótipo `PlFuncionarios`: a etiqueta "Locadora desativada" fica na Situação. O estado do acesso (Ativo ou
+      // Inativo) continua visível, porque é ele que decide o botão da linha.
+      renderizar: (funcionario) => (
+        <div className="flex flex-col items-start gap-1">
+          {funcionario.ativo ? (
+            <Etiqueta rotulo={MENSAGEM_FUNCIONARIOS_ETIQUETA_ATIVO} tom="sucesso" />
+          ) : (
+            <Etiqueta rotulo={MENSAGEM_FUNCIONARIOS_ETIQUETA_INATIVO} tom="neutro" />
+          )}
+          {!funcionario.locadoraAtiva && (
+            <Etiqueta rotulo={MENSAGEM_FUNCIONARIOS_ETIQUETA_LOCADORA_DESATIVADA} tom="pendente" />
+          )}
+        </div>
+      ),
+      classe: 'whitespace-nowrap',
+    },
+    {
+      chave: 'cpf',
+      titulo: MENSAGEM_FUNCIONARIOS_COLUNA_CPF,
+      renderizar: (funcionario) => <span className="tabular-nums text-preto">{textoOuAusente(funcionario.cpfMascarado)}</span>,
       classe: 'whitespace-nowrap',
     },
     {
@@ -113,7 +116,7 @@ export function TabelaFuncionarios({ itens, carregando, vazio, idEmAndamento, ao
                 key="desativar"
                 titulo={MENSAGEM_FUNCIONARIOS_ACAO_DESATIVAR}
                 nomeAcessivel={mensagemFuncionarioAcao(MENSAGEM_FUNCIONARIOS_ACAO_DESATIVAR, funcionario.nome)}
-                icone="block"
+                texto={MENSAGEM_FUNCIONARIOS_ACAO_DESATIVAR}
                 desabilitado={emAndamento}
                 destrutiva
                 aoClicar={(gatilho) => aoDesativar(funcionario, gatilho)}
@@ -123,7 +126,7 @@ export function TabelaFuncionarios({ itens, carregando, vazio, idEmAndamento, ao
                 key="reativar"
                 titulo={MENSAGEM_FUNCIONARIOS_ACAO_REATIVAR}
                 nomeAcessivel={mensagemFuncionarioAcao(MENSAGEM_FUNCIONARIOS_ACAO_REATIVAR, funcionario.nome)}
-                icone="restore"
+                texto={MENSAGEM_FUNCIONARIOS_ACAO_REATIVAR}
                 desabilitado={emAndamento}
                 aoClicar={(gatilho) => aoReativar(funcionario, gatilho)}
               />

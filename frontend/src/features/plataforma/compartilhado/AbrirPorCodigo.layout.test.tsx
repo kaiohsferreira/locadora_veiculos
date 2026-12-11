@@ -23,7 +23,7 @@ describe('AbrirPorCodigo: campo e Abrir (R10-B)', () => {
     );
 
     expect(html).toContain('class="w-full sm:w-56"');
-    expect(html).toContain('class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start"');
+    expect(html).toContain('class="flex flex-col gap-3 sm:flex-row sm:items-start sm:gap-2"');
   });
 
   it('o Abrir ocupa a largura abaixo de sm, volta à natural em sm e alinha pelo topo com sm:mt-6', () => {

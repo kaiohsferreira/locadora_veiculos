@@ -100,7 +100,7 @@ describe('VendasPlataformaPagina em clique', () => {
     opcoesVazias();
     renderizarPagina();
 
-    await screen.findByRole('link', { name: '7' });
+    await screen.findByRole('link', { name: 'nº 7' });
     const tabela = screen.getByRole('table');
     expect(within(tabela).getByText('03/11/2026')).toBeTruthy();
     expect(within(tabela).getByText('Fiat Argo 2024')).toBeTruthy();
@@ -131,7 +131,7 @@ describe('VendasPlataformaPagina em clique', () => {
     opcoesVazias();
     renderizarPagina();
 
-    await screen.findByRole('link', { name: '7' });
+    await screen.findByRole('link', { name: 'nº 7' });
     const estagio = screen.getByRole('combobox', { name: MENSAGEM_COMPRAS_FILTRO_ESTAGIO });
     const forma = screen.getByRole('combobox', { name: MENSAGEM_COMPRAS_FILTRO_FORMA });
     const textosEstagio = within(estagio).getAllByRole('option').map((opcao) => opcao.textContent);
@@ -159,7 +159,7 @@ describe('VendasPlataformaPagina em clique', () => {
     const tela = renderizarPagina();
     const user = userEvent.setup();
 
-    const link = await screen.findByRole('link', { name: '7' });
+    const link = await screen.findByRole('link', { name: 'nº 7' });
     await user.click(link);
 
     const gaveta = await screen.findByRole('dialog');
@@ -212,7 +212,7 @@ describe('VendasPlataformaPagina em clique', () => {
     opcoesVazias();
     renderizarPagina(`${CAMINHO_ROTA}?pagina=6`);
 
-    await screen.findByRole('link', { name: '7' });
+    await screen.findByRole('link', { name: 'nº 7' });
     for (const chamada of chamadasDe('GET', CAMINHO_VENDAS)) {
       expect(chamada.parametros).not.toMatchObject({ pagina: 6 });
     }

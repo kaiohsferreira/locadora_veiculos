@@ -122,8 +122,8 @@ function renderizarArea(area: Area, total: number, rota: string) {
 }
 
 const CASOS_AREA: Array<{ area: Area; rota: string; nomeLink: string }> = [
-  { area: 'vendas', rota: ROTA_VENDAS, nomeLink: '5' },
-  { area: 'propostas', rota: ROTA_PROPOSTAS, nomeLink: '5' },
+  { area: 'vendas', rota: ROTA_VENDAS, nomeLink: 'nº 5' },
+  { area: 'propostas', rota: ROTA_PROPOSTAS, nomeLink: 'nº 5' },
 ];
 
 let observador: ReturnType<typeof observarCliqueCancelado>;
@@ -158,14 +158,14 @@ describe('Vendas e propostas: foco e endereço ao trocar de página', () => {
       const user = userEvent.setup();
       const caminho = area === 'vendas' ? CAMINHO_VENDAS : CAMINHO_PROPOSTAS;
 
-      await screen.findByRole('link', { name: '5' });
-      await user.click(screen.getByRole('button', { name: 'Página 2' }));
+      await screen.findByRole('link', { name: 'nº 5' });
+      await user.click(screen.getByRole('button', { name: 'Próxima página' }));
       await waitFor(() => expect(chamadasDe('GET', caminho).some((chamada) => paginaDoPedido(chamada.parametros) === 2)).toBe(true));
       await esperarRespostas();
       await waitFor(() => expect(document.activeElement?.tagName).toBe('H1'));
 
       const pedidosPagina1 = chamadasDe('GET', caminho).filter((chamada) => paginaDoPedido(chamada.parametros) === 1);
-      await user.click(screen.getByRole('button', { name: 'Página 1' }));
+      await user.click(screen.getByRole('button', { name: 'Página anterior' }));
       await waitFor(() => expect(document.activeElement?.tagName).toBe('H1'));
       expect(chamadasDe('GET', caminho).filter((chamada) => paginaDoPedido(chamada.parametros) === 1)).toHaveLength(
         pedidosPagina1.length,

@@ -120,7 +120,18 @@ export const MENSAGEM_COMPRAS_COLUNA_VALOR_TOTAL = 'Valor total';
 export const MENSAGEM_COMPRAS_COLUNA_DATA_VENDA = 'Data da venda';
 export const MENSAGEM_COMPRAS_COLUNA_FORMA = 'Forma';
 export const MENSAGEM_COMPRAS_COLUNA_DOCUMENTACAO = 'Documentação';
-export const MENSAGEM_COMPRAS_COLUNA_VALOR_VENDA = 'Valor da venda';
+/** Coluna do valor da venda na lista de vendas (protótipo aprovado em 11/12/2026; antes: "Valor da venda"). */
+export const MENSAGEM_COMPRAS_COLUNA_VALOR_VENDA = 'Valor total';
+/** Valor de locação ainda não apurado (o total é nulo enquanto a locação está aberta). Protótipo, 11/12/2026. */
+export const MENSAGEM_COMPRAS_VALOR_EM_ABERTO = 'Em aberto';
+/** Código de linha das listas de locação, venda e proposta: "nº 972" (protótipo, 11/12/2026). */
+export function mensagemComprasNumeroCodigo(numero: number): string {
+  return `nº ${numero}`;
+}
+/** Nome acessível do indicador de documentação da venda: "Estágio 2 de 3" (protótipo: "Estágio 2 de 4"; a API tem 3 estágios). */
+export function mensagemComprasEstagio(atual: number, total: number): string {
+  return `Estágio ${atual} de ${total}`;
+}
 export const MENSAGEM_COMPRAS_COLUNA_DATA_PROPOSTA = 'Data da proposta';
 export const MENSAGEM_COMPRAS_COLUNA_VALOR_VEICULO = 'Valor do veículo';
 export const MENSAGEM_COMPRAS_COLUNA_ENTRADA = 'Entrada';

@@ -114,3 +114,8 @@ export function mensagemCategoriaNomeTamanho(maximo: number): string {
 export function mensagemCategoriaDescricaoTamanho(maximo: number): string {
   return TEXTO_SERVIDOR_CATEGORIA_DESCRICAO_TAMANHO.replace('{0}', String(maximo));
 }
+
+// Visão da plataforma (de interface, redesign de 11/12/2026) -------------------------------
+
+/** Apoio da linha "Propostas aguardando resposta" (de interface). */
+export const MENSAGEM_PLATAFORMA_VISAO_APOIO_PROPOSTAS = 'Propostas de compra de seminovos sem retorno da locadora';

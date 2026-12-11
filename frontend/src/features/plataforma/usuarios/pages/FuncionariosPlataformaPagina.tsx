@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import type { ContextoUsuariosPlataforma } from './LayoutUsuariosPlataforma';
-import { Botao, EstadoErro, EstadoVazio, Modal, Paginacao, useAviso } from '@/components/ui';
+import { Botao, EstadoErro, EstadoVazio, Modal, Nota, Paginacao, useAviso } from '@/components/ui';
 import { useTituloDocumento } from '@/hooks/useTituloDocumento';
 import { obterMensagemErro } from '@/lib/erros';
 import {
@@ -159,7 +159,7 @@ export default function FuncionariosPlataformaPagina() {
         opcoesLocadora={opcoesLocadora}
       />
 
-      <section className="overflow-hidden rounded-cartao bg-branco shadow-cartao">
+      <section className="flex flex-col gap-4">
         {consulta.isError && !dados ? (
           <EstadoErro
             titulo={MENSAGEM_FUNCIONARIOS_ERRO_LISTA}
@@ -169,11 +169,6 @@ export default function FuncionariosPlataformaPagina() {
           />
         ) : (
           <>
-            {dados?.limiteAtingido && (
-              <output className="block border-b border-borda bg-steel-fundo px-4 py-3 text-corpo-denso text-texto">
-                {MENSAGEM_FUNCIONARIOS_AVISO_TETO}
-              </output>
-            )}
             <TabelaFuncionarios
               itens={dados?.itens ?? []}
               carregando={consulta.isPending}
@@ -185,19 +180,19 @@ export default function FuncionariosPlataformaPagina() {
               }
             />
             {dados && (
-              <div className="border-t border-borda">
-                <Paginacao
-                  pagina={dados.pagina}
-                  tamanhoPagina={dados.tamanhoPagina}
-                  total={totalExibido}
-                  aoMudarPagina={mudarPagina}
-                  desabilitada={consulta.isFetching}
-                  rotuloItens={mensagemFuncionariosRodapeItens(totalExibido)}
-                />
-              </div>
+              <Paginacao
+                variante="textual"
+                pagina={dados.pagina}
+                tamanhoPagina={dados.tamanhoPagina}
+                total={totalExibido}
+                aoMudarPagina={mudarPagina}
+                desabilitada={consulta.isFetching}
+                rotuloItens={mensagemFuncionariosRodapeItens(totalExibido)}
+              />
             )}
           </>
         )}
+        <Nota>{MENSAGEM_FUNCIONARIOS_AVISO_TETO}</Nota>
       </section>
 
       <Modal
@@ -220,7 +215,7 @@ export default function FuncionariosPlataformaPagina() {
         }
       >
         {paraDesativar !== null && (
-          <p className="text-texto-suave">{mensagemFuncionarioConfirmarDesativacao(paraDesativar.nome)}</p>
+          <p className="text-corpo text-texto-secundario">{mensagemFuncionarioConfirmarDesativacao(paraDesativar.nome)}</p>
         )}
       </Modal>
     </div>

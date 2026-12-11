@@ -26,6 +26,17 @@ export interface FiltroPeriodoPlataformaProps {
   aplicado: PeriodoAplicado | undefined;
   /** Chamado só com um período válido. Sem datas, chega um objeto vazio (quem decide é o servidor). */
   aoAplicar: (periodo: { de?: string; ate?: string }) => void;
+  /**
+   * `emLinha` (acrescentado em 11/12/2026): De, Até e Aplicar entram na mesma linha dos filtros da lista (protótipo `.flt`),
+   * com o botão principal preto. Sem ela, o formulário sai em bloco, como antes (a visão geral usa assim).
+   */
+  emLinha?: boolean;
+  /**
+   * `sobrePreto` (acrescentado em 11/12/2026): o filtro fica dentro de um bloco preto (protótipo PlVisao.html, "No período").
+   * Campos com a variante sobre preto, o Aplicar cheio em branco (`sobrePretoCheio`, como no protótipo) e a linha do período em tom claro. Sem ela, as cores
+   * são as de sempre.
+   */
+  sobrePreto?: boolean;
 }
 
 /**
@@ -33,7 +44,13 @@ export interface FiltroPeriodoPlataformaProps {
  * chamado. A linha abaixo diz qual período valeu: o que o servidor devolveu, ou "Sem período: todos os registros." quando não
  * há datas.
  */
-export function FiltroPeriodoPlataforma({ aplicado, aoAplicar }: FiltroPeriodoPlataformaProps) {
+export function FiltroPeriodoPlataforma({
+  aplicado,
+  aoAplicar,
+  emLinha = false,
+  sobrePreto = false,
+}: FiltroPeriodoPlataformaProps) {
+  const varianteCampo = sobrePreto ? 'sobrePreto' : undefined;
   const de = aplicado?.de ?? '';
   const ate = aplicado?.ate ?? '';
   const {
@@ -62,6 +79,50 @@ export function FiltroPeriodoPlataforma({ aplicado, aoAplicar }: FiltroPeriodoPl
       ? mensagemComprasPeriodoAplicado(formatarDataPlataforma(aplicado.de), formatarDataPlataforma(aplicado.ate))
       : MENSAGEM_COMPRAS_SEM_PERIODO;
 
+  const corLinha = sobrePreto ? 'text-sobre-preto-apagado' : 'text-texto-secundario';
+
+  if (emLinha) {
+    // Modo em linha: o formulário não ocupa caixa própria (`contents`), e os campos entram na linha dos filtros de quem o monta.
+    return (
+      <div className="contents">
+        <form noValidate onSubmit={handleSubmit(aoEnviar)} className="contents">
+          <div className="w-full sm:w-40">
+            <Campo
+              type="date"
+              rotulo={MENSAGEM_COMPRAS_PERIODO_DE}
+              min="2000-01-01"
+              max="2099-12-31"
+              altura="filtro"
+              variante={varianteCampo}
+              erro={errors.de?.message}
+              {...register('de')}
+            />
+          </div>
+          <div className="w-full sm:w-40">
+            <Campo
+              type="date"
+              rotulo={MENSAGEM_COMPRAS_PERIODO_ATE}
+              min="2000-01-01"
+              max="2099-12-31"
+              altura="filtro"
+              variante={varianteCampo}
+              erro={errors.ate?.message}
+              {...register('ate')}
+            />
+          </div>
+          <Botao
+            type="submit"
+            variante={sobrePreto ? 'sobrePretoCheio' : 'primario'}
+            tamanho="medio"
+            className={`w-full sm:w-auto ${CLASSE_ALINHAR_BOTAO_AO_CAMPO_SM}`}
+          >
+            {MENSAGEM_COMPRAS_PERIODO_APLICAR}
+          </Botao>
+        </form>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-2">
       <form noValidate onSubmit={handleSubmit(aoEnviar)} className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start">
@@ -71,6 +132,7 @@ export function FiltroPeriodoPlataforma({ aplicado, aoAplicar }: FiltroPeriodoPl
             rotulo={MENSAGEM_COMPRAS_PERIODO_DE}
             min="2000-01-01"
             max="2099-12-31"
+            variante={varianteCampo}
             erro={errors.de?.message}
             {...register('de')}
           />
@@ -81,15 +143,20 @@ export function FiltroPeriodoPlataforma({ aplicado, aoAplicar }: FiltroPeriodoPl
             rotulo={MENSAGEM_COMPRAS_PERIODO_ATE}
             min="2000-01-01"
             max="2099-12-31"
+            variante={varianteCampo}
             erro={errors.ate?.message}
             {...register('ate')}
           />
         </div>
-        <Botao type="submit" variante="contorno" className={`w-full sm:w-auto ${CLASSE_ALINHAR_BOTAO_AO_CAMPO_SM}`}>
+        <Botao
+          type="submit"
+          variante={sobrePreto ? 'sobrePretoCheio' : 'contorno'}
+          className={`w-full sm:w-auto ${CLASSE_ALINHAR_BOTAO_AO_CAMPO_SM}`}
+        >
           {MENSAGEM_COMPRAS_PERIODO_APLICAR}
         </Botao>
       </form>
-      {aplicado !== undefined && <p className="text-corpo-denso text-texto-suave">{linhaDoPeriodo}</p>}
+      {aplicado !== undefined && <p className={`text-corpo-denso ${corLinha}`}>{linhaDoPeriodo}</p>}
     </div>
   );
 }

@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { CampoBuscaPessoa } from './CampoBuscaPessoa';
+import { MENSAGEM_FUNCIONARIOS_BOTAO_BUSCAR } from '@/lib/mensagens';
 
-function montar(dicaRecusa: string | undefined, comFiltros: boolean): string {
+const DICA = 'Digite pelo menos 3 letras do nome, o CPF completo ou o e-mail completo.';
+
+function montar(dicaRecusa: string | undefined, comFiltros: boolean, dicaAjuda: string | undefined = DICA): string {
   return renderToStaticMarkup(
     <CampoBuscaPessoa
       rotuloBusca="Buscar funcionário"
+      dicaAjuda={dicaAjuda}
       dicaRecusa={dicaRecusa}
       valor=""
       aoMudar={() => undefined}
@@ -15,49 +19,46 @@ function montar(dicaRecusa: string | undefined, comFiltros: boolean): string {
   );
 }
 
-function ocorrencias(html: string, trecho: string): number {
-  return html.split(trecho).length - 1;
+/** Classes do botão cujo texto é o informado (cada botão começa em "<button"). */
+function classesDoBotao(html: string, texto: string): string[] {
+  const parte = html.split('<button').find((pedaco) => pedaco.includes(`>${texto}</button>`));
+  const classe = parte?.match(/class="([^"]*)"/);
+  return classe ? classe[1].split(' ') : [];
 }
 
 // Trava de classe (R14), não prova de layout: a prova no navegador é do orquestrador.
-describe('CampoBuscaPessoa: topo alinhado (R11)', () => {
-  it('nenhuma linha usa items-end, sem dica e sem filtros', () => {
-    expect(montar(undefined, false)).not.toContain('items-end');
+describe('CampoBuscaPessoa: topo alinhado, sem caixa (protótipo .flt)', () => {
+  it('o formulário alinha pelo topo e não tem caixa, sombra nem canto de cartão', () => {
+    const html = montar(undefined, false);
+
+    expect(html).toContain('class="flex flex-wrap items-start gap-4"');
+    expect(html).not.toContain('items-end');
+    expect(html).not.toContain('shadow-cartao');
+    expect(html).not.toContain('rounded-cartao');
   });
 
-  it('nenhuma linha usa items-end, com dica de recusa e sem filtros', () => {
-    expect(montar('Termo recusado.', false)).not.toContain('items-end');
+  it('a dica de ajuda fica sempre visível abaixo do campo', () => {
+    expect(montar(undefined, false)).toContain(DICA);
   });
 
-  it('nenhuma linha usa items-end, com dica de recusa e com filtros', () => {
-    expect(montar('Termo recusado.', true)).not.toContain('items-end');
-  });
-
-  it('as três linhas (formulário, campo e filtros) usam items-start, com filtros', () => {
-    expect(ocorrencias(montar(undefined, true), 'items-start')).toBe(3);
-  });
-
-  it('sem filtros, as duas linhas (formulário e campo) usam items-start', () => {
-    expect(ocorrencias(montar(undefined, false), 'items-start')).toBe(2);
-  });
-
-  it('com a dica de recusa visível, o campo segue alinhado pelo topo', () => {
+  it('com o termo recusado, o erro aparece no lugar da dica e como alerta', () => {
     const html = montar('Termo recusado.', true);
 
     expect(html).toContain('role="alert"');
-    expect(ocorrencias(html, 'items-start')).toBe(3);
+    expect(html).toContain('Termo recusado.');
   });
 
-  // R11 (retrabalho F-A): abaixo de sm a linha do campo ocupa a largura do formulário, com ou sem a dica.
-  it('a linha do campo ocupa a largura do miolo abaixo de sm e volta ao tamanho do conteúdo em sm', () => {
-    const linhaDoCampo = 'class="flex w-full flex-wrap items-start gap-4 sm:w-auto"';
-
-    expect(montar(undefined, false)).toContain(linhaDoCampo);
-    expect(montar('Termo recusado.', false)).toContain(linhaDoCampo);
-    expect(montar('Termo recusado.', true)).toContain(linhaDoCampo);
+  it('o campo ocupa a largura do formulário abaixo de sm e 28rem a partir de sm', () => {
+    expect(montar(undefined, false)).toContain('class="w-full min-w-0 sm:w-[28rem]"');
   });
 
-  it('o campo continua ocupando 100% da linha abaixo de sm e a largura fixa só a partir de sm', () => {
-    expect(montar('Termo recusado.', false)).toContain('class="w-full min-w-0 sm:w-[28rem]"');
+  it('o Buscar é primário, ocupa a largura abaixo de sm e alinha ao campo com sm:mt-6', () => {
+    const classes = classesDoBotao(montar(undefined, false), MENSAGEM_FUNCIONARIOS_BOTAO_BUSCAR);
+
+    expect(classes).toEqual(expect.arrayContaining(['w-full', 'sm:w-auto', 'sm:mt-6']));
+  });
+
+  it('os filtros entram na mesma linha do formulário', () => {
+    expect(montar(undefined, true)).toContain('filtro de situação');
   });
 });

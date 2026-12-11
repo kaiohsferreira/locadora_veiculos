@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { CAMINHOS } from '@/routes/caminhos';
@@ -23,7 +23,6 @@ import {
   MENSAGEM_COMPRAS_VISAO_PROPOSTAS_RECEBIDAS,
   MENSAGEM_COMPRAS_VISAO_RESERVAS_ANDAMENTO,
   MENSAGEM_COMPRAS_VISAO_RESERVAS_FEITAS,
-  MENSAGEM_COMPRAS_VISAO_TOTAL,
   MENSAGEM_COMPRAS_VISAO_VEICULOS_SITUACAO,
   MENSAGEM_COMPRAS_VISAO_VENDAS_FEITAS,
   MENSAGEM_FALHA_CONEXAO,
@@ -146,7 +145,10 @@ const LISTA_LOCADORAS = '/back-office/plataforma/locadoras';
 /** Uma linha da conferência: [rótulo, número mostrado, destino (href) ou "sem link"]. */
 type LinhaConferida = [string, string, string];
 
-/** Conferência de um cartão: o número principal (legenda, número e destino) e as linhas, na ordem da tela. */
+/**
+ * Conferência de um item: o número principal (número e destino do link "Ver ...") e as linhas, na ordem da tela. O número
+ * principal não tem legenda (a tela não mostra "Total"): o primeiro campo é sempre vazio.
+ */
 interface CartaoConferido {
   principal: [string, string, string] | null;
   linhas: LinhaConferida[];
@@ -158,21 +160,35 @@ function destinoDe(elemento: Element): string {
   return link?.getAttribute('href') ?? 'sem link';
 }
 
-/** Lê o cartão como a tela o desenhou: número principal (se houver) e linhas. Compara-se por igualdade. */
+/** Seção (item) que tem o título dado: o elemento que contém o título e os números. */
+function cartao(tituloCartao: string): HTMLElement {
+  const cabecalho = screen.getByRole('heading', { level: 3, name: tituloCartao });
+  return cabecalho.closest('section') as HTMLElement;
+}
+
+/** Lê o item como a tela o desenhou: número principal e destino do link "Ver ..." (filho direto), e as linhas (sem a lista de veículos). */
 function conferirCartao(tituloCartao: string): CartaoConferido {
   const secao = cartao(tituloCartao);
-  const bloco = secao.querySelector('h3')?.nextElementSibling ?? null;
-  const numeroPrincipal = bloco?.querySelector('span.text-titulo') ?? null;
+  const numeroPrincipal = secao.querySelector('p.largura-125');
+  const linkPrincipal = secao.querySelector(':scope > a');
   const principal: [string, string, string] | null =
-    bloco !== null && numeroPrincipal !== null
-      ? [bloco.querySelector('span.text-legenda')?.textContent ?? '', numeroPrincipal.textContent ?? '', destinoDe(bloco)]
+    numeroPrincipal !== null
+      ? ['', numeroPrincipal.textContent ?? '', linkPrincipal?.getAttribute('href') ?? 'sem link']
       : null;
-  const linhas: LinhaConferida[] = Array.from(secao.querySelectorAll('li')).map((li) => [
-    li.firstElementChild?.textContent ?? '',
-    li.lastElementChild?.textContent ?? '',
-    destinoDe(li),
-  ]);
+  const linhas: LinhaConferida[] = Array.from(secao.querySelectorAll('li'))
+    .filter((li) => li.closest('figure') === null)
+    .map((li) => [li.firstElementChild?.textContent ?? '', li.lastElementChild?.textContent ?? '', destinoDe(li)]);
   return { principal, linhas };
+}
+
+/** Lê a barra de veículos por situação: a legenda de cada parte (rótulo e número), sem link. */
+function conferirVeiculos(): LinhaConferida[] {
+  const secao = cartao(MENSAGEM_COMPRAS_VISAO_VEICULOS_SITUACAO);
+  return Array.from(secao.querySelectorAll('figure li')).map((li) => [
+    li.children[1]?.textContent ?? '',
+    li.lastElementChild?.textContent ?? '',
+    'sem link',
+  ]);
 }
 
 function prepararVisao(visao: VisaoGeralCompras = VISAO): void {
@@ -183,10 +199,9 @@ function titulo(): HTMLElement {
   return screen.getByRole('heading', { level: 1, name: MENSAGEM_COMPRAS_MENU_VISAO });
 }
 
-/** Seção (cartão) que tem o título dado: o elemento que contém o título e os números. */
-function cartao(tituloCartao: string): HTMLElement {
-  const cabecalho = screen.getByRole('heading', { level: 3, name: tituloCartao });
-  return cabecalho.closest('section') as HTMLElement;
+/** Espera o período chegar do servidor: o primeiro número de "No período" aparece só depois da visão carregada. */
+async function aguardarNoPeriodo(): Promise<void> {
+  await screen.findByRole('heading', { level: 3, name: MENSAGEM_COMPRAS_VISAO_RESERVAS_FEITAS });
 }
 
 /** Sonda: anota a query da URL a cada navegação (o período do endereço é lido daqui). */
@@ -212,21 +227,14 @@ function renderizarVisao(rota?: string): ResultadoRenderizacao & { buscaUrl: () 
 }
 
 describe('VisaoGeralPlataformaPagina: estados e números', () => {
-  it('zeros aparecem como 0 em todo cartão; nunca undefined nem NaN', async () => {
+  it('zeros aparecem como 0 em todo item; nunca undefined nem NaN', async () => {
     prepararVisao(VISAO_ZERADA);
     renderizarVisao();
 
     await screen.findByRole('heading', { level: 3, name: MENSAGEM_COMPRAS_VISAO_LOCADORAS_ATIVAS });
     expect(document.body.textContent).not.toMatch(/undefined|NaN/);
-    expect(within(cartao(MENSAGEM_COMPRAS_VISAO_LOCADORAS_ATIVAS)).getByText('0')).toBeTruthy();
-    expect(conferirCartao(MENSAGEM_COMPRAS_VISAO_VEICULOS_SITUACAO).linhas.map((linha) => linha[1])).toEqual([
-      '0',
-      '0',
-      '0',
-      '0',
-      '0',
-      '0',
-    ]);
+    expect(conferirCartao(MENSAGEM_COMPRAS_VISAO_LOCADORAS_ATIVAS).principal?.[1]).toBe('0');
+    expect(conferirVeiculos().map((linha) => linha[1])).toEqual(['0', '0', '0', '0', '0', '0']);
   });
 
   it('carregando: mostra o esqueleto marcado como ocupado, e a tela de números ainda não aparece', () => {
@@ -291,7 +299,7 @@ describe('VisaoGeralPlataformaPagina: período', () => {
     prepararVisao();
     renderizarVisao(`${ROTA_VISAO}?de=2026-10-01&ate=2026-10-31`);
 
-    await screen.findByRole('heading', { level: 2, name: 'No período' });
+    await aguardarNoPeriodo();
     expect(chamadasDe('GET', CAMINHO_VISAO)[0].parametros).toEqual({ de: '2026-10-01', ate: '2026-10-31' });
   });
 
@@ -299,7 +307,7 @@ describe('VisaoGeralPlataformaPagina: período', () => {
     prepararVisao();
     const tela = renderizarVisao();
     const user = userEvent.setup();
-    await screen.findByRole('heading', { level: 2, name: 'No período' });
+    await aguardarNoPeriodo();
 
     fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-10-01' } });
     fireEvent.change(screen.getByLabelText('Até'), { target: { value: '2026-10-31' } });
@@ -316,7 +324,7 @@ describe('VisaoGeralPlataformaPagina: período', () => {
     prepararVisao();
     renderizarVisao();
     const user = userEvent.setup();
-    await screen.findByRole('heading', { level: 2, name: 'No período' });
+    await aguardarNoPeriodo();
     const quantidadeAntes = chamadasDe('GET', CAMINHO_VISAO).length;
 
     fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-12-10' } });
@@ -331,7 +339,7 @@ describe('VisaoGeralPlataformaPagina: período', () => {
     prepararVisao();
     renderizarVisao();
     const user = userEvent.setup();
-    await screen.findByRole('heading', { level: 2, name: 'No período' });
+    await aguardarNoPeriodo();
     const quantidadeAntes = chamadasDe('GET', CAMINHO_VISAO).length;
 
     fireEvent.change(screen.getByLabelText('De'), { target: { value: '2026-10-01' } });
@@ -343,31 +351,24 @@ describe('VisaoGeralPlataformaPagina: período', () => {
   });
 });
 
-describe('VisaoGeralPlataformaPagina: cada cartão confere número, destino e linha, um por um', () => {
-  it('seção Agora: cada cartão tem o número e o destino de cada linha do jeito certo (sem datas)', async () => {
+describe('VisaoGeralPlataformaPagina: cada item confere número, destino e linha, um por um', () => {
+  it('seção Agora: cada item tem o número e o destino de cada linha do jeito certo (sem datas)', async () => {
     prepararVisao();
     renderizarVisao();
     await screen.findByRole('heading', { level: 2, name: 'Agora' });
 
     expect(conferirCartao(MENSAGEM_COMPRAS_VISAO_LOCADORAS_ATIVAS)).toEqual({
       principal: ['', '11', `${LISTA_LOCADORAS}?situacao=ATIVAS`],
-      linhas: [],
+      linhas: [[MENSAGEM_COMPRAS_VISAO_LOCADORAS_DESATIVADAS, '12', `${LISTA_LOCADORAS}?situacao=DESATIVADAS`]],
     });
-    expect(conferirCartao(MENSAGEM_COMPRAS_VISAO_LOCADORAS_DESATIVADAS)).toEqual({
-      principal: ['', '12', `${LISTA_LOCADORAS}?situacao=DESATIVADAS`],
-      linhas: [],
-    });
-    expect(conferirCartao(MENSAGEM_COMPRAS_VISAO_VEICULOS_SITUACAO)).toEqual({
-      principal: null,
-      linhas: [
-        [ROTULO_STATUS_VEICULO.DISPONIVEL, '21', 'sem link'],
-        [ROTULO_STATUS_VEICULO.RESERVADO, '22', 'sem link'],
-        [ROTULO_STATUS_VEICULO.LOCADO, '23', 'sem link'],
-        [ROTULO_STATUS_VEICULO.MANUTENCAO, '24', 'sem link'],
-        [ROTULO_STATUS_VEICULO.VENDIDO, '25', 'sem link'],
-        [ROTULO_STATUS_VEICULO.BAIXADO, '26', 'sem link'],
-      ],
-    });
+    expect(conferirVeiculos()).toEqual([
+      [ROTULO_STATUS_VEICULO.DISPONIVEL, '21', 'sem link'],
+      [ROTULO_STATUS_VEICULO.RESERVADO, '22', 'sem link'],
+      [ROTULO_STATUS_VEICULO.LOCADO, '23', 'sem link'],
+      [ROTULO_STATUS_VEICULO.MANUTENCAO, '24', 'sem link'],
+      [ROTULO_STATUS_VEICULO.VENDIDO, '25', 'sem link'],
+      [ROTULO_STATUS_VEICULO.BAIXADO, '26', 'sem link'],
+    ]);
     expect(conferirCartao(MENSAGEM_COMPRAS_VISAO_RESERVAS_ANDAMENTO)).toEqual({
       principal: ['', '31', 'sem link'],
       linhas: [
@@ -385,13 +386,13 @@ describe('VisaoGeralPlataformaPagina: cada cartão confere número, destino e li
     });
   });
 
-  it('seção No período: cada cartão tem o total com as datas e cada linha tem a situação ou estágio com as datas', async () => {
+  it('seção No período: cada item tem o total com as datas e cada linha tem a situação ou estágio com as datas', async () => {
     prepararVisao();
     renderizarVisao();
-    await screen.findByRole('heading', { level: 2, name: 'No período' });
+    await aguardarNoPeriodo();
 
     expect(conferirCartao(MENSAGEM_COMPRAS_VISAO_RESERVAS_FEITAS)).toEqual({
-      principal: [MENSAGEM_COMPRAS_VISAO_TOTAL, '65', `${LISTA_RESERVAS}?${PERIODO.slice(1)}`],
+      principal: ['', '65', `${LISTA_RESERVAS}?${PERIODO.slice(1)}`],
       linhas: [
         [ROTULO_STATUS_RESERVA.ATIVA, '61', `${LISTA_RESERVAS}?situacao=ATIVA${PERIODO}`],
         [ROTULO_STATUS_RESERVA.CONFIRMADA, '62', `${LISTA_RESERVAS}?situacao=CONFIRMADA${PERIODO}`],
@@ -400,7 +401,7 @@ describe('VisaoGeralPlataformaPagina: cada cartão confere número, destino e li
       ],
     });
     expect(conferirCartao(MENSAGEM_COMPRAS_VISAO_LOCACOES_INICIADAS)).toEqual({
-      principal: [MENSAGEM_COMPRAS_VISAO_TOTAL, '75', `${LISTA_LOCACOES}?${PERIODO.slice(1)}`],
+      principal: ['', '75', `${LISTA_LOCACOES}?${PERIODO.slice(1)}`],
       linhas: [
         [MENSAGEM_COMPRAS_SITUACAO_LOCACAO_ANDAMENTO, '71', `${LISTA_LOCACOES}?situacao=EM_ANDAMENTO${PERIODO}`],
         [MENSAGEM_COMPRAS_VISAO_LOCACOES_ATRASADAS, '72', `${LISTA_LOCACOES}?situacao=ATRASADA${PERIODO}`],
@@ -409,7 +410,7 @@ describe('VisaoGeralPlataformaPagina: cada cartão confere número, destino e li
       ],
     });
     expect(conferirCartao(MENSAGEM_COMPRAS_VISAO_VENDAS_FEITAS)).toEqual({
-      principal: [MENSAGEM_COMPRAS_VISAO_TOTAL, '84', `${LISTA_VENDAS}?${PERIODO.slice(1)}`],
+      principal: ['', '84', `${LISTA_VENDAS}?${PERIODO.slice(1)}`],
       linhas: [
         [ROTULO_COMPRAS_ESTAGIO_VENDA.PENDENTE, '81', `${LISTA_VENDAS}?estagio=PENDENTE${PERIODO}`],
         [ROTULO_COMPRAS_ESTAGIO_VENDA.EM_TRANSFERENCIA, '82', `${LISTA_VENDAS}?estagio=EM_TRANSFERENCIA${PERIODO}`],
@@ -417,7 +418,7 @@ describe('VisaoGeralPlataformaPagina: cada cartão confere número, destino e li
       ],
     });
     expect(conferirCartao(MENSAGEM_COMPRAS_VISAO_PROPOSTAS_RECEBIDAS)).toEqual({
-      principal: [MENSAGEM_COMPRAS_VISAO_TOTAL, '95', `${LISTA_PROPOSTAS}?${PERIODO.slice(1)}`],
+      principal: ['', '95', `${LISTA_PROPOSTAS}?${PERIODO.slice(1)}`],
       linhas: [
         [ROTULO_COMPRAS_SITUACAO_PROPOSTA.ENVIADA, '91', `${LISTA_PROPOSTAS}?situacao=ENVIADA${PERIODO}`],
         [ROTULO_COMPRAS_SITUACAO_PROPOSTA.ACEITA, '92', `${LISTA_PROPOSTAS}?situacao=ACEITA${PERIODO}`],
@@ -427,7 +428,7 @@ describe('VisaoGeralPlataformaPagina: cada cartão confere número, destino e li
     });
   });
 
-  it('cartão de veículos por situação não tem link', async () => {
+  it('item de veículos por situação não tem link', async () => {
     prepararVisao();
     renderizarVisao();
     await screen.findByRole('heading', { level: 3, name: MENSAGEM_COMPRAS_VISAO_VEICULOS_SITUACAO });
@@ -459,12 +460,12 @@ describe('VisaoGeralPlataformaPagina: nome acessível dos links', () => {
       );
     }
     renderizarComoFuncionario(<TrocaPeriodo />, { rota: ROTA_VISAO });
-    await screen.findByRole('heading', { level: 2, name: 'No período' });
+    await aguardarNoPeriodo();
     const secao = screen.getByRole('heading', { level: 2, name: 'No período' }).closest('section');
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Trocar período de teste' }));
     await waitFor(() => expect(secao?.getAttribute('aria-busy')).toBe('true'));
-    expect(screen.getByRole('heading', { level: 2, name: 'No período' })).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 3, name: MENSAGEM_COMPRAS_VISAO_RESERVAS_FEITAS })).toBeTruthy();
 
     adiada.liberar(VISAO);
     await waitFor(() => expect(secao?.getAttribute('aria-busy')).toBeNull());
@@ -473,7 +474,7 @@ describe('VisaoGeralPlataformaPagina: nome acessível dos links', () => {
   it('todos os links da tela têm nome acessível único, e cada um é encontrado pelo nome', async () => {
     prepararVisao();
     renderizarVisao();
-    await screen.findByRole('heading', { level: 2, name: 'No período' });
+    await aguardarNoPeriodo();
 
     const links = Array.from(document.querySelectorAll('a'));
     const nomes = links.map(nomeDoLink);
@@ -481,10 +482,10 @@ describe('VisaoGeralPlataformaPagina: nome acessível dos links', () => {
     expect(new Set(nomes).size).toBe(nomes.length);
   });
 
-  it('"Cancelada" aparece em três cartões e cada um leva o seu nome: reservas, locações e propostas', async () => {
+  it('"Cancelada" aparece em três itens e cada um leva o seu nome: reservas, locações e propostas', async () => {
     prepararVisao();
     renderizarVisao();
-    await screen.findByRole('heading', { level: 2, name: 'No período' });
+    await aguardarNoPeriodo();
 
     expect(screen.getByRole('link', { name: new RegExp(`^${MENSAGEM_COMPRAS_VISAO_RESERVAS_FEITAS}.*Cancelada`) }).getAttribute('href')).toBe(
       `${LISTA_RESERVAS}?situacao=CANCELADA${PERIODO}`,
@@ -497,7 +498,7 @@ describe('VisaoGeralPlataformaPagina: nome acessível dos links', () => {
     );
   });
 
-  it('"Ver locadoras" aparece em dois cartões e cada um leva o seu nome: ativas e desativadas', async () => {
+  it('"Ver locadoras" leva às ativas e "Locadoras desativadas" leva às desativadas, cada um com o seu nome', async () => {
     prepararVisao();
     renderizarVisao();
     await screen.findByRole('heading', { level: 3, name: MENSAGEM_COMPRAS_VISAO_LOCADORAS_ATIVAS });
@@ -506,14 +507,14 @@ describe('VisaoGeralPlataformaPagina: nome acessível dos links', () => {
       `${LISTA_LOCADORAS}?situacao=ATIVAS`,
     );
     expect(
-      screen.getByRole('link', { name: new RegExp(`^${MENSAGEM_COMPRAS_VISAO_LOCADORAS_DESATIVADAS}.*Ver locadoras`) }).getAttribute('href'),
+      screen.getByRole('link', { name: new RegExp(`^${MENSAGEM_COMPRAS_VISAO_LOCADORAS_ATIVAS}.*${MENSAGEM_COMPRAS_VISAO_LOCADORAS_DESATIVADAS}`) }).getAttribute('href'),
     ).toBe(`${LISTA_LOCADORAS}?situacao=DESATIVADAS`);
   });
 
-  it('"das quais atrasadas" aparece em dois cartões e cada um leva o seu nome: agora e no período', async () => {
+  it('"das quais atrasadas" aparece em dois itens e cada um leva o seu nome: agora e no período', async () => {
     prepararVisao();
     renderizarVisao();
-    await screen.findByRole('heading', { level: 2, name: 'No período' });
+    await aguardarNoPeriodo();
 
     expect(screen.getByRole('link', { name: new RegExp(`^${MENSAGEM_COMPRAS_VISAO_LOCACOES_ANDAMENTO}.*das quais atrasadas`) }).getAttribute('href')).toBe(
       `${LISTA_LOCACOES}?situacao=ATRASADA`,
@@ -527,7 +528,7 @@ describe('VisaoGeralPlataformaPagina: nome acessível dos links', () => {
     prepararVisao();
     renderizarVisao();
     await screen.findByRole('heading', { level: 3, name: MENSAGEM_COMPRAS_VISAO_LOCADORAS_ATIVAS });
-    const alvo = cartao(MENSAGEM_COMPRAS_VISAO_LOCADORAS_ATIVAS).querySelector('a') as HTMLAnchorElement;
+    const alvo = cartao(MENSAGEM_COMPRAS_VISAO_LOCADORAS_ATIVAS).querySelector(':scope > a') as HTMLAnchorElement;
     const user = userEvent.setup();
 
     expect(alvo.tagName).toBe('A');
@@ -542,7 +543,7 @@ describe('VisaoGeralPlataformaPagina: só quantidades, nenhum valor em reais', (
   it('nenhum valor em reais ou decimal aparece na tela', async () => {
     prepararVisao();
     renderizarVisao();
-    await screen.findByRole('heading', { level: 2, name: 'No período' });
+    await aguardarNoPeriodo();
 
     expect(document.body.textContent).not.toMatch(/R\$|\d,\d{2}|reais/);
   });
@@ -576,7 +577,7 @@ describe('Ver locadoras da visão: o foco vai ao título da tela Locadoras', () 
     await screen.findByRole('heading', { level: 3, name: MENSAGEM_COMPRAS_VISAO_LOCADORAS_ATIVAS });
     const user = userEvent.setup();
 
-    await user.click(cartao(MENSAGEM_COMPRAS_VISAO_LOCADORAS_ATIVAS).querySelector('a') as HTMLAnchorElement);
+    await user.click(cartao(MENSAGEM_COMPRAS_VISAO_LOCADORAS_ATIVAS).querySelector(':scope > a') as HTMLAnchorElement);
     await screen.findByRole('heading', { level: 1 });
     await waitFor(() => expect(buscaUrl()).toBe('?situacao=ATIVAS'));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 })));

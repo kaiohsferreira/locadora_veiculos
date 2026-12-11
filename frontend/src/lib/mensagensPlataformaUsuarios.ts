@@ -66,8 +66,12 @@ export function mensagemFuncionariosRodapeItens(total: number): string {
 // Clientes -------------------------------------------------------------------------
 
 export const MENSAGEM_CLIENTES_TITULO = 'Clientes da plataforma';
+/** Texto de apoio abaixo do título (protótipo aprovado em 11/12/2026; antes: "Busque um cliente para dar suporte. ..."). */
 export const MENSAGEM_CLIENTES_DESCRICAO =
-  'Busque um cliente para dar suporte. Os dados pessoais aparecem só no mínimo necessário.';
+  'Clientes de todas as locadoras. Os dados pessoais aparecem só no mínimo necessário.';
+/** Nota fixa abaixo da tabela de clientes (protótipo, aprovado em 11/12/2026). */
+export const MENSAGEM_CLIENTES_NOTA_BLOQUEIO =
+  'Cliente bloqueado não consegue entrar nem reservar em nenhuma locadora. Nada é apagado.';
 export const MENSAGEM_CLIENTES_BUSCA = 'Buscar por CPF completo ou e-mail completo';
 export const MENSAGEM_CLIENTES_BOTAO_BUSCAR = 'Buscar';
 /** Orientação antes da primeira busca: nenhuma tabela e nenhum dado aparecem. */
@@ -118,15 +122,15 @@ export function mensagemVinculosRecusados(total: number): string {
 }
 
 /**
- * Resumo dos vínculos numa linha só: só as contagens maiores que zero, separadas por " · " (ex.: "2 aprovadas · 1 pendente").
- * Três zeros: null (a tela mostra "Nenhuma locadora").
+ * Resumo dos vínculos numa linha só: só as contagens maiores que zero, separadas por vírgula (ex.: "2 aprovadas, 1 pendente").
+ * Três zeros: null (a tela mostra "Nenhuma locadora"). Sem "·": o desenho novo não usa esse separador.
  */
 export function mensagemVinculosResumo(aprovados: number, pendentes: number, recusados: number): string | null {
   const partes: string[] = [];
   if (aprovados > 0) partes.push(mensagemVinculosAprovados(aprovados));
   if (pendentes > 0) partes.push(mensagemVinculosPendentes(pendentes));
   if (recusados > 0) partes.push(mensagemVinculosRecusados(recusados));
-  return partes.length > 0 ? partes.join(' · ') : null;
+  return partes.length > 0 ? partes.join(', ') : null;
 }
 
 // Textos do servidor (espelho, onde o back-end já tem a frase) -----------------------

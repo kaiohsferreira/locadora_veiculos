@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 
 afterEach(cleanup);
 import { FiltroPeriodoPlataforma } from './FiltroPeriodoPlataforma';
+import { MENSAGEM_DADOS_INVALIDOS } from '@/lib/mensagens';
 
 function campo(rotulo: string): HTMLInputElement {
   return screen.getByLabelText(rotulo) as HTMLInputElement;
@@ -74,5 +75,27 @@ describe('FiltroPeriodoPlataforma', () => {
     await aplicar();
     expect(aoAplicar).not.toHaveBeenCalled();
     expect(screen.getByText('O período não pode passar de 12 meses.')).toBeTruthy();
+  });
+
+  it('data fora de 2000 a 2099: erro de dados inválidos, sem chamar o servidor', async () => {
+    const aoAplicar = vi.fn();
+    render(<FiltroPeriodoPlataforma aplicado={undefined} aoAplicar={aoAplicar} />);
+    fireEvent.change(campo('De'), { target: { value: '1999-06-01' } });
+    fireEvent.change(campo('Até'), { target: { value: '1999-07-01' } });
+    await aplicar();
+    expect(aoAplicar).not.toHaveBeenCalled();
+    expect(screen.getByText(MENSAGEM_DADOS_INVALIDOS)).toBeTruthy();
+  });
+
+  it('data malformada (30 de fevereiro): o campo de data não a aceita (fica vazia), o erro é de período incompleto e o servidor não é chamado', async () => {
+    const aoAplicar = vi.fn();
+    render(<FiltroPeriodoPlataforma aplicado={undefined} aoAplicar={aoAplicar} />);
+    fireEvent.change(campo('De'), { target: { value: '2026-02-30' } });
+    fireEvent.change(campo('Até'), { target: { value: '2026-03-10' } });
+    await aplicar();
+    // O navegador (e o jsdom) descarta a data inexistente antes do Zod: o valor do campo volta vazio.
+    expect(campo('De').value).toBe('');
+    expect(aoAplicar).not.toHaveBeenCalled();
+    expect(screen.getByText('Informe a data inicial e a final do período, ou deixe as duas em branco.')).toBeTruthy();
   });
 });

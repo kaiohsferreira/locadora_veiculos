@@ -167,9 +167,9 @@ describe('tela Locadoras lê ?situacao= do endereço', () => {
     await screen.findByText('Orion Rent');
 
     await user.click(screen.getByRole('button', { name: 'Abrir gaveta do teste' }));
-    const gaveta = await screen.findByRole('dialog', { name: 'Detalhes da locadora' });
+    const gaveta = await screen.findByRole('complementary', { name: 'Detalhes da locadora' });
     await user.click(within(gaveta).getByRole('button', { name: 'Fechar' }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Detalhes da locadora' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Detalhes da locadora' })).toBeNull());
 
     await user.click(screen.getByRole('button', { name: 'Ativas' }));
     await screen.findByText('Atlas Locadora');
@@ -203,7 +203,7 @@ describe('tela Locadoras lê ?situacao= do endereço', () => {
     prepararListaPorSituacao();
     const tela = renderizarComSonda(`${ROTA_LISTA}?situacao=DESATIVADAS&locadora=2`);
 
-    await screen.findByRole('dialog', { name: 'Detalhes da locadora' });
+    await screen.findByRole('complementary', { name: 'Detalhes da locadora' });
     expect(tela.buscaUrl()).toBe('?situacao=DESATIVADAS&locadora=2');
     expect(screen.getByRole('button', { name: 'Desativadas' }).getAttribute('aria-pressed')).toBe('true');
   });

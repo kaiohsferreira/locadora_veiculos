@@ -45,7 +45,7 @@ describe('LocacoesPlataformaPagina: foco ao trocar de página', () => {
       { rota: '/back-office/plataforma/alugueis/locacoes' },
     );
     const user = userEvent.setup();
-    await screen.findByRole('link', { name: '12' });
+    await screen.findByRole('link', { name: 'nº 12' });
 
     await user.click(screen.getByRole('button', { name: 'Próxima página' }));
 

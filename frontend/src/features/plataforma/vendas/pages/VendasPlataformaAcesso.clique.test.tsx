@@ -31,15 +31,19 @@ function contextoCom(usuario: UsuarioSessao): AutenticacaoContextoValor {
   };
 }
 
-function menuDe(usuario: UsuarioSessao): string {
+/** Cabeçalho do layout numa rota: a da plataforma mostra os itens da plataforma; a da locadora, só o link para ela. */
+function menuDe(usuario: UsuarioSessao, rota: string = CAMINHOS.plataformaVisaoGeral): string {
   return renderToStaticMarkup(
     <AutenticacaoContexto.Provider value={contextoCom(usuario)}>
-      <MemoryRouter initialEntries={[CAMINHOS.visaoGeral]}>
+      <MemoryRouter initialEntries={[rota]}>
         <LayoutBackOffice />
       </MemoryRouter>
     </AutenticacaoContexto.Provider>,
   );
 }
+
+const LINK_IR_PLATAFORMA = '>Administração da plataforma</a>';
+const LINK_VOLTAR_LOCADORA = '>Back office da locadora</a>';
 
 /** Tela de vendas protegida pela guarda real (RotaPlataforma), com um conteúdo de teste dentro. */
 function protegidoPara(usuario: UsuarioSessao): string {
@@ -57,18 +61,30 @@ function protegidoPara(usuario: UsuarioSessao): string {
 }
 
 describe('menu: "Vendas das locadoras" no grupo Plataforma', () => {
-  it('aparece para o ADMINISTRADOR da empresa operadora, logo depois de "Aluguéis das locadoras"', () => {
-    const html = menuDe(usuarioCom('ADMINISTRADOR', true));
+  it('na rota da plataforma, aparece para o ADMINISTRADOR da operadora, logo depois de "Aluguéis", com aria-current na rota', () => {
+    const html = menuDe(usuarioCom('ADMINISTRADOR', true), CAMINHOS.plataformaVendasSeminovos);
     expect(html).toContain(ITEM_VENDAS);
     expect(html.indexOf(`>${MENSAGEM_COMPRAS_MENU_VENDAS}<`)).toBeGreaterThan(html.indexOf(`>${MENSAGEM_COMPRAS_MENU_ALUGUEIS}<`));
+    expect(html).toMatch(new RegExp(`aria-current="page"[^>]*${ITEM_VENDAS}`));
   });
 
-  it('não aparece para o ADMINISTRADOR de locadora comum', () => {
-    expect(menuDe(usuarioCom('ADMINISTRADOR', false))).not.toContain(ITEM_VENDAS);
+  it('na rota da locadora, quem vê os dois mundos vê o link para a plataforma e não o item', () => {
+    const html = menuDe(usuarioCom('ADMINISTRADOR', true), CAMINHOS.visaoGeral);
+    expect(html).not.toContain(ITEM_VENDAS);
+    expect(html).toContain(LINK_IR_PLATAFORMA);
   });
 
-  it('não aparece para funcionário da operadora que não é ADMINISTRADOR', () => {
-    expect(menuDe(usuarioCom('GESTOR_FROTA', true))).not.toContain(ITEM_VENDAS);
+  it('não aparece na plataforma para o ADMINISTRADOR de locadora comum, e sem link', () => {
+    const html = menuDe(usuarioCom('ADMINISTRADOR', false), CAMINHOS.plataformaVendasSeminovos);
+    expect(html).not.toContain(ITEM_VENDAS);
+    expect(html).not.toContain(LINK_VOLTAR_LOCADORA);
+  });
+
+  it('não aparece na plataforma para funcionário da operadora que não é ADMINISTRADOR, e sem link para a locadora', () => {
+    const html = menuDe(usuarioCom('GESTOR_FROTA', true), CAMINHOS.plataformaVendasSeminovos);
+    expect(html).not.toContain(ITEM_VENDAS);
+    expect(html).not.toContain(LINK_VOLTAR_LOCADORA);
+    expect(menuDe(usuarioCom('GESTOR_FROTA', true), CAMINHOS.visaoGeral)).not.toContain(LINK_IR_PLATAFORMA);
   });
 });
 

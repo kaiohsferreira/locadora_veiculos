@@ -147,8 +147,8 @@ describe('funcionários da plataforma em clique: lista aberta e busca', () => {
     expect(chamadas[0].corpo).toEqual({ pagina: 1, tamanhoPagina: 20 });
     const tabela = screen.getByRole('table');
     expect(within(tabela).getByText('123.***.***-45')).toBeTruthy();
-    expect(within(tabela).getByText('0007 · marina@locadora.example')).toBeTruthy();
-    expect(within(tabela).getByText('0012 · r***@orion.example')).toBeTruthy();
+    expect(within(tabela).getByText('0007, marina@locadora.example')).toBeTruthy();
+    expect(within(tabela).getByText('0012, r***@orion.example')).toBeTruthy();
     expect(within(tabela).queryByRole('columnheader', { name: 'E-mail' })).toBeNull();
     expect(within(tabela).getByText(ROTULO_CARGO_FUNCIONARIO.ATENDENTE)).toBeTruthy();
     expect(within(tabela).getByText('Locadora desativada')).toBeTruthy();
@@ -239,12 +239,12 @@ describe('funcionários da plataforma em clique: lista aberta e busca', () => {
     const user = userEvent.setup();
     await screen.findByText('Marina Souza');
 
-    expect(screen.getByRole('button', { name: 'Página 5' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Página 6' })).toBeNull();
-
-    await user.click(screen.getByRole('button', { name: 'Página 5' }));
-    await waitFor(() => expect(ultimaBusca()?.corpo).toMatchObject({ pagina: 5 }));
-    expect(screen.getByRole('button', { name: 'Próxima página' }).hasAttribute('disabled')).toBe(true);
+    // Rodapé textual: o limite de 100 linhas dá 5 páginas; a quinta é a última e Próxima fica desabilitada.
+    for (const pagina of [2, 3, 4, 5]) {
+      await user.click(screen.getByRole('button', { name: 'Próxima página' }));
+      await waitFor(() => expect(ultimaBusca()?.corpo).toMatchObject({ pagina }));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Próxima página' }).hasAttribute('disabled')).toBe(pagina === 5));
+    }
     expect(chamadasBusca().every((chamada) => (chamada.corpo as { pagina: number }).pagina <= 5)).toBe(true);
   });
 
@@ -254,6 +254,35 @@ describe('funcionários da plataforma em clique: lista aberta e busca', () => {
     renderizarPagina();
 
     expect(await screen.findByText(MENSAGEM_FUNCIONARIOS_AVISO_TETO)).toBeTruthy();
+  });
+
+  it('regra do teto: com mais de 100, a paginação para na página 5 (100 linhas) e o aviso continua na tela', async () => {
+    prepararLocadoras();
+    definirRota('POST', CAMINHO_BUSCA, (chamada) => {
+      const pagina = (chamada.corpo as { pagina: number }).pagina;
+      return { itens: [MARINA], total: 250, pagina, tamanhoPagina: 20, tipoBusca: 'NENHUM', limiteAtingido: true };
+    });
+    renderizarPagina();
+    const user = userEvent.setup();
+    await screen.findByText('Marina Souza');
+
+    for (const pagina of [2, 3, 4, 5]) {
+      await user.click(screen.getByRole('button', { name: 'Próxima página' }));
+      await waitFor(() => expect(ultimaBusca()?.corpo).toMatchObject({ pagina }));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Próxima página' }).hasAttribute('disabled')).toBe(pagina === 5));
+    }
+    expect(screen.getByText(MENSAGEM_FUNCIONARIOS_AVISO_TETO)).toBeTruthy();
+    expect(chamadasBusca().every((chamada) => (chamada.corpo as { pagina: number }).pagina <= 5)).toBe(true);
+  });
+
+  it('regra do teto: com menos de 100 (uma página só), o aviso continua verdadeiro e Próxima já vem desabilitada', async () => {
+    prepararLocadoras();
+    definirRota('POST', CAMINHO_BUSCA, respondeCom({ ...LISTA, total: 5, limiteAtingido: false }));
+    renderizarPagina();
+    await screen.findByText('Marina Souza');
+
+    expect(screen.getByText(MENSAGEM_FUNCIONARIOS_AVISO_TETO)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Próxima página' }).hasAttribute('disabled')).toBe(true);
   });
 
   it('vazio: sem filtro mostra a frase simples; com filtro, a frase de filtros', async () => {

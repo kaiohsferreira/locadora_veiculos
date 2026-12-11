@@ -1,12 +1,11 @@
 import { useRef, type RefObject } from 'react';
 import { Outlet, useMatch } from 'react-router-dom';
+import { CabecalhoPaginaBackOffice, ConteudoBackOffice } from '@/components/backoffice';
 import {
   MENSAGEM_CLIENTES_DESCRICAO,
   MENSAGEM_CLIENTES_TITULO,
   MENSAGEM_FUNCIONARIOS_DESCRICAO,
   MENSAGEM_FUNCIONARIOS_TITULO,
-  MENSAGEM_PLATAFORMA_MENU,
-  MENSAGEM_PLATAFORMA_USUARIOS,
 } from '@/lib/mensagens';
 import { CAMINHOS } from '@/routes/caminhos';
 import { AbasUsuarios } from '../componentes/AbasUsuarios';
@@ -17,9 +16,9 @@ export interface ContextoUsuariosPlataforma {
 }
 
 /**
- * Layout das telas de usuários da plataforma. Desenha, nesta ordem: trilha, título (`h1`), descrição, abas e a página atual
- * (`Outlet`). O título e a descrição são os da aba em que a pessoa está. Como é rota pai sem caminho, trocar de aba troca só
- * a página: o link da aba não é remontado e o foco fica nele. Há um `h1` só, e as páginas recebem a referência dele.
+ * Layout das telas de usuários da plataforma (protótipo `PlFuncionarios.html` e `PlClientes.html`). Desenha, nesta ordem: o
+ * contêiner do back office, o cabeçalho (título em `h1` e descrição da aba atual), as abas e a página (`Outlet`). Trocar de
+ * aba troca só a página: o link da aba não é remontado e o foco fica nele. Há um `h1` só, e as páginas recebem a referência.
  */
 export default function LayoutUsuariosPlataforma() {
   // Mesmo critério do NavLink (barra final e caixa não mudam a aba): a aba de clientes é a que casa com o caminho.
@@ -28,22 +27,14 @@ export default function LayoutUsuariosPlataforma() {
   const contexto: ContextoUsuariosPlataforma = { refTitulo };
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col">
-        <div className="mb-1 flex flex-wrap items-center gap-2 text-legenda font-semibold uppercase tracking-wide text-texto-suave">
-          <span className="text-texto">{MENSAGEM_PLATAFORMA_MENU}</span>
-          <span aria-hidden="true">•</span>
-          <span>{MENSAGEM_PLATAFORMA_USUARIOS}</span>
-        </div>
-        <h1 ref={refTitulo} tabIndex={-1} className="text-titulo text-navy focus:outline-none">
-          {clientes ? MENSAGEM_CLIENTES_TITULO : MENSAGEM_FUNCIONARIOS_TITULO}
-        </h1>
-        <p className="mt-1 text-corpo text-texto-suave">
-          {clientes ? MENSAGEM_CLIENTES_DESCRICAO : MENSAGEM_FUNCIONARIOS_DESCRICAO}
-        </p>
-      </header>
+    <ConteudoBackOffice>
+      <CabecalhoPaginaBackOffice
+        titulo={clientes ? MENSAGEM_CLIENTES_TITULO : MENSAGEM_FUNCIONARIOS_TITULO}
+        refTitulo={refTitulo}
+        descricao={clientes ? MENSAGEM_CLIENTES_DESCRICAO : MENSAGEM_FUNCIONARIOS_DESCRICAO}
+      />
       <AbasUsuarios />
       <Outlet context={contexto} />
-    </div>
+    </ConteudoBackOffice>
   );
 }

@@ -7,7 +7,7 @@ import {
   TAMANHO_PAGINA_LOCADORAS,
   temFiltroLocadoras,
 } from './parametros';
-import { linhaSecundariaLocadora, montarEnderecoLocadora, rotuloCidadeUf } from './apresentacao';
+import { montarEnderecoLocadora, rotuloCidadeUf } from './apresentacao';
 import { dataSemHora, juntarPartes, textoOuAusente } from '@/features/plataforma/compartilhado/apresentacao';
 import { VALOR_AUSENTE } from '@/lib/formatters';
 import { mensagemLocadoraConfirmarTexto } from '@/lib/mensagens';
@@ -98,15 +98,9 @@ describe('apresentação da locadora', () => {
   });
 });
 
-describe('segunda linha das células juntas', () => {
-  it('Locadora: "{razão social} · {cidade/UF}"; o que faltar some sem separador', () => {
-    expect(linhaSecundariaLocadora('Atlas Veículos Ltda', 'Campinas', 'SP')).toBe('Atlas Veículos Ltda · Campinas/SP');
-    expect(linhaSecundariaLocadora('Atlas Veículos Ltda', '', '')).toBe('Atlas Veículos Ltda');
-    expect(linhaSecundariaLocadora('', 'Campinas', 'SP')).toBe('Campinas/SP');
-  });
-
+describe('juntar partes das células', () => {
   it('juntarPartes ignora partes vazias ou ausentes', () => {
-    expect(juntarPartes(['a', null, undefined, ' ', 'b'])).toBe('a · b');
+    expect(juntarPartes(['a', null, undefined, ' ', 'b'])).toBe('a, b');
   });
 });
 

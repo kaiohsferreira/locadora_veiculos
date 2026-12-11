@@ -116,6 +116,14 @@ export function mensagemLocadoraConfirmarTexto(nome: string, reservas: number, l
   return `${abertura} ${contagem} ${consequencia} ${MENSAGEM_LOCADORAS_CONFIRMAR_FECHAMENTO}`;
 }
 
+// Painel de detalhe (redesign de 11/12/2026, protótipo PlLocadoras.html) ---------------------
+
+/** Botão de desativar no painel de detalhe (de interface; antes era só "Desativar", na linha). */
+export const MENSAGEM_LOCADORAS_BOTAO_DESATIVAR = 'Desativar locadora';
+/** Texto acima do botão Desativar no painel, do protótipo aprovado. */
+export const MENSAGEM_LOCADORAS_PAINEL_AVISO_DESATIVAR =
+  'Ao desativar, a equipe perde o acesso em até 1 minuto e os veículos saem da busca. Reservas e locações em andamento não são canceladas, mas ninguém da locadora poderá atendê-las até você reativar.';
+
 // Avisos ---------------------------------------------------------------------------------
 
 export const MENSAGEM_LOCADORAS_SUCESSO_DESATIVADA = 'Locadora desativada.';

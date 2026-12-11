@@ -53,7 +53,7 @@ function rotuloSituacaoDoFiltro(situacao: SituacaoLocacao): string {
  */
 export default function LocacoesPlataformaPagina() {
   useTituloDocumento(MENSAGEM_COMPRAS_MENU_ALUGUEIS);
-  const { refTitulo, refFocoAba } = useOutletContext<ContextoAbasPlataforma>();
+  const { refTitulo, refFocoAba, slotCodigo } = useOutletContext<ContextoAbasPlataforma>();
   const [busca, definirBusca] = useSearchParams();
   const estado = lerEstadoListagem(busca, SITUACOES_LOCACAO, PARAMETRO_LOCACAO);
   const filtro: FiltroLocacoes = montarFiltroLista<SituacaoLocacao>(estado);
@@ -114,6 +114,7 @@ export default function LocacoesPlataformaPagina() {
         aoLimparFiltros={lista.limparFiltros}
         erroCodigo={lista.erroCodigo}
         abrindoCodigo={lista.abrindoCodigo}
+        slotCodigo={slotCodigo}
       />
 
       <CartaoListaComGaveta
